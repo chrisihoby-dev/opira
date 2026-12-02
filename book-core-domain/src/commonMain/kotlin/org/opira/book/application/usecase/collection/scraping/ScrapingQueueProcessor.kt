@@ -1,0 +1,320 @@
+package org.opira.book.application.usecase.collection.scraping
+
+import arrow.fx.coroutines.parMap
+import co.touchlab.kermit.Logger
+import kotlin.random.Random
+import kotlin.time.Clock.System.now
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
+import org.opira.book.application.ports.outbound.collection.scraping.UrlToScrapedItemConverter
+import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
+import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
+import org.opira.book.domain.model.book.model.ProcessReportModel
+import org.opira.book.domain.model.book.scraped.BookInfo.ApiBookInfo
+import org.opira.book.domain.model.book.scraped.BookInfo.ScrapedBookInfo
+import org.opira.book.domain.model.book.scraped.CollectedBookInfos
+import org.opira.book.domain.model.book.scraped.CollectedBookInfos.AccessRefusedError
+import org.opira.book.domain.model.book.scraped.CollectedBookInfos.BookPageError
+import org.opira.book.domain.model.book.scraped.CollectedBookInfos.CollectedBook
+import org.opira.book.domain.model.book.scraped.CollectedBookInfos.CollectionProcessError
+import org.opira.book.domain.model.book.scraped.CollectionQueueItem.ScrapeUrl
+import org.opira.book.domain.model.book.scraped.CollectionSession.WebScrape
+import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.COMPLETED
+import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.HARVESTED
+import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.HARVESTING
+import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.IN_PROGRESS
+import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.PARTIALLY_COMPLETED
+import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.PAUSED
+import org.opira.book.domain.model.book.scraped.QueuedItemStatus
+import org.opira.book.domain.model.book.scraped.canPause
+import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PENDING
+import org.opira.book.domain.model.book.scraped.RouteInfos.BookInfosRoute
+import org.opira.book.domain.model.book.scraped.RouteInfos.UrlInfosRoute
+import org.opira.book.domain.model.book.scraped.toPauseMessage
+
+private val logger = Logger.withTag("ScrapingQueueProcessor")
+private const val CHUNK_SIZE = 10
+private const val JITTER_MIN_FACTOR = 0.85
+private const val JITTER_RANGE = 0.3
+private const val EMPTY_QUEUE_RETRY_DELAY_MS = 1000L
+
+private val ACTIVE_STATUSES = setOf(
+    IN_PROGRESS,
+    HARVESTING,
+    HARVESTED
+)
+
+/**
+ * Executes the main queue processing loop for a web scraping collection session.
+ *
+ * Repeatedly claims pending URL batches from the queue, executes scraping and persistence,
+ * and handles fatal error transitions by pausing the session safely.
+ *
+ * @param sessionId The identifier of the collection session.
+ */
+context(
+    statePorts: ScrapingStatePorts,
+    executionPorts: ScrapingExecutionPorts,
+    engineObserver: ScrapingEngineObserver
+)
+suspend fun processScrapingQueue(sessionId: String) {
+    logger.i { "Starting queue processing for session $sessionId" }
+
+    while (true) {
+        val shouldContinue = runCatching {
+            processNextBatch(sessionId)
+        }.getOrElse { error ->
+            if (error is CancellationException) throw error
+            logger.e(error) { "Fatal error processing session $sessionId." }
+            pauseAfterFatalError(sessionId, "Fatal error: ${error.message ?: error::class.simpleName}")
+        }
+
+        if (!shouldContinue) break
+    }
+    logger.i { "Queue processing loop finished for session $sessionId" }
+}
+
+/**
+ * Claims and processes the next batch of [ScrapeUrl] items from the queue.
+ *
+ * @return `true` if processing should continue; `false` if the queue is drained or session is inactive.
+ */
+context(
+    statePorts: ScrapingStatePorts,
+    executionPorts: ScrapingExecutionPorts,
+    engineObserver: ScrapingEngineObserver
+)
+private suspend fun processNextBatch(sessionId: String): Boolean {
+    val session = statePorts.sessionRepository.getSession(sessionId)
+    if (session !is WebScrape || session.status !in ACTIVE_STATUSES) {
+        logger.i { "Stopping queue processing for session $sessionId because status is ${session?.status}" }
+        return false
+    }
+
+    val pending = statePorts.queueRepository.claimPendingItems(sessionId, CHUNK_SIZE).filterIsInstance<ScrapeUrl>()
+    return if (pending.isEmpty()) {
+        handleEmptyQueue(session)
+    } else {
+        handleBatchScraping(session, pending)
+    }
+}
+
+/**
+ * Handles queue-empty conditions by either waiting for in-progress harvesting or marking session completed.
+ */
+context(
+    statePorts: ScrapingStatePorts,
+    engineObserver: ScrapingEngineObserver
+)
+private suspend fun handleEmptyQueue(session: WebScrape): Boolean {
+    if (session.status == HARVESTING) {
+        logger.i { "Queue is empty but harvesting is still in progress for session ${session.id}. Waiting..." }
+        delay(EMPTY_QUEUE_RETRY_DELAY_MS.milliseconds)
+        return true
+    } else {
+        logger.i { "No more pending URLs for session ${session.id}. Marking completed." }
+        val finalSession = statePorts.sessionRepository.getSession(session.id)
+        val finalStatus = if (finalSession?.isHarvestingComplete == false || finalSession?.harvestError != null) {
+            PARTIALLY_COMPLETED
+        } else {
+            COMPLETED
+        }
+        statePorts.sessionRepository.updateSessionStatus(session.id, finalStatus)
+        statePorts.sessionRepository.updateSessionEnd(session.id, now())
+        engineObserver.onSessionCompleted(session.id)
+        return false
+    }
+}
+
+/**
+ * Processes a batch of pending URLs and handles batch-level errors / auto-pausing.
+ */
+context(
+    statePorts: ScrapingStatePorts,
+    executionPorts: ScrapingExecutionPorts,
+    engineObserver: ScrapingEngineObserver
+)
+private suspend fun handleBatchScraping(session: WebScrape, pending: List<ScrapeUrl>): Boolean {
+    if (session.status == HARVESTED) {
+        statePorts.sessionRepository.updateSessionStatus(session.id, IN_PROGRESS)
+    }
+
+    logger.i { "Processing batch of ${pending.size} URLs for session ${session.id}" }
+
+    return runCatching {
+        executeScrapingAndIntegration(session, pending)
+    }.onFailure { error ->
+        if (error is CancellationException) {
+            // Paused or shut down mid-batch: hand the unfinished items back so a resume does not skip them.
+            withContext(NonCancellable) { statePorts.queueRepository.revertProcessingItems(session.id) }
+            throw error
+        }
+        val pauseMessage = error.toPauseMessage("Fatal error during scraping batch")
+        logger.e(error) { "Fatal error processing batch in session ${session.id}. Resetting batch. Reason: $pauseMessage" }
+        pending.forEach { statePorts.queueRepository.updateItemStatus(it.id, PENDING, null) }
+        return pauseAfterFatalError(session.id, pauseMessage)
+    }.getOrDefault(false)
+}
+
+/**
+ * Applies the pause invariant to an automatic pause after a fatal error.
+ *
+ * - The session is gone or no longer pausable (finished, failed or paused by someone else): nothing is changed, so a
+ *   status set elsewhere is never overwritten.
+ * - Otherwise the session is paused with [reason] and the observer is notified.
+ *
+ * Either way the loop stops: the caller has already returned the batch's URLs to the queue for a resume.
+ *
+ * @return always `false`, so the loop stops.
+ */
+context(
+    statePorts: ScrapingStatePorts,
+    engineObserver: ScrapingEngineObserver
+)
+private suspend fun pauseAfterFatalError(sessionId: String, reason: String): Boolean {
+    val session = statePorts.sessionRepository.getSession(sessionId)
+    if (session == null || !session.canPause) {
+        logger.w { "Session $sessionId is ${session?.status ?: "gone"}; not pausing after a fatal error. Reason: $reason" }
+    } else {
+        statePorts.sessionRepository.updateSessionStatus(sessionId, PAUSED, reason)
+        engineObserver.onSessionPaused(sessionId)
+    }
+    return false
+}
+
+/**
+ * Executes parallel HTML fetching, parsing, and storing for a batch of URLs.
+ */
+context(
+    statePorts: ScrapingStatePorts,
+    executionPorts: ScrapingExecutionPorts,
+    engineObserver: ScrapingEngineObserver
+)
+private suspend fun executeScrapingAndIntegration(
+    session: WebScrape,
+    pending: List<ScrapeUrl>
+): Boolean {
+    val startTime = now()
+    logger.i { "Starting scraping of batch of ${pending.size} URLs for session ${session.id} with concurrency ${session.concurrency} and delay ${session.delayMs}ms" }
+
+    // One outcome per queued URL, in the order of [pending].
+    val scrapedResults = executionPorts.converter { converter ->
+        pending.parMap(concurrency = session.concurrency) { queuedUrl ->
+            scrapeSingleUrl(queuedUrl, converter, session.delayMs, session.initiatedBy)
+        }
+    }
+
+    val report = if (scrapedResults.isNotEmpty()) {
+        executionPorts.bookStorer(scrapedResults)
+    } else {
+        ProcessReportModel()
+    }
+
+    statePorts.sessionRepository.incrementSessionCounts(
+        sessionId = session.id,
+        scrapedDelta = scrapedResults.size,
+        successDelta = report.bookProcessSuccessCount,
+        failureDelta = report.bookProcessFailureCount,
+        externalErrorsDelta = report.externalErrorsCount
+    )
+
+    val duration = now() - startTime
+    val successfulScrapes = scrapedResults.count { it is CollectedBook }
+    logger.i {
+        "Completed batch of ${scrapedResults.size} of ${pending.size} URLs for session ${session.id} in ${duration.inWholeMilliseconds}ms. " +
+        "Scraped successfully: $successfulScrapes, Stored success: ${report.bookProcessSuccessCount}, " +
+        "Stored failure: ${report.bookProcessFailureCount}, External errors: ${report.externalErrorsCount}"
+    }
+    engineObserver.onBatchScraped(session.id, report.bookProcessSuccessCount, report.bookProcessFailureCount, report.externalErrorsCount)
+
+    if (report.externalErrorsCount == 0) return true
+
+    // Refused and failed URLs go back to the queue, so a resume retries them.
+    pending.zip(scrapedResults).forEach { (queuedUrl, result) ->
+        if (result !is CollectedBook) {
+            statePorts.queueRepository.updateItemStatus(queuedUrl.id, PENDING, null)
+        }
+    }
+
+    val current = statePorts.sessionRepository.getSession(session.id)
+    if (current == null || !current.canPause) {
+        logger.w { "Session ${session.id} is ${current?.status ?: "gone"}; not pausing after ${report.externalErrorsCount} external errors." }
+        return false
+    }
+    val pauseReason = "Encountered ${report.externalErrorsCount} external errors (e.g. a page the source refused)."
+    logger.w { "Session ${session.id} paused (${report.externalErrorsCount} external errors). Failed URLs were returned to PENDING." }
+    statePorts.sessionRepository.updateSessionStatus(session.id, PAUSED, pauseReason)
+    engineObserver.onSessionPaused(session.id)
+    return false
+}
+
+/**
+ * Scrapes an individual URL with humanized delay jitter and error classification.
+ */
+context(
+    statePorts: ScrapingStatePorts
+)
+private suspend fun scrapeSingleUrl(
+    queuedUrl: ScrapeUrl,
+    converter: UrlToScrapedItemConverter,
+    delayMs: Long,
+    initiatedBy: String
+): CollectedBookInfos {
+    if (delayMs > 0) {
+        // Add ±15% jitter to humanize the request delays
+        val jitter = JITTER_MIN_FACTOR + Random.nextDouble() * JITTER_RANGE
+        val randomizedDelayMs = (delayMs * jitter).toLong()
+        delay(randomizedDelayMs.milliseconds)
+    }
+
+    val route = queuedUrl.ean?.let { ean ->
+        BookInfosRoute(ean, queuedUrl.url)
+    } ?: UrlInfosRoute(queuedUrl.url)
+
+    val result = runCatching { converter(route) }.getOrElse { err ->
+        // Cancellation (pause / shutdown) must propagate, not be recorded as a failed URL.
+        if (err is CancellationException) throw err
+        BookPageError(err.message ?: "Unknown error", queuedUrl.url)
+    }
+
+    val mappedResult = when (result) {
+        is CollectedBook -> {
+            val updatedBookInfo = when (val bi = result.bookInfo) {
+                is ScrapedBookInfo -> bi.copy(collectedBy = initiatedBy)
+                is ApiBookInfo -> bi.copy(collectedBy = initiatedBy)
+            }
+            result.copy(bookInfo = updatedBookInfo)
+        }
+        else -> result
+    }
+
+    when (mappedResult) {
+        is CollectedBook -> {
+            statePorts.queueRepository.updateItemStatus(queuedUrl.id, QueuedItemStatus.COMPLETED, null)
+        }
+        is AccessRefusedError -> {
+            val errorMsg = mappedResult.error
+            logger.e { "Access refused: $errorMsg" }
+            statePorts.queueRepository.updateItemStatus(queuedUrl.id, QueuedItemStatus.FAILED, errorMsg)
+        }
+        is BookPageError -> {
+            statePorts.queueRepository.updateItemStatus(queuedUrl.id, QueuedItemStatus.FAILED, mappedResult.error)
+        }
+        is CollectionProcessError -> {
+            statePorts.queueRepository.updateItemStatus(queuedUrl.id, QueuedItemStatus.FAILED, mappedResult.error)
+        }
+    }
+    return mappedResult
+}
+
+
+
+
+
+
+
+

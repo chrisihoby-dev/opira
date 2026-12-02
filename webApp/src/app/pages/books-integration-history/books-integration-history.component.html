@@ -1,0 +1,600 @@
+<div class="page light-bg">
+  <div class="page-header mb-4">
+    <div>
+      <h2 class="title mb-1">Integration Operations & History</h2>
+      <p class="subtitle text-secondary">
+        Monitor real-time ingestion progress, resume paused workflows, and inspect operational logs.
+      </p>
+    </div>
+    <div class="header-actions">
+      <a
+        routerLink="/books-integration"
+        class="p-button p-component p-button-primary"
+      >
+        <i class="pi pi-plus mr-2"></i>
+        <span>New Integration</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Executive Operations KPI Metrics Strip -->
+  <div class="kpi-strip mb-4">
+    <div class="kpi-card">
+      <div class="kpi-icon-wrapper blue">
+        <i class="pi pi-database"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Total Ingested</span>
+        <span class="kpi-value">{{ totalProcessedBooks() }}</span>
+        <span class="kpi-subtext text-success">
+          <i class="pi pi-check text-xs"></i> {{ totalSuccessBooks() }} successful
+        </span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-wrapper" [class.active-pulse]="activeWorkflowsCount() > 0">
+        <i class="pi" [ngClass]="activeWorkflowsCount() > 0 ? 'pi-spin pi-spinner' : 'pi-bolt'"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Active Workflows</span>
+        <span class="kpi-value" [class.text-primary]="activeWorkflowsCount() > 0">
+          {{ activeWorkflowsCount() }}
+        </span>
+        <span class="kpi-subtext">
+          @if (activeWorkflowsCount() > 0) {
+            Running in background
+          } @else {
+            All pipelines idle
+          }
+        </span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-wrapper warn">
+        <i class="pi pi-pause"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Paused Sessions</span>
+        <span class="kpi-value" [class.text-warn]="pausedSessionsCount() > 0">
+          {{ pausedSessionsCount() }}
+        </span>
+        <span class="kpi-subtext">Awaiting resume</span>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-icon-wrapper danger">
+        <i class="pi pi-exclamation-triangle"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Failure Items</span>
+        <span class="kpi-value" [class.text-danger]="totalFailuresCount() > 0">
+          {{ totalFailuresCount() }}
+        </span>
+        <span class="kpi-subtext">
+          @if (totalFailuresCount() > 0) {
+            Errors recorded
+          } @else {
+            Zero error rate
+          }
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters Toolbar & Search -->
+  <p-card styleClass="filter-card mb-4">
+    <div class="filters-toolbar-container">
+      <div class="filters-top-row">
+        <div class="status-tabs">
+          @for (opt of statusOptions; track opt.value) {
+            <button
+              type="button"
+              class="status-tab-btn"
+              [class.active]="selectedStatus() === opt.value"
+              (click)="setStatusFilter(opt.value)"
+            >
+              <i class="pi" [ngClass]="opt.icon"></i>
+              <span>{{ opt.label }}</span>
+            </button>
+          }
+        </div>
+
+        <!-- Live Telemetry Status Pill -->
+        <div class="stream-status-wrapper">
+          @if (activeStreamCount() > 0) {
+            <div class="stream-pill live" title="Real-time WebSocket telemetry stream connected">
+              <span class="live-dot pulse"></span>
+              <span>Live Telemetry ({{ activeStreamCount() }})</span>
+            </div>
+          } @else {
+            <div class="stream-pill idle" title="No active real-time sessions running">
+              <i class="pi pi-circle text-xs"></i>
+              <span>Monitoring Idle</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="filters-bottom-row mt-3">
+        <!-- Search Input -->
+        <div class="search-input-wrapper">
+          <i class="pi pi-search search-icon"></i>
+          <input
+            pInputText
+            type="text"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            placeholder="Search by session ID, search term, or label..."
+            class="search-input"
+          />
+          @if (searchQuery()) {
+            <button
+              type="button"
+              class="clear-search-btn"
+              (click)="clearSearch()"
+              title="Clear search"
+            >
+              <i class="pi pi-times"></i>
+            </button>
+          }
+        </div>
+
+        <!-- Source Filter -->
+        <div class="source-filter">
+          <label for="dsSelect" class="source-label">Source:</label>
+          <select
+            id="dsSelect"
+            class="source-select"
+            [value]="selectedDataSource()"
+            (change)="setDataSourceFilter($any($event.target).value)"
+          >
+            @for (ds of dataSourceOptions; track ds.value) {
+              <option [value]="ds.value">{{ ds.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+  </p-card>
+
+  <!-- Loading State -->
+  @if (loading() && sessions().length === 0) {
+    <p-card styleClass="mb-4 text-center p-5">
+      <div class="loading-state">
+        <i class="pi pi-spin pi-spinner text-3xl text-primary mb-3"></i>
+        <p class="text-secondary">Loading integration sessions...</p>
+      </div>
+    </p-card>
+  } @else if (sessions().length === 0) {
+    <!-- Empty State -->
+    <p-card styleClass="mb-4 text-center p-5">
+      <div class="empty-state">
+        <i class="pi pi-inbox text-4xl text-secondary mb-3"></i>
+        <h4 class="font-semibold mb-1">No Integration Sessions Found</h4>
+        <p class="text-secondary mb-4">
+          @if (selectedStatus() !== 'ALL' || selectedDataSource() !== 'ALL') {
+            No sessions match the selected filters. Try changing or clearing your filters.
+          } @else {
+            You have not launched any data integration sessions yet.
+          }
+        </p>
+        <a
+          routerLink="/books-integration"
+          class="p-button p-component p-button-outlined"
+        >
+          <i class="pi pi-plus mr-2"></i>
+          <span>Launch New Integration</span>
+        </a>
+      </div>
+    </p-card>
+  } @else {
+    <!-- Paginator Top -->
+    <div class="mb-3">
+      <app-paginator
+        [currentPage]="currentPage()"
+        [totalPages]="totalPages()"
+        [totalCount]="totalCount()"
+        [pageSize]="pageSize()"
+        [hasNext]="hasNext()"
+        [hasPrevious]="hasPrevious()"
+        [loading]="loading()"
+        [showPageSize]="true"
+        (first)="firstPage()"
+        (prev)="prevPage()"
+        (next)="nextPage()"
+        (last)="lastPage()"
+        (pageSizeChange)="onPageSizeChange($event)"
+      ></app-paginator>
+    </div>
+
+    @if (filteredSessions().length === 0) {
+      <!-- Search Empty State -->
+      <p-card styleClass="mb-4 text-center p-5">
+        <div class="empty-state">
+          <i class="pi pi-search text-4xl text-secondary mb-3"></i>
+          <h4 class="font-semibold mb-1">No Matching Sessions</h4>
+          <p class="text-secondary mb-4">
+            No integration sessions match your search query "{{ searchQuery() }}".
+          </p>
+          <button
+            type="button"
+            class="p-button p-component p-button-outlined"
+            (click)="clearSearch()"
+          >
+            <i class="pi pi-times mr-2"></i>
+            <span>Clear Search Filter</span>
+          </button>
+        </div>
+      </p-card>
+    } @else {
+      <!-- Sessions List -->
+      <div class="sessions-list">
+        @for (session of filteredSessions(); track session.id) {
+          <p-card styleClass="session-card mb-3">
+          <div class="session-item">
+            <!-- Header row -->
+            <div class="session-header">
+              <div class="header-left">
+                <div class="chips-group">
+                  <!-- Data Source Chip -->
+                  @switch (session.dataSource) {
+                    @case ('BOOKS_TO_SCRAPE') {
+                      <span class="chip source-chip books-to-scrape">
+                        <i class="pi pi-shopping-bag"></i> Books to Scrape
+                      </span>
+                    }
+                    @case ('GUTENBERG') {
+                      <span class="chip source-chip gutenberg">
+                        <i class="pi pi-book"></i> Project Gutenberg
+                      </span>
+                    }
+                    @case ('GOOGLE_BOOKS') {
+                      <span class="chip source-chip google-books">
+                        <i class="pi pi-database"></i> Google Books API
+                      </span>
+                    }
+                  }
+
+                  <!-- Search / Query Chip -->
+                  @if (session.dataSource === 'GOOGLE_BOOKS') {
+                    <span class="chip query-chip">
+                      <span class="chip-label">Label:</span>
+                      <strong>{{ session.labelSearch }}</strong>
+                    </span>
+                    @if (session.valueSearch) {
+                      <span class="chip query-chip">
+                        <span class="chip-label">Query:</span>
+                        <strong>{{ session.valueSearch }}</strong>
+                      </span>
+                    }
+                  } @else {
+                    @if (session.valueSearch) {
+                      <span class="chip query-chip">
+                        <span class="chip-label">Query:</span>
+                        <strong>{{ session.valueSearch }}</strong>
+                      </span>
+                    }
+                  }
+
+                  <!-- Speed Chip -->
+                  @if (session.concurrency) {
+                    <span class="chip speed-chip">
+                      <i class="pi pi-sliders-h"></i>
+                      <span>{{ session.concurrency }}x / {{ session.delayMs ?? 0 }}ms</span>
+                    </span>
+                  }
+                </div>
+
+                <span class="session-time">
+                  <i class="pi pi-clock"></i>
+                  {{ session.timestamp | date: 'medium' }}
+                </span>
+              </div>
+
+              <div class="header-right">
+                <!-- Status Badges -->
+                @switch (session.status) {
+                  @case ('COMPLETED') {
+                    <span class="status-badge badge-completed">
+                      <i class="pi pi-check"></i> Completed
+                    </span>
+                  }
+                  @case ('PARTIALLY_COMPLETED') {
+                    <span class="status-badge badge-partially">
+                      <i class="pi pi-exclamation-circle"></i> Partially Completed
+                    </span>
+                  }
+                  @case ('FAILED') {
+                    <span class="status-badge badge-failed">
+                      <i class="pi pi-times-circle"></i> Failed
+                    </span>
+                  }
+                  @case ('PAUSED') {
+                    <span class="status-badge badge-paused">
+                      <i class="pi pi-pause"></i> Paused
+                    </span>
+                  }
+                  @case ('PENDING') {
+                    <span class="status-badge badge-pending">
+                      <i class="pi pi-clock"></i> Pending
+                    </span>
+                  }
+                  @case ('HARVESTING') {
+                    <span class="status-badge badge-harvesting">
+                      <i class="pi pi-spin pi-spinner"></i> Harvesting
+                    </span>
+                  }
+                  @case ('IN_PROGRESS') {
+                    <span class="status-badge badge-running">
+                      <i class="pi pi-spin pi-spinner"></i> Running
+                    </span>
+                  }
+                  @default {
+                    <span class="status-badge badge-default">
+                      {{ session.status }}
+                    </span>
+                  }
+                }
+
+                <!-- Action Buttons -->
+                <div class="action-buttons">
+                  @if (session.canResume || session.status === 'PAUSED') {
+                    <p-button
+                      label="Resume"
+                      icon="pi pi-play"
+                      severity="success"
+                      size="small"
+                      (onClick)="openResumeDialog(session)"
+                    ></p-button>
+                    <p-button
+                      icon="pi pi-times"
+                      severity="secondary"
+                      [outlined]="true"
+                      size="small"
+                      title="Cancel Session"
+                      (onClick)="cancel(session.id)"
+                    ></p-button>
+                  } @else if (session.loading) {
+                    <p-button
+                      label="Pause"
+                      icon="pi pi-pause"
+                      severity="warn"
+                      size="small"
+                      [disabled]="!session.canPause"
+                      (onClick)="pause(session.id)"
+                    ></p-button>
+                    <p-button
+                      icon="pi pi-times"
+                      severity="secondary"
+                      [outlined]="true"
+                      size="small"
+                      title="Cancel Session"
+                      (onClick)="cancel(session.id)"
+                    ></p-button>
+                  } @else {
+                    <p-button
+                      icon="pi pi-trash"
+                      severity="danger"
+                      [text]="true"
+                      size="small"
+                      title="Delete Log"
+                      (onClick)="delete(session.id)"
+                    ></p-button>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid mt-3">
+              @if (session.type === 'SCRAPE') {
+                <div class="stat-box">
+                  <div class="stat-value">
+                    {{ session.harvestedCount }}
+                    @if (!session.isHarvestingComplete && session.loading) {
+                      <i class="pi pi-spin pi-spinner text-xs text-secondary ml-1" title="Harvesting..."></i>
+                    } @else if (session.isHarvestingComplete) {
+                      <i class="pi pi-check-circle text-xs text-success ml-1" title="Harvesting complete"></i>
+                    }
+                  </div>
+                  <div class="stat-label">Harvested</div>
+                </div>
+              }
+              <div class="stat-box">
+                <div class="stat-value">{{ session.processedCount }}</div>
+                <div class="stat-label">Processed</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-value text-success">{{ session.successCount }}</div>
+                <div class="stat-label">Success</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-value text-danger">{{ session.failureCount }}</div>
+                <div class="stat-label">Failures</div>
+              </div>
+              <div
+                class="stat-box"
+                [title]="
+                  (session.type === 'SCRAPE' ? 'Book pages' : 'Result pages') +
+                  ' the source did not deliver (refused, rate limited or no answer). They went back to the queue and are fetched again on resume.'
+                "
+              >
+                <div class="stat-value text-warn">{{ session.externalErrorsCount }}</div>
+                <div class="stat-label">Not fetched</div>
+              </div>
+            </div>
+
+            <!-- Which build of the worker last ran this session -->
+            @if (session.build) {
+              <div class="run-origin text-xs text-secondary mt-2" data-testid="run-origin">
+                <i class="pi pi-box mr-1"></i>
+                <span>Build: {{ session.build }}</span>
+              </div>
+            }
+
+            <!-- Diagnostic Alert: Pause Reason -->
+            @if (session.pauseReason) {
+              <div class="diagnostic-alert alert-warn mt-2">
+                <i class="pi pi-info-circle"></i>
+                <div>
+                  <strong>Pause Reason:</strong> {{ session.pauseReason }}
+                </div>
+              </div>
+            }
+
+            <!-- Diagnostic Alert: Harvest Error -->
+            @if (session.harvestError) {
+              <div class="diagnostic-alert alert-danger mt-2">
+                <i class="pi pi-exclamation-triangle"></i>
+                <div>
+                  <strong>Error:</strong> {{ session.harvestError }}
+                </div>
+              </div>
+            }
+
+            <!-- Live Progress Bar -->
+            @if (session.loading && session.status !== 'PAUSED') {
+              <div class="progress-wrapper mt-3">
+                @if (session.type === 'SCRAPE' && session.isHarvestingComplete && session.harvestedCount > 0) {
+                  <div class="progress-bar-track">
+                    <div
+                      class="progress-bar-thumb"
+                      [style.width.%]="(session.processedCount / session.harvestedCount) * 100"
+                    ></div>
+                  </div>
+                  <div class="progress-label">
+                    {{ ((session.processedCount / session.harvestedCount) * 100) | number: '1.0-0' }}% Completed
+                  </div>
+                } @else {
+                  <div class="progress-bar-track">
+                    <div class="progress-bar-thumb indeterminate"></div>
+                  </div>
+                  <div class="progress-label">
+                    {{ session.type === 'SCRAPE' ? 'Harvesting URLs...' : 'Ingesting from API...' }}
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </p-card>
+      }
+    </div>
+  }
+
+    <!-- Paginator Bottom -->
+    <div class="mt-4 mb-4">
+      <app-paginator
+        [currentPage]="currentPage()"
+        [totalPages]="totalPages()"
+        [totalCount]="totalCount()"
+        [pageSize]="pageSize()"
+        [hasNext]="hasNext()"
+        [hasPrevious]="hasPrevious()"
+        [loading]="loading()"
+        [showPageSize]="false"
+        (first)="firstPage()"
+        (prev)="prevPage()"
+        (next)="nextPage()"
+        (last)="lastPage()"
+      ></app-paginator>
+    </div>
+  }
+
+  <!-- Resume Overrides Dialog -->
+  @if (sessionResuming()) {
+    <p-dialog
+      header="Resume Integration"
+      [visible]="true"
+      [modal]="true"
+      [style]="{ width: '480px' }"
+      [closable]="true"
+      (onHide)="closeResumeDialog()"
+    >
+      <div class="dialog-content">
+        <p class="dialog-desc mb-3">
+          Configure worker concurrency and request delay before resuming session
+          <code>{{ sessionResuming()?.id?.substring(0, 8) }}</code>.
+        </p>
+
+        <div class="field mb-3">
+          <label for="dlgConcurrency" class="block font-semibold mb-1">
+            Concurrency (1–10 Parallel Workers):
+          </label>
+          <input
+            pInputText
+            id="dlgConcurrency"
+            type="number"
+            min="1"
+            max="10"
+            [ngModel]="overrideConcurrency()"
+            (ngModelChange)="overrideConcurrency.set($event)"
+            class="w-full"
+          />
+        </div>
+
+        <div class="field mb-3">
+          <label for="dlgDelay" class="block font-semibold mb-1">
+            Delay Between Requests (ms):
+          </label>
+          <input
+            pInputText
+            id="dlgDelay"
+            type="number"
+            min="0"
+            step="100"
+            [ngModel]="overrideDelayMs()"
+            (ngModelChange)="overrideDelayMs.set($event)"
+            class="w-full"
+          />
+        </div>
+
+        <div class="presets-section mb-3">
+          <span class="block text-xs font-semibold text-secondary mb-2">Speed Presets:</span>
+          <div class="presets-buttons">
+            <button
+              type="button"
+              class="preset-badge"
+              (click)="setResumePreset(1, 1500)"
+            >
+              <i class="pi pi-shield"></i> <span>Safe (1x, 1500ms)</span>
+            </button>
+            <button
+              type="button"
+              class="preset-badge"
+              (click)="setResumePreset(3, 200)"
+            >
+              <i class="pi pi-sliders-h"></i> <span>Balanced (3x, 200ms)</span>
+            </button>
+            <button
+              type="button"
+              class="preset-badge"
+              (click)="setResumePreset(5, 0)"
+            >
+              <i class="pi pi-bolt"></i> <span>Turbo (5x, 0ms)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <ng-template pTemplate="footer">
+        <div class="dialog-footer">
+          <p-button
+            label="Cancel"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="closeResumeDialog()"
+          ></p-button>
+          <p-button
+            label="Confirm & Resume"
+            icon="pi pi-play"
+            severity="success"
+            (onClick)="confirmResume()"
+          ></p-button>
+        </div>
+      </ng-template>
+    </p-dialog>
+  }
+</div>

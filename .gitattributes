@@ -1,0 +1,8 @@
+# Files that run inside Linux containers must keep LF line endings, whatever core.autocrlf says on the machine that
+# clones the repository (a CRLF shell script fails with "\r: command not found", a CRLF gradlew with "bad interpreter").
+*.sh text eol=lf
+gradlew text eol=lf
+*.sql text eol=lf
+docker/**/*.conf text eol=lf
+webApp/nginx.conf text eol=lf
+webApp/docker-entrypoint.d/** text eol=lf

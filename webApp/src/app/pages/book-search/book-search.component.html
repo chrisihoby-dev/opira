@@ -1,0 +1,174 @@
+<div class="page">
+  <div class="catalog-container">
+    <div class="catalog-header">
+      <h2 class="title">Book Catalog Explorer</h2>
+      <p class="subtitle">
+        Search across validated records from external APIs and web collections.
+      </p>
+      @if (!loading() || totalCount() > 0) {
+        <p class="total-count" aria-live="polite">
+          <strong>{{ totalCount() | number }}</strong>
+          {{ totalCount() === 1 ? 'book' : 'books' }}@if (narrowed()) { with these filters}
+        </p>
+      }
+    </div>
+
+    <div class="search-toolbar">
+      <form class="search-bar" (submit)="submitSearch(); $event.preventDefault()">
+        <i class="pi pi-search search-icon" aria-hidden="true"></i>
+        <input
+          type="search"
+          placeholder="Search by title, author, category, or ISBN..."
+          [value]="searchTerm()"
+          (input)="searchTerm.set($any($event.target).value ?? '')"
+          aria-label="Book search input"
+        />
+        <button type="submit" [disabled]="loading()">
+          <span>Search</span>
+        </button>
+      </form>
+      @if (isAdmin()) {
+        <p-selectButton
+          [options]="sourceOptions"
+          [ngModel]="sourceFilter()"
+          (ngModelChange)="onSourceChange($event)"
+          optionLabel="label"
+          optionValue="value"
+          [disabled]="loading()"
+        >
+        </p-selectButton>
+      }
+    </div>
+
+    @if (facetGroups().length > 0) {
+      <button
+        type="button"
+        class="filters-toggle"
+        [attr.aria-expanded]="filtersOpen()"
+        aria-controls="facet-panel"
+        (click)="toggleFilters()"
+      >
+        <i class="pi pi-sliders-h" aria-hidden="true"></i>
+        Filters@if (chips().length) { ({{ chips().length }}) }
+      </button>
+    }
+
+    @if (chips().length) {
+      <div class="chips-row" role="list" aria-label="Active filters">
+        @for (chip of chips(); track chip.id) {
+          <span class="filter-chip" role="listitem">
+            {{ chip.label }}
+            <button type="button" (click)="removeChip(chip)" [attr.aria-label]="'Remove filter ' + chip.label">
+              <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+          </span>
+        }
+        <button type="button" class="clear-filters" (click)="clearFilters()">Clear all</button>
+      </div>
+    }
+
+    <div class="search-layout" [class.with-panel]="facetGroups().length > 0">
+      @if (facetGroups().length > 0) {
+        <aside
+          id="facet-panel"
+          class="facet-panel"
+          [class.open]="filtersOpen()"
+          [class.stale]="loading()"
+          aria-label="Filter the results"
+        >
+          @for (group of facetGroups(); track group.id) {
+            <fieldset class="facet-group">
+              <legend class="facet-title">{{ group.title }}</legend>
+              <ul class="facet-list">
+                @for (option of group.options; track option.value) {
+                  <li>
+                    <label class="facet-option" [class.selected]="option.selected">
+                      <input
+                        type="checkbox"
+                        [checked]="option.selected"
+                        (change)="toggleFacet(group.id, option.value)"
+                      />
+                      <span class="facet-name">{{ option.label }}</span>
+                      @if (option.count !== null) {
+                        <span class="facet-count">{{ option.count | number }}</span>
+                      }
+                    </label>
+                  </li>
+                }
+              </ul>
+            </fieldset>
+          }
+        </aside>
+      }
+
+      <div class="results">
+        @if (loading() && items().length === 0) {
+          <div class="grid" aria-busy="true" aria-label="Loading books">
+            @for (item of [1, 2, 3, 4, 5, 6, 7, 8]; track item) {
+              <div class="skeleton-card">
+                <div class="skeleton-cover skeleton-pulse"></div>
+                <div class="skeleton-line title skeleton-pulse"></div>
+                <div class="skeleton-line meta skeleton-pulse"></div>
+                <div class="skeleton-line meta short skeleton-pulse"></div>
+              </div>
+            }
+          </div>
+        } @else if (items().length === 0) {
+          <div class="empty-card">
+            <i class="pi pi-book empty-icon" aria-hidden="true"></i>
+            <h3>No books found</h3>
+            @if (narrowed()) {
+              <p>No book matches the search with these filters.</p>
+              <button type="button" class="empty-action" (click)="clearFilters()">Clear the filters</button>
+            } @else {
+              <p>Try adjusting your search keywords or switching the source filter.</p>
+            }
+          </div>
+        } @else {
+          <app-paginator
+            [currentPage]="currentPage()"
+            [totalPages]="totalPages()"
+            [totalCount]="totalCount()"
+            [pageSize]="pageSizeParam()"
+            [hasNext]="hasNext()"
+            [hasPrevious]="hasPrevious()"
+            [loading]="loading()"
+            [showPageSize]="true"
+            (first)="firstPage()"
+            (prev)="prevPage()"
+            (next)="nextPage()"
+            (last)="lastPage()"
+            (pageSizeChange)="onPageSizeChange($event)"
+          >
+          </app-paginator>
+
+          <div class="grid">
+            @for (book of items(); track book.id) {
+              <app-book-card
+                [book]="book"
+                [showErrors]="false"
+                (view)="onView($event)"
+              ></app-book-card>
+            }
+          </div>
+
+          <app-paginator
+            [currentPage]="currentPage()"
+            [totalPages]="totalPages()"
+            [totalCount]="totalCount()"
+            [pageSize]="pageSizeParam()"
+            [hasNext]="hasNext()"
+            [hasPrevious]="hasPrevious()"
+            [loading]="loading()"
+            [showPageSize]="false"
+            (first)="firstPage()"
+            (prev)="prevPage()"
+            (next)="nextPage()"
+            (last)="lastPage()"
+          >
+          </app-paginator>
+        }
+      </div>
+    </div>
+  </div>
+</div>

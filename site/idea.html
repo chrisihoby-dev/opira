@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>The idea | Opira</title>
+  <meta name="description" content="Opira's three layers and one rule, then one real request, starting a Gutenberg collection, followed through them.">
+  <link rel="icon" type="image/svg+xml" href="img/opira-mark.svg">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html"><img src="img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
+      <nav aria-label="Pages">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="idea.html" aria-current="page">The idea</a></li>
+          <li><a href="concepts.html">Concepts</a></li>
+          <li><a href="evidence.html">Evidence</a></li>
+          <li><a href="try-it.html">Try it</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <p class="eyebrow">The idea</p>
+    <h1>Three layers, one rule</h1>
+    <p class="lead">Opira is organised in three layers, and one rule: dependencies point inward. The functional variant changes how the layers talk to each other. This page shows the layers, then follows one real request through them.</p>
+
+    <h2 id="layers">Three layers</h2>
+
+    <div class="layers-row">
+    <figure class="figure inline">
+      <svg viewBox="0 0 360 360" role="img" aria-labelledby="layers-title layers-desc">
+        <title id="layers-title">Three nested layers</title>
+        <desc id="layers-desc">The domain, holding the business rules, sits in the centre. Around it are the ports, single-method interfaces. Around those are the adapters: databases, web servers, book sources and the auth server. Arrows point inward from the outer layers to the centre.</desc>
+        <defs>
+          <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path class="svg-arrowhead" d="M0 0 L10 5 L0 10 z"/>
+          </marker>
+        </defs>
+        <rect class="svg-ring-adapters" x="10" y="10" width="340" height="340" rx="40"/>
+        <rect class="svg-ring-ports" x="66" y="66" width="228" height="228" rx="30"/>
+        <rect class="svg-domain" x="126" y="126" width="108" height="108" rx="20"/>
+        <text class="svg-title t-adapters" x="180" y="35" text-anchor="middle">Adapters</text>
+        <text class="svg-sub t-adapters" x="180" y="52" text-anchor="middle">databases, web, sources, auth</text>
+        <text class="svg-title t-ports" x="180" y="91" text-anchor="middle">Ports</text>
+        <text class="svg-sub t-ports" x="180" y="108" text-anchor="middle">single-method interfaces</text>
+        <text class="svg-title t-domain" x="180" y="176" text-anchor="middle">Domain</text>
+        <text class="svg-sub t-domain" x="180" y="195" text-anchor="middle">the rules</text>
+        <line class="svg-arrow" x1="24" y1="180" x2="58" y2="180" marker-end="url(#arrowhead)"/>
+        <line class="svg-arrow" x1="336" y1="180" x2="302" y2="180" marker-end="url(#arrowhead)"/>
+        <line class="svg-arrow" x1="76" y1="180" x2="118" y2="180" marker-end="url(#arrowhead)"/>
+        <line class="svg-arrow" x1="284" y1="180" x2="242" y2="180" marker-end="url(#arrowhead)"/>
+      </svg>
+      <figcaption>Dependencies point inward: the outer layers know the inner ones, never the reverse.</figcaption>
+    </figure>
+
+    <div class="layers">
+      <section class="card l-domain" aria-labelledby="l-domain">
+        <h3 id="l-domain"><span class="tag domain">Domain</span>The rules</h3>
+        <p>What a collection session is, when it may pause, how pages are queued, what counts as an error. No HTTP, SQL or framework code. A Konsist test fails the build if it imports from the layers around it.</p>
+      </section>
+      <section class="card l-ports" aria-labelledby="l-ports">
+        <h3 id="l-ports"><span class="tag port">Ports</span>What the rules need</h3>
+        <p>Small interfaces for what the domain needs from the outside. In the functional variant most of them have one function, so a port is close to &ldquo;a function the domain is given&rdquo;.</p>
+      </section>
+      <section class="card l-adapters" aria-labelledby="l-adapters">
+        <h3 id="l-adapters"><span class="tag adapter">Adapters</span>The world</h3>
+        <p>The code that talks to the world: the web routes, Postgres, MongoDB, the Gutendex API, the Supabase auth server. Each one implements a port or calls a use case.</p>
+      </section>
+    </div>
+    </div>
+
+    <p>In the functional variant, the rules receive the ports they need as <code>context(...)</code> parameters, and expected failures travel as values (typed errors) and are not thrown.</p>
+
+    <h2 id="flow">One flow: starting a Gutenberg collection</h2>
+    <p>Each step is tagged with its layer, and names the file it lives in.</p>
+
+    <ol class="flow">
+      <li>
+        <div class="step-body">
+          <span class="step-title"><span class="tag adapter">Adapter</span>The route</span>
+          <p><code>POST /collection/session/start</code> turns the request into a <code>CollectionTarget</code> and calls the service. No rules here.</p>
+          <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/inbound/collection/handler/CollectionHandler.kt"><code>CollectionHandler.kt</code></a></p>
+        </div>
+      </li>
+      <li>
+        <div class="step-body">
+          <span class="step-title"><span class="tag adapter">Adapter</span>The check</span>
+          <p>Before anything starts, it asks a <code>CollectionTargetCheck</code> port whether the source can serve this target. If not, the answer is a 422 with the reason. Only Books to Scrape has such a check today.</p>
+          <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/inbound/collection/service/CollectionService.kt"><code>CollectionService.kt</code></a></p>
+        </div>
+      </li>
+      <li>
+        <div class="step-body">
+          <span class="step-title"><span class="tag port">Port</span>Start</span>
+          <p><code>StartCollectionUseCase</code> is a one-function port. Its implementation creates the session through a <code>CollectionSessionCreator</code> port (Postgres behind it), launches the work in the background and returns the session id at once.</p>
+          <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/infrastructure/config/SharedCollectionModule.kt"><code>SharedCollectionModule.kt</code></a></p>
+        </div>
+      </li>
+      <li>
+        <div class="step-body">
+          <span class="step-title"><span class="tag adapter">Adapter</span>Routing</span>
+          <p>A registry picks the strategy for the session (scraping or API) and calls the domain&rsquo;s engine, passing it the ports it needs.</p>
+          <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/inbound/collection/strategy/CollectionStrategyRegistry.kt"><code>CollectionStrategyRegistry.kt</code></a></p>
+        </div>
+      </li>
+      <li class="highlight">
+        <div class="step-body">
+          <span class="step-title"><span class="tag domain">Domain</span>The engine</span>
+          <p><code>startStatefulApiIntegration</code> is a plain <code>suspend</code> function that declares its ports in <code>context(...)</code>. It:</p>
+          <ul>
+            <li>acquires a time-limited lease through a port, so only one worker runs the session;</li>
+            <li>queues pages and processes them in batches;</li>
+            <li>calls the <code>ApiBooksPageFetcher</code> port for each page, and hands the books to the <code>CollectedBookStorer</code> port;</li>
+            <li>on a failed page, pauses the session with the source&rsquo;s own message.</li>
+          </ul>
+          <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/StatefulApiIntegrationEngine.kt"><code>StatefulApiIntegrationEngine.kt</code></a>, <a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/ApiIntegrationQueueProcessor.kt"><code>ApiIntegrationQueueProcessor.kt</code></a></p>
+        </div>
+      </li>
+      <li>
+        <div class="step-body">
+          <span class="step-title"><span class="tag adapter">Adapters</span>Behind the ports</span>
+          <p>The fetcher is the Gutendex adapter (or Google Books). The storer is an adapter that posts the books to the book API over HTTP, where validation decides what is stored and what goes to the triage list. The lease is a Postgres table.</p>
+          <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/outbound/gutendex/ResilientGutendexApiBooksPageFetcher.kt"><code>ResilientGutendexApiBooksPageFetcher.kt</code></a>, <a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/outbound/shared/CollectedBookCollector.kt"><code>CollectedBookCollector.kt</code></a>, <a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/outbound/shared/db/PostgresActiveSessionLeaseRepository.kt"><code>PostgresActiveSessionLeaseRepository.kt</code></a></p>
+        </div>
+      </li>
+    </ol>
+
+    <p>The port the engine calls for each page:</p>
+    <pre><code>fun interface ApiBooksPageFetcher {
+    suspend operator fun invoke(query: ApiFetchQuery): ApiFetchResult
+}</code></pre>
+    <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/ports/outbound/collection/api/ApiBooksPageFetcher.kt"><code>ApiBooksPageFetcher.kt</code></a></p>
+
+    <p>The engine&rsquo;s signature (its body is shortened here):</p>
+    <pre><code>context(
+    statePorts: ApiIntegrationStatePorts,
+    executionPorts: ApiIntegrationExecutionPorts,
+    engineObserver: ApiIntegrationEngineObserver
+)
+suspend fun startStatefulApiIntegration(session: ApiCollection) { ... }</code></pre>
+    <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/StatefulApiIntegrationEngine.kt"><code>StatefulApiIntegrationEngine.kt</code></a></p>
+
+    <h2 id="never-sees">What the domain never sees</h2>
+    <p>Ktor, HTTP clients, Gutendex&rsquo;s JSON, SQL, and where the books end up. Replacing Gutendex means writing another adapter for the fetcher port and changing the wiring. That is what the <a href="evidence.html">Evidence</a> page measures.</p>
+
+    <h2 id="pragmatic">Pragmatic choices</h2>
+    <div class="cards">
+      <section class="card neutral" aria-label="Pragmatic choices">
+        <ul>
+          <li><strong>Ports are grouped to keep signatures short.</strong> Every port has one function, but a use case that needs many of them receives them in groups (<code>ApiIntegrationStatePorts</code>, <code>ApiIntegrationExecutionPorts</code>), as the guidelines allow when capabilities are always used together. The trade-off: a group can give a use case more than it uses. The session repository in the engine&rsquo;s group bundles nine small ports, and the API flow uses five of them.</li>
+          <li><strong>A small use case lives in the wiring.</strong> Starting a session only creates it and launches the work, so it is a short lambda in the DI module rather than a domain function. There are no rules in it to test on their own.</li>
+          <li><strong>Thin use cases stay classes.</strong> When a use case is only an entry point over one port, with no rules and no chain of calls, it is a class that receives the port in its constructor. User search offers five lookups over the same <code>UserFinder</code>, so the dependency is declared once rather than five times. Context parameters are kept for use cases with rules and a flow, where seeing each step&rsquo;s ports pays off.</li>
+        </ul>
+      </section>
+    </div>
+
+    <h2 id="next">Where to go next</h2>
+    <ul class="next">
+      <li><a href="concepts.html">Concepts<small>Ports, context, errors</small></a></li>
+      <li><a href="evidence.html">Evidence<small>What it bought and cost</small></a></li>
+    </ul>
+  </main>
+
+  <footer class="site-footer">
+    <p>Opira is open source. <a href="https://github.com/chrisihoby-dev/opira">Source and licence in the repository</a>.</p>
+  </footer>
+</body>
+</html>

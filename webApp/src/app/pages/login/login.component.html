@@ -1,0 +1,117 @@
+<div class="login-page">
+  <div class="card">
+    <div class="avatar" aria-hidden="true"></div>
+
+    <h2 class="title">Sign in</h2>
+    <p class="subtitle">to continue to your account</p>
+
+    @if (errorMsg()) {
+      <p class="error" role="alert">{{ errorMsg() }}</p>
+    }
+
+    <form [formRoot]="loginForm" (submit)="onSubmit()" novalidate>
+      <label class="field-label" for="email">Email</label>
+      <input
+        id="email"
+        type="email"
+        [formField]="loginForm.email"
+        [attr.aria-invalid]="
+          (loginForm.email().touched() || submitted()) && loginForm.email().invalid()
+            ? 'true'
+            : null
+        "
+        autocomplete="email"
+        class="text-input"
+        placeholder="you@example.com"
+      />
+      @if ((loginForm.email().touched() || submitted()) && loginForm.email().invalid()) {
+        <p class="field-error">{{ loginForm.email().errors()?.[0]?.message }}</p>
+      }
+
+      <label class="field-label" for="password">Password</label>
+      <div class="password-row">
+        <input
+          id="password"
+          [type]="hide() ? 'password' : 'text'"
+          [formField]="loginForm.password"
+          [attr.aria-invalid]="
+            (loginForm.password().touched() || submitted()) && loginForm.password().invalid()
+              ? 'true'
+              : null
+          "
+          autocomplete="current-password"
+          class="text-input flex"
+          placeholder="••••••••"
+        />
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="togglePassword()"
+          [attr.aria-pressed]="!hide()"
+          aria-label="Toggle password visibility"
+        >
+          <img
+            [src]="hide() ? 'assets/icons/eye-closed.svg' : 'assets/icons/eye-open.svg'"
+            width="20"
+            height="20"
+            alt=""
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+      @if ((loginForm.password().touched() || submitted()) && loginForm.password().invalid()) {
+        <p class="field-error">{{ loginForm.password().errors()?.[0]?.message }}</p>
+      }
+
+      <div class="options-row">
+        <label class="remember">
+          <input type="checkbox" [formField]="loginForm.rememberMe" />
+          <span>Keep me signed in</span>
+        </label>
+        <span class="badge-disabled" title="Password recovery is managed via your OAuth provider">
+          Reset soon
+        </span>
+      </div>
+
+      <button class="primary-btn" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Signing in…' : 'SIGN IN' }}
+      </button>
+    </form>
+
+    <div class="hr"><span>or</span></div>
+
+    @if (googleSignInEnabled) {
+      <button
+        class="oauth-btn google"
+        type="button"
+        aria-label="Continue with Google"
+        [disabled]="loading() || oauthLoading() !== null"
+        (click)="signInWithGoogle()"
+      >
+        @if (oauthLoading() === 'google') {
+          <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+          <span>Connecting to Google…</span>
+        } @else {
+          <img class="brand-icon" src="assets/icons/google.svg" alt="" aria-hidden="true" />
+          <span>Continue with Google</span>
+        }
+      </button>
+    }
+
+    <button
+      class="oauth-btn apple"
+      type="button"
+      aria-label="Continue with Apple"
+      disabled
+      title="Apple sign-in coming soon"
+    >
+      <img class="brand-icon" src="assets/icons/apple.svg" alt="" aria-hidden="true" />
+      <span>Continue with Apple</span>
+      <span class="badge-disabled">Coming soon</span>
+    </button>
+
+    <p class="footer">
+      Don't have an account? <a class="link" routerLink="/signup">Create account</a>
+    </p>
+  </div>
+</div>

@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Concepts | Opira</title>
+  <meta name="description" content="The seven ideas Opira's code relies on, each with its advantages, its drawbacks and a snippet from the real code.">
+  <link rel="icon" type="image/svg+xml" href="img/opira-mark.svg">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html"><img src="img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
+      <nav aria-label="Pages">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="idea.html">The idea</a></li>
+          <li><a href="concepts.html" aria-current="page">Concepts</a></li>
+          <li><a href="evidence.html">Evidence</a></li>
+          <li><a href="try-it.html">Try it</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <p class="eyebrow">Concepts</p>
+    <h1>Seven ideas the code relies on</h1>
+    <p class="lead">Each one says what it is, what it gives, what it costs, and where to see it in Opira. The snippets are copied from the code.</p>
+
+    <nav class="toc" aria-labelledby="toc-title">
+      <h2 id="toc-title">On this page</h2>
+      <ol>
+        <li><a href="#ports">Single-method ports, bound with <code>::</code></a></li>
+        <li><a href="#context">Context parameters</a></li>
+        <li><a href="#commands">Commands and responses as sealed types</a></li>
+        <li><a href="#errors">Typed errors with Arrow</a></li>
+        <li><a href="#inside-out">Inside-out order and in-memory tests</a></li>
+        <li><a href="#when-port">When a port is needed, and when it isn&rsquo;t</a></li>
+        <li><a href="#leases">Leases and atomic updates</a></li>
+      </ol>
+    </nav>
+
+    <section class="concept" aria-labelledby="ports">
+      <h2 id="ports">1. Single-method ports, bound with <code>::</code></h2>
+      <p>A port is an interface with one function. Its implementation is usually a method on an ordinary class, such as a Mongo repository, bound in the wiring with a function reference.</p>
+      <pre><code>fun interface BookDetailsFetcher {
+    suspend operator fun invoke(id: String): BookItem?
+}</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/ports/outbound/book/BooksSearcher.kt"><code>BooksSearcher.kt</code></a></p>
+      <pre><code>bookDetailsFetcher = BookDetailsFetcher(
+    mongoValidatedBookRepository::findBookById
+),</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/infrastructure/config/BookModule.kt"><code>BookModule.kt</code></a> (one line in the code, wrapped here)</p>
+      <p><strong>Why a <code>fun interface</code> and not a <code>typealias</code>.</strong> A typealias is only another name for a function type, so a value that fits one alias fits every alias of the same shape. A <code>fun interface</code> is a type of its own: the compiler will not accept a <code>UserSaver</code> where a <code>UserByEmailFinder</code> is expected, and the port carries its own documentation. The domain&rsquo;s ports, and the callbacks it hands to adapters, are <code>fun interface</code>s, with two exceptions that keep a few operations together on purpose: <code>UserPresenceTracker</code>, whose three operations always travel together, and <code>UserFinder</code>, whose five lookups serve the user search together. Function types remain only in a few adapter helpers written in Ktor&rsquo;s style, with a receiver.</p>
+      <div class="cards two">
+        <section class="card fits" aria-label="Advantages">
+          <h3>Advantages</h3>
+          <ul>
+            <li>The domain sees only the one function it needs.</li>
+            <li>The ports follow what each use case needs, not the shape of a repository: interface segregation and single responsibility in practice. When a flow needs several ports together, they are grouped (see <a href="#context">concept 2</a>).</li>
+            <li>The repository keeps normal, named methods.</li>
+            <li>A test passes a lambda.</li>
+          </ul>
+        </section>
+        <section class="card neutral" aria-label="Drawbacks">
+          <h3>Drawbacks</h3>
+          <ul>
+            <li>Each port needs a binding line in the module that wires it, so the wiring grows with the number of ports.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="context">
+      <h2 id="context">2. Context parameters</h2>
+      <p>A use case with rules is a top-level <code>suspend</code> function that declares the ports it needs as <code>context(...)</code> parameters (thin ones stay classes; see <a href="idea.html#pragmatic">Pragmatic choices</a>). A dependency injection container builds the adapters in the module files, manages their lifecycle, and passes them to the function as named arguments.</p>
+      <pre><code>context(
+    uniqueness: UserUniquenessPorts,
+    storage: UserStoragePorts,
+    auth: AuthRegistrationPorts
+)
+suspend fun standardSignUp(
+    command: StandardSignupCommand,
+): SignupBaseResponse</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>SignUpUser.kt</code></a></p>
+      <p>The domain contains no dependency injection code, so the container can change. The same module, <code>user-core-domain</code>, is wired with Ktor&rsquo;s dependency injection in the book API (see <a href="#commands">concept 3</a>) and with Koin in the Android app&rsquo;s shared code:</p>
+      <pre><code>single&lt;UserLoginUseCase&gt; {
+    val authRepo = get&lt;AuthenticationRepository&gt;()
+    val standardHandler = LoginHandler(authRepo::login)
+    val ssoHandler = SsoHandler(authRepo::ssoLogin)
+
+    UserLoginUseCase { command ->
+        when (command) {
+            is StandardLoginCommand -> standardLogin(loginHandler = standardHandler, command = command)
+            is SsoLoginCommand -> ssoLogin(ssoHandler = ssoHandler, command = command)
+        }
+    }
+}</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/shared/src/commonMain/kotlin/org/opira/common/module/CommonModule.kt"><code>CommonModule.kt</code></a> (Koin)</p>
+      <div class="cards two">
+        <section class="card fits" aria-label="Advantages">
+          <h3>Advantages</h3>
+          <ul>
+            <li>What a use case depends on is visible in its signature, and so is every function it calls inside the domain: the flow states which ports it reaches at each step, a function that needs less declares less, and the compiler checks the whole chain.</li>
+            <li>Such a use case is a function, not a class to instantiate. A test calls it with lambdas.</li>
+            <li>Lifecycles and scopes stay with the container, so context parameters only carry the ports.</li>
+            <li>The domain does not depend on the container: Opira wires it with Ktor&rsquo;s dependency injection on the server and with Koin on Android. We have not tried Spring, but only the wiring would change.</li>
+          </ul>
+        </section>
+        <section class="card neutral" aria-label="Drawbacks">
+          <h3>Drawbacks</h3>
+          <ul>
+            <li>The price of that transparency: when a function deep in a flow needs a new port, every function above it in the domain adds it to its <code>context(...)</code> list. Before Opira grouped its ports, the API flow repeated the same five ports in each of its functions, and grouping them touched 11 files. Now adding a port to a group changes no function signature (see <a href="idea.html#pragmatic">Pragmatic choices</a>).</li>
+            <li>Some tools lag behind: Detekt cannot check imports used only by context parameters, so Opira replaces that check with a Konsist rule (<code>no unused imports</code>, see <a href="try-it.html#break">exercise 3</a>).</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="commands">
+      <h2 id="commands">3. Commands and responses as sealed types</h2>
+      <p>An inbound use case takes a sealed command and returns a sealed response. The wiring maps each kind of command to a domain function.</p>
+      <pre><code>sealed interface SignupCommand
+
+data class StandardSignupCommand(...) : SignupCommand
+
+data class SsoSignupCommand(...) : SignupCommand</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/domain/core/UserDomain.kt"><code>UserDomain.kt</code></a> (fields shortened)</p>
+      <pre><code>UserSignupUseCase { command ->
+    when (command) {
+        is StandardSignupCommand -> standardSignUp(
+            uniqueness = uniquenessPorts,
+            storage = storagePorts,
+            auth = authPorts,
+            command = command
+        )
+        is SsoSignupCommand -> ssoSignUp(
+            storage = storagePorts,
+            command = command
+        )
+    }
+}</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/infrastructure/config/UserModule.kt"><code>UserModule.kt</code></a></p>
+      <div class="cards two">
+        <section class="card fits" aria-label="Advantages">
+          <h3>Advantages</h3>
+          <ul>
+            <li>The <code>when</code> is exhaustive: adding a new kind of command fails to compile until it is handled.</li>
+          </ul>
+        </section>
+        <section class="card neutral" aria-label="Drawbacks">
+          <h3>Drawbacks</h3>
+          <p>None found in Opira&rsquo;s code.</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="errors">
+      <h2 id="errors">4. Typed errors with Arrow</h2>
+      <p>Validation does not throw, and the domain&rsquo;s signatures hold no <code>Either</code>. Arrow&rsquo;s <code>Raise</code> is a context parameter declared beside the ports, as in <code>context(_: Raise&lt;Nel&lt;DomainError&gt;&gt;, uniqueness: UserUniquenessPorts)</code> (<a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>SignUpUser.kt</code></a>). Every problem is accumulated and returned as values. At the edge of the signup use case, <code>fold</code> turns the errors into <code>SignupError</code>, one of the sealed responses of <a href="#commands">concept 3</a>, so its callers see no Arrow type.</p>
+      <pre><code>ensureOrAccumulate(
+    isTextFilled(bookInfo.isbn),
+    buildErrorWithId(bookInfo.id, ValidationMessages.ISBN_MISSING)
+)
+ensureOrAccumulate(
+    isTextFilled(bookInfo.title),
+    buildErrorWithId(bookInfo.id, ValidationMessages.TITLE_MISSING)
+)</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/domain/model/book/entity/BookEntity.kt"><code>BookEntity.kt</code></a></p>
+      <div class="cards two">
+        <section class="card fits" aria-label="Advantages">
+          <h3>Advantages</h3>
+          <ul>
+            <li>A book with three problems reports all three, not just the first.</li>
+            <li>Because the errors are values, the book goes to the triage list with its reasons instead of being lost. The Books to Scrape books land there with &ldquo;Isbn should be provided&rdquo; and &ldquo;Authors should be provided and not empty&rdquo;.</li>
+          </ul>
+        </section>
+        <section class="card neutral" aria-label="Drawbacks">
+          <h3>Drawbacks</h3>
+          <ul>
+            <li>The accumulation API used here is marked experimental: the file opts in to <code>ExperimentalRaiseAccumulateApi</code>.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="inside-out">
+      <h2 id="inside-out">5. Inside-out order and in-memory tests</h2>
+      <p>Features are built from the centre outward: domain types, then ports, then the use case and its tests, then the adapters, then the routes, then the integration tests. The domain tests run in memory, with lambdas standing in for ports.</p>
+      <pre><code>suspend fun executeBootstrap(
+    emailFinder: UserByEmailFinder = UserByEmailFinder { null },
+    usernameFinder: UserByUsernameFinder = UserByUsernameFinder { null },
+    userSaver: UserSaver = UserSaver { it },
+    signupHandler: SignupHandler = SignupHandler { email, _, _, _ -> SignupSuccess("mock-uid", email) },
+    command: BootstrapAdminCommand
+) = bootstrapAdmin(...)</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonTest/kotlin/org/opira/user/application/usecase/auth/BootstrapAdminTest.kt"><code>BootstrapAdminTest.kt</code></a> (call shortened)</p>
+      <div class="cards two">
+        <section class="card fits" aria-label="Advantages">
+          <h3>Advantages</h3>
+          <ul>
+            <li>The rules can be written and tested before any database or server exists.</li>
+            <li>The domain tests need no containers.</li>
+            <li>Tests against real databases (Opira uses Testcontainers) are needed only for the adapters, not for the rules.</li>
+          </ul>
+        </section>
+        <section class="card neutral" aria-label="Drawbacks">
+          <h3>Drawbacks</h3>
+          <p>None found in Opira&rsquo;s code.</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="when-port">
+      <h2 id="when-port">6. When a port is needed, and when it isn&rsquo;t</h2>
+      <ul>
+        <li><strong>A business capability gets a port:</strong> book sources, storage, the auth server, notifications. These are the things you may want to replace or fake.</li>
+        <li><strong>A low-level platform difference uses Kotlin&rsquo;s <code>expect</code>/<code>actual</code> instead:</strong> the HTTP engine for each platform, or saving a file on a phone.</li>
+        <li><strong>Pure logic needs neither.</strong> It stays a plain function, like the one that writes a paused session&rsquo;s reason (<a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/ApiIntegrationQueueProcessor.kt"><code>apiPauseReason</code></a>).</li>
+      </ul>
+      <pre><code>expect fun provideHttpEngine(): HttpClientEngine</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/shared/src/commonMain/kotlin/org/opira/common/module/CommonModule.kt"><code>CommonModule.kt</code></a></p>
+    </section>
+
+    <section class="concept" aria-labelledby="leases">
+      <h2 id="leases">7. Leases and atomic updates</h2>
+      <p>The collection services are designed to run as several instances at once.</p>
+      <ul>
+        <li><strong>Leases.</strong> A worker takes a lease on a session before running it. The lease lasts 30 seconds and a watchdog renews it every 10. A worker that loses its lease stops (<a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/StatefulApiIntegrationEngine.kt"><code>StatefulApiIntegrationEngine.kt</code></a>).</li>
+        <li><strong>Atomic updates.</strong> State changes are conditional updates, so two instances cannot both resume the same session: only one update matches, and the other sees <code>false</code> and stops.</li>
+      </ul>
+      <pre><code>CollectionSessionsTable.update({
+    (CollectionSessionsTable.id eq sessionId) and (CollectionSessionsTable.status eq expected)
+}) {
+    it[CollectionSessionsTable.status] = newStatus
+}</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/outbound/shared/db/PostgresCollectionSessionRepository.kt"><code>PostgresCollectionSessionRepository.kt</code></a> (shortened)</p>
+      <div class="cards two">
+        <section class="card fits" aria-label="Advantages">
+          <h3>Advantages</h3>
+          <ul>
+            <li>By design, correctness does not depend on there being one instance.</li>
+          </ul>
+        </section>
+        <section class="card neutral" aria-label="Drawbacks">
+          <h3>Drawbacks</h3>
+          <ul>
+            <li>Parts to maintain: a lease table, a watchdog, recovery at start-up.</li>
+          </ul>
+        </section>
+      </div>
+      <p>This is a design, not a measured result: the load tests were not run for the showcase.</p>
+    </section>
+
+    <section class="concept" aria-labelledby="related">
+      <h2 id="related">Related work</h2>
+      <ul>
+        <li><strong>Ports and adapters, or hexagonal architecture.</strong> <a href="https://alistair.cockburn.us/hexagonal-architecture/">Alistair Cockburn&rsquo;s pattern</a>, published in 2005: an application driven by users, programs, tests or scripts alike, developed and tested apart from its databases and devices.</li>
+        <li><strong>Functional core, imperative shell.</strong> Gary Bernhardt&rsquo;s idea, from the <a href="https://www.destroyallsoftware.com/talks/boundaries"><em>Boundaries</em> talk</a> and a <a href="https://www.destroyallsoftware.com/screencasts/catalog/functional-core-imperative-shell">Destroy All Software screencast</a> (2012): decisions in pure functions, side effects in a thin shell. Opira&rsquo;s single-function ports and in-memory tests point the same way, without a strict split.</li>
+        <li><strong><a href="https://arrow-kt.io/">Arrow</a>.</strong> The Kotlin library behind Opira&rsquo;s typed errors.</li>
+        <li><strong><a href="https://docs.konsist.lemonappdev.com/">Konsist</a>.</strong> The Kotlin library behind Opira&rsquo;s architecture tests. For Java code, <a href="https://www.archunit.org/">ArchUnit</a> does a similar job.</li>
+        <li><strong><a href="https://kotlinlang.org/docs/context-parameters.html">Kotlin context parameters</a>.</strong> The official documentation; how Opira uses them is in <a href="#context">concept 2</a>.</li>
+      </ul>
+    </section>
+
+    <h2 id="next">Where to go next</h2>
+    <ul class="next">
+      <li><a href="evidence.html">Evidence<small>What it bought and cost</small></a></li>
+      <li><a href="try-it.html">Try it<small>Exercises</small></a></li>
+    </ul>
+  </main>
+
+  <footer class="site-footer">
+    <p>Opira is open source. <a href="https://github.com/chrisihoby-dev/opira">Source and licence in the repository</a>.</p>
+  </footer>
+</body>
+</html>

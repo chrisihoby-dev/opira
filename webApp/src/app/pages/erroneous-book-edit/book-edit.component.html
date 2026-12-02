@@ -1,0 +1,203 @@
+<div class="page light-bg">
+  <div class="header">
+    <h2 class="title">
+      {{ aiFixedBook() ? 'Edit AI Suggestion book details' : 'Edit Book Details' }}
+    </h2>
+  </div>
+
+  <p-card class="p-shadow-6">
+    <!-- Cover drop area with upload -->
+    <div class="drop-area" (drop)="onDrop($event)" (dragover)="onDragOver($event)">
+      <img class="cover-thumb" [src]="coverUrl()" alt="Book cover"/>
+      <div class="drop-text">
+        @if (provenance('cover'); as p) {
+          <div><span class="origin-badge" [class.catalog]="p.origin === 'LOOKUP'">Cover: {{ p.label }}</span></div>
+        }
+        <div>
+          Drag-and-drop file upload or
+          <button class="fake-link" type="button" (click)="onChangeCover()">browse here</button>
+          .
+        </div>
+        <p-button
+          label="Change Cover"
+          styleClass="p-button-outlined p-button-sm"
+          (onClick)="onChangeCover()"
+        ></p-button>
+      </div>
+      <!-- Hidden file input to select cover -->
+      <input
+        #coverInput
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        (change)="onFileSelected($event)"
+        hidden
+      />
+    </div>
+
+    <!-- Feedback messages -->
+    @if (successMessage(); as ok) {
+      <div class="alert success" role="status">
+        <div>{{ ok }}</div>
+        @if (saved()) {
+          <div class="post-save-actions">
+            <p-button
+              [label]="editsErroneousBook ? 'Back to the list' : 'Back to the book'"
+              icon="pi pi-arrow-left"
+              (onClick)="onBackAfterSave()"
+            ></p-button>
+            @if (editsErroneousBook) {
+              <p-button
+                label="Fix the next one"
+                icon="pi pi-forward"
+                [loading]="findingNext()"
+                (onClick)="onFixNext()"
+              ></p-button>
+            }
+            @if (editsErroneousBook && bookModel().isbn) {
+              <p-button
+                label="Open the book"
+                icon="pi pi-external-link"
+                styleClass="p-button-outlined"
+                (onClick)="onOpenSavedBook()"
+              ></p-button>
+            }
+          </div>
+        }
+      </div>
+    }
+    @if (errorMessage(); as err) {
+      <div class="alert error">{{ err }}</div>
+    }
+    @if (nextMessage(); as note) {
+      <div class="alert warning" role="status">{{ note }}</div>
+    }
+
+    <!-- Review notes of the fix proposal: what to double-check before saving -->
+    @if (reviewWarnings().length > 0 || stillMissingText()) {
+      <div class="alert warning" role="status">
+        @if (stillMissingText(); as missing) {
+          <div>Still missing after this proposal: {{ missing }}.</div>
+        }
+        @for (warning of reviewWarnings(); track warning) {
+          <div>{{ warning }}</div>
+        }
+      </div>
+    }
+
+    <form class="form" [class.is-saved]="saved()" [attr.inert]="saved() ? '' : null">
+      <!-- Title -->
+      <div class="field full">
+        <label for="title">Book Title</label>
+        @if (provenance('title'); as p) {
+          <span class="origin-badge" [class.catalog]="p.origin === 'LOOKUP'">{{ p.label }}</span>
+        }
+        <input pInputText id="title" [formField]="bookForm.title" placeholder="Enter title"/>
+      </div>
+
+      <!-- Authors (PrimeNG v20: p-chips removed; using simple comma-separated input) -->
+      <div class="field full">
+        <label for="authors">Author(s)</label>
+        @if (provenance('authors'); as p) {
+          <span class="origin-badge" [class.catalog]="p.origin === 'LOOKUP'">{{ p.label }}</span>
+        }
+        <input
+          pInputText
+          id="authors"
+          [value]="(bookModel().authors || []).join(', ')"
+          (change)="onAuthorsInput($any($event.target).value)"
+          placeholder="Add authors separated by comma"
+        />
+      </div>
+
+      <div class="field half">
+        <label for="category">Category</label>
+        <input
+          pInputText
+          id="category"
+          [formField]="bookForm.category"
+          placeholder="Enter category"
+        />
+      </div>
+
+      <div class="field half">
+        <label for="language">Language</label>
+        <input
+          pInputText
+          id="language"
+          [formField]="bookForm.language"
+          placeholder="Enter language code (e.g. en)"
+        />
+      </div>
+
+      <div class="field half">
+        <label for="isbn">ISBN</label>
+        @if (provenance('isbn'); as p) {
+          <span class="origin-badge" [class.catalog]="p.origin === 'LOOKUP'">{{ p.label }}</span>
+        }
+        <input pInputText id="isbn" [formField]="bookForm.isbn" placeholder="Enter ISBN"/>
+      </div>
+
+      <div class="field half">
+        <label for="pages">Pages</label>
+        <input pInputText id="pages" type="number" [formField]="bookForm.pageCount"/>
+      </div>
+
+      <div class="field full">
+        <label for="publishedDate">Published Date</label>
+        <p-datepicker
+          inputId="publishedDate"
+          name="publishedDate"
+          [ngModel]="bookModel().publishedDate"
+          (ngModelChange)="onDateChange($event)"
+          [ngModelOptions]="{standalone: true}"
+          [showIcon]="true"
+          dateFormat="yy-mm-dd"
+        ></p-datepicker>
+      </div>
+
+      <div class="field full">
+        <label for="description">Description</label>
+        @if (provenance('description'); as p) {
+          <span class="origin-badge" [class.catalog]="p.origin === 'LOOKUP'">{{ p.label }}</span>
+        }
+        <textarea
+          class="p-inputtext"
+          id="description"
+          [formField]="bookForm.description"
+          rows="6"
+          placeholder="Write a short description..."
+        ></textarea>
+      </div>
+
+      @if (!saved()) {
+        <div class="actions full">
+          @if (editsErroneousBook) {
+            <p-button
+              label="Skip"
+              icon="pi pi-step-forward"
+              styleClass="p-button-text"
+              [loading]="findingNext()"
+              [disabled]="saving()"
+              (onClick)="onSkip()"
+            ></p-button>
+          }
+          <p-button label="Cancel" styleClass="p-button-text" (onClick)="onCancel()"></p-button>
+          <p-button
+            label="Save Changes"
+            [styleClass]="editsErroneousBook ? 'p-button-outlined' : ''"
+            [disabled]="bookForm().invalid() || saving()"
+            (onClick)="onSaveChanges()"
+          ></p-button>
+          @if (editsErroneousBook) {
+            <p-button
+              label="Save and fix the next"
+              icon="pi pi-forward"
+              [disabled]="bookForm().invalid() || saving()"
+              (onClick)="onSaveAndFixNext()"
+            ></p-button>
+          }
+        </div>
+      }
+    </form>
+  </p-card>
+</div>

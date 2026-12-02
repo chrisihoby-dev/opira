@@ -1,0 +1,319 @@
+package org.opira.book.adapters.inbound.routers
+
+import io.kotest.assertions.ktor.client.shouldHaveStatus
+import io.kotest.core.extensions.install
+import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.extensions.testcontainers.TestContainerProjectExtension
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType.Application.Json
+import io.ktor.http.HttpStatusCode.Companion.BadRequest
+import io.ktor.http.HttpStatusCode.Companion.OK
+import io.ktor.http.HttpStatusCode.Companion.Unauthorized
+import io.ktor.http.contentType
+import io.ktor.server.plugins.di.dependencies
+import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.JsonPrimitive
+import org.opira.bookapi.application.adapters.inbound.auth.dtos.SupabaseAuthRecord
+import org.opira.bookapi.application.adapters.inbound.auth.dtos.SupabaseWebhookPayload
+import org.opira.bookapi.application.adapters.inbound.configureUserApiRouting
+import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserCommandRepository
+import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserFinder
+import org.opira.bookapi.infrastructure.config.configureContext
+import org.opira.bookapi.infrastructure.config.createMongoDatabase
+import org.opira.common.utils.createHttpClientForTesting
+import org.opira.common.utils.createTestConfig
+import org.opira.user.application.ports.outbound.search.UserFinder
+import org.opira.user.domain.core.UserEntity
+import org.testcontainers.containers.GenericContainer
+import org.testcontainers.utility.DockerImageName
+
+private const val MONGO_PORT = 27017
+private const val DB_NAME = "books-db"
+private const val WEBHOOK_PATH = "/api/v1/webhooks/auth-sync"
+private const val SECRET_HEADER = "X-Webhook-Secret"
+private const val VALID_SECRET = "dev-secret"
+private const val INVALID_SECRET = "wrong-secret"
+private const val TEST_AUTH_ID = "99887766-5544-3322-1100-aabbccddeeff"
+private const val TEST_EMAIL = "sso.user@example.com"
+private const val TEST_FULL_NAME = "John Doe"
+private const val TEST_FIRST_NAME = "John"
+private const val TEST_LAST_NAME = "Doe"
+private const val TEST_AVATAR_URL = "https://lh3.googleusercontent.com/a/test-avatar"
+
+class AuthWebhookRoutingTest : BehaviorSpec() {
+
+    init {
+        val mongoDBContainer = GenericContainer(DockerImageName.parse("mongo:latest"))
+            .withExposedPorts(MONGO_PORT)
+
+        install(TestContainerProjectExtension(mongoDBContainer))
+
+        val mongoHost = mongoDBContainer.host
+        val mongoPort = mongoDBContainer.getMappedPort(MONGO_PORT)
+        val mongoConnectionString = "mongodb://$mongoHost:$mongoPort"
+
+        val mongoDatabase = createMongoDatabase(mongoConnectionString, DB_NAME)
+        val mongoUserCommandRepository = MongoUserCommandRepository(mongoDatabase)
+        val userFinder: UserFinder = MongoUserFinder(mongoDatabase)
+
+        afterEach {
+            mongoUserCommandRepository.deleteAll()
+        }
+
+        Given("Supabase auth-sync webhook endpoint") {
+
+            When("a request arrives without the X-Webhook-Secret header") {
+                Then("it should return 401 Unauthorized") {
+                    testApplication {
+                        val client = createHttpClientForTesting()
+                        environment {
+                            config = createTestConfig(mongoConnectionString, "dummy-role", "dummy-secret")
+                        }
+                        application {
+                            dependencies.provide { mongoDatabase }
+                            dependencies.provide { mongoUserCommandRepository }
+                            dependencies.provide<UserFinder> { userFinder }
+
+                            configureContext()
+                            configureUserApiRouting()
+                        }
+
+                        val response = client.post(WEBHOOK_PATH) {
+                            contentType(Json)
+                            setBody("{}")
+                        }
+
+                        response shouldHaveStatus Unauthorized
+                        response.bodyAsText() shouldBe "Invalid webhook secret"
+                    }
+                }
+            }
+
+            When("a request arrives with an incorrect X-Webhook-Secret header") {
+                Then("it should return 401 Unauthorized") {
+                    testApplication {
+                        val client = createHttpClientForTesting()
+                        environment {
+                            config = createTestConfig(mongoConnectionString, "dummy-role", "dummy-secret")
+                        }
+                        application {
+                            dependencies.provide { mongoDatabase }
+                            dependencies.provide { mongoUserCommandRepository }
+                            dependencies.provide<UserFinder> { userFinder }
+
+                            configureContext()
+                            configureUserApiRouting()
+                        }
+
+                        val response = client.post(WEBHOOK_PATH) {
+                            header(SECRET_HEADER, INVALID_SECRET)
+                            contentType(Json)
+                            setBody("{}")
+                        }
+
+                        response shouldHaveStatus Unauthorized
+                        response.bodyAsText() shouldBe "Invalid webhook secret"
+                    }
+                }
+            }
+
+            When("a valid Supabase INSERT event is received with valid secret") {
+                Then("it should return 200 OK and persist the SSO user in MongoDB") {
+                    testApplication {
+                        val client = createHttpClientForTesting()
+                        environment {
+                            config = createTestConfig(mongoConnectionString, "dummy-role", "dummy-secret")
+                        }
+                        application {
+                            dependencies.provide { mongoDatabase }
+                            dependencies.provide { mongoUserCommandRepository }
+                            dependencies.provide<UserFinder> { userFinder }
+
+                            configureContext()
+                            configureUserApiRouting()
+                        }
+
+                        val payload = SupabaseWebhookPayload(
+                            type = "INSERT",
+                            table = "users",
+                            schema = "auth",
+                            record = SupabaseAuthRecord(
+                                id = TEST_AUTH_ID,
+                                email = TEST_EMAIL,
+                                rawUserMetaData = mapOf(
+                                    "full_name" to JsonPrimitive(TEST_FULL_NAME),
+                                    "avatar_url" to JsonPrimitive(TEST_AVATAR_URL)
+                                )
+                            )
+                        )
+
+                        val response = client.post(WEBHOOK_PATH) {
+                            header(SECRET_HEADER, VALID_SECRET)
+                            contentType(Json)
+                            setBody(payload)
+                        }
+
+                        response shouldHaveStatus OK
+                        response.bodyAsText() shouldBe "Webhook processed successfully"
+
+                        val persistedUser = userFinder.findUserByEmail(TEST_EMAIL)
+                        persistedUser.shouldNotBeNull()
+                        persistedUser.userId shouldBe TEST_AUTH_ID
+                        persistedUser.email shouldBe TEST_EMAIL
+                        persistedUser.firstName shouldBe TEST_FIRST_NAME
+                        persistedUser.name shouldBe TEST_LAST_NAME
+                        persistedUser.picture shouldBe TEST_AVATAR_URL
+                    }
+                }
+            }
+
+            When("a Supabase UPDATE event is received for an existing SSO user") {
+                Then("it should update OAuth metadata while strictly preserving phoneNumber, address, and username") {
+                    testApplication {
+                        val client = createHttpClientForTesting()
+                        environment {
+                            config = createTestConfig(mongoConnectionString, "dummy-role", "dummy-secret")
+                        }
+                        application {
+                            dependencies.provide { mongoDatabase }
+                            dependencies.provide { mongoUserCommandRepository }
+                            dependencies.provide<UserFinder> { userFinder }
+
+                            configureContext()
+                            configureUserApiRouting()
+                        }
+
+                        // Pre-populate MongoDB with an existing user having custom phoneNumber, address, and username
+                        mongoUserCommandRepository.saveUser(
+                            UserEntity(
+                                userId = TEST_AUTH_ID,
+                                email = TEST_EMAIL,
+                                username = "custom_username",
+                                roles = listOf("user"),
+                                firstName = "OldFirst",
+                                lastName = "OldLast",
+                                phoneNumber = "123456789",
+                                address = "456 Existing St",
+                                picture = "https://old.com/avatar.png"
+                            )
+                        )
+
+                        val updatePayload = SupabaseWebhookPayload(
+                            type = "UPDATE",
+                            table = "users",
+                            schema = "auth",
+                            record = SupabaseAuthRecord(
+                                id = TEST_AUTH_ID,
+                                email = TEST_EMAIL,
+                                rawUserMetaData = mapOf(
+                                    "full_name" to JsonPrimitive("Updated GoogleName"),
+                                    "avatar_url" to JsonPrimitive("https://google.com/updated-avatar.png")
+                                ),
+                                rawAppMetaData = mapOf(
+                                    "provider" to JsonPrimitive("google")
+                                )
+                            )
+                        )
+
+                        val response = client.post(WEBHOOK_PATH) {
+                            header(SECRET_HEADER, VALID_SECRET)
+                            contentType(Json)
+                            setBody(updatePayload)
+                        }
+
+                        response shouldHaveStatus OK
+                        response.bodyAsText() shouldBe "Webhook processed successfully"
+
+                        val updatedUser = userFinder.findUserByEmail(TEST_EMAIL)
+                        updatedUser.shouldNotBeNull()
+                        updatedUser.userId shouldBe TEST_AUTH_ID
+                        updatedUser.email shouldBe TEST_EMAIL
+                        updatedUser.firstName shouldBe "Updated"
+                        updatedUser.name shouldBe "GoogleName"
+                        updatedUser.picture shouldBe "https://google.com/updated-avatar.png"
+                        // PRESERVED user-managed fields:
+                        updatedUser.phoneNumber shouldBe "123456789"
+                        updatedUser.address shouldBe "456 Existing St"
+                        updatedUser.username shouldBe "custom_username"
+                    }
+                }
+            }
+
+            When("a Supabase event with standard email provider is received") {
+                Then("it should ignore the event and return 200 OK without modifying MongoDB") {
+                    testApplication {
+                        val client = createHttpClientForTesting()
+                        environment {
+                            config = createTestConfig(mongoConnectionString, "dummy-role", "dummy-secret")
+                        }
+                        application {
+                            dependencies.provide { mongoDatabase }
+                            dependencies.provide { mongoUserCommandRepository }
+                            dependencies.provide<UserFinder> { userFinder }
+
+                            configureContext()
+                            configureUserApiRouting()
+                        }
+
+                        val emailPayload = SupabaseWebhookPayload(
+                            type = "UPDATE",
+                            table = "users",
+                            schema = "auth",
+                            record = SupabaseAuthRecord(
+                                id = TEST_AUTH_ID,
+                                email = TEST_EMAIL,
+                                rawAppMetaData = mapOf(
+                                    "provider" to JsonPrimitive("email")
+                                )
+                            )
+                        )
+
+                        val response = client.post(WEBHOOK_PATH) {
+                            header(SECRET_HEADER, VALID_SECRET)
+                            contentType(Json)
+                            setBody(emailPayload)
+                        }
+
+                        response shouldHaveStatus OK
+                        response.bodyAsText() shouldBe "Ignoring non-SSO event"
+
+                        val nonExistentUser = userFinder.findUserByEmail(TEST_EMAIL)
+                        nonExistentUser shouldBe null
+                    }
+                }
+            }
+
+            When("a malformed body is received with valid secret") {
+                Then("it should return 400 BadRequest") {
+                    testApplication {
+                        val client = createHttpClientForTesting()
+                        environment {
+                            config = createTestConfig(mongoConnectionString, "dummy-role", "dummy-secret")
+                        }
+                        application {
+                            dependencies.provide { mongoDatabase }
+                            dependencies.provide { mongoUserCommandRepository }
+                            dependencies.provide<UserFinder> { userFinder }
+
+                            configureContext()
+                            configureUserApiRouting()
+                        }
+
+                        val response = client.post(WEBHOOK_PATH) {
+                            header(SECRET_HEADER, VALID_SECRET)
+                            contentType(Json)
+                            setBody("not a valid json")
+                        }
+
+                        response shouldHaveStatus BadRequest
+                    }
+                }
+            }
+        }
+    }
+}

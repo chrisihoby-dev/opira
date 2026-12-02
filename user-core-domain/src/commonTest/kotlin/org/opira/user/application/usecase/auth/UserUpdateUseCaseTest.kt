@@ -1,0 +1,232 @@
+package org.opira.user.application.usecase.auth
+
+import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
+import org.opira.user.application.ports.outbound.search.UserFinder
+import org.opira.user.application.ports.outbound.auth.UserSaver
+import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
+import org.opira.user.domain.core.RegistrationError
+import org.opira.user.domain.core.UniquenessCheckResult
+import org.opira.user.domain.core.User
+import org.opira.user.domain.core.UserEntity
+import org.opira.user.domain.core.UserUpdateError
+import org.opira.user.domain.core.UserUpdateSuccess
+import org.opira.user.domain.core.StandardUpdateUserCommand
+import org.opira.user.domain.core.SsoUpdateUserCommand
+
+private const val EXPECTED_ROLLBACK_PERSIST_CALL_COUNT = 2
+
+class UserUpdateUseCaseTest : BehaviorSpec({
+
+    val existingUser = User(
+        userId = "uid-123",
+        email = "old@example.com",
+        username = "olduser",
+        name = "Old",
+        firstName = "User",
+        roles = listOf("user"),
+        phoneNumber = "123456789",
+        address = "Old Address"
+    )
+
+    val userFinder = object : UserFinder {
+        override suspend fun findUserById(id: String): User? = if (id == "uid-123") existingUser else null
+        override suspend fun findUserByUsername(username: String): User? = null
+        override suspend fun findUserByEmail(email: String): User? = null
+        override suspend fun doesEmailExist(email: String): Boolean = false
+        override suspend fun doesUsernameExist(username: String): Boolean = false
+
+    }
+
+    suspend fun executeUpdate(
+        userFinder: UserFinder,
+        persistUser: UserSaver,
+        syncUserAuth: UserSaver,
+        command: StandardUpdateUserCommand,
+    ) = updateUser(
+        userFinder = userFinder,
+        persistUser = persistUser,
+        syncUserAuth = syncUserAuth,
+        emailUniquenessChecker = EmailUniquenessChecker { UniquenessCheckResult(userFinder.doesEmailExist(it)) },
+        usernameUniquenessChecker = UsernameUniquenessChecker { UniquenessCheckResult(userFinder.doesUsernameExist(it)) },
+        command = command
+    )
+
+    Given("a valid StandardUpdateUserCommand for an existing user") {
+        val validationData = StandardUpdateUserCommand(
+            userId = "uid-123",
+            email = "new@example.com",
+            username = "newuser",
+            lastName = "New",
+            firstName = "User",
+            roles = listOf("user", "admin"),
+            phoneNumber = "987654321",
+            address = "New Address"
+        )
+
+        When("both persist and auth sync savers succeed") {
+            var persistedUser: UserEntity? = null
+            var syncedUser: UserEntity? = null
+
+            val persistUser = UserSaver { newUser ->
+                persistedUser = newUser
+                newUser
+            }
+            val syncUserAuth = UserSaver { newUser ->
+                syncedUser = newUser
+                newUser
+            }
+
+            Then("it should return UserUpdateSuccess and both savers should be called") {
+                val result = executeUpdate(userFinder, persistUser, syncUserAuth, validationData)
+
+                result.shouldBeInstanceOf<UserUpdateSuccess>()
+                persistedUser?.email shouldBe "new@example.com"
+                syncedUser?.email shouldBe "new@example.com"
+                syncedUser?.roles shouldBe listOf("user", "admin") // Uses incoming roles when provided
+            }
+        }
+
+        When("persist saver succeeds but auth sync saver fails") {
+            var persistSavedCount = 0
+            var lastPersistedUser: UserEntity? = null
+
+            val persistUser = UserSaver { newUser ->
+                persistSavedCount++
+                lastPersistedUser = newUser
+                newUser
+            }
+            val syncUserAuth = UserSaver { _ ->
+                RegistrationError(listOf("secondary storage error"))
+            }
+
+            Then("it should return UserUpdateError and rollback the persist saver to the old state") {
+                val result = executeUpdate(userFinder, persistUser, syncUserAuth, validationData)
+
+                result.shouldBeInstanceOf<UserUpdateError> {
+                    it.messageErrors shouldBe listOf("secondary storage error")
+                }
+
+                // 1st call: update to new data
+                // 2nd call: rollback to old data
+                persistSavedCount shouldBe EXPECTED_ROLLBACK_PERSIST_CALL_COUNT
+                lastPersistedUser?.email shouldBe "old@example.com"
+                lastPersistedUser?.username shouldBe "olduser"
+                lastPersistedUser?.address shouldBe "Old Address"
+            }
+        }
+
+        When("persist saver fails") {
+            var syncAuthCalled = false
+
+            val persistUser = UserSaver { _ ->
+                RegistrationError(listOf("primary storage error"))
+            }
+            val syncUserAuth = UserSaver { user ->
+                syncAuthCalled = true
+                user
+            }
+
+            Then("it should return UserUpdateError and not call auth sync saver") {
+                val result = executeUpdate(userFinder, persistUser, syncUserAuth, validationData)
+
+                result.shouldBeInstanceOf<UserUpdateError> {
+                    it.messageErrors shouldBe listOf("primary storage error")
+                }
+                syncAuthCalled shouldBe false
+            }
+        }
+    }
+
+    Given("invalid StandardUpdateUserCommand (missing fields that should fallback to existing)") {
+        val invalidData = StandardUpdateUserCommand(
+            userId = "uid-123",
+            email = "new@example.com"
+            // missing username, lastName, etc. should fallback to existingUser values
+        )
+
+        When("updating") {
+            var persistedUser: UserEntity? = null
+
+            val persistUser = UserSaver { newUser ->
+                persistedUser = newUser
+                newUser
+            }
+            val syncUserAuth = UserSaver { newUser -> newUser }
+
+            Then("it should return UserUpdateSuccess with fallback values applied") {
+                val result = executeUpdate(userFinder, persistUser, syncUserAuth, invalidData)
+
+                result.shouldBeInstanceOf<UserUpdateSuccess>()
+                persistedUser?.email shouldBe "new@example.com"
+                persistedUser?.username shouldBe "olduser"
+                persistedUser?.lastName shouldBe "Old"
+                persistedUser?.firstName shouldBe "User"
+                persistedUser?.roles shouldBe listOf("user") // inherited roles
+                persistedUser?.phoneNumber shouldBe "123456789"
+                persistedUser?.address shouldBe "Old Address"
+            }
+        }
+    }
+
+    Given("a valid SsoUpdateUserCommand for an existing user") {
+        val ssoData = SsoUpdateUserCommand(
+            userId = "uid-123",
+            email = "sso.updated@example.com",
+            firstName = "GoogleFirst",
+            lastName = "GoogleLast",
+            picture = "https://google.com/pic.jpg"
+            // phoneNumber and address are omitted (null)
+        )
+
+        When("ssoUpdateUser is executed") {
+            var persistedUser: UserEntity? = null
+            val persistUser = UserSaver { newUser ->
+                persistedUser = newUser
+                newUser
+            }
+
+            Then("it should update OAuth metadata but preserve existing phoneNumber, address, and username without calling auth sync") {
+                val result = ssoUpdateUser(
+                    userFinder = userFinder,
+                    persistUser = persistUser,
+                    command = ssoData
+                )
+
+                result.shouldBeInstanceOf<UserUpdateSuccess>()
+                persistedUser?.email shouldBe "sso.updated@example.com"
+                persistedUser?.firstName shouldBe "GoogleFirst"
+                persistedUser?.lastName shouldBe "GoogleLast"
+                persistedUser?.picture shouldBe "https://google.com/pic.jpg"
+                persistedUser?.phoneNumber shouldBe "123456789" // preserved!
+                persistedUser?.address shouldBe "Old Address" // preserved!
+                persistedUser?.username shouldBe "olduser" // preserved!
+            }
+        }
+    }
+
+    Given("a non-existing user id") {
+        val validationData = StandardUpdateUserCommand(
+            userId = "non-existent",
+            email = "test@example.com",
+            username = "test",
+            lastName = "Test",
+            firstName = "Test",
+            roles = listOf("user"),
+            phoneNumber = "123",
+            address = "Test"
+        )
+
+        When("updating") {
+            Then("it should return UserUpdateError about user not found") {
+                val result = executeUpdate(userFinder, { it }, { it }, validationData)
+
+                result.shouldBeInstanceOf<UserUpdateError> {
+                    it.messageErrors shouldBe listOf("User with id non-existent not found")
+                }
+            }
+        }
+    }
+})

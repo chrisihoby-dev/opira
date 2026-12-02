@@ -1,0 +1,396 @@
+package org.opira.user.application.usecase.auth
+
+import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import org.opira.user.application.ports.outbound.auth.SignupCanceler
+import org.opira.user.application.ports.outbound.auth.SignupHandler
+import org.opira.user.application.ports.outbound.auth.UserSaver
+import org.opira.user.domain.core.RegistrationError
+import org.opira.user.domain.core.SignupError
+import org.opira.user.domain.core.SignupBaseResponse
+import org.opira.user.domain.core.SignupSuccess
+import org.opira.user.application.ports.outbound.auth.AuthRegistrationPorts
+import org.opira.user.application.ports.outbound.auth.UserStoragePorts
+import org.opira.user.application.ports.outbound.auth.UserUniquenessPorts
+import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
+import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
+import org.opira.user.domain.core.UniquenessCheckError
+import org.opira.user.domain.core.UniquenessCheckResult
+import org.opira.user.domain.core.UserFieldErrorSource
+import org.opira.user.domain.core.StandardSignupCommand
+
+class UserSignupUseCaseTest : BehaviorSpec({
+
+
+    val emailFoundFn = EmailUniquenessChecker { UniquenessCheckResult(exists = true) }
+    val emailNotFoundFn = EmailUniquenessChecker { UniquenessCheckResult(exists = false) }
+    val usernameFoundFn = UsernameUniquenessChecker { UniquenessCheckResult(exists = true) }
+    val usernameNotFoundFn = UsernameUniquenessChecker { UniquenessCheckResult(exists = false) }
+    val signupCanceler = SignupCanceler {}
+
+
+    suspend fun executeSignup(
+        emailUniquenessChecker: EmailUniquenessChecker,
+        userNameUniquenessChecker: UsernameUniquenessChecker,
+        userSaver: UserSaver,
+        signupHandler: SignupHandler,
+        signupCanceler: SignupCanceler,
+        command: StandardSignupCommand
+    ): SignupBaseResponse {
+        val uniquenessPorts = object : UserUniquenessPorts {
+            override val emailChecker = emailUniquenessChecker
+            override val usernameChecker = userNameUniquenessChecker
+        }
+        val storagePorts = object : UserStoragePorts {
+            override val saver = userSaver
+        }
+        val authPorts = object : AuthRegistrationPorts {
+            override val handler = signupHandler
+            override val canceler = signupCanceler
+        }
+
+        return standardSignUp(
+            uniqueness = uniquenessPorts,
+            storage = storagePorts,
+            auth = authPorts,
+            command = command
+        )
+    }
+
+    Given("a valid username and email that do not already exist") {
+        val username = "user123"
+        val email = "test@example.com"
+        val password = "secret"
+
+        When("external signup succeeds and repository save is successful") {
+            Then("it should return SignupSuccess and save the user") {
+
+                val signupFn = SignupHandler { em, _, pass, _ ->
+                    em shouldBe email
+                    pass shouldBe password
+                    SignupSuccess(userId = "uid-123", email = em)
+                }
+
+                val result = executeSignup(
+                    emailUniquenessChecker = emailNotFoundFn,
+                    userNameUniquenessChecker = usernameNotFoundFn,
+                    userSaver = { it },
+                    signupHandler = signupFn,
+                    signupCanceler = signupCanceler,
+                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = password)
+                )
+
+                result.shouldBeInstanceOf<SignupSuccess> {
+                    it.userId shouldBe "uid-123"
+                    it.email shouldBe "test@example.com"
+                }
+
+            }
+        }
+    }
+
+    Given("invalid user input with blank username and invalid email") {
+        val username = ""
+        val email = "invalid.email"
+
+        When("signing up with such input") {
+            then("it should return SignupError with validation messages and not call external signup") {
+
+                var externalCalled = 0
+                val signupFn = SignupHandler { _, _, _, _ ->
+                    externalCalled++
+                    SignupSuccess("should-not-be-used", email)
+                }
+
+                val result = executeSignup(
+                    emailUniquenessChecker = emailNotFoundFn,
+                    userNameUniquenessChecker = usernameNotFoundFn,
+                    userSaver = { it },
+                    signupHandler = signupFn,
+                    signupCanceler = signupCanceler,
+                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = null)
+                )
+
+                result.shouldBeInstanceOf<SignupError> {
+                    it.messageErrors.shouldContainAll(
+                        listOf(
+                            "User name cannot be null, empty or blank",
+                            "Invalid email format",
+                        )
+                    )
+                }
+
+                externalCalled shouldBe 0
+
+            }
+        }
+    }
+
+    Given("an email that already exists") {
+        val username = "newuser"
+        val email = "exists@example.com"
+
+        When("signing up") {
+            then("it should return SignupError about existing email and not call external signup") {
+                var called = 0
+                val signupFn = SignupHandler { _, _, _, _ ->
+                    called++
+                    SignupSuccess("uid", email)
+                }
+
+                val result = executeSignup(
+                    emailUniquenessChecker = emailFoundFn,
+                    userNameUniquenessChecker = usernameNotFoundFn,
+                    userSaver = { it },
+                    signupHandler = signupFn,
+                    signupCanceler = signupCanceler,
+                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                )
+
+                result.shouldBeInstanceOf<SignupError> {
+                    it.messageErrors shouldBe listOf("User with email $email already exists")
+                }
+
+                called shouldBe 0
+
+            }
+        }
+    }
+
+    Given("a username that already exists") {
+        val username = "existing"
+        val email = "unique@example.com"
+
+        When("signing up") {
+            then("it should return SignupError about existing username and not call external signup") {
+
+                var called = 0
+                val signupFn = SignupHandler { _, _, _, _ ->
+                    called++
+                    SignupSuccess("uid", email)
+                }
+
+                val result = executeSignup(
+                    emailUniquenessChecker = emailNotFoundFn,
+                    userNameUniquenessChecker = usernameFoundFn,
+                    userSaver = { it },
+                    signupHandler = signupFn,
+                    signupCanceler = signupCanceler,
+                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                )
+
+                result.shouldBeInstanceOf<SignupError> {
+                    it.messageErrors shouldBe listOf("User with user name $username already exists")
+                }
+
+                called shouldBe 0
+
+            }
+        }
+    }
+
+    Given("both email and username already exist") {
+        val username = "existing"
+        val email = "exists@example.com"
+
+        When("signing up") {
+            then("it should return aggregated SignupError and not call external signup") {
+                val signupFn = SignupHandler { _, _, _, _ -> SignupSuccess("uid", email) }
+
+                val result = executeSignup(
+                    emailUniquenessChecker = emailFoundFn,
+                    userNameUniquenessChecker = usernameFoundFn,
+                    userSaver = { it },
+                    signupHandler = signupFn,
+                    signupCanceler = signupCanceler,
+                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                )
+
+                result.shouldBeInstanceOf<SignupError> {
+                    it.messageErrors.shouldContainAll(
+                        listOf(
+                            "User with email $email already exists",
+                            "User with user name $username already exists"
+                        )
+                    )
+                }
+
+            }
+        }
+    }
+
+    Given("external signup returns failure") {
+        val username = "userx"
+        val email = "testx@example.com"
+
+        When("signing up") {
+            then("it should return the same SignupError and not save the user") {
+
+                val externalError = listOf("External signup failure")
+                val signupFn = SignupHandler { _, _, _, _ -> SignupError(externalError) }
+
+                val result = executeSignup(
+                    emailUniquenessChecker = emailNotFoundFn,
+                    userNameUniquenessChecker = usernameNotFoundFn,
+                    userSaver = { it },
+                    signupHandler = signupFn,
+                    signupCanceler = signupCanceler,
+                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                )
+
+                result.shouldBeInstanceOf<SignupError> {
+                    it.messageErrors shouldBe externalError
+                }
+
+            }
+        }
+    }
+
+    Given("external signup succeeds but repository save fails with exception") {
+        val username = "userz"
+        val email = "testz@example.com"
+
+        When("signing up") {
+            then("it should return SignupError with the save error message") {
+
+                val signupFn = SignupHandler { em, _, _, _ -> SignupSuccess(userId = "z-1", email = em) }
+
+                val result = executeSignup(
+                    emailUniquenessChecker = emailNotFoundFn,
+                    userNameUniquenessChecker = usernameNotFoundFn,
+                    userSaver = { _ -> RegistrationError(listOf("save error")) },
+                    signupHandler = signupFn,
+                    signupCanceler = signupCanceler,
+                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                )
+
+                result.shouldBeInstanceOf<SignupError> {
+                    it.messageErrors shouldBe listOf("save error")
+                }
+
+            }
+        }
+    }
+
+    Given("external signup succeeds but repository save fails") {
+        val username = "userc"
+        val email = "testc@example.com"
+
+        When("signing up") {
+            then("it should call signupCanceler") {
+
+                val signupFn = SignupHandler { em, _, _, _ -> SignupSuccess(userId = "c-1", email = em) }
+
+                var canceledUserId: String? = null
+                val trackingCanceler = SignupCanceler { userId -> canceledUserId = userId }
+
+                val result = executeSignup(
+                    emailUniquenessChecker = emailNotFoundFn,
+                    userNameUniquenessChecker = usernameNotFoundFn,
+                    userSaver = { _ -> RegistrationError(listOf("save error")) },
+                    signupHandler = signupFn,
+                    signupCanceler = trackingCanceler,
+                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                )
+
+                result.shouldBeInstanceOf<SignupError>()
+                canceledUserId shouldBe "c-1"
+
+            }
+        }
+    }
+
+    Given("external signup succeeds but repository save fails with field errors") {
+        val username = "userf"
+        val email = "testf@example.com"
+
+        When("signing up") {
+            then("it should return SignupError with the same field errors") {
+
+                val expectedFieldErrors = mapOf(UserFieldErrorSource.USERNAME to listOf("too short"))
+                val signupFn = SignupHandler { em, _, _, _ -> SignupSuccess(userId = "f-1", email = em) }
+
+                val result = executeSignup(
+                    emailUniquenessChecker = emailNotFoundFn,
+                    userNameUniquenessChecker = usernameNotFoundFn,
+                    userSaver = { _ -> RegistrationError(listOf("save error"), expectedFieldErrors) },
+                    signupHandler = signupFn,
+                    signupCanceler = signupCanceler,
+                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                )
+
+                result.shouldBeInstanceOf<SignupError> {
+                    it.fieldErrors shouldBe expectedFieldErrors
+                }
+            }
+        }
+    }
+
+    Given("the email uniqueness check fails with an infrastructure error") {
+        val username = "usery"
+        val email = "testy@example.com"
+
+        When("signing up") {
+            then("it should return SignupError describing the check failure and not call external signup") {
+                var called = 0
+                val signupFn = SignupHandler { _, _, _, _ ->
+                    called++
+                    SignupSuccess("uid", email)
+                }
+                val failingEmailFn = EmailUniquenessChecker { UniquenessCheckError("Connect timeout has expired") }
+
+                val result = executeSignup(
+                    emailUniquenessChecker = failingEmailFn,
+                    userNameUniquenessChecker = usernameNotFoundFn,
+                    userSaver = { it },
+                    signupHandler = signupFn,
+                    signupCanceler = signupCanceler,
+                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                )
+
+                result.shouldBeInstanceOf<SignupError> {
+                    it.messageErrors shouldBe listOf("Connect timeout has expired")
+                    it.fieldErrors shouldBe mapOf(UserFieldErrorSource.GENERIC to listOf("Connect timeout has expired"))
+                }
+
+                called shouldBe 0
+            }
+        }
+    }
+
+    Given("external signup returns SignupError") {
+        val username = "usern"
+        val email = "testn@example.com"
+
+        When("signing up") {
+            then("it should not call userSaver") {
+
+                var saverCalled = 0
+                val signupFn = SignupHandler { _, _, _, _ -> SignupError(listOf("external error")) }
+
+                val result = executeSignup(
+                    emailUniquenessChecker = emailNotFoundFn,
+                    userNameUniquenessChecker = usernameNotFoundFn,
+                    userSaver = {
+                        saverCalled++
+                        it
+                    },
+                    signupHandler = signupFn,
+                    signupCanceler = signupCanceler,
+                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                )
+
+                result.shouldBeInstanceOf<SignupError> {
+                    it.messageErrors shouldBe listOf("external error")
+                }
+
+                saverCalled shouldBe 0
+
+            }
+        }
+    }
+
+
+})

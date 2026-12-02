@@ -1,0 +1,274 @@
+.page {
+  padding: 2rem 1rem 3.5rem;
+  width: min(1160px, 94vw);
+  margin: 0 auto;
+}
+
+.page.light-bg {
+  background: transparent;
+  min-height: calc(100dvh - 120px);
+}
+
+.header {
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.2px;
+  text-align: center;
+}
+
+/* Decorative accent underline for the header title to mirror Edit page */
+.title::after {
+  content: '';
+  display: block;
+  width: 84px;
+  height: 4px;
+  margin: 0.5rem auto 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6366f1, #22d3ee);
+  box-shadow: 0 2px 10px rgba(34, 211, 238, 0.35);
+}
+
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border: none;
+  background: transparent;
+  color: #374151; /* gray-700 */
+  cursor: pointer;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cover-col {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.cover-image {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+}
+
+.info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.book-heading {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 2rem;
+  font-weight: 800;
+  color: #0f172a; /* slate-900 */
+}
+
+.byline {
+  margin-top: -0.25rem;
+  font-size: 0.95rem;
+  color: #374151; /* gray-700 */
+}
+
+.meta .line {
+  font-size: 0.95rem;
+  color: #4b5563; /* gray-600 */
+}
+
+.label {
+  font-weight: 600;
+  color: #374151; /* gray-700 */
+  margin-right: 0.25rem;
+}
+
+.chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.chip {
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+}
+
+.validation-chip {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #ffedd5;
+}
+
+.other-chip {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fee2e2;
+}
+
+.section {
+  margin-top: 0.5rem;
+}
+
+.section-title {
+  font-weight: 600;
+  margin: 0 0 0.25rem 0;
+}
+
+.section-title.error {
+  color: #b91c1c;
+}
+
+.description {
+  white-space: pre-wrap;
+}
+
+/* Description clamp behavior like the screenshot (with Read More) */
+.description.clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 10; /* roughly similar height as screenshot */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.read-more {
+  margin-top: 0.25rem;
+  border: none;
+  background: transparent;
+  color: #2563eb; /* blue-600 */
+  cursor: pointer;
+  padding: 0;
+}
+
+.muted {
+  color: #6b7280; /* gray-500 */
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.actions.spaced {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.actions.spaced .left,
+.actions.spaced .right {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Meta card visuals like the screenshot */
+.inner-card {
+  border-radius: 12px;
+}
+
+.inner-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+/* Clean card header title (no icon) for Description card */
+.card-header-title {
+  margin: 0;
+  padding: 0.25rem 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.5rem;
+  color: #111827; /* gray-900 */
+}
+
+.meta-card .meta-grid {
+  display: grid;
+  /* Desktop: 6 equal-width columns */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.75rem 1.25rem;
+}
+
+.meta-card .meta-item.span-2 {
+  grid-column: span 2;
+}
+
+.meta-card .meta-label {
+  font-weight: 700;
+  color: #d97706; /* amber-600 */
+  margin-bottom: 0.125rem;
+}
+
+.meta-card .meta-value {
+  color: #111827; /* gray-900 */
+  /* Let long content wrap so items keep equal width without overflow */
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+  hyphens: auto;
+}
+
+.meta-card .meta-value.categories {
+  color: #334155; /* slate-700 */
+}
+
+/* Responsive: auto-fit equal cards that wrap on smaller screens */
+@media (max-width: 1100px) {
+  .meta-card .meta-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+}
+
+/* Custom color for the Retry Scrap button: darker blue */
+:host ::ng-deep .p-button.p-button-retry {
+  background-color: #1e40af;
+  border-color: #1e40af;
+  color: #ffffff;
+}
+
+:host ::ng-deep .p-button.p-button-retry:enabled:hover {
+  background-color: #1e3a8a;
+  border-color: #1e3a8a;
+}
+
+:host ::ng-deep .p-button.p-button-retry:enabled:active {
+  background-color: #172554;
+  border-color: #172554;
+}
+
+/* Glassmorphic card background consistent with global design system */
+:host ::ng-deep .p-card {
+  background: var(--glass-bg, rgba(255, 255, 255, 0.78));
+  backdrop-filter: var(--glass-blur, blur(16px));
+  -webkit-backdrop-filter: var(--glass-blur, blur(16px));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.8));
+  border-radius: 20px;
+  color: var(--text, #0f172a);
+  box-shadow: var(--glass-shadow, 0 8px 32px rgba(15, 23, 42, 0.05));
+}

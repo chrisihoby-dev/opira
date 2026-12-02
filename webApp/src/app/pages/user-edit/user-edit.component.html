@@ -1,0 +1,214 @@
+<div class="page light-bg">
+  <div class="content-wrapper">
+    <div class="header">
+      <button class="back-btn" (click)="onCancel()" aria-label="Go back">
+        <i class="pi pi-arrow-left"></i> Back
+      </button>
+      <h2 class="title">
+        {{ isEditingOtherUser() ? 'Edit User' : 'Edit Profile' }}
+      </h2>
+    </div>
+
+    @if (loading()) {
+      <div class="loading">Loading user details...</div>
+    } @else if (errorMessage() && !currentUserDto()) {
+      <div class="error-banner">
+        {{ errorMessage() }}
+      </div>
+    } @else if (currentUserDto(); as user) {
+      <!-- Glassmorphic Profile Hero Card -->
+      <div class="profile-hero-card">
+        <div class="profile-cover-banner" aria-hidden="true">
+          <div class="cover-mesh-gradient"></div>
+        </div>
+
+        <div class="profile-hero-body">
+          <div class="avatar-wrapper">
+            <button
+              class="avatar-container"
+              type="button"
+              (click)="fileInput.click()"
+              aria-label="Change profile picture"
+            >
+              @if (profileImageUrl()) {
+                <img [src]="profileImageUrl()" alt="Profile" class="avatar-image" />
+              } @else {
+                <div class="avatar-placeholder-large">
+                  {{ (user.username || 'U')[0].toUpperCase() }}
+                </div>
+              }
+              <div class="avatar-overlay">
+                <i class="pi pi-camera" aria-hidden="true"></i>
+              </div>
+            </button>
+            <input
+              #fileInput
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              (change)="onImageSelected($event)"
+              hidden
+            />
+          </div>
+
+          <div class="user-meta-header">
+            <h3 class="user-display-name">
+              {{ userDisplayName() }}
+            </h3>
+            <div class="user-subtitle">
+              <span class="user-handle">&#64;{{ user.username }}</span>
+              <span class="dot-separator">&bull;</span>
+              <span class="user-email">{{ user.email }}</span>
+              @if (user.roles?.includes('admin')) {
+                <span class="role-pill admin-pill">Admin</span>
+              } @else {
+                <span class="role-pill member-pill">Member</span>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <form [formRoot]="userForm" (submit)="onSubmit()" class="form-container">
+        @if (successMessage()) {
+          <div class="success-banner">{{ successMessage() }}</div>
+        }
+        @if (errorMessage()) {
+          <div class="error-banner">{{ errorMessage() }}</div>
+        }
+
+        <div class="form-grid">
+          <!-- Username -->
+          <div class="form-group">
+            <label for="username">Username <span class="required">*</span></label>
+            <input
+              id="username"
+              type="text"
+              [formField]="userForm.username"
+              class="form-control"
+              [class.is-invalid]="
+                (userForm.username().invalid() && (userForm.username().touched() || submitted())) ||
+                fieldErrors()['USERNAME']
+              "
+            />
+            @if (userForm.username().invalid() && (userForm.username().touched() || submitted())) {
+              <div class="error-text">{{ userForm.username().errors()?.[0]?.message }}</div>
+            }
+            @if (fieldErrors()['USERNAME']) {
+              <div class="error-text">{{ fieldErrors()['USERNAME'].join(', ') }}</div>
+            }
+          </div>
+
+          <!-- Email -->
+          <div class="form-group">
+            <label for="email">Email <span class="required">*</span></label>
+            <input
+              id="email"
+              type="email"
+              [formField]="userForm.email"
+              class="form-control"
+              [class.is-invalid]="
+                (userForm.email().invalid() && (userForm.email().touched() || submitted())) ||
+                fieldErrors()['MAIL']
+              "
+            />
+            @if (userForm.email().invalid() && (userForm.email().touched() || submitted())) {
+              <div class="error-text">{{ userForm.email().errors()?.[0]?.message }}</div>
+            }
+            @if (fieldErrors()['MAIL']) {
+              <div class="error-text">{{ fieldErrors()['MAIL'].join(', ') }}</div>
+            }
+          </div>
+
+          <!-- First Name -->
+          <div class="form-group">
+            <label for="firstName">First Name</label>
+            <input
+              id="firstName"
+              type="text"
+              [formField]="userForm.firstName"
+              class="form-control"
+            />
+            @if (fieldErrors()['FIRSTNAME']) {
+              <div class="error-text">{{ fieldErrors()['FIRSTNAME'].join(', ') }}</div>
+            }
+          </div>
+
+          <!-- Last Name -->
+          <div class="form-group">
+            <label for="lastName">Last Name</label>
+            <input id="lastName" type="text" [formField]="userForm.lastName" class="form-control"/>
+            @if (fieldErrors()['LASTNAME'] || fieldErrors()['NAME']) {
+              <div class="error-text">
+                {{ (fieldErrors()['LASTNAME'] || fieldErrors()['NAME']).join(', ') }}
+              </div>
+            }
+          </div>
+
+          <!-- Phone Number -->
+          <div class="form-group">
+            <label for="phoneNumber">Phone Number</label>
+            <input
+              id="phoneNumber"
+              type="tel"
+              [formField]="userForm.phoneNumber"
+              class="form-control"
+            />
+            @if (fieldErrors()['PHONE_NUMBER']) {
+              <div class="error-text">{{ fieldErrors()['PHONE_NUMBER'].join(', ') }}</div>
+            }
+          </div>
+
+          <!-- Address -->
+          <div class="form-group full-width">
+            <label for="address">Address</label>
+            <input id="address" type="text" [formField]="userForm.address" class="form-control"/>
+            @if (fieldErrors()['ADDRESS']) {
+              <div class="error-text">{{ fieldErrors()['ADDRESS'].join(', ') }}</div>
+            }
+          </div>
+        </div>
+
+        <!-- Roles Section (Admin Only) -->
+        @if (isAdmin && isEditingOtherUser()) {
+          <div class="roles-section full-width">
+            <h3 class="section-title">User Roles</h3>
+            <div class="roles-container">
+              @for (role of availableRoles; track role) {
+                <label class="checkbox-label">
+                  <input
+                    type="checkbox"
+                    [checked]="isRoleSelected(role)"
+                    (change)="onRoleToggle(role, $event)"
+                  />
+                  <span class="role-badge" [class.admin]="role === 'admin'">{{ role }}</span>
+                </label>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="actions">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="onCancel()"
+            [disabled]="saving()"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="userForm().invalid() || saving()"
+          >
+            @if (saving()) {
+              <i class="pi pi-spin pi-spinner"></i> Saving...
+            } @else {
+              Save Changes
+            }
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</div>

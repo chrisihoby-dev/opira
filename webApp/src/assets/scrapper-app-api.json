@@ -1,0 +1,1458 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Scraper API",
+    "description": "Scraper endpoints documentation",
+    "version": "latest"
+  },
+  "externalDocs": {
+    "url": "/"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8081",
+      "description": "Scraper API server"
+    }
+  ],
+  "tags": [],
+  "paths": {
+    "/asyncapi.yaml": {
+      "get": {
+        "tags": [],
+        "parameters": [],
+        "responses": {},
+        "deprecated": false
+      }
+    },
+    "/asyncapi": {
+      "get": {
+        "tags": [],
+        "parameters": [],
+        "responses": {},
+        "deprecated": false
+      }
+    },
+    "/ws-tester": {
+      "get": {
+        "tags": [],
+        "parameters": [],
+        "responses": {},
+        "deprecated": false
+      }
+    },
+    "/collection/urls": {
+      "post": {
+        "tags": [
+          "Collection API"
+        ],
+        "summary": "Collect specific URLs",
+        "description": "Launch the collection process for a list of provided URLs and return the results immediately",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.UrlsToCollectRequest"
+              },
+              "examples": {
+                "urls to collect example": {
+                  "description": "Request to collect specific book URLs",
+                  "value": {
+                    "urls": [
+                      "https://books.toscrape.com/catalogue/sharp-objects_997/index.html",
+                      "https://books.toscrape.com/catalogue/the-girl-in-the-ice-dci-erika-foster-1_65/index.html"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Collection completed",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.ScrapItemInfoDto"
+                  },
+                  "title": "List<ScrapItemInfoDto>"
+                },
+                "examples": {
+                  "mixed results example": {
+                    "description": "A list of scraped results, which can include successful books or different types of errors (e.g. a page the site refused)",
+                    "value": [
+                      {
+                        "title": "Sharp Objects",
+                        "price": "39.99",
+                        "cover": "https://example.com/cover.jpg",
+                        "category": null,
+                        "detailUrl": null,
+                        "description": null,
+                        "isbn": null,
+                        "authors": [
+                          "Gillian Flynn"
+                        ],
+                        "publishedDate": null,
+                        "pageCount": null,
+                        "language": null,
+                        "id": "12345"
+                      },
+                      {
+                        "error": "Access refused by the site (HTTP 403)",
+                        "pageUrl": "https://books.toscrape.com/catalogue/the-girl-in-the-ice-dci-erika-foster-1_65/index.html"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "String"
+                },
+                "examples": {
+                  "internal server error example": {
+                    "description": "Internal server error",
+                    "value": "Internal server error"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/collection/session/start": {
+      "post": {
+        "tags": [
+          "Collection API"
+        ],
+        "summary": "Start stateful collection session",
+        "description": "Creates a stateful data collection session and returns the session ID immediately.\n\nThis endpoint supports collection from 3 distinct data sources:\n1. **Books to Scrape (Scraping)**: Needs `type = SCRAPE`, `dataSource = BOOKS_TO_SCRAPE`. `searchText` names a category of books.toscrape.com, a demo bookstore built for scraping practice (it has no search; blank collects the whole catalogue).\n2. **Google Books (API)**: Needs `type = API`, `dataSource = GOOGLE_BOOKS`. Needs `label` (e.g. subject, author, isbn, intitle) and `query`.\n3. **Project Gutenberg (API, through Gutendex)**: Needs `type = API`, `dataSource = GUTENBERG`. Needs `query` (titles and authors). Only public-domain books with an EPUB are collected.\n\nAll cases accept optional `concurrency` (default 3) and `delayMs` (default 0).\n\n**Note:** The system will automatically extract the `userId` from the JWT token's `sub` claim and attach it as the `initiatedBy` identifier for the session to maintain an audit trail.",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.BooksCollectionRequest"
+              },
+              "examples": {
+                "books to scrape example": {
+                  "description": "Request parameters to start a stateful scraping session over one category of books.toscrape.com",
+                  "value": {
+                    "type": "SCRAPE",
+                    "dataSource": "BOOKS_TO_SCRAPE",
+                    "searchText": "Mystery",
+                    "label": null,
+                    "query": null,
+                    "concurrency": 3,
+                    "delayMs": 0,
+                    "apiKey": null
+                  }
+                },
+                "gutenberg api example": {
+                  "description": "Request parameters to start a stateful Project Gutenberg API session (through Gutendex)",
+                  "value": {
+                    "type": "API",
+                    "dataSource": "GUTENBERG",
+                    "searchText": null,
+                    "label": null,
+                    "query": "Pride and Prejudice",
+                    "concurrency": 3,
+                    "delayMs": 0,
+                    "apiKey": null
+                  }
+                },
+                "api ingestion example": {
+                  "description": "Request parameters to start a stateful Google Books API ingestion session by title search",
+                  "value": {
+                    "type": "API",
+                    "dataSource": "GOOGLE_BOOKS",
+                    "searchText": null,
+                    "label": "intitle",
+                    "query": "Kotlin",
+                    "concurrency": 5,
+                    "delayMs": 500,
+                    "apiKey": null
+                  }
+                }
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Stateful collection session started successfully",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "title": "String"
+                  },
+                  "title": "Map<String,String>"
+                },
+                "examples": {
+                  "session started example": {
+                    "description": "Returns the created session ID",
+                    "value": {
+                      "sessionId": "d9b2b2b2-b2b2-b2b2-b2b2-d9b2b2b2b2b2"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "bad request example": {
+                    "description": "Invalid request input parameters",
+                    "value": {
+                      "code": 400,
+                      "errorMessages": [
+                        "Invalid URL format"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The source cannot serve the target, so no session is created",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "title": "String"
+                  },
+                  "title": "Map<String,String>"
+                },
+                "examples": {
+                  "unknown books.toscrape.com category example": {
+                    "description": "The search text of a books.toscrape.com session matches no category of the site",
+                    "value": {
+                      "error": "books.toscrape.com has no category matching 'Austen'. Its categories are: Travel, Mystery, ..."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized access due to missing or invalid JWT Bearer token",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "unauthorized example": {
+                    "description": "Missing or invalid token",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Token is not valid or has expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "String"
+                },
+                "examples": {
+                  "internal server error example": {
+                    "description": "Internal server error",
+                    "value": "Internal server error"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/collection/session/{sessionId}/pause": {
+      "post": {
+        "tags": [
+          "Collection API"
+        ],
+        "summary": "Pause stateful collection session",
+        "description": "Pause active details scraping loop for the session. Only sessions initiated by the authenticated user are accessible.",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "description": "The unique identifier of the collection session to pause",
+            "required": true,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Collection session paused successfully",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "title": "String"
+                  },
+                  "title": "Map<String,String>"
+                },
+                "examples": {
+                  "session paused example": {
+                    "description": "Returns status of the pause action",
+                    "value": {
+                      "status": "paused"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Session cannot be paused in its current state",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "title": "String"
+                  },
+                  "title": "Map<String,String>"
+                },
+                "examples": {
+                  "session cannot be paused example": {
+                    "description": "Session is already paused, completed, or currently in an unpausable harvesting state",
+                    "value": {
+                      "error": "Session cannot be paused in its current state"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized access due to missing or invalid JWT Bearer token",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "unauthorized example": {
+                    "description": "Missing or invalid token",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Token is not valid or has expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session Not Found",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "session not found example": {
+                    "description": "The session ID does not match any existing session",
+                    "value": {
+                      "code": 404,
+                      "errorMessages": [
+                        "Session not found"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "String"
+                },
+                "examples": {
+                  "internal server error example": {
+                    "description": "Internal server error",
+                    "value": "Internal server error"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/collection/session/{sessionId}/resume": {
+      "post": {
+        "tags": [
+          "Collection API"
+        ],
+        "summary": "Resume stateful collection session",
+        "description": "Resume details collection loop for the session, with optional overrides for concurrency and delay. Only sessions initiated by the authenticated user are accessible.",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "description": "The unique identifier of the collection session to resume",
+            "required": true,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.ResumeSessionRequest"
+              },
+              "examples": {
+                "resume overrides example": {
+                  "description": "Optional configuration override to apply when resuming",
+                  "value": {
+                    "concurrency": 1,
+                    "delayMs": 2000
+                  }
+                }
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Collection session resumed successfully",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "title": "String"
+                  },
+                  "title": "Map<String,String>"
+                },
+                "examples": {
+                  "session resumed example": {
+                    "description": "Returns status of the resume action",
+                    "value": {
+                      "status": "resuming"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Session cannot be resumed in its current state",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "title": "String"
+                  },
+                  "title": "Map<String,String>"
+                },
+                "examples": {
+                  "session cannot be resumed example": {
+                    "description": "Session is not in PAUSED status",
+                    "value": {
+                      "error": "Session cannot be resumed in its current state"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized access due to missing or invalid JWT Bearer token",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "unauthorized example": {
+                    "description": "Missing or invalid token",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Token is not valid or has expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session Not Found",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "session not found example": {
+                    "description": "The session ID does not match any existing session",
+                    "value": {
+                      "code": 404,
+                      "errorMessages": [
+                        "Session not found"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "String"
+                },
+                "examples": {
+                  "internal server error example": {
+                    "description": "Internal server error",
+                    "value": "Internal server error"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/collection/session/{sessionId}": {
+      "get": {
+        "tags": [
+          "Collection API"
+        ],
+        "summary": "Get stateful collection session status",
+        "description": "Retrieve session statistics and current status. Only sessions initiated by the authenticated user are accessible.",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "description": "The unique identifier of the collection session",
+            "required": true,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Collection session status retrieved successfully",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.CollectionSessionResponse"
+                },
+                "examples": {
+                  "active session status example": {
+                    "description": "Example of an active collection session status",
+                    "value": {
+                      "id": "d9b2b2b2-b2b2-b2b2-b2b2-d9b2b2b2b2b2",
+                      "type": "SCRAPE",
+                      "dataSource": "BOOKS_TO_SCRAPE",
+                      "searchText": "Mystery",
+                      "searchLabel": null,
+                      "searchValue": null,
+                      "status": "IN_PROGRESS",
+                      "startedAt": "2026-06-09 18:00:00 UTC",
+                      "endedAt": null,
+                      "totalHarvested": 100,
+                      "totalScraped": 42,
+                      "totalSuccess": 40,
+                      "totalFailure": 2,
+                      "externalErrors": 0,
+                      "isHarvestingComplete": false,
+                      "concurrency": 3,
+                      "delayMs": 0,
+                      "pauseReason": null,
+                      "harvestError": null,
+                      "build": null,
+                      "canPause": false,
+                      "canResume": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized access due to missing or invalid JWT Bearer token",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "unauthorized example": {
+                    "description": "Missing or invalid token",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Token is not valid or has expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Session Not Found",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "session not found example": {
+                    "description": "The session ID does not match any existing session",
+                    "value": {
+                      "code": 404,
+                      "errorMessages": [
+                        "Session not found"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "String"
+                },
+                "examples": {
+                  "internal server error example": {
+                    "description": "Internal server error",
+                    "value": "Internal server error"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/collection/sessions": {
+      "get": {
+        "tags": [
+          "Collection API"
+        ],
+        "summary": "Get paginated and filtered list of collection sessions",
+        "description": "Retrieve collection sessions with optional pagination and filters (status, type, startDate, endDate). Only sessions initiated by the authenticated user are accessible.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number for pagination (zero-based, defaults to 0)",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "title": "Int"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "Number of items per page (defaults to 10)",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "title": "Int"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Filter sessions by status (PENDING, HARVESTING, HARVESTED, IN_PROGRESS, PAUSED, COMPLETED, FAILED)",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Filter sessions by type (scrape or api)",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          },
+          {
+            "name": "dataSource",
+            "in": "query",
+            "description": "Filter sessions by data source (books-to-scrape, gutenberg, google-books)",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          },
+          {
+            "name": "startDate",
+            "in": "query",
+            "description": "Filter sessions started on or after this date/time (YYYY-MM-DD or ISO-8601 UTC)",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "description": "Filter sessions started on or before this date/time (YYYY-MM-DD or ISO-8601 UTC)",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Collection sessions retrieved successfully",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.CollectionSessionsPagedResponse"
+                },
+                "examples": {
+                  "paged sessions list example": {
+                    "description": "Example of a paged sessions list response",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "d9b2b2b2-b2b2-b2b2-b2b2-d9b2b2b2b2b2",
+                          "type": "SCRAPE",
+                          "dataSource": "BOOKS_TO_SCRAPE",
+                          "searchText": "Mystery",
+                          "searchLabel": null,
+                          "searchValue": null,
+                          "status": "COMPLETED",
+                          "startedAt": "2026-06-09 18:00:00 UTC",
+                          "endedAt": "2026-06-09 18:30:00 UTC",
+                          "totalHarvested": 100,
+                          "totalScraped": 100,
+                          "totalSuccess": 95,
+                          "totalFailure": 5,
+                          "externalErrors": 0,
+                          "isHarvestingComplete": true,
+                          "concurrency": null,
+                          "delayMs": null,
+                          "pauseReason": null,
+                          "harvestError": null,
+                          "build": null,
+                          "canPause": false,
+                          "canResume": false
+                        }
+                      ],
+                      "currentPage": 0,
+                      "pageSize": 10,
+                      "totalCount": 1,
+                      "totalPages": 1,
+                      "hasNext": false,
+                      "hasPrevious": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized access due to missing or invalid JWT Bearer token",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "unauthorized example": {
+                    "description": "Missing or invalid token",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Token is not valid or has expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "String"
+                },
+                "examples": {
+                  "internal server error example": {
+                    "description": "Internal server error",
+                    "value": "Internal server error"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.UrlsToCollectRequest": {
+        "type": "object",
+        "properties": {
+          "urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          }
+        },
+        "required": [
+          "urls"
+        ],
+        "title": "UrlsToCollectRequest"
+      },
+      "org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.ScrapItemInfoDto": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.ScrapItemInfoDto.ScrapAccessRefusedErrorDto"
+          },
+          {
+            "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.ScrapItemInfoDto.ScrapPageErrorDto"
+          },
+          {
+            "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.ScrapItemInfoDto.ScrapProcessErrorDto"
+          },
+          {
+            "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.ScrapItemInfoDto.ScrapedBookDto"
+          }
+        ],
+        "title": "ScrapItemInfoDto"
+      },
+      "org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.ScrapItemInfoDto.ScrapAccessRefusedErrorDto": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "title": "String"
+          },
+          "pageUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ScrapItemInfoDto.ScrapAccessRefusedErrorDto"
+      },
+      "org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.ScrapItemInfoDto.ScrapPageErrorDto": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "title": "String"
+          },
+          "pageUrl": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "error",
+          "pageUrl"
+        ],
+        "title": "ScrapItemInfoDto.ScrapPageErrorDto"
+      },
+      "org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.ScrapItemInfoDto.ScrapProcessErrorDto": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ScrapItemInfoDto.ScrapProcessErrorDto"
+      },
+      "org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.ScrapItemInfoDto.ScrapedBookDto": {
+        "type": "object",
+        "properties": {
+          "authors": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "cover": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "detailUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "isbn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "price": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "publishedDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ScrapItemInfoDto.ScrapedBookDto"
+      },
+      "org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.DataSourceDto": {
+        "type": "string",
+        "enum": [
+          "BOOKS_TO_SCRAPE",
+          "GUTENBERG",
+          "GOOGLE_BOOKS"
+        ],
+        "title": "DataSourceDto"
+      },
+      "org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.CollectionTypeDto": {
+        "type": "string",
+        "enum": [
+          "SCRAPE",
+          "API"
+        ],
+        "title": "CollectionTypeDto"
+      },
+      "org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.BooksCollectionRequest": {
+        "type": "object",
+        "properties": {
+          "apiKey": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "concurrency": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "dataSource": {
+            "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.DataSourceDto"
+          },
+          "delayMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64",
+            "title": "Long"
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "query": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "searchText": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "type": {
+            "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.CollectionTypeDto"
+          }
+        },
+        "required": [
+          "dataSource",
+          "type"
+        ],
+        "title": "BooksCollectionRequest"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.ApiError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "errorMessages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          }
+        },
+        "required": [
+          "code",
+          "errorMessages"
+        ],
+        "title": "ApiError"
+      },
+      "org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.ResumeSessionRequest": {
+        "type": "object",
+        "properties": {
+          "concurrency": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "delayMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64",
+            "title": "Long"
+          }
+        },
+        "title": "ResumeSessionRequest"
+      },
+      "org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.CollectionSessionResponse": {
+        "type": "object",
+        "properties": {
+          "build": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "canPause": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "canResume": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "concurrency": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "dataSource": {
+            "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.DataSourceDto"
+          },
+          "delayMs": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64",
+            "title": "Long"
+          },
+          "endedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "externalErrors": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "harvestError": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "isHarvestingComplete": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "pauseReason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "searchLabel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "searchText": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "searchValue": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "startedAt": {
+            "type": "string",
+            "title": "String"
+          },
+          "status": {
+            "type": "string",
+            "title": "String"
+          },
+          "totalFailure": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "totalHarvested": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "totalScraped": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "totalSuccess": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "type": {
+            "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.CollectionTypeDto"
+          }
+        },
+        "required": [
+          "canPause",
+          "canResume",
+          "dataSource",
+          "externalErrors",
+          "id",
+          "isHarvestingComplete",
+          "startedAt",
+          "status",
+          "totalFailure",
+          "totalHarvested",
+          "totalScraped",
+          "totalSuccess",
+          "type"
+        ],
+        "title": "CollectionSessionResponse"
+      },
+      "org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.CollectionSessionsPagedResponse": {
+        "type": "object",
+        "properties": {
+          "currentPage": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "hasNext": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "hasPrevious": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.CollectionSessionResponse"
+            },
+            "title": "List<CollectionSessionResponse>"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64",
+            "title": "Long"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          }
+        },
+        "required": [
+          "currentPage",
+          "hasNext",
+          "hasPrevious",
+          "items",
+          "pageSize",
+          "totalCount",
+          "totalPages"
+        ],
+        "title": "CollectionSessionsPagedResponse"
+      }
+    },
+    "examples": {},
+    "securitySchemes": {
+      "JwtBearer": {
+        "type": "http",
+        "description": "JWT Bearer token",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "webhooks": {}
+}

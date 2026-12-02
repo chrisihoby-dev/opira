@@ -1,0 +1,107 @@
+import {
+  isTrustedApiUrl,
+  sanitizeOAuthError,
+  toSafeExternalUrl,
+  validateRasterImageFile,
+} from './security.utils';
+
+describe('security.utils', () => {
+  describe('sanitizeOAuthError', () => {
+    it('should return empty string for null, undefined, or whitespace', () => {
+      expect(sanitizeOAuthError(null)).toBe('');
+      expect(sanitizeOAuthError(undefined)).toBe('');
+      expect(sanitizeOAuthError('   ')).toBe('');
+    });
+
+    it('should map known OAuth error codes to safe messages', () => {
+      expect(sanitizeOAuthError('access_denied')).toBe(
+        'Authentication was cancelled or access was denied.',
+      );
+      expect(sanitizeOAuthError('User cancelled: access_denied')).toBe(
+        'Authentication was cancelled or access was denied.',
+      );
+      expect(sanitizeOAuthError('Could not establish session. Please try again.')).toBe(
+        'Could not establish session. Please try again.',
+      );
+    });
+
+    it('should block arbitrary phishing strings and return a generic safe message', () => {
+      const phishingAttempt =
+        'Your account is suspended! Visit https://evil-phishing.example.com to verify.';
+      expect(sanitizeOAuthError(phishingAttempt)).toBe(
+        'Authentication failed. Please try signing in again.',
+      );
+    });
+  });
+
+  describe('toSafeExternalUrl', () => {
+    it('should allow valid http and https URLs', () => {
+      expect(toSafeExternalUrl('https://openlibrary.org/books/123')).toBe(
+        'https://openlibrary.org/books/123',
+      );
+      expect(toSafeExternalUrl('http://localhost/ebooks/1')).toBe(
+        'http://localhost/ebooks/1',
+      );
+    });
+
+    it('should reject javascript:, data:, file:, and malformed URLs', () => {
+      expect(toSafeExternalUrl('javascript:alert(1)')).toBeNull();
+      expect(toSafeExternalUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
+      expect(toSafeExternalUrl('file:///etc/passwd')).toBeNull();
+      expect(toSafeExternalUrl('not-a-valid-url')).toBeNull();
+      expect(toSafeExternalUrl('')).toBeNull();
+      expect(toSafeExternalUrl(null)).toBeNull();
+    });
+  });
+
+  describe('isTrustedApiUrl', () => {
+    const allowedBases = ['http://localhost:8083', 'http://localhost:8081'];
+
+    it('should allow requests matching the exact origin of allowed base URLs', () => {
+      expect(isTrustedApiUrl('http://localhost:8083/books/search', allowedBases)).toBe(true);
+      expect(isTrustedApiUrl('http://localhost:8081/collection/sessions', allowedBases)).toBe(true);
+    });
+
+    it('should block lookalike prefix domains attempting to steal JWT tokens', () => {
+      expect(
+        isTrustedApiUrl('http://localhost:8083.attacker.com/books/search', allowedBases),
+      ).toBe(false);
+      expect(isTrustedApiUrl('https://evil.com/http://localhost:8083', allowedBases)).toBe(false);
+    });
+
+    it('should respect base path boundaries when base URL includes a path', () => {
+      const pathBases = ['https://api.opira.app/v1'];
+      expect(isTrustedApiUrl('https://api.opira.app/v1/users', pathBases)).toBe(true);
+      expect(isTrustedApiUrl('https://api.opira.app/v10/users', pathBases)).toBe(false);
+    });
+  });
+
+  describe('validateRasterImageFile', () => {
+    const maxBytes = 2 * 1024 * 1024;
+
+    it('should accept valid PNG, JPEG, and WEBP files within size limits', () => {
+      const pngFile = new File([new Uint8Array(1024)], 'avatar.png', {type: 'image/png'});
+      const result = validateRasterImageFile(pngFile, maxBytes, '2 MB');
+      expect(result.valid).toBe(true);
+      expect(result.safeExtension).toBe('png');
+    });
+
+    it('should reject SVG files to prevent stored XSS', () => {
+      const svgFile = new File(['<svg onload="alert(1)"></svg>'], 'evil.svg', {
+        type: 'image/svg+xml',
+      });
+      const result = validateRasterImageFile(svgFile, maxBytes, '2 MB');
+      expect(result.valid).toBe(false);
+      expect(result.error).toContain('SVG is not allowed');
+    });
+
+    it('should reject files exceeding maxSizeBytes', () => {
+      const hugeFile = new File([new Uint8Array(maxBytes + 10)], 'huge.jpg', {
+        type: 'image/jpeg',
+      });
+      const result = validateRasterImageFile(hugeFile, maxBytes, '2 MB');
+      expect(result.valid).toBe(false);
+      expect(result.error).toContain('max 2 MB');
+    });
+  });
+});

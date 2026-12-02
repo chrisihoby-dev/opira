@@ -1,0 +1,59 @@
+# Observability, optional: traces, metrics and logs of the book API and the scraper, in Grafana.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.observability.yml up
+#
+# Then open Grafana at http://localhost:3000 (no login needed): Dashboards for the request rate, errors and duration
+# of each service ("RED metrics") and for the JVM, Explore > Tempo for the traces (a collection is one trace across the
+# scraper and the book API), Explore > Loki for the logs.
+#
+# What this file does, and why it is a file and not a Compose profile: a profile can only add a service, it cannot change
+# the environment of the others. Here it also (1) attaches the OpenTelemetry Java agent to the two backends (the images
+# carry it in /app/agent but start without it, so a normal start pays nothing for it), (2) turns the SDK on and (3) points
+# it at the collector. To keep it on, put `COMPOSE_FILE=docker-compose.yml:docker-compose.observability.yml` in `.env`.
+#
+# The image is large (about 1 GB to download, 4 GB on disk), which is why none of this is in the default stack. To send
+# the telemetry to another backend instead, replace `otel-lgtm` in the two `-Dotel.exporter.otlp.endpoint=...` values
+# below by the address of any OTLP/HTTP collector, and drop the `otel-lgtm` service.
+
+services:
+  otel-lgtm:
+    # One container: an OpenTelemetry collector, Grafana, Tempo (traces), Loki (logs) and Prometheus (metrics).
+    image: grafana/otel-lgtm:0.41.1
+    restart: unless-stopped
+    ports:
+      - "${STACK_BIND:-127.0.0.1}:3000:3000"
+      # OTLP/HTTP, also for the apps run on the host (`./gradlew :book-api-app:run` looks for it on 127.0.0.1:4318)
+      - "${STACK_BIND:-127.0.0.1}:4318:4318"
+    volumes:
+      - opira_lgtm_data:/data
+      # The Opira dashboard, next to the image's own RED metrics and JVM dashboards.
+      - ./docker/observability/opira-dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/opira-dashboards.yaml:ro
+      - ./docker/observability/dashboards:/opira-dashboards:ro
+    networks:
+      - opira-net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  book-api:
+    depends_on:
+      otel-lgtm:
+        condition: service_healthy
+    environment:
+      OTEL_SDK_DISABLED: "false"
+      # JAVA_OPTS comes after the defaults of the start script, so this endpoint wins over the one baked into it.
+      JAVA_OPTS: "-javaagent:/app/agent/opentelemetry-javaagent.jar -Dotel.exporter.otlp.endpoint=http://otel-lgtm:4318"
+
+  scraper-app:
+    depends_on:
+      otel-lgtm:
+        condition: service_healthy
+    environment:
+      OTEL_SDK_DISABLED: "false"
+      JAVA_OPTS: "-javaagent:/app/agent/opentelemetry-javaagent.jar -Dotel.exporter.otlp.endpoint=http://otel-lgtm:4318"
+
+volumes:
+  opira_lgtm_data:

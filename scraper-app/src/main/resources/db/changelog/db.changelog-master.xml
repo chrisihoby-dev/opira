@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <include file="db/changelog/001-initial-schema.sql"/>
+    <include file="db/changelog/002-collection-queue-items.sql"/>
+    <include file="db/changelog/003-add-datasource-to-collection-sessions.sql"/>
+    <include file="db/changelog/004-add-initiated-by-to-collection-sessions.sql"/>
+    <include file="db/changelog/005-add-harvest-error-to-collection-sessions.sql"/>
+    <include file="db/changelog/006-add-active-session-leases.sql"/>
+    <include file="db/changelog/007-add-collection-sessions-status-index.sql"/>
+    <include file="db/changelog/008-add-runtime-to-collection-sessions.sql"/>
+    <include file="db/changelog/009-drop-egress-from-collection-sessions.sql"/>
+
+</databaseChangeLog>

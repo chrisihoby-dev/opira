@@ -1,0 +1,224 @@
+package org.opira.user.domain.core
+
+import arrow.core.NonEmptyList
+import arrow.core.raise.ExperimentalRaiseAccumulateApi
+import arrow.core.raise.RaiseAccumulate
+import arrow.core.raise.context.ensureOrAccumulate
+
+
+
+data class UserValidationConfig(
+    val validateUsername: Boolean = true,
+    val validateEmail: Boolean = true,
+    val validateUserId: Boolean = true,
+    val validateLastName: Boolean = true,
+    val validateFirstName: Boolean = true,
+    val validatePhoneNumber: Boolean = true,
+    val validateAddress: Boolean = true,
+    val validatePicture: Boolean = false,
+)
+
+const val DEFAULT_USER_ROLE = "user"
+const val ADMIN_ROLE = "admin"
+
+sealed interface SignupCommand
+
+data class StandardSignupCommand(
+    val email: String? = null,
+    val username: String? = null,
+    val password: String? = null,
+    val roles: List<String> = listOf(DEFAULT_USER_ROLE),
+) : SignupCommand
+
+data class SsoSignupCommand(
+    val id: String,
+    val email: String,
+    val firstName: String? = null,
+    val lastName: String? = null,
+    val picture: String? = null,
+    val phoneNumber: String? = null,
+    val address: String? = null,
+    val roles: List<String> = listOf("user"),
+) : SignupCommand
+
+sealed interface UpdateUserCommand
+
+data class StandardUpdateUserCommand(
+    val userId: String? = null,
+    val username: String? = null,
+    val email: String? = null,
+    val firstName: String? = null,
+    val lastName: String? = null,
+    val phoneNumber: String? = null,
+    val address: String? = null,
+    val picture: String? = null,
+    val roles: List<String>? = null,
+) : UpdateUserCommand
+
+data class SsoUpdateUserCommand(
+    val userId: String? = null,
+    val username: String? = null,
+    val email: String? = null,
+    val firstName: String? = null,
+    val lastName: String? = null,
+    val phoneNumber: String? = null,
+    val address: String? = null,
+    val picture: String? = null,
+    val roles: List<String>? = null,
+) : UpdateUserCommand
+
+data class RevokeTokenCommand(
+    val token: String,
+    val userId: String,
+    val expiresAtEpochSeconds: Long,
+)
+
+sealed interface RevokeTokenResponse
+
+data class RevokeTokenSuccess(
+    val message: String = "Token revoked successfully"
+) : RevokeTokenResponse
+
+data class RevokeTokenError(
+    val errors: List<String>
+) : RevokeTokenResponse
+
+
+data class UserEntity(
+    val username: String?, val email: String,
+    val userId: String?, val roles: List<String>,
+    val lastName: String? = null, val firstName: String? = null,
+    val phoneNumber: String? = null, val address: String? = null,
+    val picture: String? = null,
+) : RegistrationResponse {
+    companion object {
+        context(_: RaiseAccumulate<DomainError>)
+        fun validate(
+            command: StandardUpdateUserCommand,
+            config: UserValidationConfig = UserValidationConfig(),
+        ): UserEntity {
+            validateField(
+                config.validateUsername,
+                command.username,
+                UserFieldErrorSource.USERNAME,
+                "User name cannot be null, empty or blank"
+            )
+            validateField(
+                config.validateEmail,
+                command.email,
+                UserFieldErrorSource.EMAIL,
+                "Invalid email format",
+                ::isValidEmail
+            )
+            validateField(
+                config.validateUserId,
+                command.userId,
+                UserFieldErrorSource.GENERIC,
+                "User id cannot be null, empty or blank"
+            )
+            validateField(
+                config.validateLastName,
+                command.lastName,
+                UserFieldErrorSource.LASTNAME,
+                "Last name cannot be null, empty or blank"
+            )
+            validateField(
+                config.validateFirstName,
+                command.firstName,
+                UserFieldErrorSource.FIRSTNAME,
+                "First name cannot be null, empty or blank"
+            )
+            validateField(
+                config.validatePhoneNumber,
+                command.phoneNumber,
+                UserFieldErrorSource.PHONE_NUMBER,
+                "Phone number cannot be null, empty or blank"
+            )
+            validateField(
+                config.validateAddress,
+                command.address,
+                UserFieldErrorSource.ADDRESS,
+                "Address cannot be null, empty or blank"
+            )
+            validateField(
+                config.validatePicture,
+                command.picture,
+                UserFieldErrorSource.PICTURE,
+                "Picture cannot be null, empty or blank"
+            )
+            return UserEntity(
+                username = command.username,
+                email = command.email.orEmpty(),
+                userId = command.userId,
+                roles = command.roles ?: emptyList(),
+                lastName = command.lastName,
+                firstName = command.firstName,
+                phoneNumber = command.phoneNumber,
+                address = command.address,
+                picture = command.picture,
+            )
+        }
+
+        context(_: RaiseAccumulate<DomainError>)
+        fun validate(
+            command: StandardSignupCommand,
+        ): UserEntity {
+            validateField(
+                true,
+                command.username,
+                UserFieldErrorSource.USERNAME,
+                "User name cannot be null, empty or blank"
+            )
+            validateField(
+                true,
+                command.email,
+                UserFieldErrorSource.EMAIL,
+                "Invalid email format",
+                ::isValidEmail
+            )
+            return UserEntity(
+                username = command.username,
+                email = command.email.orEmpty(),
+                userId = null,
+                roles = command.roles,
+            )
+        }
+
+        @OptIn(ExperimentalRaiseAccumulateApi::class)
+        context(_: RaiseAccumulate<DomainError>)
+        private fun validateField(
+            enabled: Boolean,
+            value: String?,
+            source: UserFieldErrorSource,
+            message: String,
+            predicate: (String?) -> Boolean = ::isTextFilled,
+        ) {
+            if (enabled) {
+                ensureOrAccumulate(predicate(value)) {
+                    DomainError(message, source)
+                }
+            }
+        }
+
+
+    }
+}
+
+fun isValidEmail(email: String?): Boolean {
+    val emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$".toRegex()
+    return email?.matches(emailRegex) == true
+}
+
+fun isTextFilled(value: String?): Boolean =
+    value?.let { it.isNotBlank() && it.isNotEmpty() } == true
+
+
+fun domainErrorsToSignupErrors(domainErrors: NonEmptyList<DomainError>): SignupError {
+    val messages = domainErrors.all.map { it.message }
+    val fieldErrors = domainErrors.all
+        .groupBy({ it.source }, { it.message })
+
+    return SignupError(messages, fieldErrors)
+}
+
+

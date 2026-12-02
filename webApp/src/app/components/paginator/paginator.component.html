@@ -1,0 +1,65 @@
+<div class="paginator">
+  @if (showPageSize()) {
+    <div class="page-size">
+      <label class="page-size-label">
+        <span>Show</span>
+        <select
+          (change)="onPageSizeChange($any($event.target).value)"
+          aria-label="Select page size"
+        >
+          @for (opt of pageSizeOptions(); track opt) {
+            <option [value]="opt" [selected]="opt === pageSize()">{{ opt }} / page</option>
+          }
+        </select>
+      </label>
+    </div>
+  }
+  <div class="pager-controls" role="navigation" aria-label="Pagination">
+    <button
+      type="button"
+      class="pager-btn"
+      (click)="first.emit()"
+      [disabled]="loading() || !hasPrevious()"
+      aria-label="Go to first page"
+    >
+      <i class="pi pi-angle-double-left" aria-hidden="true"></i>
+      <span class="btn-text">First</span>
+    </button>
+    <button
+      type="button"
+      class="pager-btn"
+      (click)="prev.emit()"
+      [disabled]="loading() || !hasPrevious()"
+      aria-label="Go to previous page"
+    >
+      <i class="pi pi-angle-left" aria-hidden="true"></i>
+      <span class="btn-text">Prev</span>
+    </button>
+
+    <span class="pager-status">
+      Page <strong>{{ currentPage() + 1 }}</strong> of <strong>{{ totalPages() }}</strong>
+      <span class="total-badge">{{ totalCount() }} items</span>
+    </span>
+
+    <button
+      type="button"
+      class="pager-btn"
+      (click)="next.emit()"
+      [disabled]="loading() || !hasNext()"
+      aria-label="Go to next page"
+    >
+      <span class="btn-text">Next</span>
+      <i class="pi pi-angle-right" aria-hidden="true"></i>
+    </button>
+    <button
+      type="button"
+      class="pager-btn"
+      (click)="last.emit()"
+      [disabled]="loading() || !hasNext()"
+      aria-label="Go to last page"
+    >
+      <span class="btn-text">Last</span>
+      <i class="pi pi-angle-double-right" aria-hidden="true"></i>
+    </button>
+  </div>
+</div>

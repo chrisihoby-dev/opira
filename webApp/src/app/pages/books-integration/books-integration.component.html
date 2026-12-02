@@ -1,0 +1,494 @@
+<div class="page light-bg">
+  <div class="page-header mb-4">
+    <div>
+      <h2 class="title mb-1">Books Integration</h2>
+      <p class="subtitle text-secondary">
+        Harvest and ingest book collections from external providers or distributed web scraping sources.
+      </p>
+    </div>
+    <div class="header-actions">
+      <a
+        routerLink="/books-integration/history"
+        class="p-button p-component p-button-outlined"
+      >
+        <i class="pi pi-history mr-2"></i>
+        <span>View Operations Center</span>
+      </a>
+    </div>
+  </div>
+
+  @if (currentActiveSession(); as session) {
+    <p-card styleClass="cockpit-progress-card mb-4">
+      <div class="cockpit-header">
+        <div class="cockpit-title-group">
+          <div class="cockpit-status-dot" [ngClass]="session.status.toLowerCase()"></div>
+          <div>
+            <div class="cockpit-title-row">
+              <h3 class="cockpit-title">Live Ingestion Monitor</h3>
+              <code class="session-id-pill">{{ session.id }}</code>
+            </div>
+            <div class="chips-group mt-1">
+              @switch (session.dataSource) {
+                @case ('BOOKS_TO_SCRAPE') {
+                  <span class="chip source-chip books-to-scrape">
+                    <i class="pi pi-shopping-bag"></i> Books to Scrape
+                  </span>
+                }
+                @case ('GUTENBERG') {
+                  <span class="chip source-chip gutenberg">
+                    <i class="pi pi-book"></i> Gutenberg
+                  </span>
+                }
+                @case ('GOOGLE_BOOKS') {
+                  <span class="chip source-chip google-books">
+                    <i class="pi pi-database"></i> Google Books
+                  </span>
+                }
+              }
+              @if (session.valueSearch) {
+                <span class="chip query-chip">
+                  <span class="chip-label">Target:</span>
+                  <strong>{{ session.valueSearch }}</strong>
+                </span>
+              }
+              @if (session.concurrency) {
+                <span class="chip speed-chip">
+                  <i class="pi pi-sliders-h"></i>
+                  <span>{{ session.concurrency }}x / {{ session.delayMs ?? 0 }}ms</span>
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="cockpit-actions-group">
+          @switch (session.status) {
+            @case ('COMPLETED') {
+              <span class="status-badge badge-completed">
+                <i class="pi pi-check"></i> Completed
+              </span>
+            }
+            @case ('PARTIALLY_COMPLETED') {
+              <span class="status-badge badge-partially">
+                <i class="pi pi-exclamation-circle"></i> Partially Done
+              </span>
+            }
+            @case ('FAILED') {
+              <span class="status-badge badge-failed">
+                <i class="pi pi-times-circle"></i> Failed
+              </span>
+            }
+            @case ('PAUSED') {
+              <span class="status-badge badge-paused">
+                <i class="pi pi-pause"></i> Paused
+              </span>
+            }
+            @case ('HARVESTING') {
+              <span class="status-badge badge-harvesting">
+                <i class="pi pi-spin pi-spinner"></i> Harvesting
+              </span>
+            }
+            @case ('IN_PROGRESS') {
+              <span class="status-badge badge-running">
+                <i class="pi pi-spin pi-spinner"></i> Running
+              </span>
+            }
+            @default {
+              <span class="status-badge badge-default">{{ session.status }}</span>
+            }
+          }
+
+          <div class="cockpit-btn-bar">
+            @if (session.loading && session.status !== 'PAUSED') {
+              <p-button
+                label="Pause"
+                icon="pi pi-pause"
+                severity="warn"
+                size="small"
+                [disabled]="!session.canPause"
+                (onClick)="pauseCurrentSession()"
+              ></p-button>
+              <p-button
+                icon="pi pi-times"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                title="Cancel Session"
+                (onClick)="cancelCurrentSession()"
+              ></p-button>
+            } @else if (session.status === 'PAUSED') {
+              <a
+                routerLink="/books-integration/history"
+                class="p-button p-component p-button-sm p-button-success"
+              >
+                <i class="pi pi-play mr-1"></i>
+                <span>Resume in Operations</span>
+              </a>
+              <p-button
+                icon="pi pi-times"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                title="Cancel Session"
+                (onClick)="cancelCurrentSession()"
+              ></p-button>
+            }
+
+            <a
+              routerLink="/books-integration/history"
+              class="p-button p-component p-button-sm p-button-outlined"
+              title="Open in Operations Center"
+            >
+              <i class="pi pi-external-link"></i>
+            </a>
+
+            <button
+              type="button"
+              class="p-button p-component p-button-text p-button-secondary p-button-sm"
+              title="Dismiss live card"
+              (click)="dismissCurrentSession()"
+            >
+              <i class="pi pi-times"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Counters Grid -->
+      <div class="cockpit-stats-grid mt-3">
+        @if (session.type === 'SCRAPE') {
+          <div class="stat-box">
+            <div class="stat-value">
+              {{ session.harvestedCount }}
+              @if (!session.isHarvestingComplete && session.loading) {
+                <i class="pi pi-spin pi-spinner text-xs text-secondary ml-1" title="Harvesting URLs..."></i>
+              } @else if (session.isHarvestingComplete) {
+                <i class="pi pi-check-circle text-xs text-success ml-1" title="Harvesting complete"></i>
+              }
+            </div>
+            <div class="stat-label">Harvested</div>
+          </div>
+        }
+        <div class="stat-box">
+          <div class="stat-value">{{ session.processedCount }}</div>
+          <div class="stat-label">Processed</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value text-success">{{ session.successCount }}</div>
+          <div class="stat-label">Success</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value text-danger">{{ session.failureCount }}</div>
+          <div class="stat-label">Failures</div>
+        </div>
+        <div
+          class="stat-box"
+          [title]="
+            (session.type === 'SCRAPE' ? 'Book pages' : 'Result pages') +
+            ' the source did not deliver (refused, rate limited or no answer). They went back to the queue and are fetched again on resume.'
+          "
+        >
+          <div class="stat-value text-warn">{{ session.externalErrorsCount }}</div>
+          <div class="stat-label">Not fetched</div>
+        </div>
+      </div>
+
+      <!-- Which build of the worker last ran this session -->
+      @if (session.build) {
+        <div class="run-origin text-xs text-secondary mt-3" data-testid="run-origin">
+          <i class="pi pi-box mr-1"></i>
+          <span>Build: {{ session.build }}</span>
+        </div>
+      }
+
+      <!-- Diagnostic Alerts -->
+      @if (session.pauseReason) {
+        <div class="diagnostic-alert alert-warn mt-3">
+          <i class="pi pi-info-circle mr-2"></i>
+          <div><strong>Pause Reason:</strong> {{ session.pauseReason }}</div>
+        </div>
+      }
+      @if (session.harvestError) {
+        <div class="diagnostic-alert alert-danger mt-3">
+          <i class="pi pi-exclamation-triangle mr-2"></i>
+          <div><strong>Harvest Error:</strong> {{ session.harvestError }}</div>
+        </div>
+      }
+
+      <!-- Progress Bar Track -->
+      <div class="cockpit-progress-wrapper mt-3">
+        @if (session.type === 'SCRAPE' && session.isHarvestingComplete && session.harvestedCount > 0) {
+          <div class="progress-bar-track">
+            <div
+              class="progress-bar-thumb"
+              [style.width.%]="(session.processedCount / session.harvestedCount) * 100"
+            ></div>
+          </div>
+          <div class="progress-label">
+            {{ ((session.processedCount / session.harvestedCount) * 100) | number: '1.0-0' }}% Completed
+            ({{ session.processedCount }} of {{ session.harvestedCount }})
+          </div>
+        } @else if (session.status === 'COMPLETED') {
+          <div class="progress-bar-track">
+            <div class="progress-bar-thumb completed" style="width: 100%;"></div>
+          </div>
+          <div class="progress-label text-success">
+            <i class="pi pi-check mr-1"></i> Ingestion completed successfully
+          </div>
+        } @else if (session.loading && session.status !== 'PAUSED') {
+          <div class="progress-bar-track">
+            <div class="progress-bar-thumb indeterminate"></div>
+          </div>
+          <div class="progress-label">
+            {{ session.type === 'SCRAPE' ? 'Harvesting URLs from source...' : 'Ingesting records from API...' }}
+          </div>
+        } @else if (session.status === 'PAUSED') {
+          <div class="progress-bar-track">
+            <div class="progress-bar-thumb paused" style="width: 100%;"></div>
+          </div>
+          <div class="progress-label text-warn">
+            <i class="pi pi-pause mr-1"></i> Ingestion paused
+          </div>
+        }
+      </div>
+    </p-card>
+  } @else if (lastStartedSession()) {
+    <div class="launch-success-banner mb-4">
+      <div class="banner-body">
+        <i class="pi pi-check-circle text-2xl text-success mr-3"></i>
+        <div class="banner-text">
+          <h4 class="font-bold mb-1">Integration Session Launched!</h4>
+          <p class="text-sm text-secondary mb-2">
+            Session <code>{{ lastStartedSession()?.id }}</code> for
+            <strong>{{ lastStartedSession()?.dataSource }}</strong> has been initiated.
+          </p>
+          <div class="banner-actions">
+            <a
+              routerLink="/books-integration/history"
+              class="p-button p-component p-button-sm p-button-success"
+            >
+              <i class="pi pi-arrow-right mr-2"></i>
+              <span>Track in Operations Center</span>
+            </a>
+            <button
+              type="button"
+              class="p-button p-component p-button-text p-button-secondary p-button-sm"
+              (click)="dismissCurrentSession()"
+            >
+              <span>Dismiss</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (startError()) {
+    <div class="launch-error-banner mb-4">
+      <i class="pi pi-exclamation-triangle mr-2"></i>
+      <span>{{ startError() }}</span>
+    </div>
+  }
+
+  <p-card styleClass="form-card">
+    <div class="mode-switcher mb-4">
+      <button
+        type="button"
+        [class.active]="selectedDataSource() === 'BOOKS_TO_SCRAPE'"
+        (click)="selectedDataSource.set('BOOKS_TO_SCRAPE')"
+        class="switcher-btn"
+      >
+        <i class="pi pi-shopping-bag mr-2"></i> Books to Scrape
+      </button>
+      <button
+        type="button"
+        [class.active]="selectedDataSource() === 'GUTENBERG'"
+        (click)="selectedDataSource.set('GUTENBERG')"
+        class="switcher-btn"
+      >
+        <i class="pi pi-book mr-2"></i> Project Gutenberg API
+      </button>
+      @if (googleBooksEnabled) {
+        <button
+          type="button"
+          [class.active]="selectedDataSource() === 'GOOGLE_BOOKS'"
+          (click)="selectedDataSource.set('GOOGLE_BOOKS')"
+          class="switcher-btn"
+        >
+          <i class="pi pi-database mr-2"></i> Google Books API
+        </button>
+      }
+    </div>
+
+    <form (ngSubmit)="submit(f)" #f="ngForm" class="integration-form">
+      <div class="form-grid">
+        @switch (selectedDataSource()) {
+          @case ('GOOGLE_BOOKS') {
+            <div class="field">
+              <label for="labelSearch" class="block mb-2 font-semibold">Label Search</label>
+              <select
+                id="labelSearch"
+                name="labelSearch"
+                [(ngModel)]="labelSearch"
+                class="w-full p-inputtext p-component"
+                style="appearance: auto; height: 2.5rem;"
+                required
+              >
+                <option value="intitle">In Title (intitle)</option>
+                <option value="inauthor">In Author (inauthor)</option>
+                <option value="isbn">ISBN (isbn)</option>
+                <option value="subject">Subject (subject)</option>
+                <option value="inpublisher">In Publisher (inpublisher)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="valueSearch" class="block mb-2 font-semibold">Query / Search Value</label>
+              <input
+                pInputText
+                id="valueSearch"
+                name="valueSearch"
+                type="text"
+                [(ngModel)]="valueSearch"
+                placeholder="e.g., Kotlin"
+                class="w-full"
+              />
+            </div>
+          }
+          @case ('BOOKS_TO_SCRAPE') {
+            <div class="field">
+              <label for="booksToScrapeCategory" class="block mb-2 font-semibold">Category</label>
+              <input
+                pInputText
+                id="booksToScrapeCategory"
+                name="booksToScrapeCategory"
+                type="text"
+                [(ngModel)]="booksToScrapeCategory"
+                placeholder="e.g., Mystery"
+                class="w-full"
+                required
+              />
+              <small class="text-secondary">books.toscrape.com is a demo bookstore built for scraping practice. It has no search: name one of its categories.</small>
+            </div>
+          }
+          @case ('GUTENBERG') {
+            <div class="field">
+              <label for="gutenbergQuery" class="block mb-2 font-semibold">Query</label>
+              <input
+                pInputText
+                id="gutenbergQuery"
+                name="gutenbergQuery"
+                type="text"
+                [(ngModel)]="gutenbergQuery"
+                placeholder="e.g., Pride and Prejudice"
+                class="w-full"
+                required
+              />
+              <small class="text-secondary">Searches titles and authors of Project Gutenberg's public-domain books, through the Gutendex API. Every book can be downloaded.</small>
+            </div>
+          }
+        }
+
+        <div class="field span-two-cols advanced-toggle-container">
+          <button
+            type="button"
+            class="advanced-toggle-btn"
+            (click)="showAdvancedSettings.set(!showAdvancedSettings())"
+          >
+            <i
+              class="pi"
+              [class.pi-chevron-right]="!showAdvancedSettings()"
+              [class.pi-chevron-down]="showAdvancedSettings()"
+            ></i>
+            Advanced Scraping Settings (Concurrency & Delay)
+          </button>
+        </div>
+
+        @if (showAdvancedSettings()) {
+          <div class="field">
+            <label for="concurrency" class="block mb-2 font-semibold">
+              Concurrency (Parallel Workers)
+            </label>
+            <input
+              pInputText
+              id="concurrency"
+              name="concurrency"
+              type="number"
+              min="1"
+              max="10"
+              [(ngModel)]="concurrency"
+              placeholder="e.g., 3"
+              class="w-full"
+            />
+          </div>
+
+          <div class="field">
+            <label for="delayMs" class="block mb-2 font-semibold">
+              Delay Between Requests (ms)
+            </label>
+            <input
+              pInputText
+              id="delayMs"
+              name="delayMs"
+              type="number"
+              min="0"
+              step="100"
+              [(ngModel)]="delayMs"
+              placeholder="e.g., 0"
+              class="w-full"
+            />
+          </div>
+
+          <div class="field span-two-cols mt-2">
+            <span class="block mb-2 font-semibold text-sm text-secondary">Speed Presets:</span>
+            <div class="presets-row">
+              <button
+                type="button"
+                class="preset-btn"
+                (click)="setStartPreset(1, 1500)"
+                style="display: inline-flex; align-items: center; gap: 0.5rem;"
+              >
+                <i class="pi pi-shield"></i> <span>Safe (1x, 1500ms)</span>
+              </button>
+              <button
+                type="button"
+                class="preset-btn"
+                (click)="setStartPreset(3, 200)"
+                style="display: inline-flex; align-items: center; gap: 0.5rem;"
+              >
+                <i class="pi pi-sliders-h"></i> <span>Balanced (3x, 200ms)</span>
+              </button>
+              <button
+                type="button"
+                class="preset-btn"
+                (click)="setStartPreset(5, 0)"
+                style="display: inline-flex; align-items: center; gap: 0.5rem;"
+              >
+                <i class="pi pi-bolt"></i> <span>Turbo (5x, 0ms)</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="form-footer mt-4">
+        <div class="actions">
+          <p-button
+            label="Clear"
+            icon="pi pi-refresh"
+            severity="secondary"
+            (onClick)="reset(f)"
+            class="mr-2"
+          />
+          <p-button
+            type="submit"
+            label="Run Integration"
+            icon="pi pi-play"
+            [loading]="isStarting()"
+            [disabled]="!canSubmit || isStarting()"
+          ></p-button>
+        </div>
+      </div>
+    </form>
+  </p-card>
+</div>

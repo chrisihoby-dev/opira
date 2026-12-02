@@ -1,0 +1,1226 @@
+{
+ "description": "Golden set for the book fixer evaluation. Generated on 2026-11-06 by sampling the local books-db with seed 20261106. \"masked\" entries are valid books with the fields of the scenario blanked (truth is the original value); \"real\" entries are real failures without ground truth. Reduced on 2026-11-22 to its Open Library and Google Books entries (20 masked entries removed).",
+ "entries": [
+  {
+   "set": "masked",
+   "scenario": "cover+description+isbn",
+   "origin": "API",
+   "stored": {
+    "id": "OL16043597W",
+    "title": "By Love Enslaved",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Phoebe Conn"
+    ],
+    "language": "eng",
+    "publishedDate": "1989",
+    "detailUrl": "https://openlibrary.org/works/OL16043597W"
+   },
+   "truth": {
+    "title": "By Love Enslaved",
+    "isbn": "9780446355933",
+    "authors": [
+     "Phoebe Conn"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "cover+description+isbn",
+   "origin": "API",
+   "stored": {
+    "id": "OL15074099W",
+    "title": "General Winston's daughter",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Sharon Shinn"
+    ],
+    "language": "eng",
+    "publishedDate": "2007",
+    "detailUrl": "https://openlibrary.org/works/OL15074099W"
+   },
+   "truth": {
+    "title": "General Winston's daughter",
+    "isbn": "9780670062485",
+    "authors": [
+     "Sharon Shinn"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "cover+description+isbn",
+   "origin": "API",
+   "stored": {
+    "id": "OL20717465W",
+    "title": "Graphene Oxide : Physics and Applications",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Jijun Zhao",
+     "Lizhao Liu",
+     "Fen Li"
+    ],
+    "language": null,
+    "publishedDate": "2014",
+    "detailUrl": "https://openlibrary.org/works/OL20717465W"
+   },
+   "truth": {
+    "title": "Graphene Oxide : Physics and Applications",
+    "isbn": "9783662448281",
+    "authors": [
+     "Jijun Zhao",
+     "Lizhao Liu",
+     "Fen Li"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "title",
+   "origin": "API",
+   "stored": {
+    "id": "OL27967123W",
+    "title": null,
+    "cover": "https://covers.openlibrary.org/b/id/12776993-L.jpg",
+    "description": "Kept.",
+    "isbn": "9789044305159",
+    "authors": [
+     "Nicholas Sparks"
+    ],
+    "language": "dut",
+    "publishedDate": "2002",
+    "detailUrl": "https://openlibrary.org/works/OL27967123W"
+   },
+   "truth": {
+    "title": "De ontmoeting",
+    "isbn": "9789044305159",
+    "authors": [
+     "Nicholas Sparks"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "isbn",
+   "origin": "API",
+   "stored": {
+    "id": "OL1256765W",
+    "title": "The story of Geronimo",
+    "cover": "https://covers.openlibrary.org/b/id/7159978-L.jpg",
+    "description": "Kept.",
+    "isbn": null,
+    "authors": [
+     "Jim Kjelgaard",
+     "Enid LaMonte Meadowcroft"
+    ],
+    "language": "eng",
+    "publishedDate": "1958",
+    "detailUrl": "https://openlibrary.org/works/OL1256765W"
+   },
+   "truth": {
+    "title": "The story of Geronimo",
+    "isbn": "9781546654896",
+    "authors": [
+     "Jim Kjelgaard",
+     "Enid LaMonte Meadowcroft"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "authors",
+   "origin": "API",
+   "stored": {
+    "id": "OL16633405W",
+    "title": "Static shock",
+    "cover": "https://covers.openlibrary.org/b/id/14520918-L.jpg",
+    "description": "Kept.",
+    "isbn": "9781401222628",
+    "authors": [],
+    "language": "eng",
+    "publishedDate": "2009",
+    "detailUrl": "https://openlibrary.org/works/OL16633405W"
+   },
+   "truth": {
+    "title": "Static shock",
+    "isbn": "9781401222628",
+    "authors": [
+     "Dwayne McDuffie"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "authors",
+   "origin": "API",
+   "stored": {
+    "id": "OL16591988W",
+    "title": "Assessment in physical education",
+    "cover": "https://covers.openlibrary.org/b/id/14378510-L.jpg",
+    "description": "Kept.",
+    "isbn": "9780415602723",
+    "authors": [],
+    "language": "eng",
+    "publishedDate": "2012",
+    "detailUrl": "https://openlibrary.org/works/OL16591988W"
+   },
+   "truth": {
+    "title": "Assessment in physical education",
+    "isbn": "9780415602723",
+    "authors": [
+     "Peter Hay"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "description",
+   "origin": "API",
+   "stored": {
+    "id": "6a9350c0c3875d16ab44bc78",
+    "title": "The Captain and \"the Cannibal\"",
+    "cover": "http://books.google.com/books/content?id=xddtBgAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api",
+    "description": null,
+    "isbn": "9780300213256",
+    "authors": [
+     "James Fairhead"
+    ],
+    "language": "en",
+    "publishedDate": "2015-02-24",
+    "detailUrl": "https://www.googleapis.com/books/v1/volumes/xddtBgAAQBAJ"
+   },
+   "truth": {
+    "title": "The Captain and \"the Cannibal\"",
+    "isbn": "9780300213256",
+    "authors": [
+     "James Fairhead"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "cover+description+isbn",
+   "origin": "API",
+   "stored": {
+    "id": "OL19847553W",
+    "title": "Engineering Secure Software and Systems",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Jan Jürjens"
+    ],
+    "language": "eng",
+    "publishedDate": "2013",
+    "detailUrl": "https://openlibrary.org/works/OL19847553W"
+   },
+   "truth": {
+    "title": "Engineering Secure Software and Systems",
+    "isbn": "9783642365638",
+    "authors": [
+     "Jan Jürjens"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "isbn",
+   "origin": "API",
+   "stored": {
+    "id": "OL16140123W",
+    "title": "DeMyer's the neurologic examination",
+    "cover": "https://covers.openlibrary.org/b/id/9463070-L.jpg",
+    "description": "Kept.",
+    "isbn": null,
+    "authors": [
+     "José Biller"
+    ],
+    "language": "eng",
+    "publishedDate": "2011",
+    "detailUrl": "https://openlibrary.org/works/OL16140123W"
+   },
+   "truth": {
+    "title": "DeMyer's the neurologic examination",
+    "isbn": "9780071701174",
+    "authors": [
+     "José Biller"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "isbn",
+   "origin": "API",
+   "stored": {
+    "id": "OL20642016W",
+    "title": "Atomicity Through Fractal Measure Theory",
+    "cover": "https://covers.openlibrary.org/b/id/9261416-L.jpg",
+    "description": "Kept.",
+    "isbn": null,
+    "authors": [
+     "Alina Gavriluţ"
+    ],
+    "language": "eng",
+    "publishedDate": "2019",
+    "detailUrl": "https://openlibrary.org/works/OL20642016W"
+   },
+   "truth": {
+    "title": "Atomicity Through Fractal Measure Theory",
+    "isbn": "9783030295929",
+    "authors": [
+     "Alina Gavriluţ"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "description",
+   "origin": "API",
+   "stored": {
+    "id": "OL19836379W",
+    "title": "Computational Statistical Physics",
+    "cover": "https://covers.openlibrary.org/b/id/8631279-L.jpg",
+    "description": null,
+    "isbn": "9783642075711",
+    "authors": [
+     "Karl Heinz Hoffmann"
+    ],
+    "language": "eng",
+    "publishedDate": "2002",
+    "detailUrl": "https://openlibrary.org/works/OL19836379W"
+   },
+   "truth": {
+    "title": "Computational Statistical Physics",
+    "isbn": "9783642075711",
+    "authors": [
+     "Karl Heinz Hoffmann"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "description",
+   "origin": "API",
+   "stored": {
+    "id": "6a7f3b665e4d8994e361ab3f",
+    "title": "Telecommunication Network Intelligence",
+    "cover": "http://books.google.com/books/content?id=pzbaBwAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api",
+    "description": null,
+    "isbn": "9780387355221",
+    "authors": [
+     "Harmen R. van As"
+    ],
+    "language": "en",
+    "publishedDate": "2013-06-05",
+    "detailUrl": "https://www.googleapis.com/books/v1/volumes/pzbaBwAAQBAJ"
+   },
+   "truth": {
+    "title": "Telecommunication Network Intelligence",
+    "isbn": "9780387355221",
+    "authors": [
+     "Harmen R. van As"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "description",
+   "origin": "API",
+   "stored": {
+    "id": "6aaef8eb970c7e60304bc5d6",
+    "title": "Scandinavian Relations with Ireland During the Viking Period",
+    "cover": "http://books.google.com/books/content?id=pgAbjgEACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api",
+    "description": null,
+    "isbn": "9781296794262",
+    "authors": [
+     "A Walsh"
+    ],
+    "language": "en",
+    "publishedDate": "2015-08-12",
+    "detailUrl": "https://www.googleapis.com/books/v1/volumes/pgAbjgEACAAJ"
+   },
+   "truth": {
+    "title": "Scandinavian Relations with Ireland During the Viking Period",
+    "isbn": "9781296794262",
+    "authors": [
+     "A Walsh"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "isbn",
+   "origin": "API",
+   "stored": {
+    "id": "OL4110639W",
+    "title": "Safari",
+    "cover": "https://covers.openlibrary.org/b/id/96447-L.jpg",
+    "description": "Kept.",
+    "isbn": null,
+    "authors": [
+     "Bartle Bull"
+    ],
+    "language": "eng",
+    "publishedDate": "1988",
+    "detailUrl": "https://openlibrary.org/works/OL4110639W"
+   },
+   "truth": {
+    "title": "Safari",
+    "isbn": "9780140168853",
+    "authors": [
+     "Bartle Bull"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "title",
+   "origin": "API",
+   "stored": {
+    "id": "OL5729382W",
+    "title": null,
+    "cover": "https://covers.openlibrary.org/b/id/7111924-L.jpg",
+    "description": "Kept.",
+    "isbn": "9780670038572",
+    "authors": [
+     "Jane Green"
+    ],
+    "language": "eng",
+    "publishedDate": "2007",
+    "detailUrl": "https://openlibrary.org/works/OL5729382W"
+   },
+   "truth": {
+    "title": "Second chance",
+    "isbn": "9780670038572",
+    "authors": [
+     "Jane Green"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "cover+description+isbn",
+   "origin": "API",
+   "stored": {
+    "id": "OL17924453W",
+    "title": "The pirate bride",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Sandra Hill"
+    ],
+    "language": "eng",
+    "publishedDate": "2013",
+    "detailUrl": "https://openlibrary.org/works/OL17924453W"
+   },
+   "truth": {
+    "title": "The pirate bride",
+    "isbn": "9781624909672",
+    "authors": [
+     "Sandra Hill"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "cover+description+isbn",
+   "origin": "API",
+   "stored": {
+    "id": "OL32850W",
+    "title": "Max Counts His Chickens",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Rosemary Wells"
+    ],
+    "language": "eng",
+    "publishedDate": "2007",
+    "detailUrl": "https://openlibrary.org/works/OL32850W"
+   },
+   "truth": {
+    "title": "Max Counts His Chickens",
+    "isbn": "9780670062225",
+    "authors": [
+     "Rosemary Wells"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "cover+description+isbn",
+   "origin": "API",
+   "stored": {
+    "id": "OL7989229W",
+    "title": "The Great Influenza",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "John M. Barry",
+     "Amelia Pérez de Villlar",
+     "John M. Barry"
+    ],
+    "language": "por",
+    "publishedDate": "2004",
+    "detailUrl": "https://openlibrary.org/works/OL7989229W"
+   },
+   "truth": {
+    "title": "The Great Influenza",
+    "isbn": "9780670894734",
+    "authors": [
+     "John M. Barry",
+     "Amelia Pérez de Villlar",
+     "John M. Barry"
+    ]
+   }
+  },
+  {
+   "set": "masked",
+   "scenario": "description",
+   "origin": "API",
+   "stored": {
+    "id": "OL19948866W",
+    "title": "Gin Tama",
+    "cover": "https://covers.openlibrary.org/b/id/12181180-L.jpg",
+    "description": null,
+    "isbn": "9781421523958",
+    "authors": [
+     "Hideaki Sorachi"
+    ],
+    "language": "eng",
+    "publishedDate": "2009",
+    "detailUrl": "https://openlibrary.org/works/OL19948866W"
+   },
+   "truth": {
+    "title": "Gin Tama",
+    "isbn": "9781421523958",
+    "authors": [
+     "Hideaki Sorachi"
+    ]
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL12339632W",
+    "title": "A PHILOSOPHICAL STUDY OF PHYSICAL EDUCATION AND MORALITY",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Nigel Brian Thomas"
+    ],
+    "language": "und",
+    "publishedDate": "1986",
+    "detailUrl": "https://openlibrary.org/works/OL12339632W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL9095684W",
+    "title": "Modern Physics and its Philosophy",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "M. Strauss"
+    ],
+    "language": "eng",
+    "publishedDate": "1899",
+    "detailUrl": "https://openlibrary.org/works/OL9095684W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL37835995W",
+    "title": "In Vivo Magnetic Resonance",
+    "cover": "https://covers.openlibrary.org/b/id/14667074-L.jpg",
+    "description": null,
+    "isbn": "9781394233090",
+    "authors": [
+     "Spielman"
+    ],
+    "language": "eng",
+    "publishedDate": "2024",
+    "detailUrl": "https://openlibrary.org/works/OL37835995W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL9291231M",
+    "title": "Creating SQL Server 2005 Applications with Visual Studio",
+    "cover": "https://covers.openlibrary.org/b/id/1108422-L.jpg",
+    "description": null,
+    "isbn": "9780131463554",
+    "authors": [
+     "Joline Morrison",
+     "Michael Morrison"
+    ],
+    "language": "eng",
+    "publishedDate": "2006",
+    "detailUrl": "https://openlibrary.org/works/OL9291231M"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL16492405W",
+    "title": "International Conference on the Physics of X-Ray Spectra",
+    "cover": "https://covers.openlibrary.org/b/id/7026819-L.jpg",
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "International Conference on the Physics of X-ray Spectra (1976 National Bureau of Standards)"
+    ],
+    "language": "eng",
+    "publishedDate": "1976",
+    "detailUrl": "https://openlibrary.org/works/OL16492405W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL209373W",
+    "title": "The outlines of physics",
+    "cover": "https://covers.openlibrary.org/b/id/5771104-L.jpg",
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Edward Leamington Nichols"
+    ],
+    "language": "eng",
+    "publishedDate": "1897",
+    "detailUrl": "https://openlibrary.org/works/OL209373W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL31247281W",
+    "title": "The Portable Greek Reader (Viking Portable Library) by W. H. Auden (Editor) › Visit Amazon's W. H. Auden Page search results for this author W. H. Auden (Editor) (30-May-1905) Paperback",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [],
+    "language": null,
+    "publishedDate": "1702",
+    "detailUrl": "https://openlibrary.org/works/OL31247281W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL42497115W",
+    "title": "Protocolos de los jefes de Israel",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [],
+    "language": "spa",
+    "publishedDate": "1973",
+    "detailUrl": "https://openlibrary.org/works/OL42497115W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL28855764W",
+    "title": "Life Hack : Time and Goals Management Compass",
+    "cover": null,
+    "description": null,
+    "isbn": "9798843297831",
+    "authors": [
+     "Ron Hopewell"
+    ],
+    "language": "eng",
+    "publishedDate": "2022",
+    "detailUrl": "https://openlibrary.org/works/OL28855764W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL40444870W",
+    "title": "Hacking + Android Crash Course + XML Crash Course",
+    "cover": null,
+    "description": null,
+    "isbn": "9781545185605",
+    "authors": [
+     "P. G. Wizard PG Wizard Books"
+    ],
+    "language": "eng",
+    "publishedDate": "2017",
+    "detailUrl": "https://openlibrary.org/works/OL40444870W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL12539485W",
+    "title": "College physical science",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Wendell Hartman Slabaugh"
+    ],
+    "language": "eng",
+    "publishedDate": "1965",
+    "detailUrl": "https://openlibrary.org/works/OL12539485W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL42195998W",
+    "title": "Die arieten des Harzburger lias",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Ernst Wilhelm Waldemar Schmidt"
+    ],
+    "language": "ger",
+    "publishedDate": "1913",
+    "detailUrl": "https://openlibrary.org/works/OL42195998W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL44944893W",
+    "title": "General history of civilization in Europe from the fall of the Roman empire to the French revolution",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "François Guizot"
+    ],
+    "language": "eng",
+    "publishedDate": "1853",
+    "detailUrl": "https://openlibrary.org/works/OL44944893W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL16970234W",
+    "title": "Linux",
+    "cover": "https://covers.openlibrary.org/b/id/8688601-L.jpg",
+    "description": null,
+    "isbn": "9782100076543",
+    "authors": [
+     "Jean-Paul Armspach"
+    ],
+    "language": "fre",
+    "publishedDate": "2004",
+    "detailUrl": "https://openlibrary.org/works/OL16970234W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL31942519W",
+    "title": "Selected Chapters from Physics, 7th edition, University of Nebraska",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [],
+    "language": null,
+    "publishedDate": null,
+    "detailUrl": "https://openlibrary.org/works/OL31942519W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL9397946W",
+    "title": "Viking Settlers in Greenland and Their Descendants",
+    "cover": null,
+    "description": null,
+    "isbn": "0527676004",
+    "authors": [
+     "Norlund"
+    ],
+    "language": null,
+    "publishedDate": "1971",
+    "detailUrl": "https://openlibrary.org/works/OL9397946W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL32344668W",
+    "title": "Physics",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Graham Booth",
+     "G.R. McDuell"
+    ],
+    "language": null,
+    "publishedDate": "1996",
+    "detailUrl": "https://openlibrary.org/works/OL32344668W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL22023080W",
+    "title": "Learn Android Studio 4",
+    "cover": "https://covers.openlibrary.org/b/id/10415345-L.jpg",
+    "description": null,
+    "isbn": "9781484259368",
+    "authors": [
+     "Ted Hagos"
+    ],
+    "language": null,
+    "publishedDate": "2020",
+    "detailUrl": "https://openlibrary.org/works/OL22023080W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL115710W",
+    "title": "Dinosaurs",
+    "cover": "https://covers.openlibrary.org/b/id/276380-L.jpg",
+    "description": null,
+    "isbn": "9780439200608",
+    "authors": [
+     "Grace Maccarone"
+    ],
+    "language": "eng",
+    "publishedDate": "2001",
+    "detailUrl": "https://openlibrary.org/works/OL115710W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL29278407W",
+    "title": "X Treme Latin",
+    "cover": null,
+    "description": null,
+    "isbn": "000716100X",
+    "authors": [
+     "Henry Beard"
+    ],
+    "language": "eng",
+    "publishedDate": "2004",
+    "detailUrl": "https://openlibrary.org/works/OL29278407W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL30291609W",
+    "title": "Early Democracy",
+    "cover": null,
+    "description": null,
+    "isbn": "1675956146",
+    "authors": [
+     "Charles River Editors"
+    ],
+    "language": "eng",
+    "publishedDate": "2019",
+    "detailUrl": "https://openlibrary.org/works/OL30291609W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL15572324W",
+    "title": "The science of giving",
+    "cover": "https://covers.openlibrary.org/b/id/13444283-L.jpg",
+    "description": null,
+    "isbn": "9781848728851",
+    "authors": [
+     "Daniel M. Oppenheimer",
+     "Christopher Yves Olivola"
+    ],
+    "language": "eng",
+    "publishedDate": "2011",
+    "detailUrl": "https://openlibrary.org/works/OL15572324W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL43234605W",
+    "title": "Introduction to the principles of electromagnetism",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Walter Hauser"
+    ],
+    "language": "eng",
+    "publishedDate": "1971",
+    "detailUrl": "https://openlibrary.org/works/OL43234605W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL28946522W",
+    "title": "Giant dinosaurs",
+    "cover": "https://covers.openlibrary.org/b/id/12917181-L.jpg",
+    "description": null,
+    "isbn": "9781846967559",
+    "authors": [
+     "Monica Hughes"
+    ],
+    "language": "eng",
+    "publishedDate": "2008",
+    "detailUrl": "https://openlibrary.org/works/OL28946522W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL15354692W",
+    "title": "Adresse aux citoyens de Paris, sur le serment",
+    "cover": "https://covers.openlibrary.org/b/id/6464864-L.jpg",
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Jean-Baptiste-Nicolas Crapart"
+    ],
+    "language": "fre",
+    "publishedDate": "1791",
+    "detailUrl": "https://openlibrary.org/works/OL15354692W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL8290071W",
+    "title": "Arms and Armor of the Samurai",
+    "cover": "https://covers.openlibrary.org/b/id/5419368-L.jpg",
+    "description": null,
+    "isbn": "9780517103180",
+    "authors": [
+     "Ian Bottomley"
+    ],
+    "language": "eng",
+    "publishedDate": "1993",
+    "detailUrl": "https://openlibrary.org/works/OL8290071W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL2544926W",
+    "title": "William L. Pierce",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Amy C. Solnin"
+    ],
+    "language": "eng",
+    "publishedDate": "1995",
+    "detailUrl": "https://openlibrary.org/works/OL2544926W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL5753559W",
+    "title": "Hacking VoIP",
+    "cover": null,
+    "description": null,
+    "isbn": "1593271638",
+    "authors": [
+     "Himanshu Dwivedi"
+    ],
+    "language": "eng",
+    "publishedDate": "2008",
+    "detailUrl": "https://openlibrary.org/works/OL5753559W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL30309113W",
+    "title": "Simple Dinosaur Coloring Book",
+    "cover": null,
+    "description": null,
+    "isbn": "9781673630114",
+    "authors": [
+     "Noor Press"
+    ],
+    "language": "eng",
+    "publishedDate": "2019",
+    "detailUrl": "https://openlibrary.org/works/OL30309113W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL25993371W",
+    "title": "Dinosaur Coloring Book for Kids",
+    "cover": null,
+    "description": null,
+    "isbn": "9781365787690",
+    "authors": [
+     "Angella Nicoleta"
+    ],
+    "language": "eng",
+    "publishedDate": "2021",
+    "detailUrl": "https://openlibrary.org/works/OL25993371W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL20743883W",
+    "title": "12 Hacks to Boost Self-Esteem",
+    "cover": null,
+    "description": null,
+    "isbn": "1445170604",
+    "authors": [
+     "Honor Head"
+    ],
+    "language": "eng",
+    "publishedDate": "2020",
+    "detailUrl": "https://openlibrary.org/works/OL20743883W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL11058203M",
+    "title": "Health and Nutrition (Lifepac Science Grade 8-Physical Science 1)",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [],
+    "language": "eng",
+    "publishedDate": "2001",
+    "detailUrl": "https://openlibrary.org/works/OL11058203M"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL13254872W",
+    "title": "The physical aspects of interdiffusion in epitaxial heterojunctions",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Madan Mohan Chadda"
+    ],
+    "language": "eng",
+    "publishedDate": "1967",
+    "detailUrl": "https://openlibrary.org/works/OL13254872W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL9188541W",
+    "title": "MCAT Problem Solving Physical Science",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Betz"
+    ],
+    "language": "eng",
+    "publishedDate": "1995",
+    "detailUrl": "https://openlibrary.org/works/OL9188541W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL43578148W",
+    "title": "Die Beschlussfassung des \"Waidhofener Prinzips\" von 1896",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Harald Seewann"
+    ],
+    "language": "ger",
+    "publishedDate": "2017",
+    "detailUrl": "https://openlibrary.org/works/OL43578148W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL15498087W",
+    "title": "Wokół Strachu",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Mariusz Gądek"
+    ],
+    "language": "pol",
+    "publishedDate": "2008",
+    "detailUrl": "https://openlibrary.org/works/OL15498087W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL12429343W",
+    "title": "Quantum physics",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Joy Manners"
+    ],
+    "language": "eng",
+    "publishedDate": null,
+    "detailUrl": "https://openlibrary.org/works/OL12429343W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL15418889W",
+    "title": "Tai he zi ke xue ji shu he ying yong",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Jingzhou Xu"
+    ],
+    "language": "chi",
+    "publishedDate": "2007",
+    "detailUrl": "https://openlibrary.org/works/OL15418889W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL12277299W",
+    "title": "Mémoires scientifiques",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "François P. L. Pollen"
+    ],
+    "language": "fre",
+    "publishedDate": "1866",
+    "detailUrl": "https://openlibrary.org/works/OL12277299W"
+   }
+  },
+  {
+   "set": "real",
+   "scenario": "real failure",
+   "origin": "API",
+   "stored": {
+    "id": "OL44686456W",
+    "title": "Émile Zola",
+    "cover": null,
+    "description": null,
+    "isbn": null,
+    "authors": [
+     "Arthur MacDonald"
+    ],
+    "language": "eng",
+    "publishedDate": "1898",
+    "detailUrl": "https://openlibrary.org/works/OL44686456W"
+   }
+  }
+ ]
+}

@@ -1,0 +1,413 @@
+:host {
+  display: block;
+}
+
+.app-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-outlet {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==========================================================================
+   Glassmorphic Sticky Topbar
+   ========================================================================== */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 24px;
+  background: var(--glass-bg, rgba(255, 255, 255, 0.74));
+  backdrop-filter: var(--glass-blur, blur(18px) saturate(160%));
+  -webkit-backdrop-filter: var(--glass-blur, blur(18px) saturate(160%));
+  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.72));
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.04);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  font-size: 24px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.14), rgba(124, 58, 237, 0.14));
+  border: 1px solid rgba(79, 70, 229, 0.2);
+  transition: transform 0.2s ease;
+}
+
+.logo img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.logo:hover {
+  transform: scale(1.05);
+}
+
+.title {
+  color: var(--text, #0f172a);
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  background: linear-gradient(135deg, #0f172a 0%, #3730a3 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ==========================================================================
+   Navigation Pill Menu
+   ========================================================================== */
+.menu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  background: var(--glass-bg-subtle, rgba(255, 255, 255, 0.56));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.75));
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 10px rgba(15, 23, 42, 0.04);
+  overflow: visible;
+}
+
+.menu-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary, #334155);
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.1s ease,
+    box-shadow 0.2s ease;
+}
+
+.menu-item:hover {
+  background: rgba(79, 70, 229, 0.08);
+  color: var(--primary, #4f46e5);
+}
+
+.menu-item:active {
+  transform: translateY(1px);
+}
+
+.menu-item[aria-current='page'],
+.menu-item.active-dropdown {
+  background: linear-gradient(135deg, var(--primary, #4f46e5), var(--accent, #7c3aed));
+  color: #ffffff;
+  box-shadow: 0 4px 14px var(--primary-glow, rgba(79, 70, 229, 0.28));
+}
+
+.menu-item[aria-current='page'] .icon,
+.menu-item.active-dropdown .icon {
+  filter: brightness(0) invert(1);
+  opacity: 1;
+}
+
+.icon {
+  width: 17px;
+  height: 17px;
+  opacity: 0.85;
+}
+
+.icon-sm {
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+/* ==========================================================================
+   Glassmorphic Dropdown Menus
+   ========================================================================== */
+.menu .dropdown,
+.user-area .dropdown {
+  position: relative;
+}
+
+.menu .dropdown > summary.menu-item,
+.user-area .dropdown > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.menu .dropdown > summary::-webkit-details-marker,
+.user-area .dropdown > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu .dropdown-menu,
+.user-area .dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  background: var(--glass-bg-strong, rgba(255, 255, 255, 0.92));
+  backdrop-filter: var(--glass-blur, blur(18px));
+  -webkit-backdrop-filter: var(--glass-blur, blur(18px));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.8));
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: var(--glass-shadow-lg, 0 20px 50px rgba(15, 23, 42, 0.12));
+  z-index: 1000;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.menu .dropdown-menu {
+  left: 0;
+  min-width: 225px;
+}
+
+.user-area .dropdown-menu {
+  right: 0;
+  min-width: 190px;
+}
+
+.menu .dropdown[open] .dropdown-menu,
+.user-area .dropdown[open] .dropdown-menu {
+  display: flex;
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text, #0f172a);
+  text-decoration: none;
+  padding: 9px 12px;
+  border-radius: 10px;
+  white-space: nowrap;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.dropdown-item:hover {
+  background: rgba(79, 70, 229, 0.09);
+  color: var(--primary, #4f46e5);
+}
+
+.dropdown-item[aria-current='page'] {
+  background: rgba(79, 70, 229, 0.12);
+  color: var(--primary, #4f46e5);
+}
+
+.dropdown-item.text-danger {
+  color: var(--danger, #dc2626);
+}
+
+.dropdown-item.text-danger:hover {
+  background: rgba(220, 38, 38, 0.08);
+  color: #b91c1c;
+}
+
+.grow {
+  flex: 1;
+}
+
+/* ==========================================================================
+   User Profile Chip & Sign-In Pill
+   ========================================================================== */
+.user-area .chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.8));
+  background: var(--glass-bg-strong, rgba(255, 255, 255, 0.82));
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.user-area .chip:hover {
+  border-color: rgba(79, 70, 229, 0.35);
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.12);
+}
+
+.user-area .avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #06b6d4 100%);
+  color: #fff;
+  font-weight: 800;
+  font-size: 12px;
+  overflow: hidden;
+}
+
+.user-area .avatar .avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.user-area .name {
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--text, #0f172a);
+}
+
+.signin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--primary, #4f46e5), var(--accent, #7c3aed));
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: none;
+  box-shadow: 0 4px 14px var(--primary-glow, rgba(79, 70, 229, 0.25));
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.signin-pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(79, 70, 229, 0.35);
+}
+
+/* ==========================================================================
+   Mobile Drawer & Hamburger Trigger
+   ========================================================================== */
+.mobile-menu-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border, rgba(203, 213, 225, 0.7));
+  background: var(--glass-bg-strong, rgba(255, 255, 255, 0.85));
+  color: var(--text, #0f172a);
+  cursor: pointer;
+}
+
+.mobile-drawer {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 18px 16px;
+  background: var(--glass-bg-strong, rgba(255, 255, 255, 0.92));
+  backdrop-filter: var(--glass-blur, blur(18px));
+  -webkit-backdrop-filter: var(--glass-blur, blur(18px));
+  border-bottom: 1px solid var(--border, rgba(203, 213, 225, 0.65));
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+}
+
+.mobile-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: var(--text, #0f172a);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.mobile-link:hover {
+  background: rgba(79, 70, 229, 0.08);
+  color: var(--primary, #4f46e5);
+}
+
+/* ==========================================================================
+   Glassmorphic Footer
+   ========================================================================== */
+.footer {
+  margin-top: auto;
+  border-top: 1px solid var(--glass-border, rgba(255, 255, 255, 0.7));
+  background: var(--glass-bg, rgba(255, 255, 255, 0.68));
+  backdrop-filter: var(--glass-blur, blur(16px));
+  -webkit-backdrop-filter: var(--glass-blur, blur(16px));
+}
+
+.footer-inner {
+  width: min(1160px, 94vw);
+  margin: 0 auto;
+  padding: 18px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted, #64748b);
+  font-size: 13px;
+}
+
+.footer-links {
+  display: flex;
+  gap: 20px;
+}
+
+.link {
+  color: var(--link, #4f46e5);
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.15s ease;
+}
+
+.link:hover {
+  color: var(--primary-hover, #4338ca);
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    padding: 10px 16px;
+    gap: 10px;
+  }
+
+  .menu {
+    display: none;
+  }
+
+  .mobile-menu-toggle {
+    display: inline-flex;
+  }
+
+  .mobile-drawer {
+    display: flex;
+  }
+
+  .user-area .name {
+    display: none;
+  }
+
+  .footer-inner {
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+  }
+}

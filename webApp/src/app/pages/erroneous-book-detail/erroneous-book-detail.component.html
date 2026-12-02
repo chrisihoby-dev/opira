@@ -1,0 +1,204 @@
+<div class="page light-bg">
+  <div class="header">
+    <button class="link-btn" type="button" (click)="onBack()">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+    </button>
+    <h2 class="title">Book Details</h2>
+  </div>
+
+  @if (book) {
+    <p-card class="p-shadow-6">
+      <div class="layout">
+        @if (!isInfrastructureError) {
+          <div class="cover-col">
+            <img
+              class="cover-image"
+              [src]="bookCover || defaultCover"
+              [alt]="bookTitle || 'Book cover'"
+            />
+          </div>
+        }
+
+        <div class="info-col" [style.grid-column]="isInfrastructureError ? '1 / -1' : null">
+          @if (!isInfrastructureError) {
+            <!-- Title + byline -->
+            <h1 class="book-heading" [title]="bookTitle ?? ''">{{ bookTitle || 'Untitled' }}</h1>
+            <div class="byline" [class.muted]="!bookAuthors.length">
+              @if (bookAuthors.length) {
+                by {{ bookAuthors.join(', ') }}
+              } @else {
+                by Unknown
+              }
+            </div>
+
+            <!-- Meta row card -->
+            <p-card class="inner-card meta-card p-shadow-1">
+              <div class="meta-grid">
+                <div class="meta-item">
+                  <div class="meta-label">Category</div>
+                  <div
+                    class="meta-value categories"
+                    [title]="bookCategories.length ? bookCategories.join(' / ') : ''"
+                  >
+                    @if (bookCategories.length) {
+                      {{ bookCategories.join(' / ') }}
+                    } @else {
+                      -
+                    }
+                  </div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-label">Authors</div>
+                  <div
+                    class="meta-value"
+                    [class.muted]="!bookAuthors.length"
+                    [title]="bookAuthors.length ? bookAuthors.join(', ') : ''"
+                  >
+                    @if (bookAuthors.length) {
+                      {{ bookAuthors.join(', ') }}
+                    } @else {
+                      -
+                    }
+                  </div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-label">Language</div>
+                  <div class="meta-value" [attr.title]="bookLanguage || null">
+                    {{ bookLanguage || '-' }}
+                  </div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-label">ISBN</div>
+                  <div class="meta-value" [attr.title]="bookIsbn || null">
+                    {{ bookIsbn || '-' }}
+                  </div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-label">Pages</div>
+                  <div
+                    class="meta-value"
+                    [attr.title]="bookPageCount !== null ? '' + bookPageCount : null"
+                  >
+                    {{ bookPageCount || '-' }}
+                  </div>
+                </div>
+                <div class="meta-item">
+                  <div class="meta-label">Published</div>
+                  <div
+                    class="meta-value"
+                    [attr.title]="bookPublishedDate !== null ? '' + bookPublishedDate : null"
+                  >
+                    {{ bookPublishedDate || '-' }}
+                  </div>
+                </div>
+              </div>
+            </p-card>
+
+            <!-- Description card -->
+            <p-card header="Description" class="inner-card desc-card p-shadow-2">
+              <div class="description" [class.muted]="!bookDescription">
+                {{ bookDescription || 'No description provided.' }}
+              </div>
+            </p-card>
+          } @else {
+            <h1 class="book-heading">Infrastructure Error</h1>
+            <div class="byline">
+              <strong>ID:</strong> {{ book.id }}
+            </div>
+
+            <p-card class="inner-card meta-card p-shadow-1" [style]="{'margin-top': '1rem'}">
+              <div class="meta-grid">
+                <div class="meta-item span-2">
+                  <div class="meta-label">Source URL</div>
+                  <div class="meta-value">
+                    @if (bookDetailUrl) {
+                      <a [href]="bookDetailUrl" target="_blank" rel="noopener noreferrer">{{
+                        bookDetailUrl
+                      }}</a>
+                    } @else {
+                      <span>-</span>
+                    }
+                  </div>
+                </div>
+              </div>
+            </p-card>
+          }
+
+          <!-- Errors card (shown only when present) -->
+          @if (bookErrors.length) {
+            <p-card header="Errors" class="inner-card errors-card p-shadow-2"
+                    [style]="isInfrastructureError ? {'margin-top': '1rem'} : {}">
+              <div class="chips error-chips">
+                @for (err of bookErrors; track err.message) {
+                  <span class="chip"
+                        [ngClass]="{'validation-chip': err.type === 'VALIDATION', 'other-chip': err.type !== 'VALIDATION'}"
+                        [title]="err.message">
+                    <strong>{{ err.type }}:</strong> {{ err.message }}
+                  </span>
+                }
+              </div>
+            </p-card>
+          }
+
+          <!-- AI processing failure message -->
+          @if (errorMessage) {
+            <p-message severity="error">{{ errorMessage }}</p-message>
+          }
+
+          <div class="actions spaced">
+            <div class="left">
+              <p-button
+                type="button"
+                label="Edit"
+                icon="pi pi-pencil"
+                styleClass="p-button-outlined"
+                (onClick)="onEdit()"
+              ></p-button>
+            </div>
+            <div class="right">
+              <p-button
+                type="button"
+                label="Retry Scrape"
+                icon="pi pi-refresh"
+                styleClass="p-button-retry"
+                [disabled]="aiProcessing || scrapingProcessing"
+                [loading]="scrapingProcessing"
+                (onClick)="onRetryScrap()"
+              ></p-button>
+              @if (!isInfrastructureError) {
+                <p-button
+                  type="button"
+                  label="AI Process"
+                  icon="pi pi-sparkles"
+                  styleClass="p-button-success"
+                  [disabled]="aiProcessing || scrapingProcessing"
+                  [loading]="aiProcessing"
+                  (onClick)="onAiProcess()"
+                ></p-button>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </p-card>
+  } @else {
+    <p-card class="p-shadow-4">
+      <div class="empty">
+        @if (notFound) {
+          <div class="empty-title">Book not found in the erroneous list</div>
+          <p>{{ errorMessage }}</p>
+        } @else {
+          <div class="empty-title">No book data available</div>
+          <p>Open this page from the search results or erroneous books list to view full details.</p>
+        }
+        <div class="actions">
+          <a routerLink="/erroneous-books" class="link-btn">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i>
+            Back to list
+          </a>
+        </div>
+      </div>
+    </p-card>
+  }
+
+</div>

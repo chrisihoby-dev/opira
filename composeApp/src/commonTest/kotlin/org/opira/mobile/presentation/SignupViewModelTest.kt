@@ -1,0 +1,442 @@
+package org.opira.mobile.presentation
+
+import androidx.compose.ui.focus.FocusState
+import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.opira.user.application.ports.inbound.auth.UserLoginUseCase
+import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
+import org.opira.user.application.ports.outbound.auth.SignupHandler
+import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
+import org.opira.user.domain.core.LoginError
+import org.opira.user.domain.core.LoginSuccess
+import org.opira.user.domain.core.OAuthProviderType
+import org.opira.user.domain.core.SignupBaseResponse
+import org.opira.user.domain.core.SignupError
+import org.opira.user.domain.core.SignupSuccess
+import org.opira.user.domain.core.SsoLoginCommand
+import org.opira.user.domain.core.UniquenessCheckError
+import org.opira.user.domain.core.UniquenessCheckResult
+import org.opira.user.domain.core.UserFieldErrorSource
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SignupViewModelTest : BehaviorSpec({
+
+    val testDispatcher = StandardTestDispatcher()
+
+    beforeSpec { Dispatchers.setMain(testDispatcher) }
+    afterSpec { Dispatchers.resetMain() }
+
+    fun focus(isFocused: Boolean) = object : FocusState {
+        override val isFocused: Boolean = isFocused
+        override val hasFocus: Boolean = isFocused
+        override val isCaptured: Boolean = false
+    }
+
+    val noOpEmailChecker = EmailUniquenessChecker { UniquenessCheckResult(exists = false) }
+    val noOpUsernameChecker = UsernameUniquenessChecker { UniquenessCheckResult(exists = false) }
+    val successHandler: SignupHandler = { _, _, _, _ -> SignupSuccess("uid", "user@example.com") }
+    val noOpLoginUseCase: UserLoginUseCase = { _ -> LoginSuccess("Success") }
+
+    Given("A freshly created SignupViewModel") {
+        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker)
+
+        Then("initial uiState should have empty fields, no errors, and password hidden") {
+            vm.uiState.value.username.shouldBe("")
+            vm.uiState.value.password.shouldBe("")
+            vm.uiState.value.email.shouldBe("")
+            vm.uiState.value.usernameError.shouldBe(null)
+            vm.uiState.value.emailError.shouldBe(null)
+            vm.uiState.value.formError.shouldBe(null)
+            vm.uiState.value.hidePwd.shouldBeTrue()
+        }
+    }
+
+    Given("Updating fields and toggling password visibility via MVI intents") {
+        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker)
+
+        When("UpdateUsername intent is dispatched") {
+            vm.onIntent(SignupIntent.UpdateUsername("john"))
+            Then("username should update") { vm.uiState.value.username.shouldBe("john") }
+        }
+
+        When("UpdatePassword intent is dispatched") {
+            vm.onIntent(SignupIntent.UpdatePassword("secret"))
+            Then("password should update") { vm.uiState.value.password.shouldBe("secret") }
+        }
+
+        When("UpdateEmail intent is dispatched") {
+            vm.onIntent(SignupIntent.UpdateEmail("john@example.com"))
+            Then("email should update") { vm.uiState.value.email.shouldBe("john@example.com") }
+        }
+
+        When("TogglePasswordVisibility intent is dispatched twice") {
+            val initial = vm.uiState.value.hidePwd
+            vm.onIntent(SignupIntent.TogglePasswordVisibility)
+            Then("it should invert the value") { vm.uiState.value.hidePwd.shouldBe(!initial) }
+            And("toggling again restores the original") {
+                vm.onIntent(SignupIntent.TogglePasswordVisibility)
+                vm.uiState.value.hidePwd.shouldBe(initial)
+            }
+        }
+    }
+
+    Given("clearForm behavior") {
+        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker)
+        vm.onIntent(SignupIntent.UpdateUsername("john"))
+        vm.onIntent(SignupIntent.UpdatePassword("secret"))
+        vm.onIntent(SignupIntent.UpdateEmail("john@example.com"))
+        vm.onIntent(SignupIntent.TogglePasswordVisibility)
+
+        When("ClearForm intent is dispatched") {
+            vm.onIntent(SignupIntent.ClearForm)
+            Then("fields, usernameError and formError are reset; emailError and hidePwd are NOT reset") {
+                vm.uiState.value.username.shouldBe("")
+                vm.uiState.value.password.shouldBe("")
+                vm.uiState.value.email.shouldBe("")
+                vm.uiState.value.usernameError.shouldBe(null)
+                vm.uiState.value.formError.shouldBe(null)
+                vm.uiState.value.hidePwd.shouldBeFalse()
+            }
+        }
+    }
+
+    Given("onEmailLeave scenarios") {
+        val existingEmails = mutableSetOf<String>()
+        val emailChecker = EmailUniquenessChecker { UniquenessCheckResult(exists = it in existingEmails) }
+        val vm = SignupViewModel(successHandler, noOpLoginUseCase, emailChecker, noOpUsernameChecker)
+
+        When("not focused and email exists") {
+            vm.updateEmail("exists@example.com")
+            existingEmails += "exists@example.com"
+
+            TestScope(testDispatcher).runTest {
+                vm.onEmailLeave(focus(false))
+                advanceUntilIdle()
+            }
+
+            Then("emailError should be set") {
+                vm.uiState.value.emailError.shouldBe("Email exists@example.com already exists")
+            }
+        }
+
+        When("not focused and email is invalid") {
+            vm.updateEmail("invalid-email")
+
+            TestScope(testDispatcher).runTest {
+                vm.onEmailLeave(focus(false))
+                advanceUntilIdle()
+            }
+
+            Then("emailError should be set to invalid format") {
+                vm.uiState.value.emailError.shouldBe("Invalid email format")
+            }
+        }
+
+        When("not focused and email does NOT exist") {
+            vm.updateEmail("free@example.com")
+            existingEmails.remove("free@example.com")
+
+            TestScope(testDispatcher).runTest {
+                vm.onEmailLeave(focus(false))
+                advanceUntilIdle()
+            }
+
+            Then("emailError should be cleared") { vm.uiState.value.emailError.shouldBe(null) }
+        }
+
+        When("email is empty and not focused") {
+            vm.updateEmail("again@example.com")
+            existingEmails += "again@example.com"
+            TestScope(testDispatcher).runTest {
+                vm.onEmailLeave(focus(false))
+                advanceUntilIdle()
+            }
+            vm.uiState.value.emailError.shouldBe("Email again@example.com already exists")
+
+            vm.updateEmail("")
+            TestScope(testDispatcher).runTest {
+                vm.onEmailLeave(focus(false))
+                advanceUntilIdle()
+            }
+            Then("emailError remains unchanged when email is empty") {
+                vm.uiState.value.emailError.shouldBe("Email again@example.com already exists")
+            }
+        }
+
+        When("focused, nothing should happen") {
+            vm.updateEmail("whatever@example.com")
+            TestScope(testDispatcher).runTest {
+                vm.onEmailLeave(focus(true))
+                advanceUntilIdle()
+            }
+            Then("emailError stays as before") {
+                vm.uiState.value.emailError.shouldBe("Email again@example.com already exists")
+            }
+        }
+    }
+
+    Given("the email uniqueness check fails (network/infra error)") {
+        val failingEmailChecker = EmailUniquenessChecker { UniquenessCheckError("Connect timeout has expired") }
+        val vm = SignupViewModel(successHandler, noOpLoginUseCase, failingEmailChecker, noOpUsernameChecker)
+        vm.updateEmail("someone@example.com")
+
+        When("not focused") {
+            TestScope(testDispatcher).runTest {
+                vm.onEmailLeave(focus(false))
+                advanceUntilIdle()
+            }
+
+            Then("formError is set instead of throwing, and emailError stays untouched") {
+                vm.uiState.value.formError.shouldBe("Couldn't verify email availability. Check your connection and try again.")
+                vm.uiState.value.emailError.shouldBe(null)
+            }
+        }
+    }
+
+    Given("onUsernameLeave scenarios") {
+        val existingUsernames = mutableSetOf<String>()
+        val usernameChecker = UsernameUniquenessChecker { UniquenessCheckResult(exists = it in existingUsernames) }
+        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, usernameChecker)
+        vm.updateEmail("shown@mail.com")
+
+        When("not focused and username exists") {
+            vm.updateUsername("john")
+            existingUsernames += "john"
+
+            TestScope(testDispatcher).runTest {
+                vm.onUsernameLeave(focus(false))
+                advanceUntilIdle()
+            }
+
+            Then("usernameError should be set using current username in message") {
+                vm.uiState.value.usernameError.shouldBe("User name john already exists")
+            }
+        }
+
+        When("not focused and username does NOT exist") {
+            vm.updateUsername("alice")
+            existingUsernames.remove("alice")
+
+            TestScope(testDispatcher).runTest {
+                vm.onUsernameLeave(focus(false))
+                advanceUntilIdle()
+            }
+
+            Then("usernameError should be cleared") { vm.uiState.value.usernameError.shouldBe(null) }
+        }
+
+        When("username empty and not focused") {
+            vm.updateUsername("jane")
+            existingUsernames += "jane"
+            TestScope(testDispatcher).runTest {
+                vm.onUsernameLeave(focus(false))
+                advanceUntilIdle()
+            }
+            vm.uiState.value.usernameError.shouldBe("User name jane already exists")
+
+            vm.updateUsername("")
+            TestScope(testDispatcher).runTest {
+                vm.onUsernameLeave(focus(false))
+                advanceUntilIdle()
+            }
+
+            Then("usernameError remains unchanged when username is empty") {
+                vm.uiState.value.usernameError.shouldBe("User name jane already exists")
+            }
+        }
+
+        When("focused, nothing should happen") {
+            vm.updateUsername("noop")
+            TestScope(testDispatcher).runTest {
+                vm.onUsernameLeave(focus(true))
+                advanceUntilIdle()
+            }
+            Then("usernameError stays as before") {
+                vm.uiState.value.usernameError.shouldBe("User name jane already exists")
+            }
+        }
+    }
+
+    Given("signup scenarios") {
+        var signupResult: SignupBaseResponse = SignupSuccess(userId = "uid-1", email = "user@example.com")
+        var signupCallCount = 0
+        val signupHandlerFn: SignupHandler = { email, _, _, _ ->
+            signupCallCount += 1
+            if (signupResult is SignupSuccess) {
+                SignupSuccess(userId = "uid-1", email = email)
+            } else {
+                signupResult
+            }
+        }
+        val vm = SignupViewModel(signupHandlerFn, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker)
+
+        vm.updateUsername("validuser")
+        vm.updatePassword("password123")
+        vm.updateEmail("valid@example.com")
+        vm.togglePasswordVisibility()
+
+        When("signupHandler returns SignupSuccess") {
+            signupResult = SignupSuccess(userId = "uid-1", email = "valid@example.com")
+            signupCallCount = 0
+            var redirected = false
+
+            TestScope(testDispatcher).runTest {
+                vm.signup { redirected = true }
+                advanceUntilIdle()
+            }
+
+            Then("form is cleared, formError is null, redirect is called, hidePwd is NOT reset") {
+                redirected.shouldBeTrue()
+                signupCallCount.shouldBe(1)
+                vm.uiState.value.username.shouldBe("")
+                vm.uiState.value.password.shouldBe("")
+                vm.uiState.value.email.shouldBe("")
+                vm.uiState.value.formError.shouldBe(null)
+                vm.uiState.value.hidePwd.shouldBeFalse()
+            }
+        }
+
+        When("signupHandler returns SignupError") {
+            vm.updateUsername("validuser")
+            vm.updatePassword("password123")
+            vm.updateEmail("valid@example.com")
+
+            signupResult = SignupError(listOf("Account creation failed"))
+            signupCallCount = 0
+            var redirected = false
+
+            TestScope(testDispatcher).runTest {
+                vm.signup { redirected = true }
+                advanceUntilIdle()
+            }
+
+            Then("formError is set, fields unchanged, no redirect") {
+                redirected.shouldBeFalse()
+                signupCallCount.shouldBe(1)
+                vm.uiState.value.formError.shouldBe("Account creation failed")
+                vm.uiState.value.username.shouldBe("validuser")
+                vm.uiState.value.password.shouldBe("password123")
+                vm.uiState.value.email.shouldBe("valid@example.com")
+            }
+        }
+
+        When("signupHandler returns multiple errors") {
+            vm.updateUsername("validuser")
+            vm.updatePassword("password123")
+            vm.updateEmail("valid@example.com")
+
+            val errors = listOf("Email already taken", "Username already taken")
+            signupResult = SignupError(errors)
+            signupCallCount = 0
+
+            TestScope(testDispatcher).runTest {
+                vm.signup {}
+                advanceUntilIdle()
+            }
+
+            Then("formError joins messages with newline") {
+                signupCallCount.shouldBe(1)
+                vm.uiState.value.formError.shouldBe(errors.joinToString("\n"))
+            }
+        }
+
+        When("email is invalid and signup is called (validation now happens on leave)") {
+            vm.clearForm()
+            vm.updateUsername("validuser")
+            vm.updatePassword("password123")
+            vm.updateEmail("invalid-email")
+            signupCallCount = 0
+
+            TestScope(testDispatcher).runTest {
+                vm.signup { }
+                advanceUntilIdle()
+            }
+
+            Then("signupHandler IS called (no longer validated in signup)") {
+                signupCallCount.shouldBe(1)
+            }
+        }
+
+        When("signupHandler returns field-specific errors") {
+            vm.updateUsername("baduser")
+            vm.updateEmail("bad@mail.com")
+
+            signupResult = SignupError(
+                messageErrors = listOf("Invalid username", "Invalid email"),
+                fieldErrors = mapOf(
+                    UserFieldErrorSource.USERNAME to listOf("Invalid username"),
+                    UserFieldErrorSource.EMAIL to listOf("Invalid email")
+                )
+            )
+            signupCallCount = 0
+
+            TestScope(testDispatcher).runTest {
+                vm.signup {}
+                advanceUntilIdle()
+            }
+
+            Then("usernameError and emailError are updated") {
+                vm.uiState.value.usernameError.shouldBe("Invalid username")
+                vm.uiState.value.emailError.shouldBe("Invalid email")
+            }
+        }
+    }
+
+    Given("SSO signup/login succeeds") {
+        val loginUseCase = UserLoginUseCase { command ->
+            val provider = (command as SsoLoginCommand).provider
+            LoginSuccess("Redirecting to ${provider.name} login...")
+        }
+        val vm = SignupViewModel(successHandler, loginUseCase, noOpEmailChecker, noOpUsernameChecker)
+        vm.updateUsername("john")
+        vm.updatePassword("secret")
+        vm.updateEmail("john@example.com")
+
+        var redirected = false
+
+        When("ssoLogin is called and returns success") {
+            TestScope(testDispatcher).runTest {
+                vm.ssoLogin(OAuthProviderType.GOOGLE) { redirected = true }
+                advanceUntilIdle()
+            }
+
+            Then("it should clear the form and invoke homeRedirectFn") {
+                redirected.shouldBeTrue()
+                vm.uiState.value.username.shouldBe("")
+                vm.uiState.value.password.shouldBe("")
+                vm.uiState.value.email.shouldBe("")
+                vm.uiState.value.formError.shouldBe(null)
+            }
+        }
+    }
+
+    Given("SSO signup/login fails with error") {
+        val loginUseCase = UserLoginUseCase { _ ->
+            LoginError(listOf("Failed to initiate Google login"))
+        }
+        val vm = SignupViewModel(successHandler, loginUseCase, noOpEmailChecker, noOpUsernameChecker)
+        var redirected = false
+
+        When("ssoLogin is called and returns an error") {
+            TestScope(testDispatcher).runTest {
+                vm.ssoLogin(OAuthProviderType.GOOGLE) { redirected = true }
+                advanceUntilIdle()
+            }
+
+            Then("it should set formError and not redirect") {
+                redirected.shouldBeFalse()
+                vm.uiState.value.formError.shouldBe("Failed to initiate Google login")
+            }
+        }
+    }
+})

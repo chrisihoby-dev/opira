@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <application
+            android:networkSecurityConfig="@xml/network_security_config"
+            android:usesCleartextTraffic="true"
+            android:allowBackup="true"
+            android:icon="@drawable/launcher_opira"
+            android:label="@string/app_name"
+            android:name=".OpiraApp"
+            android:roundIcon="@drawable/launcher_opira"
+            android:supportsRtl="true"
+            android:theme="@style/Theme.Opira">
+        <activity
+                android:exported="true"
+                android:launchMode="singleTask"
+                android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|layoutDirection|locale|mcc|navigation|smallestScreenSize|touchscreen|uiMode"
+                android:name=".MainActivity"
+                android:theme="@style/Theme.Opira.Splash">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+        <activity
+                android:name=".DeepLinkActivity"
+                android:exported="true"
+                android:launchMode="singleTask"
+                android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="opira" android:host="login-callback" />
+            </intent-filter>
+        </activity>
+        <!-- Declared for Robolectric Compose tests (createComposeRule) -->
+        <activity
+                android:name="androidx.activity.ComponentActivity"
+                android:exported="false"/>
+
+        <!-- Firebase Cloud Messaging Service -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="opira_notifications_channel" />
+
+        <service
+                android:name=".OpiraFirebaseMessagingService"
+                android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+    </application>
+
+</manifest>

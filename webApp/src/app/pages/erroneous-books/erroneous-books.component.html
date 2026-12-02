@@ -1,0 +1,226 @@
+<div class="page">
+  <div class="catalog-container">
+    <div class="catalog-header">
+      <h2 class="title">Erroneous Books Triage</h2>
+      <p class="subtitle">
+        Open a book to inspect its anomalies, then repair its metadata with AI assistance or by hand.
+      </p>
+      @if (!loading() || totalCount() > 0) {
+        <p class="total-count" aria-live="polite">
+          <strong>{{ totalCount() | number }}</strong>
+          {{ totalCount() === 1 ? 'book' : 'books' }} to fix@if (activeChips().length) { with these filters}
+        </p>
+      }
+    </div>
+
+    <div class="search-toolbar">
+      <form class="search-bar" (submit)="submitSearch(); $event.preventDefault()">
+        <i class="pi pi-search search-icon" aria-hidden="true"></i>
+        <input
+          type="search"
+          placeholder="Search by title, author, ISBN or error message..."
+          title='Every word must match. Use "quotes" for an exact phrase and -word to leave a word out.'
+          [value]="searchInput()"
+          (input)="searchInput.set($any($event.target).value ?? '')"
+          aria-label="Book search input"
+        />
+        <button type="submit" [disabled]="loading()">
+          <span>Search</span>
+        </button>
+      </form>
+      <p-selectButton
+        [options]="sourceOptions"
+        [ngModel]="filter().source"
+        (ngModelChange)="onSourceChange($event)"
+        optionLabel="label"
+        optionValue="value"
+        [disabled]="loading()"
+        aria-label="Source"
+      >
+      </p-selectButton>
+    </div>
+
+    <div class="preset-row" role="group" aria-label="Quick filters">
+      <span class="filter-label">Quick</span>
+      @for (preset of presets; track preset.id) {
+        <button
+          type="button"
+          class="preset"
+          [class.active]="activePreset()?.id === preset.id"
+          [attr.aria-pressed]="activePreset()?.id === preset.id"
+          [title]="preset.hint"
+          [disabled]="loading()"
+          (click)="togglePreset(preset)"
+        >
+          {{ preset.label }}
+        </button>
+      }
+    </div>
+
+    <div class="filter-toolbar">
+      <div class="filter-group">
+        <span class="filter-label" id="lacks-label">Lacks</span>
+        <p-selectButton
+          [options]="fieldOptions"
+          [multiple]="true"
+          [ngModel]="filter().missing"
+          (ngModelChange)="onMissingChange($event)"
+          optionLabel="label"
+          optionValue="key"
+          [disabled]="loading()"
+          ariaLabelledBy="lacks-label"
+        >
+        </p-selectButton>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label" id="has-label">Has</span>
+        <p-selectButton
+          [options]="fieldOptions"
+          [multiple]="true"
+          [ngModel]="filter().present"
+          (ngModelChange)="onPresentChange($event)"
+          optionLabel="label"
+          optionValue="key"
+          [disabled]="loading()"
+          ariaLabelledBy="has-label"
+        >
+        </p-selectButton>
+      </div>
+      <div class="filter-group view-toggle">
+        <span class="filter-label" id="view-label">View</span>
+        <p-selectButton
+          [options]="viewOptions"
+          [ngModel]="view()"
+          (ngModelChange)="onViewChange($event)"
+          optionLabel="label"
+          optionValue="value"
+          [allowEmpty]="false"
+          ariaLabelledBy="view-label"
+        >
+        </p-selectButton>
+      </div>
+    </div>
+
+    @if (activeChips().length) {
+      <div class="chips-row" role="list" aria-label="Active filters">
+        @for (chip of activeChips(); track chip.id) {
+          <span class="filter-chip" role="listitem">
+            {{ chip.label }}
+            <button type="button" (click)="removeChip(chip)" [attr.aria-label]="'Remove filter ' + chip.label">
+              <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+          </span>
+        }
+        <button type="button" class="clear-filters" (click)="clearFilters()">Clear all</button>
+      </div>
+    }
+
+    @if (loading() && items().length === 0) {
+      <div class="grid" aria-busy="true" aria-label="Loading erroneous books">
+        @for (item of [1, 2, 3, 4, 5, 6, 7, 8]; track item) {
+          <div class="skeleton-card">
+            <div class="skeleton-cover skeleton-pulse"></div>
+            <div class="skeleton-line title skeleton-pulse"></div>
+            <div class="skeleton-line meta skeleton-pulse"></div>
+            <div class="skeleton-line meta short skeleton-pulse"></div>
+          </div>
+        }
+      </div>
+    } @else if (items().length === 0) {
+      <div class="empty-card">
+        <i class="pi pi-check-circle empty-icon" aria-hidden="true"></i>
+        <h3>No erroneous books found</h3>
+        <p>All records matching your criteria are clean or no matches were found.</p>
+      </div>
+    } @else {
+      <app-paginator
+        [currentPage]="currentPage()"
+        [totalPages]="totalPages()"
+        [totalCount]="totalCount()"
+        [pageSize]="filter().pageSize"
+        [hasNext]="hasNext()"
+        [hasPrevious]="hasPrevious()"
+        [loading]="loading()"
+        [showPageSize]="true"
+        (first)="firstPage()"
+        (prev)="prevPage()"
+        (next)="nextPage()"
+        (last)="lastPage()"
+        (pageSizeChange)="onPageSizeChange($event)"
+      >
+      </app-paginator>
+
+      @if (view() === 'table') {
+        <div class="table-wrap">
+          <table class="erroneous-table">
+            <caption class="sr-only">Erroneous books</caption>
+            <thead>
+              <tr>
+                <th scope="col">Book</th>
+                <th scope="col">Source</th>
+                <th scope="col">ISBN</th>
+                <th scope="col">Lacks</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (book of items(); track book.id) {
+                <tr class="clickable-row" (click)="onRowClick($event, book)">
+                  <td class="cell-book">
+                    <div class="book-title" [title]="book.title ?? ''">
+                      {{ book.title || book.detailUrl || book.id }}
+                    </div>
+                    <div class="book-authors">{{ (book.authors ?? []).join(', ') || '—' }}</div>
+                  </td>
+                  <td>{{ book.source === 'API' ? 'API' : 'Web' }}</td>
+                  <td class="mono">{{ book.isbn || '—' }}</td>
+                  <td>
+                    @for (field of book.missingFields ?? []; track field) {
+                      <span class="missing-chip">{{ label(field) }}</span>
+                    } @empty {
+                      <span class="muted">—</span>
+                    }
+                  </td>
+                  <td class="cell-actions">
+                    <p-button
+                      type="button"
+                      label="View"
+                      icon="pi pi-search"
+                      styleClass="p-button-text p-button-sm"
+                      (onClick)="onView(book)"
+                    ></p-button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="grid">
+          @for (book of items(); track book.id) {
+            <app-book-card
+              [book]="book"
+              (view)="onView($event)"
+            ></app-book-card>
+          }
+        </div>
+      }
+
+      <app-paginator
+        [currentPage]="currentPage()"
+        [totalPages]="totalPages()"
+        [totalCount]="totalCount()"
+        [pageSize]="filter().pageSize"
+        [hasNext]="hasNext()"
+        [hasPrevious]="hasPrevious()"
+        [loading]="loading()"
+        [showPageSize]="false"
+        (first)="firstPage()"
+        (prev)="prevPage()"
+        (next)="nextPage()"
+        (last)="lastPage()"
+      >
+      </app-paginator>
+    }
+  </div>
+</div>

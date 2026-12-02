@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>A functional variant of ports and adapters | Opira</title>
+  <meta name="description" content="Opira is a book catalogue platform, a worked example of a functional variant of ports and adapters. This site shows what that idea did, and did not, buy us.">
+  <link rel="icon" type="image/svg+xml" href="img/opira-mark.svg">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html"><img src="img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
+      <nav aria-label="Pages">
+        <ul>
+          <li><a href="index.html" aria-current="page">Home</a></li>
+          <li><a href="idea.html">The idea</a></li>
+          <li><a href="concepts.html">Concepts</a></li>
+          <li><a href="evidence.html">Evidence</a></li>
+          <li><a href="try-it.html">Try it</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow">Opira, a worked example</p>
+        <h1>A functional variant of ports and adapters</h1>
+        <p class="lead">Opira is a book catalogue platform. It collects books from public sources, checks them, keeps the incomplete ones in a triage list instead of dropping them, and serves them through search to a web app and an Android app.</p>
+        <p class="hero-actions">
+          <a class="btn" href="#run-it">Run it</a>
+          <a class="btn secondary" href="evidence.html">What it bought and cost</a>
+        </p>
+      </div>
+
+      <figure class="figure">
+        <svg viewBox="0 0 360 360" role="img" aria-labelledby="layers-title layers-desc">
+          <title id="layers-title">Three nested layers</title>
+          <desc id="layers-desc">The domain, holding the business rules, sits in the centre. Around it are the ports, single-method interfaces. Around those are the adapters: databases, web servers, book sources and the auth server. Arrows point inward from the outer layers to the centre.</desc>
+          <defs>
+            <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path class="svg-arrowhead" d="M0 0 L10 5 L0 10 z"/>
+            </marker>
+          </defs>
+          <rect class="svg-ring-adapters" x="10" y="10" width="340" height="340" rx="40"/>
+          <rect class="svg-ring-ports" x="66" y="66" width="228" height="228" rx="30"/>
+          <rect class="svg-domain" x="126" y="126" width="108" height="108" rx="20"/>
+
+          <text class="svg-title t-adapters" x="180" y="35" text-anchor="middle">Adapters</text>
+          <text class="svg-sub t-adapters" x="180" y="52" text-anchor="middle">databases, web, sources, auth</text>
+          <text class="svg-title t-ports" x="180" y="91" text-anchor="middle">Ports</text>
+          <text class="svg-sub t-ports" x="180" y="108" text-anchor="middle">single-method interfaces</text>
+          <text class="svg-title t-domain" x="180" y="176" text-anchor="middle">Domain</text>
+          <text class="svg-sub t-domain" x="180" y="195" text-anchor="middle">the rules</text>
+
+          <line class="svg-arrow" x1="24" y1="180" x2="58" y2="180" marker-end="url(#arrowhead)"/>
+          <line class="svg-arrow" x1="336" y1="180" x2="302" y2="180" marker-end="url(#arrowhead)"/>
+          <line class="svg-arrow" x1="76" y1="180" x2="118" y2="180" marker-end="url(#arrowhead)"/>
+          <line class="svg-arrow" x1="284" y1="180" x2="242" y2="180" marker-end="url(#arrowhead)"/>
+        </svg>
+        <figcaption>Dependencies point inward. A test fails the build if the domain imports from a layer around it.</figcaption>
+      </figure>
+    </section>
+
+    <p>Opira is organised around one idea: the business rules sit in the centre, and the databases, web servers, book sources and auth server plug in through small ports. This site explains that idea and shows what it did, and did not, buy us here.</p>
+
+    <h2 id="run-it">Run it</h2>
+    <pre class="cmd"><code>docker compose up</code></pre>
+    <p>Then open <code>http://localhost:4200</code>. The <a href="https://github.com/chrisihoby-dev/opira/blob/main/README.md">README</a> has the demo sign-in and what to change before exposing the stack to anyone else. It starts with 36 public-domain books.</p>
+
+    <h2 id="fit">When we expect it to fit, and when we don&rsquo;t</h2>
+    <div class="cards two">
+      <section class="card fits" aria-labelledby="fit-yes">
+        <h3 id="fit-yes">We expect it to pay when</h3>
+        <ul>
+          <li>the rules are complex (here: collection sessions designed to pause, resume and be shared between instances; validation that keeps failures instead of losing them);</li>
+          <li>the code is long-lived, so enforced boundaries matter more than speed on day one;</li>
+          <li>several integrations change independently (Opira has three collection sources and works with a hosted or a self-hosted auth server);</li>
+          <li>several clients share one domain (two backends, a web app and an Android app).</li>
+        </ul>
+      </section>
+      <section class="card neutral" aria-labelledby="fit-no">
+        <h3 id="fit-no">We would not expect it to pay when</h3>
+        <ul>
+          <li>the application is simple CRUD: there is little to swap or to test on its own, so it buys little. In Opira the cost per capability is small (a single-method port and a binding line), but the concepts still have to be learned. Opira&rsquo;s own user profile and notification settings are such parts;</li>
+          <li>the project is short-lived or a prototype;</li>
+          <li>the team&rsquo;s standards mandate a coding style. The approach does not need a particular framework (the same domain is wired with Ktor&rsquo;s and Koin&rsquo;s dependency injection), but it does bring a style: single-method ports, context parameters, typed errors. Departing from an agreed style costs onboarding, hiring, tooling and review, and that can outweigh the benefit.</li>
+        </ul>
+      </section>
+    </div>
+    <div class="note">
+      <p><strong>If you can&rsquo;t adopt all of it.</strong> These pieces work alone in an ordinary Kotlin project:</p>
+      <ul>
+        <li>a rule that fails the build when your domain imports a framework (<a href="try-it.html#break">exercise 3</a> shows it at work);</li>
+        <li>typed errors for validation (<a href="concepts.html#errors">Concepts 4</a>);</li>
+        <li>a single-method port for the integration that hurts most (<a href="concepts.html#ports">Concepts 1</a>).</li>
+      </ul>
+    </div>
+    <p>Ports and adapters itself is widely taught and used. What is unusual here is the functional variant. It takes from functional programming what Kotlin supports directly: functions as ports, typed errors, sealed types. It keeps from object-oriented practice what most teams already know: interfaces, a dependency injection container, ordinary classes in the adapters. There is no monad in the domain&rsquo;s signatures: Arrow&rsquo;s <code>Raise</code> carries the errors as a context parameter, beside the ports. To some readers this will look too functional, to others not functional enough; the pages that follow show what each choice bought here.</p>
+
+    <h2 id="checked">What we checked, and what we didn&rsquo;t</h2>
+    <div class="cards two">
+      <section class="card ok" aria-labelledby="checked-yes">
+        <h3 id="checked-yes">Checked</h3>
+        <ul>
+          <li>The Docker stack, started from a clean export and used through the web app.</li>
+          <li>A Books to Scrape collection, run end to end.</li>
+          <li>The Android app, on one Android 17 emulator.</li>
+        </ul>
+      </section>
+      <section class="card todo" aria-labelledby="checked-no">
+        <h3 id="checked-no">Not checked</h3>
+        <ul>
+          <li>A Gutenberg collection end to end (its source was failing the day we tried).</li>
+          <li>A real Google sign-in.</li>
+          <li>A physical phone.</li>
+          <li>Behaviour under load. The multi-instance design (leases and atomic updates) is a design, not a measured result.</li>
+        </ul>
+      </section>
+    </div>
+
+    <h2 id="claims">What this site does not claim</h2>
+    <p>That the approach is popular, that it is faster to write, or that it scales better than another. Opira is one code base by one author, and nothing here was compared with a version built another way. The pages that follow show what we saw, including what it cost.</p>
+
+    <h2 id="next">Where to go next</h2>
+    <ul class="next">
+      <li><a href="idea.html">The idea<small>Layers and one flow</small></a></li>
+      <li><a href="concepts.html">Concepts<small>Ports, context, errors</small></a></li>
+      <li><a href="evidence.html">Evidence<small>What it bought and cost</small></a></li>
+      <li><a href="try-it.html">Try it<small>Exercises</small></a></li>
+    </ul>
+  </main>
+
+  <footer class="site-footer">
+    <p>Opira is open source. <a href="https://github.com/chrisihoby-dev/opira">Source and licence in the repository</a>.</p>
+  </footer>
+</body>
+</html>

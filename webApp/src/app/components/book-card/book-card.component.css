@@ -1,0 +1,309 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.book-card {
+  height: 100%;
+  cursor: pointer;
+}
+
+:host ::ng-deep .p-card {
+  height: 100%;
+  background: var(--glass-bg, rgba(255, 255, 255, 0.78));
+  backdrop-filter: var(--glass-blur, blur(16px));
+  -webkit-backdrop-filter: var(--glass-blur, blur(16px));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.8));
+  border-radius: 18px;
+  color: var(--text, #0f172a);
+  box-shadow: var(--glass-shadow, 0 8px 32px rgba(15, 23, 42, 0.05));
+  transition:
+    transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
+}
+
+:host ::ng-deep .p-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(79, 70, 229, 0.35);
+  box-shadow: var(--glass-shadow-lg, 0 20px 50px rgba(15, 23, 42, 0.1));
+}
+
+.content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  height: 100%;
+}
+
+.source-badge-container {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 10;
+}
+
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+}
+
+.source-badge.api {
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+}
+
+.source-badge.web {
+  background: linear-gradient(135deg, #2563eb, #0891b2);
+}
+
+.download-badge-container {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 10;
+}
+
+.download-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  background: linear-gradient(135deg, #059669, #10b981);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+}
+
+.download-badge i {
+  font-size: 0.68rem;
+}
+
+.cover-wrapper {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  max-height: 230px;
+  background: linear-gradient(180deg, rgba(241, 245, 249, 0.7), rgba(226, 232, 240, 0.45));
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgba(226, 232, 240, 0.7);
+}
+
+.cover-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.12));
+  transition: transform 0.25s ease;
+}
+
+:host ::ng-deep .p-card:hover .cover-image {
+  transform: scale(1.03);
+}
+
+.book-title {
+  font-weight: 800;
+  font-size: 1.02rem;
+  line-height: 1.3;
+  color: var(--text, #0f172a);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.infra-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--danger-bg, rgba(254, 242, 242, 0.9));
+  border: 1px solid var(--danger-border, rgba(254, 202, 202, 0.9));
+  color: var(--danger, #dc2626);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.meta .line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary, #334155);
+}
+
+.label {
+  font-weight: 700;
+  color: var(--muted, #64748b);
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.value {
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.value.mono {
+  font-family: monospace;
+  font-size: 0.76rem;
+}
+
+.lang-pill {
+  background: rgba(79, 70, 229, 0.08);
+  color: var(--primary, #4f46e5);
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+
+/* What an erroneous record lacks, as on the list page's table */
+.value.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  white-space: normal;
+}
+
+.missing-chip {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.1);
+  color: #b91c1c;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary, #4f46e5);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.source-link:hover {
+  text-decoration: underline;
+}
+
+.errors-section {
+  margin-top: 0.25rem;
+}
+
+.errors-title {
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--danger, #dc2626);
+}
+
+.error-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.chip {
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.validation-chip {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #ffedd5;
+}
+
+.other-chip {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fee2e2;
+}
+
+.muted {
+  color: var(--muted, #64748b);
+}
+
+.errors-foldable {
+  margin-top: 0.25rem;
+  border: 1px solid rgba(254, 202, 202, 0.85);
+  border-radius: 10px;
+  background-color: rgba(254, 242, 242, 0.75);
+  overflow: hidden;
+}
+
+.errors-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.65rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.errors-summary::-webkit-details-marker,
+.errors-summary::marker {
+  display: none;
+}
+
+.errors-foldable[open] .toggle-icon {
+  transform: rotate(180deg);
+}
+
+.toggle-icon {
+  transition: transform 0.2s ease;
+  font-size: 0.75rem;
+  color: #b91c1c;
+}
+
+.errors-foldable .error-chips {
+  padding: 0.5rem;
+  border-top: 1px solid #fee2e2;
+  background-color: rgba(255, 255, 255, 0.9);
+}
+
+.actions {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(226, 232, 240, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}

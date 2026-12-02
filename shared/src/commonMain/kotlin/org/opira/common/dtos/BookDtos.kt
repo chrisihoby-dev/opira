@@ -1,0 +1,34 @@
+package org.opira.common.dtos
+
+import kotlinx.serialization.Serializable
+
+
+@Serializable
+sealed class BookResponse {
+    @Serializable
+    data object Success : BookResponse()
+
+    @Serializable
+    data class Failure(val type: String, val errors: List<String>) : BookResponse()
+}
+
+@Serializable
+data class BookInfosRequest(
+    val id: String,
+    val title: String? = null,
+    val cover: String? = null,
+    val categories: List<String> = emptyList(),
+    val description: String? = null,
+    val isbn: String? = null,
+    val authors: List<String> = emptyList(),
+    val pageCount: Int? = null,
+    val publishedYear: Int? = null,
+    val previewLink: String? = null,
+    val price: Float? = null,
+    val publishedDate: String? = null,
+    val language: String? = null,
+    /** Which of the fields above a catalog (LOOKUP) or a language model (AI) supplied; keys are `title`, `cover`, `description`, `isbn`, `authors`. A field the admin edited is not listed. */
+    val fieldOrigins: Map<String, AiFixFieldOrigin> = emptyMap(),
+    /** Where each catalog value came from, for example `Google Books (vol1)`, or the model for an AI value. */
+    val fieldSources: Map<String, String> = emptyMap(),
+)

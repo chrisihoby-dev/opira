@@ -1,0 +1,44 @@
+# Git & VCS
+.git
+.gitignore
+.github
+
+# IDEs & Tooling
+.idea
+.vscode
+.claude
+.junie
+.antigravitycli
+.kotlin
+
+# Build outputs and caches: the images build everything themselves (docker/backend.Dockerfile)
+.gradle/
+**/build/
+**/out/
+
+# Not needed to build the backends (the web app has its own Dockerfile and context)
+webApp/
+iosApp/
+docs/
+signoz/
+elastic-apm/
+dashboards/
+
+# Web Frontend Dependencies & Dist
+webApp/node_modules/
+webApp/.angular/
+webApp/dist/
+
+# Logs & Temporary Files
+**/logs/
+*.log
+scratch/
+
+# Secrets & Local Environment (host paths, keys and credentials never go into an image layer)
+.env
+.env.*
+local.properties
+**/google-services.json
+**/service-account*.json
+**/*.jks
+**/*.keystore

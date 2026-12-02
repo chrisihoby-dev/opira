@@ -1,0 +1,182 @@
+asyncapi: 3.0.0
+info:
+  title: Opira Scraper WebSocket API
+  version: 1.0.0
+  description: |
+    WebSocket API for real-time progress updates of scraper collection sessions.
+  contact:
+    name: Opira API Support
+  license:
+    name: Apache 2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
+
+servers:
+  development:
+    host: localhost:8080
+    protocol: ws
+    description: Development server
+  production:
+    host: '{hostname}:{port}'
+    protocol: ws
+    description: Production server
+    variables:
+      hostname:
+        description: Server hostname
+        default: localhost
+      port:
+        description: Server port
+        default: '8080'
+
+channels:
+  collectionSessionProgressStream:
+    address: /collection/session/{sessionId}/progress
+    parameters:
+      sessionId:
+        description: The unique identifier of the collection session.
+        schema:
+          type: string
+    messages:
+      collectionSessionProgress:
+        $ref: '#/components/messages/CollectionSessionProgress'
+    description: |
+      WebSocket channel for streaming real-time collection session progress.
+
+      **Flow:**
+      1. Client connects to the WebSocket endpoint at `/collection/session/{sessionId}/progress`
+      2. Server streams StatefulCollectionProgress messages every second (or upon changes)
+      3. Connection closes normally (status 1000) when the session transitions to COMPLETED, PARTIALLY_COMPLETED, PAUSED, or FAILED, or on error.
+
+operations:
+  receiveCollectionSessionProgress:
+    action: receive
+    channel:
+      $ref: '#/channels/collectionSessionProgressStream'
+    messages:
+      - $ref: '#/channels/collectionSessionProgressStream/messages/collectionSessionProgress'
+    description: Server streams collection session progress updates to the client.
+
+components:
+  messages:
+    CollectionSessionProgress:
+      name: CollectionSessionProgress
+      title: Collection Session Progress
+      summary: Real-time progress update for a collection session
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/CollectionSessionProgressPayload'
+      examples:
+        - name: progressInProgress
+          summary: Collection in progress
+          payload:
+            status: IN_PROGRESS
+            totalHarvested: 100
+            totalScraped: 42
+            totalSuccess: 40
+            totalFailure: 2
+            externalErrors: 0
+            isHarvestingComplete: true
+            pauseReason: null
+            harvestError: null
+            canPause: true
+            canResume: false
+        - name: progressCompleted
+          summary: Collection completed successfully
+          payload:
+            status: COMPLETED
+            totalHarvested: 150
+            totalScraped: 150
+            totalSuccess: 148
+            totalFailure: 2
+            externalErrors: 0
+            isHarvestingComplete: true
+            pauseReason: null
+            harvestError: null
+            canPause: false
+            canResume: false
+
+  schemas:
+    CollectionSessionProgressPayload:
+      type: object
+      required:
+        - status
+        - totalHarvested
+        - totalScraped
+        - totalSuccess
+        - totalFailure
+        - externalErrors
+        - isHarvestingComplete
+        - canPause
+        - canResume
+      properties:
+        status:
+          type: string
+          description: The current status of the collection session.
+          enum:
+            - PENDING
+            - HARVESTING
+            - HARVESTED
+            - IN_PROGRESS
+            - PAUSED
+            - COMPLETED
+            - PARTIALLY_COMPLETED
+            - FAILED
+          examples:
+            - IN_PROGRESS
+            - COMPLETED
+        totalHarvested:
+          type: integer
+          description: Total number of URLs harvested/discovered.
+          minimum: 0
+          examples:
+            - 100
+        totalScraped:
+          type: integer
+          description: Total number of items processed/scraped.
+          minimum: 0
+          examples:
+            - 42
+        totalSuccess:
+          type: integer
+          description: Total number of successfully scraped items.
+          minimum: 0
+          examples:
+            - 40
+        totalFailure:
+          type: integer
+          description: Total number of failed scrapings.
+          minimum: 0
+          examples:
+            - 2
+        externalErrors:
+          type: integer
+          description: Total number of errors encountered with external integrations.
+          minimum: 0
+          examples:
+            - 0
+        isHarvestingComplete:
+          type: boolean
+          description: Whether the initial link/catalog harvesting phase has completed.
+          examples:
+            - true
+        pauseReason:
+          type: string
+          nullable: true
+          description: Reason why the collection session was paused, if applicable.
+          examples:
+            - Encountered 2 external errors (e.g. a page the source refused).
+        harvestError:
+          type: string
+          nullable: true
+          description: Error details if catalog harvesting failed, if applicable.
+          examples:
+            - Network connection timeout
+        canPause:
+          type: boolean
+          description: Indicates whether the collection session can currently be paused.
+          examples:
+            - true
+        canResume:
+          type: boolean
+          description: Indicates whether the collection session can currently be resumed.
+          examples:
+            - false

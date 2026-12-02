@@ -1,0 +1,146 @@
+name: CI — Continuous Integration Quality Gates
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+# Least privilege: these jobs only read the repository and upload artifacts.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.daemon=false -Dkotlin.daemon.jvm.options=-Xmx2g"
+  MONGO_ENDPOINT: "mongodb://localhost:27017/test-db"
+  SUPABASE_DOMAIN: "https://test.supabase.co"
+  SUPABASE_SERVICE_ROLE: "test-service-role"
+  SUPABASE_SIGNING_SECRET: "test-signing-secret"
+  AI_API_KEY: "test-ai-key"
+  AI_MODEL: "gemini-1.5-flash"
+  AI_PROMPT_VERSION: "v1"
+
+jobs:
+  # Fast feedback: the architecture rules and the static analysis fail within minutes, before the full gate finishes.
+  lint-and-architecture:
+    name: "Architectural & Static Quality Gates"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Codebase
+        uses: actions/checkout@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Set up Java 21 LTS
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8.0"
+
+      - name: 1. Verify Konsist Architectural Guardrails
+        run: ./gradlew :architecture-check:test --no-daemon
+
+      - name: 2. Verify Detekt Static Analysis (0 issues policy)
+        run: ./gradlew detekt --no-daemon
+
+  # The authoritative gate: the project's quality gate, the command in the README. `check` runs Konsist,
+  # every module's tests (domain on JVM and Android host, backend with Testcontainers, composeApp, androidApp) and the
+  # Kover coverage floor, so no module can be skipped by a job that lists tasks by hand. Docker is available on
+  # ubuntu-latest, which the Testcontainers suites need.
+  full-quality-gate:
+    name: "Full Quality Gate (detekt + check)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout Codebase
+        uses: actions/checkout@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Set up Java 21 LTS
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8.0"
+
+      - name: Run Detekt, Konsist, all test suites and Kover verification
+        run: ./gradlew detekt check --continue --no-daemon
+
+      # The table is written by the `koverAreaSummary` task (root build.gradle.kts) next to the Kover report. It is shown
+      # on the run page so coverage can be read without downloading the HTML report.
+      - name: Show coverage by area in the job summary
+        if: always()
+        run: |
+          if [ -f build/reports/kover/coverage-summary.md ]; then
+            cat build/reports/kover/coverage-summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No coverage summary was produced: the build stopped before the Kover report." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload test, coverage and static-analysis reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-gate-reports
+          path: |
+            **/build/reports/kover/
+            **/build/reports/tests/
+            **/build/reports/detekt/
+          retention-days: 14
+
+  web-app-verification:
+    name: "Web Portal Quality Gates (Angular)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Codebase
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: "webApp/package-lock.json"
+
+      - name: Install Dependencies
+        working-directory: webApp
+        run: npm ci
+
+      - name: Static Lint Verification
+        working-directory: webApp
+        run: npm run lint
+
+      - name: TypeScript Typecheck
+        working-directory: webApp
+        run: npm run typecheck
+
+      - name: Vitest Unit Tests
+        working-directory: webApp
+        run: npm run test:ci
+
+      - name: Production Bundle Build
+        working-directory: webApp
+        run: npm run build

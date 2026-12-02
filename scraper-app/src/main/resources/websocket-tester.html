@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Tester - Opira Scraper</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-color: #38bdf8;
+            --success-color: #4ade80;
+            --error-color: #f87171;
+            --warning-color: #fbbf24;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.5rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .links {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .links a:hover {
+            color: var(--accent-color);
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            margin: 2rem auto;
+            padding: 0 2rem;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 1024px) {
+            .container {
+                grid-template-columns: 350px 1fr;
+            }
+            .dashboard-section {
+                grid-column: span 1;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+
+        button {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        button.primary {
+            background: var(--accent-color);
+            color: #0f172a;
+        }
+
+        button.primary:hover:not(:disabled) {
+            background: #7dd3fc;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+        }
+
+        button.danger {
+            background: var(--error-color);
+            color: #0f172a;
+        }
+
+        button.danger:hover:not(:disabled) {
+            background: #fca5a5;
+            box-shadow: 0 0 15px rgba(248, 113, 113, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: rgba(148, 163, 184, 0.1);
+            color: var(--text-secondary);
+        }
+
+        .status-badge.connected {
+            background: rgba(74, 222, 128, 0.1);
+            color: var(--success-color);
+        }
+
+        .status-badge.disconnected {
+            background: rgba(248, 113, 113, 0.1);
+            color: var(--error-color);
+        }
+
+        .status-badge.connecting {
+            background: rgba(251, 191, 36, 0.1);
+            color: var(--warning-color);
+        }
+
+        /* Metrics grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (min-width: 640px) {
+            .metrics-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .metric-card {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .metric-card.highlight {
+            border-color: rgba(56, 189, 248, 0.3);
+            background: rgba(56, 189, 248, 0.05);
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* Progress bars */
+        .progress-container {
+            margin-top: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .progress-bar-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 0.375rem;
+        }
+
+        .progress-bar-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar-track {
+            height: 0.5rem;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 9999px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            width: 0%;
+            transition: width 0.3s ease-out;
+        }
+
+        .progress-bar-fill.success {
+            background: var(--success-color);
+        }
+
+        .progress-bar-fill.failure {
+            background: var(--error-color);
+        }
+
+        /* Log Section */
+        .log-section {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 400px;
+        }
+
+        #messages {
+            flex-grow: 1;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            overflow-y: auto;
+            max-height: 450px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .log-entry {
+            display: flex;
+            gap: 1rem;
+            padding: 0.375rem 0.5rem;
+            border-radius: 0.25rem;
+            line-height: 1.4;
+        }
+
+        .log-entry.info {
+            background: rgba(56, 189, 248, 0.05);
+            color: #7dd3fc;
+        }
+
+        .log-entry.received {
+            background: rgba(74, 222, 128, 0.05);
+            color: #a7f3d0;
+        }
+
+        .log-entry.error {
+            background: rgba(248, 113, 113, 0.05);
+            color: #fca5a5;
+        }
+
+        .log-time {
+            opacity: 0.5;
+            flex-shrink: 0;
+        }
+
+        .log-text {
+            word-break: break-all;
+        }
+
+        .clear-btn {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            padding: 0.375rem 0.75rem;
+            width: auto;
+            align-self: flex-end;
+            margin-bottom: 0.75rem;
+        }
+
+        .clear-btn:hover {
+            color: var(--text-primary);
+            border-color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+<div class="header">
+    <div>
+        <h1>Opira Scraper WebSocket Tester</h1>
+        <p>Monitor collection session progress in real-time</p>
+    </div>
+    <div class="links">
+        <a href="/asyncapi">AsyncAPI Docs</a>
+        <a href="/swagger">Swagger REST Docs</a>
+        <a href="/asyncapi.yaml" target="_blank">AsyncAPI YAML</a>
+    </div>
+</div>
+
+<div class="container">
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+            <div class="card-title">
+                <span>Connection Settings</span>
+            </div>
+            
+            <div class="form-group">
+                <label>Session ID</label>
+                <input type="text" id="sessionId" placeholder="Enter session UUID" value="">
+            </div>
+
+            <div class="form-group">
+                <label>WebSocket URL</label>
+                <input type="text" id="wsUrl" readonly>
+            </div>
+        </div>
+
+        <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem;">
+                <span class="status-badge disconnected" id="connectionBadge">Disconnected</span>
+            </div>
+
+            <div class="button-group">
+                <button id="connectBtn" class="primary" onclick="connect()">Connect</button>
+                <button id="disconnectBtn" class="danger" onclick="disconnect()" disabled>Disconnect</button>
+            </div>
+        </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <div class="card">
+            <div class="card-title">
+                Session Metrics Dashboard
+            </div>
+            <div class="metrics-grid">
+                <div class="metric-card highlight">
+                    <span class="metric-value" id="valStatus">-</span>
+                    <span class="metric-label">Status</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-value" id="valHarvested">0</span>
+                    <span class="metric-label">Total Harvested</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-value" id="valScraped">0</span>
+                    <span class="metric-label">Total Scraped</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-value" id="valSuccess">0</span>
+                    <span class="metric-label">Success Count</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-value" id="valFailure">0</span>
+                    <span class="metric-label">Failure Count</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-value" id="valErrors">0</span>
+                    <span class="metric-label">External Errors</span>
+                </div>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar-wrapper">
+                    <div class="progress-bar-header">
+                        <span>Scraping Completion</span>
+                        <span id="txtScrapingPercent">0%</span>
+                    </div>
+                    <div class="progress-bar-track">
+                        <div class="progress-bar-fill" id="fillScraping"></div>
+                    </div>
+                </div>
+                <div class="progress-bar-wrapper">
+                    <div class="progress-bar-header">
+                        <span>Success Rate (of scraped)</span>
+                        <span id="txtSuccessRate">0%</span>
+                    </div>
+                    <div class="progress-bar-track">
+                        <div class="progress-bar-fill success" id="fillSuccess"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card log-section">
+            <div class="card-title" style="justify-content: space-between; margin-bottom: 0.5rem;">
+                <span>Live Event Log</span>
+                <button class="clear-btn" onclick="clearMessages()">Clear</button>
+            </div>
+            <div id="messages"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let ws = null;
+    const messagesDiv = document.getElementById('messages');
+    const connectionBadge = document.getElementById('connectionBadge');
+    const connectBtn = document.getElementById('connectBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const sessionIdInput = document.getElementById('sessionId');
+    const wsUrlInput = document.getElementById('wsUrl');
+
+    // Dashboard Elements
+    const valStatus = document.getElementById('valStatus');
+    const valHarvested = document.getElementById('valHarvested');
+    const valScraped = document.getElementById('valScraped');
+    const valSuccess = document.getElementById('valSuccess');
+    const valFailure = document.getElementById('valFailure');
+    const valErrors = document.getElementById('valErrors');
+
+    const fillScraping = document.getElementById('fillScraping');
+    const txtScrapingPercent = document.getElementById('txtScrapingPercent');
+    const fillSuccess = document.getElementById('fillSuccess');
+    const txtSuccessRate = document.getElementById('txtSuccessRate');
+
+    // Update URL when Session ID changes
+    function updateUrl() {
+        const sessionId = sessionIdInput.value.trim();
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const host = window.location.host || 'localhost:8080';
+        wsUrlInput.value = `${protocol}//${host}/collection/session/${sessionId || '{sessionId}'}/progress`;
+    }
+
+    sessionIdInput.addEventListener('input', updateUrl);
+    window.addEventListener('DOMContentLoaded', () => {
+        updateUrl();
+        addLog('info', 'Ready to connect. Enter a Session ID to monitor.');
+    });
+
+    function setBadgeState(state, text) {
+        connectionBadge.className = `status-badge ${state}`;
+        connectionBadge.textContent = text;
+    }
+
+    function addLog(type, text) {
+        const time = new Date().toLocaleTimeString();
+        const entry = document.createElement('div');
+        entry.className = `log-entry ${type}`;
+        entry.innerHTML = `<span class="log-time">[${time}]</span><span class="log-text">${escapeHtml(text)}</span>`;
+        messagesDiv.appendChild(entry);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function clearMessages() {
+        messagesDiv.innerHTML = '';
+        addLog('info', 'Log cleared');
+    }
+
+    function resetDashboard() {
+        valStatus.textContent = '-';
+        valHarvested.textContent = '0';
+        valScraped.textContent = '0';
+        valSuccess.textContent = '0';
+        valFailure.textContent = '0';
+        valErrors.textContent = '0';
+        fillScraping.style.width = '0%';
+        txtScrapingPercent.textContent = '0%';
+        fillSuccess.style.width = '0%';
+        txtSuccessRate.textContent = '0%';
+    }
+
+    function updateDashboard(data) {
+        valStatus.textContent = data.status || '-';
+        valHarvested.textContent = data.totalHarvested !== undefined ? data.totalHarvested : '0';
+        valScraped.textContent = data.totalScraped !== undefined ? data.totalScraped : '0';
+        valSuccess.textContent = data.totalSuccess !== undefined ? data.totalSuccess : '0';
+        valFailure.textContent = data.totalFailure !== undefined ? data.totalFailure : '0';
+        valErrors.textContent = data.externalErrors !== undefined ? data.externalErrors : '0';
+
+        // Calculate Scraping Completion percentage: Scraped / Harvested
+        if (data.totalHarvested > 0) {
+            const scrapPercent = Math.min(100, Math.round((data.totalScraped / data.totalHarvested) * 100));
+            fillScraping.style.width = `${scrapPercent}%`;
+            txtScrapingPercent.textContent = `${scrapPercent}%`;
+        } else {
+            fillScraping.style.width = '0%';
+            txtScrapingPercent.textContent = '0%';
+        }
+
+        // Calculate Success Rate: Success / Scraped
+        if (data.totalScraped > 0) {
+            const successRate = Math.min(100, Math.round((data.totalSuccess / data.totalScraped) * 100));
+            fillSuccess.style.width = `${successRate}%`;
+            txtSuccessRate.textContent = `${successRate}%`;
+        } else {
+            fillSuccess.style.width = '0%';
+            txtSuccessRate.textContent = '0%';
+        }
+    }
+
+    function connect() {
+        const sessionId = sessionIdInput.value.trim();
+        if (!sessionId) {
+            alert('Please enter a valid Session ID.');
+            return;
+        }
+
+        const url = wsUrlInput.value;
+        try {
+            setBadgeState('connecting', 'Connecting');
+            addLog('info', `Connecting to WebSocket: ${url}`);
+            resetDashboard();
+            
+            ws = new WebSocket(url);
+
+            ws.onopen = () => {
+                setBadgeState('connected', 'Connected');
+                addLog('info', 'WebSocket connection established successfully.');
+                connectBtn.disabled = true;
+                disconnectBtn.disabled = false;
+                sessionIdInput.disabled = true;
+            };
+
+            ws.onmessage = (event) => {
+                addLog('received', `Received frame: ${event.data}`);
+                try {
+                    const data = JSON.parse(event.data);
+                    updateDashboard(data);
+                } catch (err) {
+                    addLog('error', `Failed to parse message payload: ${err.message}`);
+                }
+            };
+
+            ws.onerror = (error) => {
+                addLog('error', 'WebSocket error occurred.');
+                console.error('WebSocket error:', error);
+            };
+
+            ws.onclose = (event) => {
+                setBadgeState('disconnected', 'Disconnected');
+                addLog('info', `WebSocket connection closed (code: ${event.code}, reason: ${event.reason || 'none'}).`);
+                connectBtn.disabled = false;
+                disconnectBtn.disabled = true;
+                sessionIdInput.disabled = false;
+            };
+        } catch (error) {
+            addLog('error', `Connection error: ${error.message}`);
+            setBadgeState('disconnected', 'Disconnected');
+        }
+    }
+
+    function disconnect() {
+        if (ws) {
+            addLog('info', 'Disconnecting from WebSocket...');
+            ws.close();
+            ws = null;
+        }
+    }
+</script>
+</body>
+</html>

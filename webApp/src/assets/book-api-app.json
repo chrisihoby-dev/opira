@@ -1,0 +1,4711 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Asphalte API",
+    "description": "Asphalte endpoints documentation",
+    "version": "latest"
+  },
+  "externalDocs": {
+    "url": "/"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Asphalte API server"
+    }
+  ],
+  "tags": [],
+  "paths": {
+    "/process/collected-books": {
+      "post": {
+        "tags": [
+          "Book Processing API"
+        ],
+        "summary": "Collected book registration",
+        "description": "Save collected book information. Requires 'admin' role.",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "description": "The source of the collected books (e.g., SCRAP, API)",
+            "required": true,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Books from collector",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/org.opira.common.dtos.CollectedBookDto"
+                },
+                "title": "List<CollectedBookDto>"
+              },
+              "examples": {
+                "register collected books": {
+                  "description": "book collection infos",
+                  "value": [
+                    {
+                      "id": "book-001",
+                      "collectedBy": null,
+                      "title": "Effective Kotlin",
+                      "price": "39.99",
+                      "cover": "https://example.com/images/effective-kotlin.jpg",
+                      "category": "Programming",
+                      "detailUrl": "https://example.com/books/effective-kotlin",
+                      "description": "A practical guide to Kotlin best practices and idioms.",
+                      "isbn": "978-8395452826",
+                      "authors": [
+                        "Marcin Moskala"
+                      ],
+                      "publishedDate": null,
+                      "pageCount": null,
+                      "language": null,
+                      "downloadLinks": null,
+                      "isError": false,
+                      "errorMessage": null
+                    },
+                    {
+                      "id": "book-002",
+                      "collectedBy": null,
+                      "title": "Kotlin in Action",
+                      "price": "44.99",
+                      "cover": "https://example.com/images/kotlin-in-action.jpg",
+                      "category": "Programming",
+                      "detailUrl": null,
+                      "description": "Kotlin in Action guides you step by step through the language...",
+                      "isbn": "978-1617293290",
+                      "authors": [
+                        "Dmitry Jemerov",
+                        "Svetlana Isakova"
+                      ],
+                      "publishedDate": "2017-02-19",
+                      "pageCount": 360,
+                      "language": "en",
+                      "previewLink": null,
+                      "downloadLinks": null,
+                      "fieldOrigins": null,
+                      "fieldSources": null,
+                      "isError": false,
+                      "errorMessage": null
+                    },
+                    {
+                      "id": "book-003",
+                      "collectedBy": null,
+                      "detailUrl": "https://example.com/books/error-book",
+                      "isError": true,
+                      "errorMessage": "Failed to extract required DOM element: title"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Collected book integration success",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.dtos.IntegrationProcessReport"
+                },
+                "examples": {
+                  "collected book integration success example": {
+                    "description": "Success response",
+                    "value": {
+                      "bookProcessedCount": 10,
+                      "bookProcessSuccessCount": 8,
+                      "bookProcessFailureCount": 2,
+                      "externalErrorsCount": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "String"
+                },
+                "examples": {
+                  "internal server error": {
+                    "description": "Internal server error",
+                    "value": "External Error"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/search/books": {
+      "get": {
+        "tags": [
+          "Book Search API"
+        ],
+        "summary": "Search for books",
+        "description": "Search for books by a search term, narrow them by language, category, author and publication year, and optionally get the counts that narrow the search (facets). Without a search term the books are listed in a stable order and can be read page by page with a cursor (afterId).",
+        "parameters": [
+          {
+            "name": "searchTerm",
+            "in": "query",
+            "description": "Term to search for in book titles, descriptions, authors, categories and ISBN (at most 200 characters)",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number for pagination (zero-based)",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "title": "Int"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "Number of items per page (1 to 100)",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "title": "Int"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "description": "Filter by source (Scrap, API). If null or invalid, fetches from all sources",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "description": "Repeatable. A language as a code or an English name (en, eng, English). A book in any of the given languages is kept. At most 10 values.",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "title": "String"
+              },
+              "title": "List<String>"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Repeatable. A category (only its heading counts: 'Dinosaurs -- Juvenile literature' is 'Dinosaurs'), in any case. A book in any of the given categories is kept. At most 10 values.",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "title": "String"
+              },
+              "title": "List<String>"
+            }
+          },
+          {
+            "name": "author",
+            "in": "query",
+            "description": "Repeatable. An author's exact name. A book by any of the given authors is kept. At most 10 values.",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "title": "String"
+              },
+              "title": "List<String>"
+            }
+          },
+          {
+            "name": "yearFrom",
+            "in": "query",
+            "description": "First publication year kept. A book with no known publication year is never kept.",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "title": "Int"
+            }
+          },
+          {
+            "name": "yearTo",
+            "in": "query",
+            "description": "Last publication year kept.",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "title": "Int"
+            }
+          },
+          {
+            "name": "afterId",
+            "in": "query",
+            "description": "Only without a searchTerm: the nextCursor of the previous page, to continue after it.",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          },
+          {
+            "name": "facets",
+            "in": "query",
+            "description": "True to also answer the counts that narrow the search: languages, decades, categories and authors. Each facet ignores its own filter.",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "boolean",
+              "title": "Boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search results retrieved successfully",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.BookSearchResponse"
+                },
+                "examples": {
+                  "book search response example": {
+                    "description": "Example of successful book search results",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "1",
+                          "source": "SCRAP",
+                          "title": "Clean Code: A Handbook of Agile Software Craftsmanship",
+                          "cover": "https://example.com/covers/clean-code.jpg",
+                          "categories": [
+                            "Programming",
+                            "Software Engineering"
+                          ],
+                          "isbn": "978-0132350884",
+                          "authors": [
+                            "Robert C. Martin"
+                          ],
+                          "publishedDate": null,
+                          "pageCount": null,
+                          "downloadLinks": null,
+                          "language": null
+                        },
+                        {
+                          "id": "2",
+                          "source": "API",
+                          "title": "Design Patterns: Elements of Reusable Object-Oriented Software",
+                          "cover": "https://example.com/covers/design-patterns.jpg",
+                          "categories": [
+                            "Programming",
+                            "Software Design"
+                          ],
+                          "isbn": "978-0201633610",
+                          "authors": [
+                            "Erich Gamma",
+                            "Richard Helm",
+                            "Ralph Johnson",
+                            "John Vlissides"
+                          ],
+                          "publishedDate": null,
+                          "pageCount": null,
+                          "downloadLinks": null,
+                          "language": null
+                        }
+                      ],
+                      "currentPage": 0,
+                      "pageSize": 20,
+                      "totalCount": 42,
+                      "totalPages": 3,
+                      "hasNext": true,
+                      "hasPrevious": false,
+                      "nextCursor": null,
+                      "facets": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter is out of bounds or unknown (for example an unknown language or a bad cursor)",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "String"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.BookSearchErrorDto"
+                },
+                "examples": {
+                  "book search error example": {
+                    "description": "Example of error response when search fails",
+                    "value": {
+                      "error": "External API error",
+                      "cause": "Connection timeout while connecting to book database"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/books/{id}": {
+      "get": {
+        "tags": [
+          "Book Search API"
+        ],
+        "summary": "Get book details",
+        "description": "Retrieves the detailed information of a specific book by ID or ISBN",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The ID or ISBN of the book",
+            "required": true,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Book retrieved successfully",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.BookDto"
+                },
+                "examples": {
+                  "book detail example": {
+                    "description": "Example of successful book retrieval",
+                    "value": {
+                      "id": "1",
+                      "source": "API",
+                      "title": "Clean Code: A Handbook of Agile Software Craftsmanship",
+                      "price": 35.99,
+                      "cover": "https://example.com/covers/clean-code.jpg",
+                      "categories": [
+                        "Programming",
+                        "Software Engineering"
+                      ],
+                      "description": "Even bad code can function. But if code isn't clean, it can bring a development organization to its knees.",
+                      "isbn": "978-0132350884",
+                      "createdAt": "2023-05-15T10:30:00Z",
+                      "updatedAt": "2023-06-20T14:45:00Z",
+                      "authors": [
+                        "Robert C. Martin"
+                      ],
+                      "publishedDate": null,
+                      "pageCount": null,
+                      "language": null,
+                      "downloadLinks": null,
+                      "detailUrl": null,
+                      "previewLink": "https://example.com/preview/clean-code",
+                      "descriptionAiWritten": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Book not found",
+            "headers": {}
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/search/erroneous-books": {
+      "get": {
+        "tags": [
+          "Book Search API"
+        ],
+        "summary": "Search for erroneous books",
+        "description": "Search for erroneous books based on a search term with pagination support. Requires 'admin' role.",
+        "parameters": [
+          {
+            "name": "searchTerm",
+            "in": "query",
+            "description": "Words to search for. Every word must be found, in a book's title, authors, description or ISBN, or in an error message; common words such as 'and' and 'of' are not required. Put words in double quotes for an exact phrase, and a '-' before a word to leave it out (king -stephen). An exact book id or url also matches.",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number for pagination (zero-based)",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "title": "Int"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "Number of items per page",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "title": "Int"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "description": "Filter by source (Scrap, API). If null or invalid, fetches from all sources",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search results retrieved successfully",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.ErroneousBookSearchResponse"
+                },
+                "examples": {
+                  "erroneous book search response example": {
+                    "description": "Example of successful erroneous book search results",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "1",
+                          "source": "API",
+                          "title": "Clean Code: A Handbook of Agile Software Craftsmanship",
+                          "cover": "https://example.com/covers/clean-code.jpg",
+                          "categories": [
+                            "Programming",
+                            "Software Engineering"
+                          ],
+                          "isbn": "",
+                          "authors": [
+                            "Robert C. Martin"
+                          ],
+                          "publishedDate": null,
+                          "pageCount": null,
+                          "detailUrl": null,
+                          "errors": [
+                            {
+                              "type": "VALIDATION",
+                              "message": "Invalid ISBN format"
+                            }
+                          ],
+                          "missingFields": []
+                        },
+                        {
+                          "id": "2",
+                          "source": "SCRAP",
+                          "detailUrl": "https://example.com/books/design-patterns",
+                          "errors": [
+                            {
+                              "type": "ACCESS_REFUSED",
+                              "message": "The source refused access to the page (HTTP 403)"
+                            }
+                          ],
+                          "missingFields": []
+                        },
+                        {
+                          "id": "3",
+                          "source": "SCRAP",
+                          "title": "Design Patterns",
+                          "cover": "https://example.com/covers/design-patterns.jpg",
+                          "categories": [
+                            "Programming",
+                            "Software Design"
+                          ],
+                          "isbn": "978-0201633610",
+                          "authors": [
+                            "Erich Gamma",
+                            "Richard Helm"
+                          ],
+                          "publishedDate": null,
+                          "pageCount": null,
+                          "detailUrl": "https://example.com/books/design-patterns",
+                          "errors": [
+                            {
+                              "type": "PAGE_PARSING_ERROR",
+                              "message": "Failed to extract required DOM element: description"
+                            }
+                          ],
+                          "missingFields": []
+                        }
+                      ],
+                      "currentPage": 0,
+                      "pageSize": 20,
+                      "totalCount": 42,
+                      "totalPages": 3,
+                      "hasNext": true,
+                      "hasPrevious": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.BookSearchErrorDto"
+                },
+                "examples": {
+                  "book search error example": {
+                    "description": "Example of error response when search fails",
+                    "value": {
+                      "error": "External API error",
+                      "cause": "Connection timeout while connecting to book database"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/books/erroneous/{id}": {
+      "get": {
+        "tags": [
+          "Books Lookup",
+          "Book Search API"
+        ],
+        "summary": "Get erroneous book details",
+        "description": "Retrieve the full details of a specific erroneous book by its ID. Requires 'admin' role.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The unique ID of the erroneous book",
+            "required": true,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            },
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved erroneous book details",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.ErroneousBookDto"
+                },
+                "examples": {
+                  "Validation Failed Example": {
+                    "description": "Example of a validation failed book",
+                    "value": {
+                      "id": "123e4567-e89b-12d3-a456-426614174000",
+                      "source": "SCRAP",
+                      "title": "Invalid Book Title",
+                      "price": 25.0,
+                      "cover": "https://example.com/cover.jpg",
+                      "categories": [
+                        "Technology"
+                      ],
+                      "description": "A great book but missing isbn",
+                      "isbn": "invalid-isbn",
+                      "createdAt": "2023-05-15T10:30:00Z",
+                      "updatedAt": "2023-05-15T10:30:00Z",
+                      "authors": [
+                        "John Doe"
+                      ],
+                      "publishedDate": "2023",
+                      "pageCount": 300,
+                      "language": "en",
+                      "previewLink": "https://example.com/preview",
+                      "detailUrl": "https://example.com/detail",
+                      "errors": [
+                        {
+                          "type": "VALIDATION_ERROR",
+                          "message": "ISBN format is incorrect"
+                        }
+                      ]
+                    }
+                  },
+                  "Page Parsing Error Example": {
+                    "description": "Example of a page parsing error book",
+                    "value": {
+                      "id": "223e4567-e89b-12d3-a456-426614174001",
+                      "source": "SCRAP",
+                      "title": "Unparseable Book",
+                      "price": 15.0,
+                      "cover": "https://example.com/cover2.jpg",
+                      "categories": [
+                        "Science"
+                      ],
+                      "description": "Another great book with unparseable fields",
+                      "isbn": "978-0132350884",
+                      "createdAt": "2023-05-16T11:30:00Z",
+                      "updatedAt": "2023-05-16T11:30:00Z",
+                      "authors": [
+                        "Jane Doe"
+                      ],
+                      "publishedDate": "2022",
+                      "pageCount": 200,
+                      "language": "en",
+                      "previewLink": "https://example.com/preview2",
+                      "detailUrl": "https://example.com/detail2",
+                      "errors": [
+                        {
+                          "type": "PAGE_PARSING_ERROR",
+                          "message": "Missing description element in DOM"
+                        }
+                      ]
+                    }
+                  },
+                  "Infrastructure Error Example": {
+                    "description": "Example of an infrastructure error book",
+                    "value": {
+                      "id": "323e4567-e89b-12d3-a456-426614174002",
+                      "source": "API",
+                      "detailUrl": "https://example.com/detail3",
+                      "errors": [
+                        {
+                          "type": "INFRA_ERROR",
+                          "message": "Timeout fetching details from remote API"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Erroneous book not found",
+            "headers": {}
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "headers": {}
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/users/by-id/{userId}": {
+      "get": {
+        "tags": [
+          "Users API"
+        ],
+        "summary": "Get user by id",
+        "description": "Get user information by id.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "user id",
+            "required": true,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User information",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.UserDto"
+                },
+                "examples": {
+                  "user found example": {
+                    "description": "User information content",
+                    "value": {
+                      "createdAt": "2025-03-17 18:52:50.159537 +00:00",
+                      "email": "xxxx@mail.com",
+                      "emailVerified": true,
+                      "firstName": "John",
+                      "lastIp": "127.0.0.1",
+                      "lastLogin": "2025-03-17 18:52:50.159537 +00:00",
+                      "name": "Connor",
+                      "username": "anti-terminator",
+                      "picture": null,
+                      "updatedAt": "2025-03-17 18:52:50.159537 +00:00",
+                      "userId": "123",
+                      "roles": [
+                        "user"
+                      ],
+                      "phoneNumber": "123456789",
+                      "address": "123 Sky Net Lane"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "user id not found example": {
+                    "description": "User id not found",
+                    "value": {
+                      "code": 404,
+                      "errorMessages": [
+                        "User with id: xxxx not found"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "invalid token example": {
+                    "description": "Token is invalid or expired",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Provided token is invalid or expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "internal server error example": {
+                    "description": "Internal server error",
+                    "value": {
+                      "code": 500,
+                      "errorMessages": [
+                        "Internal server error"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/users/by-username/{username}": {
+      "get": {
+        "tags": [
+          "Users API"
+        ],
+        "summary": "Get user by username",
+        "description": "Get user information by username.",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "description": "user name",
+            "required": true,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User information",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.UserDto"
+                },
+                "examples": {
+                  "user found example": {
+                    "description": "User information content",
+                    "value": {
+                      "createdAt": "2025-03-17 18:52:50.159537 +00:00",
+                      "email": "xxxx@mail.com",
+                      "emailVerified": true,
+                      "firstName": "John",
+                      "lastIp": "127.0.0.1",
+                      "lastLogin": "2025-03-17 18:52:50.159537 +00:00",
+                      "name": "Connor",
+                      "username": "anti-terminator",
+                      "picture": null,
+                      "updatedAt": "2025-03-17 18:52:50.159537 +00:00",
+                      "userId": "123",
+                      "roles": [
+                        "user"
+                      ],
+                      "phoneNumber": "123456789",
+                      "address": "123 Sky Net Lane"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "user name not found example": {
+                    "description": "User name not found",
+                    "value": {
+                      "code": 404,
+                      "errorMessages": [
+                        "User with username: xxxx not found"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "invalid token example": {
+                    "description": "Token is invalid or expired",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Provided token is invalid or expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "internal server error example": {
+                    "description": "Internal server error",
+                    "value": {
+                      "code": 500,
+                      "errorMessages": [
+                        "Internal server error"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/users/by-email/{email}": {
+      "get": {
+        "tags": [
+          "Users API"
+        ],
+        "summary": "Get user by mail",
+        "description": "Get user information by mail.",
+        "parameters": [
+          {
+            "name": "mail",
+            "in": "path",
+            "description": "user mail",
+            "required": true,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User information",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.UserDto"
+                },
+                "examples": {
+                  "user found example": {
+                    "description": "User information content",
+                    "value": {
+                      "createdAt": "2025-03-17 18:52:50.159537 +00:00",
+                      "email": "xxxx@mail.com",
+                      "emailVerified": true,
+                      "firstName": "John",
+                      "lastIp": "127.0.0.1",
+                      "lastLogin": "2025-03-17 18:52:50.159537 +00:00",
+                      "name": "Connor",
+                      "username": "anti-terminator",
+                      "picture": null,
+                      "updatedAt": "2025-03-17 18:52:50.159537 +00:00",
+                      "userId": "123",
+                      "roles": [
+                        "user"
+                      ],
+                      "phoneNumber": "123456789",
+                      "address": "123 Sky Net Lane"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "user mail not found example": {
+                    "description": "User mail not found",
+                    "value": {
+                      "code": 404,
+                      "errorMessages": [
+                        "User with mail: xxxx not found"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "invalid token example": {
+                    "description": "Token is invalid or expired",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Provided token is invalid or expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "internal server error example": {
+                    "description": "Internal server error",
+                    "value": {
+                      "code": 500,
+                      "errorMessages": [
+                        "Internal server error"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/users/update": {
+      "put": {
+        "tags": [
+          "Users API"
+        ],
+        "summary": "Update user profile",
+        "description": "Updates the authenticated user's profile data.",
+        "parameters": [],
+        "requestBody": {
+          "description": "Updated user information",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.UpdateProfilePayload"
+              },
+              "examples": {
+                "user update example": {
+                  "description": "User update content",
+                  "value": {
+                    "username": "new-username",
+                    "email": "new-email@example.com",
+                    "lastName": "NewName",
+                    "firstName": "NewFirstName",
+                    "phoneNumber": "987654321",
+                    "address": "456 New Lane",
+                    "picture": null
+                  }
+                }
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "User information",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.UserDto"
+                },
+                "examples": {
+                  "user found example": {
+                    "description": "User information content",
+                    "value": {
+                      "createdAt": "2025-03-17 18:52:50.159537 +00:00",
+                      "email": "xxxx@mail.com",
+                      "emailVerified": true,
+                      "firstName": "John",
+                      "lastIp": "127.0.0.1",
+                      "lastLogin": "2025-03-17 18:52:50.159537 +00:00",
+                      "name": "Connor",
+                      "username": "anti-terminator",
+                      "picture": null,
+                      "updatedAt": "2025-03-17 18:52:50.159537 +00:00",
+                      "userId": "123",
+                      "roles": [
+                        "user"
+                      ],
+                      "phoneNumber": "123456789",
+                      "address": "123 Sky Net Lane"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "invalid token example": {
+                    "description": "Token is invalid or expired",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Provided token is invalid or expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiFieldError"
+                },
+                "examples": {
+                  "validation error example": {
+                    "description": "Validation errors",
+                    "value": {
+                      "code": 400,
+                      "errorMessages": [
+                        "Validation failed"
+                      ],
+                      "fieldErrors": {
+                        "USERNAME": [
+                          "User name cannot be null, empty or blank"
+                        ],
+                        "MAIL": [
+                          "Invalid email format"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "internal server error": {
+                    "description": "Internal server error",
+                    "value": {
+                      "code": 500,
+                      "errorMessages": [
+                        "Internal server error"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/users/notifications/settings": {
+      "put": {
+        "tags": [
+          "Users API"
+        ],
+        "summary": "Update user notification settings",
+        "description": "Updates the authenticated user's push notification preferences and FCM token.",
+        "parameters": [],
+        "requestBody": {
+          "description": "Notification settings payload",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.UpdateNotificationSettingsPayload"
+              },
+              "examples": {
+                "update settings example": {
+                  "description": "Enabling push notifications and updating the device token",
+                  "value": {
+                    "fcmToken": "dG5j...8xP",
+                    "isPushEnabled": true,
+                    "platform": "android",
+                    "clearToken": false
+                  }
+                }
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Notification settings updated successfully",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.UserNotificationSettingsDto"
+                },
+                "examples": {
+                  "settings updated example": {
+                    "description": "The updated notification settings",
+                    "value": {
+                      "userId": "123",
+                      "fcmToken": "dG5j...8xP",
+                      "isPushEnabled": true,
+                      "platform": "android",
+                      "lastUpdated": 1716543210,
+                      "clearToken": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "invalid token example": {
+                    "description": "Token is invalid or expired",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Provided token is invalid or expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid token provided",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "String"
+                },
+                "examples": {
+                  "invalid token example": {
+                    "value": "The provided FCM token is invalid."
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "internal server error": {
+                    "description": "Internal server error",
+                    "value": {
+                      "code": 500,
+                      "errorMessages": [
+                        "Database error occurred while saving settings."
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/users/notifications": {
+      "get": {
+        "tags": [
+          "Users API"
+        ],
+        "summary": "Get user notification history",
+        "description": "Retrieves a paginated list of notifications for the authenticated user.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Notification history retrieved successfully",
+            "headers": {}
+          },
+          "401": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "invalid token example": {
+                    "description": "Token is invalid or expired",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Provided token is invalid or expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/users/notifications/{notificationId}/read": {
+      "put": {
+        "tags": [
+          "Users API"
+        ],
+        "summary": "Mark a notification as read",
+        "description": "Marks the specified notification as read.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Notification marked as read successfully",
+            "headers": {}
+          },
+          "401": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "invalid token example": {
+                    "description": "Token is invalid or expired",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Provided token is invalid or expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Notification not found",
+            "headers": {}
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/users/notifications/read-all": {
+      "put": {
+        "tags": [
+          "Users API"
+        ],
+        "summary": "Mark all notifications as read",
+        "description": "Marks all notifications for the authenticated user as read.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All notifications marked as read successfully",
+            "headers": {}
+          },
+          "401": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "invalid token example": {
+                    "description": "Token is invalid or expired",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Provided token is invalid or expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/admin/users/{userId}": {
+      "put": {
+        "tags": [
+          "Users API"
+        ],
+        "summary": "Admin update user details",
+        "description": "Updates an existing user's details by admin, including roles.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "The unique identifier of the user to update",
+            "required": true,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Updated user information with roles",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.AdminUpdateUserPayload"
+              },
+              "examples": {
+                "admin user update example": {
+                  "description": "Admin user update content",
+                  "value": {
+                    "username": "updated-username",
+                    "email": "updated-email@example.com",
+                    "lastName": "UpdatedName",
+                    "firstName": "UpdatedFirstName",
+                    "phoneNumber": "111222333",
+                    "address": "789 Admin Lane",
+                    "roles": [
+                      "user",
+                      "admin"
+                    ],
+                    "picture": null
+                  }
+                }
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "User information",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.UserDto"
+                },
+                "examples": {
+                  "user found example": {
+                    "description": "User information content",
+                    "value": {
+                      "createdAt": "2025-03-17 18:52:50.159537 +00:00",
+                      "email": "xxxx@mail.com",
+                      "emailVerified": true,
+                      "firstName": "John",
+                      "lastIp": "127.0.0.1",
+                      "lastLogin": "2025-03-17 18:52:50.159537 +00:00",
+                      "name": "Connor",
+                      "username": "anti-terminator",
+                      "picture": null,
+                      "updatedAt": "2025-03-17 18:52:50.159537 +00:00",
+                      "userId": "123",
+                      "roles": [
+                        "user"
+                      ],
+                      "phoneNumber": "123456789",
+                      "address": "123 Sky Net Lane"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "invalid token example": {
+                    "description": "Token is invalid or expired",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Provided token is invalid or expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "forbidden access example": {
+                    "description": "User does not have the required role",
+                    "value": {
+                      "code": 403,
+                      "errorMessages": [
+                        "You do not have permission to perform this action"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiFieldError"
+                },
+                "examples": {
+                  "validation error example": {
+                    "description": "Validation errors",
+                    "value": {
+                      "code": 400,
+                      "errorMessages": [
+                        "Validation failed"
+                      ],
+                      "fieldErrors": {
+                        "USERNAME": [
+                          "User name cannot be null, empty or blank"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "internal server error": {
+                    "description": "Internal server error",
+                    "value": {
+                      "code": 500,
+                      "errorMessages": [
+                        "Internal server error"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/users/search": {
+      "get": {
+        "tags": [
+          "Users",
+          "Users API"
+        ],
+        "summary": "Search users",
+        "description": "Retrieves a paginated list of users matching the search term.",
+        "parameters": [
+          {
+            "name": "term",
+            "in": "query",
+            "description": "The term to search for across user fields (username, email, name, etc.)",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page index to retrieve (0-based, defaults to 0)",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "title": "Int"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The number of users per page (defaults to 10)",
+            "required": false,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "title": "Int"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A paginated response containing matching users",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.UserSearchPagedResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error occurred during the search",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.UserSearchErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "invalid token example": {
+                    "description": "Token is invalid or expired",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Provided token is invalid or expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "forbidden access example": {
+                    "description": "User does not have the required role",
+                    "value": {
+                      "code": 403,
+                      "errorMessages": [
+                        "You do not have permission to perform this action"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/auth/mail-check/{email}": {
+      "get": {
+        "tags": [
+          "Authentication infos API"
+        ],
+        "summary": "Check user existence by mail",
+        "description": "Check user existence by mail",
+        "parameters": [
+          {
+            "name": "mail",
+            "in": "path",
+            "description": "user mail",
+            "required": true,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User information",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiSuccess"
+                },
+                "examples": {
+                  "user found example": {
+                    "description": "User information content",
+                    "value": {
+                      "successMessage": "User with mail: xxxx@email.com exists"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "user not found example": {
+                    "description": "User not found",
+                    "value": {
+                      "code": 404,
+                      "errorMessages": [
+                        "User with mail: xxxx@email.com not found"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "internal server error example": {
+                    "description": "Internal server error",
+                    "value": {
+                      "code": 500,
+                      "errorMessages": [
+                        "Internal server error"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/auth/username-check/{username}": {
+      "get": {
+        "tags": [
+          "Authentication infos API"
+        ],
+        "summary": "Check user existence by username",
+        "description": "Check user existence by username",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "description": "user name",
+            "required": true,
+            "deprecated": false,
+            "explode": false,
+            "schema": {
+              "type": "string",
+              "title": "String"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User information",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiSuccess"
+                },
+                "examples": {
+                  "user found example": {
+                    "description": "User information content",
+                    "value": {
+                      "successMessage": "User with username: xxxx-user exists"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "user not found example": {
+                    "description": "User not found",
+                    "value": {
+                      "code": 404,
+                      "errorMessages": [
+                        "User with username: xxxx-user not found"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "internal server error example": {
+                    "description": "Internal server error",
+                    "value": {
+                      "code": 500,
+                      "errorMessages": [
+                        "Internal server error"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/auth/signup": {
+      "post": {
+        "tags": [
+          "Authentication infos API"
+        ],
+        "summary": "User registration",
+        "description": "Save user information",
+        "parameters": [],
+        "requestBody": {
+          "description": "User registration information",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.RegistrationPayload"
+              },
+              "examples": {
+                "user registration example": {
+                  "description": "User registration content",
+                  "value": {
+                    "username": "xxxx-user",
+                    "email": "xxxx-email.com",
+                    "password": "xxxx-password",
+                    "userId": "xxxx-user-id"
+                  }
+                }
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "User creation success",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiSuccess"
+                },
+                "examples": {
+                  "user creation success example": {
+                    "description": "Creation success response",
+                    "value": {
+                      "successMessage": "Client created successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiFieldError"
+                },
+                "examples": {
+                  "validation error example": {
+                    "description": "Validation errors",
+                    "value": {
+                      "code": 400,
+                      "errorMessages": [
+                        "Validation failed"
+                      ],
+                      "fieldErrors": {
+                        "username": [
+                          "User with username: xxxx-user already exists"
+                        ],
+                        "mail": [
+                          "mail can't be empty"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "internal server error example": {
+                    "description": "Internal server error",
+                    "value": {
+                      "code": 500,
+                      "errorMessages": [
+                        "Internal server error"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Authentication infos API"
+        ],
+        "summary": "Logout user",
+        "description": "Revokes the active JWT access token to invalidate the session",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Logged out successfully",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiSuccess"
+                },
+                "examples": {
+                  "logout success example": {
+                    "description": "Successful logout response",
+                    "value": {
+                      "successMessage": "Logged out successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "logout error example": {
+                    "description": "Bad request or missing authorization",
+                    "value": {
+                      "code": 400,
+                      "errorMessages": [
+                        "Missing authorization token"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/webhooks/auth-sync": {
+      "post": {
+        "tags": [
+          "Authentication Webhook API"
+        ],
+        "description": "Endpoints for syncing Supabase users",
+        "parameters": [],
+        "responses": {},
+        "deprecated": false
+      }
+    },
+    "/books/errors/ai-fix": {
+      "post": {
+        "tags": [
+          "Book Errors Handling API"
+        ],
+        "summary": "Fix book errors",
+        "description": "Proposes values for the mandatory fields missing from a stored erroneous book. The server re-checks the stored record, so only the id matters. The proposal says which values were written by an AI and must be reviewed before saving. Requires 'admin' role.",
+        "parameters": [],
+        "requestBody": {
+          "description": "Id of the erroneous book (the errors list is ignored: the server re-checks the stored record)",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/org.opira.common.dtos.BookErrorRequest"
+              },
+              "examples": {
+                "fix request example": {
+                  "description": "Example of a request to fix a book",
+                  "value": {
+                    "id": "1",
+                    "errors": [
+                      "Invalid ISBN format"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Fix succeeded",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.dtos.AiFixResponse.AiFixSuccessResponse"
+                },
+                "examples": {
+                  "fix success response example": {
+                    "description": "A partial proposal: the ISBN comes from a catalog, the description was written by an AI, the cover is still missing",
+                    "value": {
+                      "fixedBook": {
+                        "id": "1",
+                        "title": "Clean Code: A Handbook of Agile Software Craftsmanship",
+                        "cover": null,
+                        "categories": [
+                          "Programming",
+                          "Software Engineering"
+                        ],
+                        "description": "Even bad code can function. But if code isn't clean, it can bring a development organization to its knees.",
+                        "isbn": "9780132350884",
+                        "authors": [
+                          "Robert C. Martin"
+                        ],
+                        "pageCount": 464,
+                        "language": "en",
+                        "publishedDate": "2008-08-01"
+                      },
+                      "fieldOrigins": {
+                        "isbn": "LOOKUP",
+                        "description": "AI"
+                      },
+                      "fieldSources": {
+                        "isbn": "Open Library (OL45883W), edition published 2008"
+                      },
+                      "stillMissing": [
+                        "cover"
+                      ],
+                      "warnings": [
+                        "Cover not found: no catalog record had a cover for this book, and a cover is never taken from a language model."
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No value could be proposed",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.dtos.AiFixResponse.AiFixFailureResponse"
+                },
+                "examples": {
+                  "fix no proposal response example": {
+                    "description": "Nothing usable: the record has no title and no valid ISBN, or the AI answered nothing valid",
+                    "value": {
+                      "failureType": "NO_PROPOSAL",
+                      "error": "The record has no title and no valid ISBN, so there is nothing to search or ask about.",
+                      "retryAfterSeconds": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A usage limit was reached; the Retry-After header says how long to wait",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.dtos.AiFixResponse.AiFixFailureResponse"
+                },
+                "examples": {
+                  "fix quota exceeded response example": {
+                    "description": "One admin sent too many requests in a minute, or the daily allowance is used up",
+                    "value": {
+                      "failureType": "QUOTA_EXCEEDED",
+                      "error": "You are sending fix requests too quickly. Try again in 30 seconds.",
+                      "retryAfterSeconds": 30
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Erroneous book not found",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.dtos.AiFixResponse.AiFixFailureResponse"
+                },
+                "examples": {
+                  "fix not found response example": {
+                    "description": "Example of a fix request for an unknown erroneous book id",
+                    "value": {
+                      "failureType": "NOT_FOUND_ERROR",
+                      "error": "Erroneous book with id 1 not found.",
+                      "retryAfterSeconds": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.dtos.AiFixResponse.AiFixFailureResponse"
+                },
+                "examples": {
+                  "internal server error example": {
+                    "description": "Internal server error",
+                    "value": {
+                      "failureType": "EXTERNAL_ERROR",
+                      "error": "Unexpected error while processing the request",
+                      "retryAfterSeconds": null
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/books/register": {
+      "post": {
+        "tags": [
+          "Book Registration API"
+        ],
+        "summary": "Book registration",
+        "description": "Validate and register a single book",
+        "parameters": [],
+        "requestBody": {
+          "description": "Book information to register",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/org.opira.common.dtos.BookInfosRequest"
+              },
+              "examples": {
+                "book registration request example": {
+                  "description": "Minimal book data to validate/register",
+                  "value": {
+                    "id": "book-123",
+                    "title": "Domain-Driven Design",
+                    "cover": "https://example.com/covers/ddd.jpg",
+                    "categories": [
+                      "Software",
+                      "Architecture"
+                    ],
+                    "description": "Tackling complexity in the heart of software.",
+                    "isbn": "978-0321125217",
+                    "authors": [
+                      "Eric Evans"
+                    ],
+                    "pageCount": 560,
+                    "publishedYear": 2003,
+                    "previewLink": null,
+                    "price": 54.99,
+                    "publishedDate": "2003-08-30",
+                    "language": "en",
+                    "fieldOrigins": {},
+                    "fieldSources": {}
+                  }
+                }
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Registration success",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "String"
+                },
+                "examples": {
+                  "book registration success example": {
+                    "description": "Successful registration",
+                    "value": "Book registered successfully."
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.dtos.BookResponse.Failure"
+                },
+                "examples": {
+                  "book registration validation error example": {
+                    "description": "Example of validation failure",
+                    "value": {
+                      "type": "VALIDATION_ERROR",
+                      "errors": [
+                        "Title should not be empty",
+                        "At least one author is required"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.dtos.BookResponse.Failure"
+                },
+                "examples": {
+                  "book registration external error example": {
+                    "description": "Internal server error",
+                    "value": {
+                      "type": "EXTERNAL_ERROR",
+                      "errors": [
+                        "Upstream service not reachable",
+                        "Timeout while fetching metadata"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false
+      }
+    },
+    "/notifications/stream": {
+      "get": {
+        "tags": [
+          "Notification API"
+        ],
+        "description": "Endpoints for real-time notifications",
+        "parameters": [],
+        "responses": {},
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "org.opira.common.dtos.CollectedBookDto": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/org.opira.common.dtos.CollectedBookDto.ApiBook"
+          },
+          {
+            "$ref": "#/components/schemas/org.opira.common.dtos.CollectedBookDto.Error"
+          },
+          {
+            "$ref": "#/components/schemas/org.opira.common.dtos.CollectedBookDto.ScrapedBook"
+          }
+        ],
+        "title": "CollectedBookDto"
+      },
+      "org.opira.common.dtos.CollectedBookDto.ApiBook": {
+        "type": "object",
+        "properties": {
+          "collectedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "errorMessage": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "isError": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "authors": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "cover": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "detailUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "downloadLinks": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "Map<String,String>"
+          },
+          "fieldOrigins": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "Map<String,String>"
+          },
+          "fieldSources": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "Map<String,String>"
+          },
+          "isbn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "previewLink": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "price": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "publishedDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "required": [
+          "id",
+          "isError"
+        ],
+        "title": "CollectedBookDto.ApiBook"
+      },
+      "org.opira.common.dtos.CollectedBookDto.Error": {
+        "type": "object",
+        "properties": {
+          "collectedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "errorMessage": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "isError": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "detailUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "required": [
+          "id",
+          "isError"
+        ],
+        "title": "CollectedBookDto.Error"
+      },
+      "org.opira.common.dtos.CollectedBookDto.ScrapedBook": {
+        "type": "object",
+        "properties": {
+          "collectedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "errorMessage": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "isError": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "authors": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "cover": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "detailUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "downloadLinks": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "Map<String,String>"
+          },
+          "isbn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "price": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "publishedDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "required": [
+          "id",
+          "isError"
+        ],
+        "title": "CollectedBookDto.ScrapedBook"
+      },
+      "org.opira.common.dtos.IntegrationProcessReport": {
+        "type": "object",
+        "properties": {
+          "bookProcessFailureCount": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "bookProcessSuccessCount": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "bookProcessedCount": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "externalErrorsCount": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          }
+        },
+        "required": [
+          "bookProcessFailureCount",
+          "bookProcessSuccessCount",
+          "bookProcessedCount",
+          "externalErrorsCount"
+        ],
+        "title": "IntegrationProcessReport"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.BookFacetsDto": {
+        "type": "object",
+        "properties": {
+          "authors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.FacetBucketDto"
+            },
+            "title": "List<FacetBucketDto>"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.FacetBucketDto"
+            },
+            "title": "List<FacetBucketDto>"
+          },
+          "decades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.FacetBucketDto"
+            },
+            "title": "List<FacetBucketDto>"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.FacetBucketDto"
+            },
+            "title": "List<FacetBucketDto>"
+          }
+        },
+        "required": [
+          "authors",
+          "categories",
+          "decades",
+          "languages"
+        ],
+        "title": "BookFacetsDto"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.FacetBucketDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "title": "Long"
+          },
+          "label": {
+            "type": "string",
+            "title": "String"
+          },
+          "value": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "count",
+          "label",
+          "value"
+        ],
+        "title": "FacetBucketDto"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.BookSummaryDto": {
+        "type": "object",
+        "properties": {
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "cover": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "downloadLinks": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "Map<String,String>"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "isbn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "publishedDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "source": {
+            "type": "string",
+            "title": "String"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "required": [
+          "authors",
+          "categories",
+          "id",
+          "source"
+        ],
+        "title": "BookSummaryDto"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.BookSearchResponse": {
+        "type": "object",
+        "properties": {
+          "currentPage": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "facets": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.BookFacetsDto"
+              }
+            ]
+          },
+          "hasNext": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "hasPrevious": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.BookSummaryDto"
+            },
+            "title": "List<BookSummaryDto>"
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64",
+            "title": "Long"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          }
+        },
+        "required": [
+          "currentPage",
+          "hasNext",
+          "hasPrevious",
+          "items",
+          "pageSize",
+          "totalCount",
+          "totalPages"
+        ],
+        "title": "BookSearchResponse"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.BookSearchErrorDto": {
+        "type": "object",
+        "properties": {
+          "cause": {
+            "type": "string",
+            "title": "String"
+          },
+          "error": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "cause",
+          "error"
+        ],
+        "title": "BookSearchErrorDto"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.BookDto": {
+        "type": "object",
+        "properties": {
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "cover": {
+            "type": "string",
+            "title": "String"
+          },
+          "createdAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "descriptionAiWritten": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "detailUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "downloadLinks": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "Map<String,String>"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "isbn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "previewLink": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "price": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "float",
+            "title": "Float"
+          },
+          "publishedDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "source": {
+            "type": "string",
+            "title": "String"
+          },
+          "title": {
+            "type": "string",
+            "title": "String"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "required": [
+          "authors",
+          "categories",
+          "cover",
+          "descriptionAiWritten",
+          "id",
+          "source",
+          "title"
+        ],
+        "title": "BookDto"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.ErroneousBookSummaryDto": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.InfrastructureErrorSummaryDto"
+          },
+          {
+            "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.PageParsingErrorSummaryDto"
+          },
+          {
+            "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.ValidationFailedSummaryDto"
+          }
+        ],
+        "title": "ErroneousBookSummaryDto"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.InfrastructureErrorSummaryDto": {
+        "type": "object",
+        "properties": {
+          "detailUrl": {
+            "type": "string",
+            "title": "String"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.ErroneousBookErrorDto"
+            },
+            "title": "List<ErroneousBookErrorDto>"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "missingFields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "source": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "detailUrl",
+          "errors",
+          "id",
+          "missingFields",
+          "source"
+        ],
+        "title": "InfrastructureErrorSummaryDto"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.ErroneousBookErrorDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "String"
+          },
+          "type": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "message",
+          "type"
+        ],
+        "title": "ErroneousBookErrorDto"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.PageParsingErrorSummaryDto": {
+        "type": "object",
+        "properties": {
+          "detailUrl": {
+            "type": "string",
+            "title": "String"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.ErroneousBookErrorDto"
+            },
+            "title": "List<ErroneousBookErrorDto>"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "missingFields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "source": {
+            "type": "string",
+            "title": "String"
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "cover": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "isbn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "publishedDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "required": [
+          "authors",
+          "categories",
+          "detailUrl",
+          "errors",
+          "id",
+          "missingFields",
+          "source"
+        ],
+        "title": "PageParsingErrorSummaryDto"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.ValidationFailedSummaryDto": {
+        "type": "object",
+        "properties": {
+          "detailUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.ErroneousBookErrorDto"
+            },
+            "title": "List<ErroneousBookErrorDto>"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "missingFields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "source": {
+            "type": "string",
+            "title": "String"
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "cover": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "isbn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "publishedDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "required": [
+          "authors",
+          "categories",
+          "errors",
+          "id",
+          "missingFields",
+          "source"
+        ],
+        "title": "ValidationFailedSummaryDto"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.ErroneousBookSearchResponse": {
+        "type": "object",
+        "properties": {
+          "currentPage": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "hasNext": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "hasPrevious": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.ErroneousBookSummaryDto"
+            },
+            "title": "List<ErroneousBookSummaryDto>"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64",
+            "title": "Long"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          }
+        },
+        "required": [
+          "currentPage",
+          "hasNext",
+          "hasPrevious",
+          "items",
+          "pageSize",
+          "totalCount",
+          "totalPages"
+        ],
+        "title": "ErroneousBookSearchResponse"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.InfrastructureErrorDto": {
+        "type": "object",
+        "properties": {
+          "detailUrl": {
+            "type": "string",
+            "title": "String"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.ErroneousBookErrorDto"
+            },
+            "title": "List<ErroneousBookErrorDto>"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "source": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "detailUrl",
+          "errors",
+          "id",
+          "source"
+        ],
+        "title": "InfrastructureErrorDto"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.PageParsingErrorDto": {
+        "type": "object",
+        "properties": {
+          "detailUrl": {
+            "type": "string",
+            "title": "String"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.ErroneousBookErrorDto"
+            },
+            "title": "List<ErroneousBookErrorDto>"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "source": {
+            "type": "string",
+            "title": "String"
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "cover": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "createdAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "isbn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "previewLink": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "price": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "float",
+            "title": "Float"
+          },
+          "publishedDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "required": [
+          "authors",
+          "categories",
+          "detailUrl",
+          "errors",
+          "id",
+          "source"
+        ],
+        "title": "PageParsingErrorDto"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.ValidationFailedDto": {
+        "type": "object",
+        "properties": {
+          "detailUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.ErroneousBookErrorDto"
+            },
+            "title": "List<ErroneousBookErrorDto>"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "source": {
+            "type": "string",
+            "title": "String"
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "cover": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "createdAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "isbn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "previewLink": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "price": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "float",
+            "title": "Float"
+          },
+          "publishedDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "required": [
+          "authors",
+          "categories",
+          "errors",
+          "id",
+          "source"
+        ],
+        "title": "ValidationFailedDto"
+      },
+      "org.opira.common.adapters.outbound.book.dtos.ErroneousBookDto": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.InfrastructureErrorDto"
+          },
+          {
+            "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.PageParsingErrorDto"
+          },
+          {
+            "$ref": "#/components/schemas/org.opira.common.adapters.outbound.book.dtos.ValidationFailedDto"
+          }
+        ],
+        "title": "ErroneousBookDto"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.UserDto": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "createdAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "firstName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "lastIp": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "lastLogin": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "phoneNumber": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "picture": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "required": [
+          "emailVerified",
+          "roles"
+        ],
+        "title": "UserDto"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.ApiError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "errorMessages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          }
+        },
+        "required": [
+          "code",
+          "errorMessages"
+        ],
+        "title": "ApiError"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.UpdateProfilePayload": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "firstName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "lastName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "phoneNumber": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "picture": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "title": "UpdateProfilePayload"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.ApiFieldError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "errorMessages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "fieldErrors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "title": "String"
+              },
+              "title": "List<String>"
+            },
+            "title": "Map<String,List<String>>"
+          }
+        },
+        "required": [
+          "code",
+          "errorMessages",
+          "fieldErrors"
+        ],
+        "title": "ApiFieldError"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.UpdateNotificationSettingsPayload": {
+        "type": "object",
+        "properties": {
+          "clearToken": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "fcmToken": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "isPushEnabled": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "platform": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "clearToken",
+          "isPushEnabled",
+          "platform"
+        ],
+        "title": "UpdateNotificationSettingsPayload"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.UserNotificationSettingsDto": {
+        "type": "object",
+        "properties": {
+          "clearToken": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "fcmToken": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "isPushEnabled": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "lastUpdated": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64",
+            "title": "Long"
+          },
+          "platform": {
+            "type": "string",
+            "title": "String"
+          },
+          "userId": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "clearToken",
+          "isPushEnabled",
+          "platform",
+          "userId"
+        ],
+        "title": "UserNotificationSettingsDto"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.AdminUpdateUserPayload": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "firstName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "lastName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "phoneNumber": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "picture": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "roles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "title": "AdminUpdateUserPayload"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.UserSearchPagedResponse": {
+        "type": "object",
+        "properties": {
+          "currentPage": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "hasNext": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "hasPrevious": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.UserDto"
+            },
+            "title": "List<UserDto>"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64",
+            "title": "Long"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          }
+        },
+        "required": [
+          "currentPage",
+          "hasNext",
+          "hasPrevious",
+          "items",
+          "pageSize",
+          "totalCount",
+          "totalPages"
+        ],
+        "title": "UserSearchPagedResponse"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.UserSearchErrorDto": {
+        "type": "object",
+        "properties": {
+          "cause": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "message": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "UserSearchErrorDto"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.ApiSuccess": {
+        "type": "object",
+        "properties": {
+          "successMessage": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "successMessage"
+        ],
+        "title": "ApiSuccess"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.RegistrationPayload": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "password": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "userId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "username": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "title": "RegistrationPayload"
+      },
+      "org.opira.common.dtos.BookErrorRequest": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "errors",
+          "id"
+        ],
+        "title": "BookErrorRequest"
+      },
+      "org.opira.common.dtos.AiFixFieldOrigin": {
+        "type": "string",
+        "enum": [
+          "LOOKUP",
+          "AI"
+        ],
+        "title": "AiFixFieldOrigin"
+      },
+      "org.opira.common.dtos.AiFixedBook": {
+        "type": "object",
+        "properties": {
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "cover": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "isbn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "publishedDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "required": [
+          "authors",
+          "categories",
+          "id"
+        ],
+        "title": "AiFixedBook"
+      },
+      "org.opira.common.dtos.AiFixResponse.AiFixSuccessResponse": {
+        "type": "object",
+        "properties": {
+          "fieldOrigins": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/org.opira.common.dtos.AiFixFieldOrigin"
+            },
+            "title": "Map<String,AiFixFieldOrigin>"
+          },
+          "fieldSources": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "Map<String,String>"
+          },
+          "fixedBook": {
+            "$ref": "#/components/schemas/org.opira.common.dtos.AiFixedBook"
+          },
+          "stillMissing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          }
+        },
+        "required": [
+          "fieldOrigins",
+          "fieldSources",
+          "fixedBook",
+          "stillMissing",
+          "warnings"
+        ],
+        "title": "AiFixResponse.AiFixSuccessResponse"
+      },
+      "org.opira.common.dtos.AiFixResponse.AiFixFailureResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "title": "String"
+          },
+          "failureType": {
+            "type": "string",
+            "title": "String"
+          },
+          "retryAfterSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64",
+            "title": "Long"
+          }
+        },
+        "required": [
+          "error",
+          "failureType"
+        ],
+        "title": "AiFixResponse.AiFixFailureResponse"
+      },
+      "org.opira.common.dtos.BookInfosRequest": {
+        "type": "object",
+        "properties": {
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "cover": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "fieldOrigins": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/org.opira.common.dtos.AiFixFieldOrigin"
+            },
+            "title": "Map<String,AiFixFieldOrigin>"
+          },
+          "fieldSources": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "Map<String,String>"
+          },
+          "id": {
+            "type": "string",
+            "title": "String"
+          },
+          "isbn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "pageCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "previewLink": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "price": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "float",
+            "title": "Float"
+          },
+          "publishedDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "publishedYear": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32",
+            "title": "Int"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          }
+        },
+        "required": [
+          "authors",
+          "categories",
+          "fieldOrigins",
+          "fieldSources",
+          "id"
+        ],
+        "title": "BookInfosRequest"
+      },
+      "org.opira.common.dtos.BookResponse.Failure": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          },
+          "type": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "errors",
+          "type"
+        ],
+        "title": "BookResponse.Failure"
+      }
+    },
+    "examples": {},
+    "securitySchemes": {
+      "JwtBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "webhooks": {}
+}

@@ -1,0 +1,194 @@
+<div class="page catalog-page">
+  <div class="detail-container">
+    <div class="nav-bar">
+      <button class="back-btn" type="button" (click)="onBack()" aria-label="Back to catalog">
+        <i class="pi pi-arrow-left" aria-hidden="true"></i>
+        <span>Back to Catalog</span>
+      </button>
+
+      <div class="grow"></div>
+
+      @if (isAdmin() && book()) {
+        <button class="edit-btn" type="button" (click)="onEdit()" aria-label="Edit book metadata">
+          <i class="pi pi-pencil" aria-hidden="true"></i>
+          <span>Edit Book</span>
+        </button>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="glass-card skeleton-container" aria-busy="true" aria-label="Loading book details">
+        <div class="layout">
+          <div class="cover-col">
+            <div class="skeleton-cover skeleton-pulse"></div>
+          </div>
+          <div class="info-col">
+            <div class="skeleton-title skeleton-pulse"></div>
+            <div class="skeleton-byline skeleton-pulse"></div>
+            <div class="skeleton-pills skeleton-pulse"></div>
+            <div class="skeleton-meta-strip skeleton-pulse"></div>
+            <div class="skeleton-desc skeleton-pulse"></div>
+          </div>
+        </div>
+      </div>
+    } @else if (notFound()) {
+      <div class="glass-card not-found-card">
+        <div class="not-found-icon-wrap">
+          <i class="pi pi-book not-found-icon" aria-hidden="true"></i>
+        </div>
+        <h2>Book Not Found</h2>
+        <p>The book you requested could not be found or may have been removed from the catalog.</p>
+        <button class="primary-btn" type="button" (click)="onBack()">
+          <i class="pi pi-arrow-left" aria-hidden="true"></i>
+          <span>Return to Catalog</span>
+        </button>
+      </div>
+    } @else if (book()) {
+      <div class="glass-card book-detail-card">
+        <div class="layout">
+          <!-- Left: Cover Presentation & Actions -->
+          <div class="cover-col">
+            <div class="cover-wrapper">
+              <img
+                class="cover-image"
+                [src]="bookCover()"
+                [alt]="bookTitle() || 'Book cover'"
+                (error)="onImgError($event)"
+              />
+            </div>
+
+            @if (previewLink()) {
+              <a
+                [href]="previewLink()!"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="preview-action-btn"
+                aria-label="Read sample preview on external reader"
+              >
+                <i class="pi pi-external-link" aria-hidden="true"></i>
+                <span>Read Preview</span>
+              </a>
+            }
+          </div>
+
+          <!-- Right: Book Details & Synopsis -->
+          <div class="info-col">
+            <h1 class="book-title" [title]="bookTitle()">{{ bookTitle() }}</h1>
+
+            <div class="byline">
+              @if (bookAuthors().length) {
+                <span>by <strong>{{ bookAuthors().join(', ') }}</strong></span>
+              } @else {
+                <span class="muted">by Unknown Author</span>
+              }
+            </div>
+
+            @if (bookCategories().length) {
+              <div class="categories-wrap" aria-label="Categories">
+                @for (cat of bookCategories(); track cat) {
+                  <span class="category-pill">{{ cat }}</span>
+                }
+              </div>
+            }
+
+            <!-- Structured Metadata Strip -->
+            <div class="meta-strip">
+              <div class="meta-box">
+                <span class="meta-label">Language</span>
+                <span class="meta-val lang-pill">{{ bookLanguage() || '-' }}</span>
+              </div>
+              <div class="meta-box">
+                <span class="meta-label">ISBN</span>
+                <span class="meta-val mono">{{ bookIsbn() || '—' }}</span>
+              </div>
+              <div class="meta-box">
+                <span class="meta-label">Pages</span>
+                <span class="meta-val">{{ bookPageCount() ? bookPageCount() + ' pages' : '—' }}</span>
+              </div>
+              <div class="meta-box">
+                <span class="meta-label">Published</span>
+                <span class="meta-val">{{ bookPublishedDate() || '—' }}</span>
+              </div>
+              @if (bookPrice() !== null) {
+                <div class="meta-box">
+                  <span class="meta-label">Price</span>
+                  <span class="meta-val highlight-val">${{ bookPrice() }}</span>
+                </div>
+              }
+            </div>
+
+            <!-- Available Formats / Downloads Section -->
+            @if (downloadFormats().length) {
+              <section class="downloads-section" aria-labelledby="downloads-heading">
+                <div class="downloads-header">
+                  <h2 id="downloads-heading" class="downloads-title">
+                    <i class="pi pi-download" aria-hidden="true"></i>
+                    <span>Available Downloads</span>
+                  </h2>
+                  <span class="downloads-count">{{ downloadFormats().length }} format{{ downloadFormats().length > 1 ? 's' : '' }}</span>
+                </div>
+                <div class="downloads-grid" role="list">
+                  @for (item of downloadFormats(); track item.format) {
+                    <a
+                      [href]="item.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="download-pill"
+                      [attr.aria-label]="'Download ' + bookTitle() + ' in ' + item.format + ' format'"
+                      role="listitem"
+                    >
+                      <i [class]="item.icon" aria-hidden="true"></i>
+                      <span class="format-label">{{ item.format }}</span>
+                      <i class="pi pi-arrow-down download-arrow" aria-hidden="true"></i>
+                    </a>
+                  }
+                </div>
+              </section>
+            }
+
+            <!-- Synopsis Section -->
+            <section class="synopsis-card" aria-labelledby="synopsis-heading">
+              <h2 id="synopsis-heading" class="synopsis-title">
+                <i class="pi pi-align-left" aria-hidden="true"></i>
+                <span>Synopsis</span>
+              </h2>
+              <div class="synopsis-content" [class.muted]="!bookDescription()">
+                {{ bookDescription() || 'No detailed synopsis has been provided for this book edition.' }}
+              </div>
+              @if (descriptionAiWritten()) {
+                <p class="ai-note" role="note">
+                  <i class="pi pi-sparkles" aria-hidden="true"></i>
+                  <span>Summary written by AI, not verified</span>
+                </p>
+              }
+            </section>
+
+            <!-- Admin Telemetry Strip -->
+            @if (isAdmin()) {
+              <div class="admin-strip">
+                <div class="admin-badge">
+                  <i class="pi pi-shield" aria-hidden="true"></i>
+                  <span>Admin Controls</span>
+                </div>
+                <div class="admin-links">
+                  <span class="admin-id">ID: <code>{{ bookId() }}</code></span>
+                  @if (sourceDetailUrl()) {
+                    <a
+                      [href]="sourceDetailUrl()!"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="admin-source-link"
+                    >
+                      <i class="pi pi-external-link" aria-hidden="true"></i>
+                      <span>Original Ingestion Source</span>
+                    </a>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

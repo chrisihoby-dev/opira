@@ -1,0 +1,7 @@
+{
+  "/config.json": {"target": "http://localhost:4200", "secure": false},
+  "/api": {"target": "http://localhost:4200", "secure": false},
+  "/auth/v1": {"target": "http://localhost:4200", "secure": false},
+  "/storage/v1": {"target": "http://localhost:4200", "secure": false},
+  "/scraper": {"target": "http://localhost:4200", "secure": false, "ws": true}
+}

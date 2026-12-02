@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Try it | Opira</title>
+  <meta name="description" content="Five exercises to check the site's claims on Opira's code itself, from watching a collection run to writing your own architecture rule.">
+  <link rel="icon" type="image/svg+xml" href="img/opira-mark.svg">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html"><img src="img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
+      <nav aria-label="Pages">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="idea.html">The idea</a></li>
+          <li><a href="concepts.html">Concepts</a></li>
+          <li><a href="evidence.html">Evidence</a></li>
+          <li><a href="try-it.html" aria-current="page">Try it</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <p class="eyebrow">Try it</p>
+    <h1>Check the claims yourself</h1>
+    <p class="lead">The other pages make claims about this code. These five exercises let you check them on the code itself, in a few minutes each: from watching it work to writing your own rule.</p>
+    <p>Exercises 2 to 4 were run on this code before publication; the times are from our machine.</p>
+    <p>You need Docker for the first exercise, and a JDK 21 for the others. The commands use <code>./gradlew</code>; on Windows, use <code>gradlew.bat</code>.</p>
+
+    <nav class="toc" aria-labelledby="toc-title">
+      <h2 id="toc-title">On this page</h2>
+      <ol>
+        <li><a href="#see-it">See it work</a></li>
+        <li><a href="#fakes">Test a rule with your own fakes</a></li>
+        <li><a href="#break">Break a rule on purpose</a></li>
+        <li><a href="#own-rule">Write your own rule</a></li>
+        <li><a href="#add-source">Add a source</a></li>
+      </ol>
+    </nav>
+
+    <section class="concept" aria-labelledby="see-it">
+      <h2 id="see-it">1. See it work</h2>
+      <p>No code in this one.</p>
+      <ol>
+        <li>Start the stack with <code>docker compose up</code>, then sign in as the demo administrator (the <a href="https://github.com/chrisihoby-dev/opira/blob/main/README.md">README</a> has the details).</li>
+        <li>Open <code>http://localhost:4200/books-integration</code> (<strong>Books Integration</strong>), choose <strong>Books to Scrape</strong>, type <code>Poetry</code> as the category, and click <strong>Run Integration</strong>.</li>
+        <li>Watch the counters move: the progress arrives live over a WebSocket.</li>
+        <li>Open <code>/erroneous-books</code> (<strong>Erroneous Books Triage</strong>).</li>
+      </ol>
+      <div class="note">
+        <p><strong>What to observe.</strong> All 19 books are in the triage list with their reasons (&ldquo;Isbn should be provided&rdquo;, &ldquo;Authors should be provided and not empty&rdquo;): the site gives neither. Failures are kept, not lost (see <a href="concepts.html#errors">typed errors</a>).</p>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="fakes">
+      <h2 id="fakes">2. Test a rule with your own fakes</h2>
+      <ol>
+        <li>Create <code>user-core-domain/src/commonTest/kotlin/org/opira/user/application/usecase/auth/MyBootstrapExerciseTest.kt</code>:</li>
+      </ol>
+      <pre><code>package org.opira.user.application.usecase.auth
+
+import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import org.opira.user.application.ports.outbound.auth.SignupHandler
+import org.opira.user.application.ports.outbound.auth.UserByEmailFinder
+import org.opira.user.application.ports.outbound.auth.UserByUsernameFinder
+import org.opira.user.application.ports.outbound.auth.UserSaver
+import org.opira.user.domain.core.BootstrapAdminCommand
+import org.opira.user.domain.core.BootstrapAdminCreatedWithoutAuthAccount
+import org.opira.user.domain.core.SignupError
+
+class MyBootstrapExerciseTest : BehaviorSpec({
+    Given("an auth server that refuses every signup") {
+        val refusingAuthServer = SignupHandler { _, _, _, _ -> SignupError(listOf("Signups are disabled")) }
+
+        When("the admin is bootstrapped") {
+            val result = bootstrapAdmin(
+                findUserByEmail = UserByEmailFinder { null },
+                findUserByUsername = UserByUsernameFinder { null },
+                saveUser = UserSaver { it },
+                signUpAuth = refusingAuthServer,
+                command = BootstrapAdminCommand(email = "admin@example.org", password = "Secret123!", username = "admin")
+            )
+
+            Then("it reports an admin without an auth account, with the server's reason") {
+                result.shouldBeInstanceOf&lt;BootstrapAdminCreatedWithoutAuthAccount&gt;()
+                result.reason shouldBe "Signups are disabled"
+            }
+        }
+    }
+})</code></pre>
+      <ol start="2">
+        <li>Run it:</li>
+      </ol>
+      <pre class="cmd"><code>./gradlew :user-core-domain:jvmTest --tests "org.opira.user.application.usecase.auth.MyBootstrapExerciseTest"</code></pre>
+      <ol start="3">
+        <li>Now let the fake auth server accept: replace the handler with <code>SignupHandler { email, _, _, _ -&gt; SignupSuccess("auth-id-1", email) }</code>, import <code>org.opira.user.domain.core.SignupSuccess</code>, and run the test again.</li>
+      </ol>
+      <div class="note">
+        <p><strong>What to observe.</strong> No database and no server; about 20 seconds. The first run passes. The second fails with &ldquo;BootstrapAdminCreated(&hellip;) is of type BootstrapAdminCreated but expected BootstrapAdminCreatedWithoutAuthAccount&rdquo;: the rule reacts to what the port answers.</p>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="break">
+      <h2 id="break">3. Break a rule on purpose</h2>
+      <ol>
+        <li>In <code>book-core-domain/src/commonMain/kotlin/org/opira/book/domain/model/book/scraped/CollectionModels.kt</code>, add this line below the <code>package</code> line:
+          <pre><code>import io.ktor.http.HttpStatusCode</code></pre>
+        </li>
+        <li>Run the architecture tests:
+          <pre class="cmd"><code>./gradlew :architecture-check:test</code></pre>
+        </li>
+        <li>Undo the change.</li>
+      </ol>
+      <div class="note">
+        <p><strong>What to observe.</strong> Two of the 16 tests fail, both naming the file: &ldquo;domain modules do not import framework or SDK packages&rdquo;, and &ldquo;no unused imports&rdquo;, because the import is not used. Opira added that second rule because Detekt cannot check imports used only by context parameters. The full messages are in <code>architecture-check/build/reports/tests/test/index.html</code>. About 30 seconds.</p>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="own-rule">
+      <h2 id="own-rule">4. Write your own rule</h2>
+      <ol>
+        <li>Create <code>architecture-check/src/test/kotlin/org/opira/architecture/MyRulesTest.kt</code>:</li>
+      </ol>
+      <pre><code>package org.opira.architecture
+
+import com.lemonappdev.konsist.api.Konsist
+import com.lemonappdev.konsist.api.verify.assertFalse
+import org.junit.jupiter.api.Test
+
+class MyRulesTest {
+
+    @Test
+    fun `domain modules do not call runBlocking`() {
+        val domainScope = Konsist.scopeFromProduction("book-core-domain") +
+            Konsist.scopeFromProduction("user-core-domain")
+
+        domainScope
+            .files
+            .assertFalse { file -&gt; file.hasImport { it.name == "kotlinx.coroutines.runBlocking" } }
+    }
+}</code></pre>
+      <ol start="2">
+        <li>Run it. It passes:
+          <pre class="cmd"><code>./gradlew :architecture-check:test --tests "org.opira.architecture.MyRulesTest"</code></pre>
+        </li>
+        <li>Add <code>import kotlinx.coroutines.runBlocking</code> below the <code>package</code> line of <code>user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt</code>, run it again, then undo the change.</li>
+      </ol>
+      <div class="note">
+        <p><strong>What to observe.</strong> &ldquo;Assert &lsquo;domain modules do not call runBlocking&rsquo; was violated (1 time)&rdquo;, with the file named. A rule from the project&rsquo;s guidelines is now enforced by the build. About 10 seconds.</p>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="add-source">
+      <h2 id="add-source">5. Add a source</h2>
+      <p>An outline, not a recipe. Use an existing source as the model.</p>
+      <div class="cards two">
+        <section class="card fits" aria-labelledby="scrape-source">
+          <h3 id="scrape-source">A scraping source</h3>
+          <p>Model: Books to Scrape.</p>
+          <ul>
+            <li>New adapters in <code>adapters/outbound/</code>: a URL finder, a book converter, a catalogue harvester and the page selectors.</li>
+            <li>The wiring in <code>ScrapingCollectionModule.kt</code>, and one entry in the strategy registry.</li>
+          </ul>
+        </section>
+        <section class="card fits" aria-labelledby="api-source">
+          <h3 id="api-source">An API source</h3>
+          <p>Model: Gutendex.</p>
+          <ul>
+            <li>An adapter implementing the <code>ApiBooksPageFetcher</code> port.</li>
+            <li>One entry in the map of sources to fetchers in <code>ApiCollectionModule.kt</code>.</li>
+          </ul>
+        </section>
+      </div>
+      <p>For both: one value in the <code>DataSource</code> enum, its mapping in the request DTOs, and an option in the web form. The compiler points at the exhaustive <code>when</code> expressions that must handle the new value, such as reading a session back from the database.</p>
+      <div class="note">
+        <p><strong>What to observe.</strong> No use case and no port changes, as long as an API source takes one of the two existing query shapes (a plain text, or a label and a value); a source needing a new kind of query would add one to the port. The <a href="evidence.html#demo">demonstration commit</a> will be the worked answer.</p>
+      </div>
+    </section>
+
+    <h2 id="next">Where to go next</h2>
+    <ul class="next">
+      <li><a href="concepts.html">Concepts<small>Ports, context, errors</small></a></li>
+      <li><a href="evidence.html">Evidence<small>What it bought and cost</small></a></li>
+    </ul>
+  </main>
+
+  <footer class="site-footer">
+    <p>Opira is open source. <a href="https://github.com/chrisihoby-dev/opira">Source and licence in the repository</a>.</p>
+  </footer>
+</body>
+</html>

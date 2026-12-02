@@ -1,0 +1,85 @@
+#!/bin/sh
+# One-shot job of the self-hosted Supabase subset. Safe to run on every start (everything it does is idempotent):
+#
+#   1. waits for the auth server and for storage;
+#   2. creates the public bucket `images` (avatars and book covers);
+#   3. applies the row-level security policies of that bucket (docker/supabase/storage-policies.sql);
+#   4. creates the scraper's service user, which logs in to the book API (it needs the `admin` role: the book API only
+#      accepts collected books from admins);
+#   5. only when ENABLE_AUTH_SYNC_WEBHOOK=true: installs the `auth-sync` trigger (docker/supabase/auth-sync-trigger.sql).
+#
+# It runs in the supabase/postgres image, which already ships `psql` and `curl`.
+set -eu
+
+: "${GATEWAY:?GATEWAY is required}"
+: "${SERVICE_ROLE_KEY:?SERVICE_ROLE_KEY is required}"
+: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}"
+: "${SCRAPER_MAIL:?SCRAPER_MAIL is required}"
+: "${SCRAPER_PASSWORD:?SCRAPER_PASSWORD is required}"
+DB_HOST="${DB_HOST:-supabase-db}"
+# `DROP ... IF EXISTS` on a first run would print a NOTICE per statement: keep the log readable.
+export PGOPTIONS="-c client_min_messages=warning"
+MAX_WAIT_STEPS=90
+
+log() { echo "[supabase-init] $*"; }
+
+wait_for() {
+  name="$1"
+  url="$2"
+  steps=0
+  until curl -fsS -o /dev/null "$url" 2>/dev/null; do
+    steps=$((steps + 1))
+    if [ "$steps" -ge "$MAX_WAIT_STEPS" ]; then
+      log "$name did not answer at $url, giving up"
+      exit 1
+    fi
+    sleep 2
+  done
+  log "$name is up"
+}
+
+wait_for "auth" "$GATEWAY/auth/v1/health"
+wait_for "storage" "$GATEWAY/storage/v1/status"
+
+# 1. The bucket. A second run finds it already there.
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$GATEWAY/storage/v1/bucket" \
+  -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+  -H 'Content-Type: application/json' -d '{"id":"images","name":"images","public":true}')
+if [ "$code" = "200" ]; then
+  log "bucket 'images' created"
+elif [ "$(curl -s -o /dev/null -w '%{http_code}' "$GATEWAY/storage/v1/bucket/images" \
+  -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY")" = "200" ]; then
+  log "bucket 'images' already exists"
+else
+  log "could not create the bucket 'images' (HTTP $code)"
+  exit 1
+fi
+
+# 2. Its policies.
+PSQL="psql postgresql://postgres:${POSTGRES_PASSWORD}@${DB_HOST}:5432/postgres -v ON_ERROR_STOP=1 -q"
+$PSQL -f /init/storage-policies.sql
+log "storage policies applied"
+
+# 3. The scraper's service user. 422 means it exists already.
+body=$(printf '{"email":"%s","password":"%s","email_confirm":true,"user_metadata":{"username":"scraper"},"app_metadata":{"roles":["admin","user"]}}' \
+  "$SCRAPER_MAIL" "$SCRAPER_PASSWORD")
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$GATEWAY/auth/v1/admin/users" \
+  -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+  -H 'Content-Type: application/json' -d "$body")
+case "$code" in
+  200) log "scraper user '$SCRAPER_MAIL' created" ;;
+  422) log "scraper user '$SCRAPER_MAIL' already exists" ;;
+  *) log "could not create the scraper user (HTTP $code)"; exit 1 ;;
+esac
+
+# 4. The optional OAuth user sync.
+if [ "${ENABLE_AUTH_SYNC_WEBHOOK:-false}" = "true" ]; then
+  $PSQL -v "webhook_url=${AUTH_SYNC_WEBHOOK_URL:?AUTH_SYNC_WEBHOOK_URL is required}" \
+    -v "webhook_secret=${AUTH_SYNC_WEBHOOK_SECRET:?AUTH_SYNC_WEBHOOK_SECRET is required}" \
+    -f /init/auth-sync-trigger.sql
+  log "auth-sync trigger installed"
+else
+  log "auth-sync trigger skipped (ENABLE_AUTH_SYNC_WEBHOOK is not true)"
+fi
+
+log "done"

@@ -1,0 +1,357 @@
+# Opira platform: the whole stack with one command, `docker compose up` (then open http://localhost:4200).
+#
+#   web-app        the Angular app and the single door to everything else (nginx on :4200)
+#   book-api       the books, search, users and the fixer (Ktor, MongoDB)
+#   scraper-app    the collection sessions: Books to Scrape, Project Gutenberg, Google Books (Ktor, PostgreSQL)
+#   supabase-*     self-hosted login and avatar storage (GoTrue, storage-api, a gateway, their database)
+#
+# Only the web door, the two APIs (for their documentation and for the mobile app) are published, and only on this
+# machine (127.0.0.1): the demo secrets in this file are PUBLIC, so the stack must not be reachable by others. To reach
+# it from another device, set STACK_BIND=0.0.0.0 in `.env`, after replacing the demo secrets (scripts/generate-supabase-keys.py).
+#
+# Optional extras are separate files, added with `-f`:
+#   docker-compose.dev.yml            also publishes the databases (MongoDB, PostgreSQL) for inspection tools
+#   docker-compose.observability.yml  adds Grafana, traces, metrics and logs (about 1 GB to download)
+#   e.g.  docker compose -f docker-compose.yml -f docker-compose.observability.yml up
+
+name: opira-platform
+
+services:
+  # ── Persistence Tier: MongoDB 8.0 Single-Node Replica Set ────────────────────
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    command: mongod --replSet rs0 --bind_ip_all
+    volumes:
+      - opira_mongo_data:/data/db
+    networks:
+      - opira-net
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok' > /dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  # Ephemeral replica set initializer for MongoDB Change Streams
+  mongo-init:
+    image: mongo:8.0
+    restart: "no"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - opira-net
+    entrypoint: >
+      mongosh --host mongo:27017 --eval '
+        try {
+          var status = rs.status();
+          if (status.ok === 1) {
+            console.log("Replica set rs0 is already initiated.");
+          }
+        } catch (e) {
+          console.log("Initiating replica set rs0...");
+          rs.initiate({
+            _id: "rs0",
+            members: [{ _id: 0, host: "mongo:27017" }]
+          });
+          console.log("Replica set rs0 initiated successfully.");
+        }
+      '
+
+  # ── Persistence Tier: PostgreSQL 16 (Scraping Pipelines & Leases) ────────────
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-collection-process-db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - opira_postgres_data:/var/lib/postgresql/data
+    networks:
+      - opira-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-collection-process-db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  # ── Auth & storage tier: a self-hosted subset of Supabase (GoTrue + storage-api) ─────────────────────────────────
+  # The defaults below are PUBLIC DEMO values: use them on your own machine only. Generate your own with
+  # `python scripts/generate-supabase-keys.py` and put the STACK_* lines in `.env`.
+  # These variables are deliberately not the SUPABASE_* ones of the host-run setup, so a `.env` that points the
+  # backends at a hosted project never leaks into this stack.
+  supabase-db:
+    image: supabase/postgres:17.6.1.136
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: 5432
+      POSTGRES_PORT: 5432
+      PGPASSWORD: ${SUPABASE_DB_PASSWORD:-opira-demo-only-db-password}
+      POSTGRES_PASSWORD: ${SUPABASE_DB_PASSWORD:-opira-demo-only-db-password}
+      PGDATABASE: postgres
+      POSTGRES_DB: postgres
+      JWT_EXP: 3600
+    volumes:
+      - ./docker/supabase/db/webhooks.sql:/docker-entrypoint-initdb.d/init-scripts/98-webhooks.sql:ro
+      - ./docker/supabase/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+      - ./docker/supabase/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:ro
+      - opira_supabase_db_data:/var/lib/postgresql/data
+      - opira_supabase_db_config:/etc/postgresql-custom
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "log_min_messages=fatal"]
+    networks:
+      - opira-net
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
+  supabase-auth:
+    image: supabase/gotrue:v2.198.0
+    restart: unless-stopped
+    depends_on:
+      supabase-db:
+        condition: service_healthy
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${STACK_PUBLIC_URL:-http://localhost:${WEB_PORT:-4200}}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${SUPABASE_DB_PASSWORD:-opira-demo-only-db-password}@supabase-db:5432/postgres
+      GOTRUE_SITE_URL: ${STACK_PUBLIC_URL:-http://localhost:${WEB_PORT:-4200}}
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_SECRET: ${STACK_JWT_SECRET:-opira-demo-only-jwt-secret-never-use-outside-localhost}
+      # Only compared as text by the backends (common-jvm `supabaseIssuer`): it must equal SUPABASE_DOMAIN + /auth/v1.
+      GOTRUE_JWT_ISSUER: http://supabase-gateway:8000/auth/v1
+      # No SMTP in the demo: sign-ups are confirmed at once. Other OAuth providers are off.
+      # Where a sign-in may send the user back to: the web app, and the mobile app's callback.
+      GOTRUE_URI_ALLOW_LIST: ${STACK_PUBLIC_URL:-http://localhost:${WEB_PORT:-4200}}/**,opira://login-callback
+      # Google sign-in is OFF unless STACK_GOOGLE_SIGNIN=true, together with the client id and secret of your own
+      # Google OAuth client and `{STACK_PUBLIC_URL}/auth/v1/callback` authorized in it (see webApp/README.md).
+      # The switch is explicit on purpose: GoTrue fails to start on an empty boolean, so it cannot be derived from the id.
+      GOTRUE_EXTERNAL_GOOGLE_ENABLED: ${STACK_GOOGLE_SIGNIN:-false}
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${STACK_GOOGLE_CLIENT_ID:-}
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${STACK_GOOGLE_CLIENT_SECRET:-}
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${STACK_PUBLIC_URL:-http://localhost:${WEB_PORT:-4200}}/auth/v1/callback
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+    networks:
+      - opira-net
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9999/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  supabase-storage:
+    image: supabase/storage-api:v1.98.6
+    restart: unless-stopped
+    depends_on:
+      supabase-db:
+        condition: service_healthy
+      supabase-auth:
+        condition: service_healthy
+    environment:
+      ANON_KEY: ${STACK_ANON_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWRlbW8iLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6NDEwMjQ0NDgwMH0.hoKP9NeuTx5uu9yRfB3nxlVpPlyqUYN_kSCZOOYFUHI}
+      SERVICE_KEY: ${STACK_SERVICE_ROLE_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtZGVtbyIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjo0MTAyNDQ0ODAwfQ.N2Igc9BftmeWP5cjvYSjVHCdSAFSemeZrFdsvagnhSU}
+      # Not used: no PostgREST in this stack (storage starts and works without it).
+      POSTGREST_URL: http://unused:3000
+      AUTH_JWT_SECRET: ${STACK_JWT_SECRET:-opira-demo-only-jwt-secret-never-use-outside-localhost}
+      DATABASE_URL: postgres://supabase_storage_admin:${SUPABASE_DB_PASSWORD:-opira-demo-only-db-password}@supabase-db:5432/postgres
+      STORAGE_PUBLIC_URL: ${STACK_PUBLIC_URL:-http://localhost:${WEB_PORT:-4200}}
+      REQUEST_ALLOW_X_FORWARDED_PATH: "true"
+      FILE_SIZE_LIMIT: 52428800
+      STORAGE_BACKEND: file
+      GLOBAL_S3_BUCKET: opira
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: opira
+      REGION: local
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - opira_supabase_storage_data:/var/lib/storage
+    networks:
+      - opira-net
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://supabase-storage:5000/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # The paths the Supabase SDKs expect (/auth/v1, /storage/v1). Backends call it directly; browsers and the mobile app
+  # go through the web app's nginx.
+  supabase-gateway:
+    image: nginx:alpine
+    restart: unless-stopped
+    volumes:
+      - ./docker/supabase/gateway.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - opira-net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 3s
+
+  # One-shot: bucket, storage policies, the scraper's service user (and the optional OAuth user sync). Idempotent.
+  supabase-init:
+    image: supabase/postgres:17.6.1.136
+    restart: "no"
+    depends_on:
+      supabase-auth:
+        condition: service_healthy
+      supabase-storage:
+        condition: service_healthy
+      supabase-gateway:
+        condition: service_healthy
+    entrypoint: ["sh", "/init/init.sh"]
+    environment:
+      GATEWAY: http://supabase-gateway:8000
+      DB_HOST: supabase-db
+      POSTGRES_PASSWORD: ${SUPABASE_DB_PASSWORD:-opira-demo-only-db-password}
+      SERVICE_ROLE_KEY: ${STACK_SERVICE_ROLE_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtZGVtbyIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjo0MTAyNDQ0ODAwfQ.N2Igc9BftmeWP5cjvYSjVHCdSAFSemeZrFdsvagnhSU}
+      SCRAPER_MAIL: ${STACK_SCRAPER_MAIL:-scraper@example.com}
+      SCRAPER_PASSWORD: ${STACK_SCRAPER_PASSWORD:-opira-demo-only-scraper-password}
+      # An OAuth user is copied into the book API's database by this trigger: on with Google sign-in, unless set otherwise.
+      ENABLE_AUTH_SYNC_WEBHOOK: ${ENABLE_AUTH_SYNC_WEBHOOK:-${STACK_GOOGLE_SIGNIN:-false}}
+      AUTH_SYNC_WEBHOOK_URL: http://book-api:8083/api/v1/webhooks/auth-sync
+      AUTH_SYNC_WEBHOOK_SECRET: ${STACK_WEBHOOK_SECRET:-opira-demo-only-webhook-secret}
+    volumes:
+      - ./docker/supabase:/init:ro
+    networks:
+      - opira-net
+
+  # ── Backend Tier: Book API Service (book-api-app) ───────────────────────────
+  book-api:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+      target: book-api
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+      mongo-init:
+        condition: service_completed_successfully
+      # The admin bootstrap creates its auth account at start: the auth server must be ready, or the admin would be
+      # stored without one (the book API warns when that happens).
+      supabase-init:
+        condition: service_completed_successfully
+    environment:
+      APP_PORT: 8083
+      APP_HOST: 0.0.0.0
+      MONGO_ENDPOINT: ${DOCKER_MONGO_ENDPOINT:-mongodb://mongo:27017/books-db?replicaSet=rs0}
+      SUPABASE_DOMAIN: http://supabase-gateway:8000
+      SUPABASE_SERVICE_ROLE: ${STACK_SERVICE_ROLE_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtZGVtbyIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjo0MTAyNDQ0ODAwfQ.N2Igc9BftmeWP5cjvYSjVHCdSAFSemeZrFdsvagnhSU}
+      SUPABASE_SIGNING_SECRET: ${STACK_JWT_SECRET:-opira-demo-only-jwt-secret-never-use-outside-localhost}
+      SUPABASE_WEBHOOK_SECRET: ${STACK_WEBHOOK_SECRET:-opira-demo-only-webhook-secret}
+      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-deepseek/deepseek-chat-v3-0324}
+      OPENROUTER_TIMEOUT_SECONDS: ${OPENROUTER_TIMEOUT_SECONDS:-60}
+      LOOKUP_TIMEOUT_SECONDS: ${LOOKUP_TIMEOUT_SECONDS:-8}
+      FIX_RATE_LIMIT_PER_MINUTE: ${FIX_RATE_LIMIT_PER_MINUTE:-10}
+      FIX_DAILY_CAP: ${FIX_DAILY_CAP:-500}
+      FIX_CACHE_TTL_MINUTES: ${FIX_CACHE_TTL_MINUTES:-10}
+      FIREBASE_SERVICE_ACCOUNT_JSON: ${FIREBASE_SERVICE_ACCOUNT_JSON:-}
+      APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-http://localhost,http://localhost:80,http://localhost:4200,http://localhost:8080,http://localhost:8081,http://localhost:8083,http://127.0.0.1:80,http://127.0.0.1:4200}
+      OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
+      # A fresh stack starts with about 35 public-domain books (book-api-app/src/main/resources/seed/catalog.json), saved once
+      # per database through the validated save path. Set to false for an empty catalogue.
+      SEED_CATALOG: ${SEED_CATALOG:-true}
+      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-admin@opira.org}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-Admin123456!}
+      ADMIN_BOOTSTRAP_USERNAME: ${ADMIN_BOOTSTRAP_USERNAME:-admin}
+    ports:
+      - "${STACK_BIND:-127.0.0.1}:8083:8083"
+    networks:
+      - opira-net
+
+  # ── Backend Tier: Collection Service (scraper-app) ─────────────────────────
+  scraper-app:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+      target: scraper-app
+      args:
+        BUILD_GIT_SHA: ${BUILD_GIT_SHA:-unknown}
+        BUILD_GIT_DIRTY: ${BUILD_GIT_DIRTY:-unknown}
+        BUILD_TIME: ${BUILD_TIME:-unknown}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      book-api:
+        condition: service_healthy
+    environment:
+      SCRAPER_PORT: 8081
+      GUTENDEX_URL: ${GUTENDEX_URL:-https://gutendex.com/books/}
+      # Liquibase (it applies the database schema at start) otherwise reports its usage to its vendor, config.liquibase.com,
+      # at every start. Nothing in this stack should phone home unasked.
+      LIQUIBASE_ANALYTICS_ENABLED: "false"
+      POSTGRES_URL: ${DOCKER_POSTGRES_URL:-jdbc:postgresql://postgres:5432/collection-process-db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      WEBAPI_HOST: ${DOCKER_WEBAPI_HOST:-book-api}
+      WEBAPI_PORT: 8083
+      SUPABASE_DOMAIN: http://supabase-gateway:8000
+      SUPABASE_SERVICE_ROLE: ${STACK_SERVICE_ROLE_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtZGVtbyIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjo0MTAyNDQ0ODAwfQ.N2Igc9BftmeWP5cjvYSjVHCdSAFSemeZrFdsvagnhSU}
+      SUPABASE_SIGNING_SECRET: ${STACK_JWT_SECRET:-opira-demo-only-jwt-secret-never-use-outside-localhost}
+      SCRAPER_MAIL: ${STACK_SCRAPER_MAIL:-scraper@example.com}
+      SCRAPER_PASSWORD: ${STACK_SCRAPER_PASSWORD:-opira-demo-only-scraper-password}
+      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
+      APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-http://localhost,http://localhost:80,http://localhost:4200,http://localhost:8080,http://localhost:8081,http://localhost:8083,http://127.0.0.1:80,http://127.0.0.1:4200}
+      OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
+    ports:
+      - "${STACK_BIND:-127.0.0.1}:8081:8081"
+    networks:
+      - opira-net
+
+  # ── Frontend Tier: Angular 22 Single Page App on Nginx Alpine ───────────────
+  web-app:
+    build:
+      context: ./webApp
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      book-api:
+        condition: service_healthy
+      scraper-app:
+        condition: service_healthy
+      supabase-gateway:
+        condition: service_healthy
+    environment:
+      # Public values: the web container writes them to /config.json (webApp/docker-entrypoint.d/40-runtime-config.sh).
+      SUPABASE_ANON_KEY: ${STACK_ANON_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlLWRlbW8iLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6NDEwMjQ0NDgwMH0.hoKP9NeuTx5uu9yRfB3nxlVpPlyqUYN_kSCZOOYFUHI}
+      # Hide what cannot work without the visitor's own credentials (the flags are written to /config.json). An empty
+      # value means off: `${KEY:+true}` is "true" only while KEY is set.
+      GOOGLE_SIGNIN_ENABLED: ${STACK_GOOGLE_SIGNIN:-false}
+      GOOGLE_BOOKS_ENABLED: ${GOOGLE_BOOKS_API_KEY:+true}
+    ports:
+      - "${STACK_BIND:-127.0.0.1}:${WEB_PORT:-4200}:80"
+    networks:
+      - opira-net
+
+networks:
+  opira-net:
+    driver: bridge
+
+volumes:
+  opira_mongo_data:
+  opira_postgres_data:
+  opira_supabase_db_data:
+  opira_supabase_db_config:
+  opira_supabase_storage_data:

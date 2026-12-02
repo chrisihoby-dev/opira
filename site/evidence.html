@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Evidence | Opira</title>
+  <meta name="description" content="What changing sources and the auth server touched in Opira, what the architecture bought and cost, and what we did not measure.">
+  <link rel="icon" type="image/svg+xml" href="img/opira-mark.svg">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html"><img src="img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
+      <nav aria-label="Pages">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="idea.html">The idea</a></li>
+          <li><a href="concepts.html">Concepts</a></li>
+          <li><a href="evidence.html" aria-current="page">Evidence</a></li>
+          <li><a href="try-it.html">Try it</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <p class="eyebrow">Evidence</p>
+    <h1>What we saw, and what we didn&rsquo;t measure</h1>
+    <p class="lead">These numbers come from this code base&rsquo;s own history. They are an illustration, not proof: one code base, one author, and no version built another way to compare with.</p>
+
+    <div class="note">
+      <p><strong>About the history.</strong> The changes below were measured on the project&rsquo;s history before publication. The public repository starts without that history, so these commits cannot be opened here. A <a href="#demo">demonstration change</a> is planned as the first public commit, so you can check one swap yourself.</p>
+    </div>
+
+    <h2 id="adding">1. Adding a source: Books to Scrape</h2>
+    <p>Files changed when Books to Scrape was added as a collection source, by layer:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Layer</th><th scope="col" class="num">Files</th><th scope="col" class="num">Lines</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="tag adapter">Adapters</span>The new source</td><td class="num">7</td><td class="num">311</td></tr>
+          <tr><td>Wiring and configuration</td><td class="num">5</td><td class="num">140</td></tr>
+          <tr class="key"><td><span class="tag domain">Domain</span>A new value in the <code>DataSource</code> enum</td><td class="num">1</td><td class="num">1</td></tr>
+          <tr><td><span class="tag port">Ports</span></td><td class="num">0</td><td class="num">0</td></tr>
+          <tr><td>Tests and fixtures (mostly saved web pages)</td><td class="num">7</td><td class="num">about 7,000</td></tr>
+          <tr><td>Web client (the new option in the form)</td><td class="num">8</td><td class="num">82</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>No use case and no port changed.</p>
+
+    <h2 id="replacing">2. Replacing two sources: Gutendex</h2>
+    <p>Gutendex replaced both the Gutenberg web scraper and Open Library. The change was committed together with three unrelated fixes, so we separated what the swap needed from what came with it:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Change</th><th scope="col">Needed for the swap?</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>New Gutendex adapter, old adapters deleted, wiring</td><td>Yes</td></tr>
+          <tr class="key"><td>One constructor parameter on <code>ApiBookInfo</code> for download links (the interface already declared the field)</td><td>Yes, one line</td></tr>
+          <tr><td>A new <code>CollectionTargetCheck</code> port</td><td>No: it serves Books to Scrape</td></tr>
+          <tr><td>A clearer pause message in a use case</td><td>No: a separate improvement</td></tr>
+          <tr><td>Removing <code>OPEN_LIBRARY</code> from an enum</td><td>No: clean-up after deleting that source</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>No existing port changed.</p>
+
+    <h2 id="auth">3. Moving to a self-hosted auth server</h2>
+    <ul>
+      <li><strong>What changed.</strong> The Supabase client adapter did not change, because the self-hosted server speaks the same API. The move was mostly configuration (Docker, scripts and wiring), plus a stricter check of the token&rsquo;s issuer.</li>
+      <li><strong>What it exposed.</strong> The admin bootstrap deliberately fell back to a local account when the auth server refused the signup, and its tests asserted that fallback. Against a real auth server, nobody could log in as that admin. We fixed it in the domain: the bootstrap now reports an admin created without an auth account.</li>
+      <li><strong>The lesson.</strong> It was not a bug the tests missed. It was a tested decision that turned out to be wrong for a real deployment, and only the real server showed it.</li>
+    </ul>
+
+    <h2 id="limit">4. A limit we found while writing this site, and fixed</h2>
+    <p>While checking the &ldquo;add a source&rdquo; exercise, we found that a third API source could not be added locally. The adapter that chooses between API sources picked one by the shape of the query: a label and a value went to Google Books, plain text to Gutendex. A new source taking plain text could not be told apart from Gutendex.</p>
+    <p>The fix put the source in the query:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Layer</th><th scope="col" class="num">Files</th><th scope="col" class="num">Lines</th></tr>
+        </thead>
+        <tbody>
+          <tr class="key"><td><span class="tag port">Port</span><code>ApiFetchQuery</code> gains <code>dataSource</code></td><td class="num">1</td><td class="num">8</td></tr>
+          <tr><td><span class="tag domain">Domain</span>The engine fills it from the session, which already knew it</td><td class="num">1</td><td class="num">2</td></tr>
+          <tr><td><span class="tag adapter">Adapter</span>Route by source, through a map</td><td class="num">1</td><td class="num">17</td></tr>
+          <tr><td>Wiring: the map of sources to fetchers</td><td class="num">1</td><td class="num">7</td></tr>
+          <tr><td>Tests: two new, four updated</td><td class="num">6</td><td class="num">173</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>So this fix did change a port in the domain. Since then, adding an API source needs an adapter, one entry in that map and a value in the <code>DataSource</code> enum, as for a scraping source. Sections 1 and 2 held for what was done, but not for every source we could have added.</p>
+
+    <h2 id="bought-cost">What it bought, what it cost</h2>
+    <div class="cards two">
+      <section class="card fits" aria-labelledby="bought">
+        <h3 id="bought">What it bought</h3>
+        <ul>
+          <li><strong>Adding a source stays local:</strong> new adapter files, wiring, and at most one line in the domain (sections 1 and 2), for API sources too since the fix in section 4.</li>
+          <li><strong>The domain does not depend on a container:</strong> the same module is wired with Ktor&rsquo;s dependency injection on the server and with Koin on Android.</li>
+          <li><strong>Fast rule tests:</strong> the domain tests run in memory, with no containers.</li>
+          <li><strong>Enforced boundaries:</strong> 16 Konsist tests fail the build when, for example, a domain module imports a framework.</li>
+          <li><strong>Failures are kept:</strong> books that fail validation go to a triage list with their reasons. All 19 Books to Scrape books land there, because the site gives no author or ISBN.</li>
+        </ul>
+      </section>
+      <section class="card neutral" aria-labelledby="cost">
+        <h3 id="cost">What it cost</h3>
+        <ul>
+          <li><strong>Pieces per capability:</strong> every capability goes through a port, an adapter and a wiring line, and usually a use case, including the plain CRUD ones (user profile, notification settings).</li>
+          <li><strong>Concepts to learn:</strong> single-method ports bound with <code>::</code>, context parameters, Arrow&rsquo;s typed errors (part of its API is still experimental).</li>
+          <li><strong>Tooling gaps:</strong> Detekt cannot check imports used only by context parameters; a Konsist rule had to replace that check.</li>
+        </ul>
+      </section>
+    </div>
+
+    <h2 id="not-measured">What we did not measure</h2>
+    <div class="cards">
+      <section class="card todo" aria-label="Not measured">
+        <ul>
+          <li>Runtime performance.</li>
+          <li>Behaviour under load: the multi-instance design was not load-tested.</li>
+          <li>Development speed, with or without the architecture.</li>
+          <li>How much of the build time the architecture adds, as opposed to Kotlin Multiplatform. The full quality gate takes about 2 minutes on a warm cache on our machine, and a cold Docker build of both backends about 10 minutes.</li>
+          <li>Any comparison with another architecture.</li>
+        </ul>
+      </section>
+    </div>
+
+    <h2 id="demo">A demonstration you can check</h2>
+    <p>After publication, the first change to the public repository will add one new collection source, touching only adapters, wiring and at most one line in the domain, and nothing else. Its diff will be linked here. <em>Planned, not done yet.</em></p>
+
+    <h2 id="next">Where to go next</h2>
+    <ul class="next">
+      <li><a href="try-it.html">Try it<small>Exercises</small></a></li>
+      <li><a href="concepts.html">Concepts<small>Ports, context, errors</small></a></li>
+    </ul>
+  </main>
+
+  <footer class="site-footer">
+    <p>Opira is open source. <a href="https://github.com/chrisihoby-dev/opira">Source and licence in the repository</a>.</p>
+  </footer>
+</body>
+</html>

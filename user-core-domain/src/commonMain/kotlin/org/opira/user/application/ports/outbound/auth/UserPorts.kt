@@ -1,0 +1,61 @@
+package org.opira.user.application.ports.outbound.auth
+
+import org.opira.user.domain.core.LoginResponse
+import org.opira.user.domain.core.OAuthProviderType
+import org.opira.user.domain.core.RegistrationResponse
+import org.opira.user.domain.core.SignupBaseResponse
+import org.opira.user.domain.core.User
+import org.opira.user.domain.core.UserEntity
+
+fun interface UserByEmailFinder {
+    suspend operator fun invoke(email: String): User?
+}
+
+fun interface UserByUsernameFinder {
+    suspend operator fun invoke(username: String): User?
+}
+
+fun interface SignupHandler {
+    suspend operator fun invoke(
+        email: String,
+        username: String,
+        password: String,
+        roles: List<String>
+    ): SignupBaseResponse
+}
+
+fun interface LoginHandler {
+    suspend operator fun invoke(email: String, password: String): LoginResponse
+}
+
+
+/** Whether the auth server holds an account with this id; `null` when it cannot tell (unreachable, refused). */
+fun interface AuthAccountChecker {
+    suspend operator fun invoke(userId: String): Boolean?
+}
+
+fun interface UserSaver {
+    suspend operator fun invoke(user: UserEntity): RegistrationResponse
+}
+
+fun interface SignupCanceler {
+    suspend operator fun invoke(id: String)
+}
+
+interface UserUniquenessPorts {
+    val emailChecker: EmailUniquenessChecker
+    val usernameChecker: UsernameUniquenessChecker
+}
+
+interface UserStoragePorts {
+    val saver: UserSaver
+}
+
+interface AuthRegistrationPorts {
+    val handler: SignupHandler
+    val canceler: SignupCanceler
+}
+
+fun interface SsoHandler {
+    suspend operator fun invoke(provider: OAuthProviderType): LoginResponse
+}

@@ -1,0 +1,282 @@
+package org.opira.user.application.usecase.notification
+
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.CancellationException
+import org.opira.user.application.ports.inbound.notification.NotifyUserUseCase
+import org.opira.user.application.ports.inbound.notification.invoke
+import org.opira.user.application.ports.outbound.notification.GetNotificationSettingsPort
+import org.opira.user.application.ports.outbound.notification.NotificationDeliveryPorts
+import org.opira.user.application.ports.outbound.notification.NotificationIdGenerator
+import org.opira.user.application.ports.outbound.notification.NotificationStoragePorts
+import org.opira.user.application.ports.outbound.notification.PushNotificationPort
+import org.opira.user.application.ports.outbound.notification.RealtimeNotificationPort
+import org.opira.user.application.ports.outbound.notification.SaveNotificationPort
+import org.opira.user.application.ports.outbound.notification.UserPresencePort
+import org.opira.user.domain.core.NotificationDeliveryResult
+import org.opira.user.domain.core.NotificationType
+import org.opira.user.domain.core.UserNotification
+import org.opira.user.domain.core.UserNotificationSettings
+
+class NotifyUserUseCaseTest : BehaviorSpec({
+
+    Given("the NotifyUserUseCase inbound port implementation") {
+        val fixedId = "test-notif-123"
+        val idGen = NotificationIdGenerator { fixedId }
+
+        When("persistence fails") {
+            val deliveryPorts = object : NotificationDeliveryPorts {
+                override val presence = UserPresencePort { true }
+                override val realtime = RealtimeNotificationPort { true }
+                override val push = PushNotificationPort { _, _, _ -> true }
+            }
+            val storagePorts = object : NotificationStoragePorts {
+                override val save = SaveNotificationPort { false }
+                override val settings = GetNotificationSettingsPort { null }
+                override val idGenerator = idGen
+            }
+
+            val useCase = NotifyUserUseCase { userId, message, type, route, targetId ->
+                notifyUser(
+                    delivery = deliveryPorts,
+                    storage = storagePorts,
+                    userId = userId,
+                    message = message,
+                    type = type,
+                    route = route,
+                    targetId = targetId
+                )
+            }
+
+            val result = useCase(
+                userId = "user-1",
+                message = "Hello",
+                type = NotificationType.INFO
+            )
+
+            Then("it should return a PersistenceFailed failure result") {
+                result.shouldBeInstanceOf<NotificationDeliveryResult.Failure.PersistenceFailed>()
+            }
+        }
+
+        When("user is online and real-time delivery succeeds") {
+            var savedNotification: UserNotification? = null
+            var realtimeReceived: UserNotification? = null
+            var pushCalled = false
+
+            val deliveryPorts = object : NotificationDeliveryPorts {
+                override val presence = UserPresencePort { true }
+                override val realtime = RealtimeNotificationPort { notif ->
+                    realtimeReceived = notif
+                    true
+                }
+                override val push = PushNotificationPort { _, _, _ ->
+                    pushCalled = true
+                    true
+                }
+            }
+            val storagePorts = object : NotificationStoragePorts {
+                override val save = SaveNotificationPort { notif ->
+                    savedNotification = notif
+                    true
+                }
+                override val settings = GetNotificationSettingsPort { null }
+                override val idGenerator = idGen
+            }
+
+            val useCase = NotifyUserUseCase { userId, message, type, route, targetId ->
+                notifyUser(
+                    delivery = deliveryPorts,
+                    storage = storagePorts,
+                    userId = userId,
+                    message = message,
+                    type = type,
+                    route = route,
+                    targetId = targetId
+                )
+            }
+
+            val result = useCase(
+                userId = "user-online",
+                message = "System update",
+                type = NotificationType.SUCCESS,
+                route = "/profile",
+                targetId = "profile-1"
+            )
+
+            Then("it should persist and deliver via real-time, skipping push") {
+                savedNotification?.id shouldBe fixedId
+                savedNotification?.userId shouldBe "user-online"
+                savedNotification?.text shouldBe "System update"
+                savedNotification?.type shouldBe NotificationType.SUCCESS
+                realtimeReceived?.id shouldBe fixedId
+                pushCalled shouldBe false
+                result shouldBe NotificationDeliveryResult.Success.Realtime
+            }
+        }
+
+        When("user is offline and push notifications are enabled with token") {
+            var pushDeliveredToUser: String? = null
+
+            val deliveryPorts = object : NotificationDeliveryPorts {
+                override val presence = UserPresencePort { false }
+                override val realtime = RealtimeNotificationPort { false }
+                override val push = PushNotificationPort { uid, _, _ ->
+                    pushDeliveredToUser = uid
+                    true
+                }
+            }
+            val storagePorts = object : NotificationStoragePorts {
+                override val save = SaveNotificationPort { true }
+                override val settings = GetNotificationSettingsPort { uid ->
+                    UserNotificationSettings(userId = uid, fcmToken = "token-xyz", isPushEnabled = true)
+                }
+                override val idGenerator = idGen
+            }
+
+            val useCase = NotifyUserUseCase { userId, message, type, route, targetId ->
+                notifyUser(
+                    delivery = deliveryPorts,
+                    storage = storagePorts,
+                    userId = userId,
+                    message = message,
+                    type = type,
+                    route = route,
+                    targetId = targetId
+                )
+            }
+
+            val result = useCase(
+                userId = "user-offline",
+                message = "You have a new message"
+            )
+
+            Then("it should deliver via push notification") {
+                pushDeliveredToUser shouldBe "user-offline"
+                result shouldBe NotificationDeliveryResult.Success.Push
+            }
+        }
+
+        When("user is offline and push notifications are disabled") {
+            var pushCalled = false
+
+            val deliveryPorts = object : NotificationDeliveryPorts {
+                override val presence = UserPresencePort { false }
+                override val realtime = RealtimeNotificationPort { false }
+                override val push = PushNotificationPort { _, _, _ ->
+                    pushCalled = true
+                    true
+                }
+            }
+            val storagePorts = object : NotificationStoragePorts {
+                override val save = SaveNotificationPort { true }
+                override val settings = GetNotificationSettingsPort { uid ->
+                    UserNotificationSettings(userId = uid, fcmToken = "token-xyz", isPushEnabled = false)
+                }
+                override val idGenerator = idGen
+            }
+
+            val useCase = NotifyUserUseCase { userId, message, type, route, targetId ->
+                notifyUser(
+                    delivery = deliveryPorts,
+                    storage = storagePorts,
+                    userId = userId,
+                    message = message,
+                    type = type,
+                    route = route,
+                    targetId = targetId
+                )
+            }
+
+            val result = useCase(
+                userId = "user-push-disabled",
+                message = "Quiet notification"
+            )
+
+            Then("it should persist only and skip push") {
+                pushCalled shouldBe false
+                result shouldBe NotificationDeliveryResult.Success.PersistedOnly
+            }
+        }
+
+        When("user is online but real-time delivery fails, and push fallback succeeds") {
+            var pushDelivered = false
+
+            val deliveryPorts = object : NotificationDeliveryPorts {
+                override val presence = UserPresencePort { true }
+                override val realtime = RealtimeNotificationPort { false }
+                override val push = PushNotificationPort { _, _, _ ->
+                    pushDelivered = true
+                    true
+                }
+            }
+            val storagePorts = object : NotificationStoragePorts {
+                override val save = SaveNotificationPort { true }
+                override val settings = GetNotificationSettingsPort { uid ->
+                    UserNotificationSettings(userId = uid, fcmToken = "token-xyz", isPushEnabled = true)
+                }
+                override val idGenerator = idGen
+            }
+
+            val useCase = NotifyUserUseCase { userId, message, type, route, targetId ->
+                notifyUser(
+                    delivery = deliveryPorts,
+                    storage = storagePorts,
+                    userId = userId,
+                    message = message,
+                    type = type,
+                    route = route,
+                    targetId = targetId
+                )
+            }
+
+            val result = useCase(
+                userId = "user-ws-failed",
+                message = "Retry via push"
+            )
+
+            Then("it should fallback to push notification") {
+                pushDelivered shouldBe true
+                result shouldBe NotificationDeliveryResult.Success.Push
+            }
+        }
+
+        When("a coroutine cancellation occurs in save port") {
+            val deliveryPorts = object : NotificationDeliveryPorts {
+                override val presence = UserPresencePort { true }
+                override val realtime = RealtimeNotificationPort { true }
+                override val push = PushNotificationPort { _, _, _ -> true }
+            }
+            val storagePorts = object : NotificationStoragePorts {
+                override val save = SaveNotificationPort {
+                    throw CancellationException("Coroutine was cancelled")
+                }
+                override val settings = GetNotificationSettingsPort { null }
+                override val idGenerator = idGen
+            }
+
+            val useCase = NotifyUserUseCase { userId, message, type, route, targetId ->
+                notifyUser(
+                    delivery = deliveryPorts,
+                    storage = storagePorts,
+                    userId = userId,
+                    message = message,
+                    type = type,
+                    route = route,
+                    targetId = targetId
+                )
+            }
+
+            Then("it must rethrow CancellationException without swallowing") {
+                shouldThrow<CancellationException> {
+                    useCase(
+                        userId = "user-cancel",
+                        message = "Never swallow cancellation"
+                    )
+                }
+            }
+        }
+    }
+})

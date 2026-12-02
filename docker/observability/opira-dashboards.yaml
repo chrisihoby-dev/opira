@@ -1,0 +1,11 @@
+# Tells Grafana (in the grafana/otel-lgtm container) to load the Opira dashboard(s) of ./dashboards.
+# The image's own dashboards (RED metrics, JVM overview) stay as they are.
+apiVersion: 1
+
+providers:
+  - name: Opira
+    type: file
+    allowUiUpdates: true
+    options:
+      path: /opira-dashboards
+      foldersFromFilesStructure: false

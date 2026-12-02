@@ -1,0 +1,131 @@
+<div class="home-page">
+  <main class="container">
+    <!-- Glassmorphic Hero Section -->
+    <section class="hero">
+      <div class="hero-badge">
+        <i class="pi pi-sparkles" aria-hidden="true"></i>
+        <span>NEXT-GENERATION DIGITAL LIBRARY</span>
+      </div>
+
+      <h1 class="hero-title">A library for everyone, open and inspiring</h1>
+
+      <p class="hero-text">
+        Welcome to <strong>Opira Library</strong> — your companion for curiosity. Our collection is
+        curated to be inclusive, modern, and delightful to explore. Built for every reader keen to
+        learn, with intelligent tools to search, curate, and share the knowledge you love.
+      </p>
+      <p class="hero-text">
+        Whether you are discovering new worlds or diving deep into technical research, Opira makes
+        it effortless to stay organized and inspired.
+      </p>
+
+      <div class="hero-actions">
+        <a routerLink="/search" class="cta-primary">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <span>Explore Book Catalog</span>
+        </a>
+        @if (isAdmin()) {
+          <a routerLink="/books-integration" class="cta-secondary">
+            <i class="pi pi-sync" aria-hidden="true"></i>
+            <span>Launch Ingestion Cockpit</span>
+          </a>
+        } @else {
+          <a [routerLink]="['/home']" [fragment]="'highlights'" class="cta-secondary">
+            <i class="pi pi-compass" aria-hidden="true"></i>
+            <span>Discover Future Highlights</span>
+          </a>
+        }
+      </div>
+
+      <div class="topics-row">
+        <span class="topics-label">Quick Explore:</span>
+        <div class="topics-pills">
+          @for (topic of featuredTopics; track topic) {
+            <a
+              class="topic-pill"
+              [routerLink]="['/search']"
+              [queryParams]="{q: topic}"
+            >
+              {{ topic }}
+            </a>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Futuristic Library Showcase -->
+    <figure class="hero-figure">
+      <div class="figure-glass-frame">
+        <img
+          src="assets/scifi-library.png"
+          alt="Futuristic Opira library with holographic knowledge interfaces"
+        />
+      </div>
+      <figcaption>
+        Imagine a space where knowledge flows freely — that's the Opira Library vision.
+      </figcaption>
+    </figure>
+
+    <!-- Future Highlights Section -->
+    <section id="highlights" class="highlights-section">
+      <div class="section-header">
+        <span class="section-eyebrow">Platform Capabilities</span>
+        <h2 class="section-title">Future Highlights</h2>
+        <p class="section-subtitle">
+          Engineered for resilience, autonomous curation, and frictionless discovery.
+        </p>
+      </div>
+
+      <div class="highlights-grid">
+        <article class="highlight-card">
+          <div class="highlight-icon indigo">
+            <i class="pi pi-globe" aria-hidden="true"></i>
+          </div>
+          <h3>Distributed Ingestion Engine</h3>
+          <p>
+            Multi-source harvesting across Project Gutenberg, Google Books and a demo bookstore built
+            for scraping, with real-time WebSocket progress telemetry.
+          </p>
+        </article>
+
+        <article class="highlight-card">
+          <div class="highlight-icon violet">
+            <i class="pi pi-sparkles" aria-hidden="true"></i>
+          </div>
+          <h3>AI Metadata Refinement</h3>
+          <p>
+            Autonomous anomaly detection and intelligent metadata healing that repairs missing
+            authors, ISBNs, descriptions, and classifications.
+          </p>
+        </article>
+
+        <article class="highlight-card">
+          <div class="highlight-icon cyan">
+            <i class="pi pi-book" aria-hidden="true"></i>
+          </div>
+          <h3>Open Knowledge Explorer</h3>
+          <p>
+            Instant faceted catalog search, source filtering, and rich bibliographic views designed
+            for speed and clarity on every device.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Contacts Section -->
+    <section id="contacts" class="contacts-card">
+      <div class="contacts-content">
+        <div class="contacts-icon">
+          <i class="pi pi-envelope" aria-hidden="true"></i>
+        </div>
+        <div>
+          <h2>Questions or Feedback?</h2>
+          <p>
+            We would love to hear from you. Reach out to the Opira team anytime at
+            <a class="link" href="mailto:hello&#64;opira.app">hello&#64;opira.app</a>.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>

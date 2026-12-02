@@ -1,0 +1,105 @@
+<div class="page light-bg">
+  <h2 class="title">Search Users</h2>
+
+  <form class="search-bar" (submit)="submitSearch(); $event.preventDefault()">
+    <input
+      type="search"
+      placeholder="Search by username, email, name..."
+      [value]="searchTerm()"
+      (input)="searchTerm.set(($any($event.target).value ?? '').toString())"
+      aria-label="User search input"
+    />
+    <button type="submit" [disabled]="usersResource.isLoading()">Search</button>
+  </form>
+
+  @if (usersResource.isLoading()) {
+    <div class="loading-state">Loading...</div>
+  }
+
+  @if (isError()) {
+    <div class="empty">An error occurred while fetching users.</div>
+  } @else if (!usersResource.isLoading() && items().length === 0) {
+    <div class="empty">No users found.</div>
+  } @else if (items().length > 0) {
+    <!-- Top paginator -->
+    <app-paginator
+      [currentPage]="pageParam()"
+      [totalPages]="totalPages()"
+      [totalCount]="totalCount()"
+      [pageSize]="pageSizeParam()"
+      [hasNext]="hasNext()"
+      [hasPrevious]="hasPrevious()"
+      [loading]="usersResource.isLoading()"
+      [showPageSize]="true"
+      (first)="firstPage()"
+      (prev)="prevPage()"
+      (next)="nextPage()"
+      (last)="lastPage()"
+      (pageSizeChange)="onPageSizeChange($event)"
+  >
+    </app-paginator>
+
+    <div class="table-container">
+      <table class="user-table">
+        <thead>
+        <tr>
+          <th>Username</th>
+          <th>Full Name</th>
+          <th>Email</th>
+          <th>Verified</th>
+          <th>Created At</th>
+          <th class="actions-col">Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (user of items(); track user.userId) {
+            <tr>
+              <td class="username-cell">
+                <div class="avatar-placeholder">{{ (user.username || 'U')[0].toUpperCase() }}</div>
+                <span>{{ user.username }}</span>
+              </td>
+              <td>{{ user.firstName }} {{ user.name }}</td>
+              <td>{{ user.email }}</td>
+              <td>
+                <span
+                  class="badge"
+                  [class.verified]="user.emailVerified"
+                  [class.unverified]="!user.emailVerified"
+                >
+                  {{ user.emailVerified ? 'Yes' : 'No' }}
+                </span>
+              </td>
+              <td>{{ user.createdAt | date: 'mediumDate' }}</td>
+              <td class="actions-cell">
+                <a
+                  [routerLink]="['/users', user.userId, 'edit']"
+                  class="btn-icon"
+                  aria-label="Edit User"
+                  title="Edit User"
+                >
+                  <i class="pi pi-pencil"></i>
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <!-- Bottom paginator -->
+    <app-paginator
+      [currentPage]="pageParam()"
+      [totalPages]="totalPages()"
+      [totalCount]="totalCount()"
+      [pageSize]="pageSizeParam()"
+      [hasNext]="hasNext()"
+      [hasPrevious]="hasPrevious()"
+      [loading]="usersResource.isLoading()"
+      [showPageSize]="false"
+      (first)="firstPage()"
+      (prev)="prevPage()"
+      (next)="nextPage()"
+      (last)="lastPage()"
+    >
+    </app-paginator>
+  }
+</div>
