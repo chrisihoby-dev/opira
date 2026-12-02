@@ -33,7 +33,7 @@
     <p class="lead">These numbers come from this code base&rsquo;s own history. They are an illustration, not proof: one code base, one author, and no version built another way to compare with.</p>
 
     <div class="note">
-      <p><strong>About the history.</strong> The changes below were measured on the project&rsquo;s history before publication. The public repository starts without that history, so these commits cannot be opened here. A <a href="#demo">demonstration change</a> is planned as the first public commit, so you can check one swap yourself.</p>
+      <p><strong>About the history.</strong> The changes below were measured on the project&rsquo;s history before publication. The public repository starts without that history, so these commits cannot be opened here. A <a href="#demo">demonstration change</a>, the first one made after publication, lets you check one swap yourself.</p>
     </div>
 
     <h2 id="adding">1. Adding a source: Books to Scrape</h2>
@@ -135,7 +135,8 @@
     </div>
 
     <h2 id="demo">A demonstration you can check</h2>
-    <p>After publication, the first change to the public repository will add one new collection source, touching only adapters, wiring and at most one line in the domain, and nothing else. Its diff will be linked here. <em>Planned, not done yet.</em></p>
+    <p>The first change after publication adds a collection source, Crossref (open metadata about books and articles, from publishers): <a href="https://github.com/chrisihoby-dev/opira/commit/6e40c2d7620179cb7a558cbebc5375834e2880c7">its diff</a>. In the domain it adds one line, the value <code>CROSSREF</code>; no use case and no port changes. The rest is the adapter and its tests, the wiring, the request and response DTOs, reading the session back from the database, the web app&rsquo;s form, live view and history, and two lines of the README.</p>
+    <p>One outcome we did not plan: Crossref has no covers or summaries, and the catalogue accepts only books with both. Every Crossref book therefore goes to the triage list. The rule applied unchanged to a source it had never seen.</p>
 
     <h2 id="next">Where to go next</h2>
     <ul class="next">
