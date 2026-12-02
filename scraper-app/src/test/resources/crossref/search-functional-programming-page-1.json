@@ -1,0 +1,564 @@
+{
+ "status": "ok",
+ "message-type": "work-list",
+ "message-version": "1.0.0",
+ "message": {
+  "facets": {},
+  "total-results": 3790,
+  "items": [
+   {
+    "DOI": "10.1007/978-1-4842-2656-8",
+    "title": [
+     "Beginning Functional JavaScript"
+    ],
+    "author": [
+     {
+      "given": "Anto",
+      "family": "Aravinth",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "ISBN": [
+     "9781484226551",
+     "9781484226568"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2017
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-1-4842-2958-3",
+    "title": [
+     "Pro Functional PHP Programming"
+    ],
+    "author": [
+     {
+      "given": "Rob",
+      "family": "Aley",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "ISBN": [
+     "9781484229576",
+     "9781484229583"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2017
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-1-4842-2746-6",
+    "title": [
+     "Functional Programming in R"
+    ],
+    "author": [
+     {
+      "given": "Thomas",
+      "family": "Mailund",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "ISBN": [
+     "9781484227459",
+     "9781484227466"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2017
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-1-4842-9487-1",
+    "title": [
+     "Functional Programming in R 4"
+    ],
+    "author": [
+     {
+      "given": "Thomas",
+      "family": "Mailund",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "ISBN": [
+     "9781484294864",
+     "9781484294871"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2023
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-1-4842-8572-5",
+    "title": [
+     "Asynchronous Programming with SwiftUI and Combine"
+    ],
+    "author": [
+     {
+      "given": "Peter",
+      "family": "Friese",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "ISBN": [
+     "9781484285718",
+     "9781484285725"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2023
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-1-4471-3215-8",
+    "title": [
+     "Functional Programming, Glasgow 1992"
+    ],
+    "ISBN": [
+     "9783540198208",
+     "9781447132158"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       1993
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-3-662-57970-1",
+    "title": [
+     "Algorithms for Functional Programming"
+    ],
+    "author": [
+     {
+      "given": "John David",
+      "family": "Stone",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "ISBN": [
+     "9783662579688",
+     "9783662579701"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2018
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-1-4471-3236-3",
+    "title": [
+     "Functional Programming, Glasgow 1993"
+    ],
+    "ISBN": [
+     "9783540198796",
+     "9781447132363"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       1994
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-1-4842-4087-8",
+    "title": [
+     "Beginning Functional JavaScript"
+    ],
+    "author": [
+     {
+      "given": "Anto",
+      "family": "Aravinth",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     },
+     {
+      "given": "Srikanth",
+      "family": "Machiraju",
+      "sequence": "additional",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "ISBN": [
+     "9781484240861",
+     "9781484240878"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2018
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/3-540-59451-5",
+    "title": [
+     "Advanced Functional Programming"
+    ],
+    "ISBN": [
+     "9783540594512",
+     "9783540492702"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       1995
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-1-4842-8888-7",
+    "title": [
+     "Introducing ReScript"
+    ],
+    "author": [
+     {
+      "given": "Danny",
+      "family": "Yang",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "ISBN": [
+     "9781484288870",
+     "9781484288887"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2023
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-1-4471-3196-0",
+    "title": [
+     "Functional Programming, Glasgow 1991"
+    ],
+    "ISBN": [
+     "9783540197607",
+     "9781447131960"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       1992
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-1-4471-0841-2",
+    "title": [
+     "Research Directions in Parallel Functional Programming"
+    ],
+    "ISBN": [
+     "9781852330927",
+     "9781447108412"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       1999
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-1-4612-0317-9",
+    "title": [
+     "Categorical Combinators, Sequential Algorithms, and Functional Programming"
+    ],
+    "author": [
+     {
+      "given": "Pierre-Louis",
+      "family": "Curien",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "ISBN": [
+     "9781461267041",
+     "9781461203179"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       1993
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/979-8-8688-2824-9",
+    "title": [
+     "Introducing ReScript 12"
+    ],
+    "author": [
+     {
+      "given": "Danny",
+      "family": "Yang",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "ISBN": [
+     "9798868828232",
+     "9798868828249"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2026
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-1-4842-2610-0",
+    "title": [
+     "Web Applications with Elm"
+    ],
+    "author": [
+     {
+      "given": "Wolfgang",
+      "family": "Loder",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "ISBN": [
+     "9781484226094",
+     "9781484226100"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2018
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-1-4471-3166-3",
+    "title": [
+     "Functional Programming"
+    ],
+    "ISBN": [
+     "9783540196099",
+     "9781447131663"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       1990
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-3-319-75771-1",
+    "title": [
+     "A Beginner's Guide to Scala, Object Orientation and Functional Programming"
+    ],
+    "author": [
+     {
+      "given": "John",
+      "family": "Hunt",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "ISBN": [
+     "9783319757704",
+     "9783319757711"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2018
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-3-319-06776-6",
+    "title": [
+     "A Beginner's Guide to Scala, Object Orientation and Functional Programming"
+    ],
+    "author": [
+     {
+      "given": "John",
+      "family": "Hunt",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "ISBN": [
+     "9783319067759",
+     "9783319067766"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2014
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1007/978-1-4842-8581-7",
+    "title": [
+     "Practical Haskell"
+    ],
+    "author": [
+     {
+      "given": "Alejandro",
+      "family": "Serrano Mena",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "ISBN": [
+     "9781484285800",
+     "9781484285817"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2022
+      ]
+     ]
+    }
+   }
+  ],
+  "items-per-page": 20,
+  "query": {
+   "start-index": 0,
+   "search-terms": null
+  }
+ }
+}

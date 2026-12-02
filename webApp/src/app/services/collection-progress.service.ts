@@ -10,7 +10,7 @@ import {CollectionService} from './collection.service';
 export interface IntegrationState {
   id: string;
   type: string; // 'SCRAPE' | 'API'
-  dataSource: string; // 'BOOKS_TO_SCRAPE' | 'GUTENBERG' | 'GOOGLE_BOOKS'
+  dataSource: string; // 'BOOKS_TO_SCRAPE' | 'GUTENBERG' | 'CROSSREF' | 'GOOGLE_BOOKS'
   loading: boolean;
   harvestedCount: number;
   processedCount: number;

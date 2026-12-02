@@ -31,6 +31,7 @@ import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
 import org.opira.common.routes.BookProcessing.CollectedBooksIntegration
 import org.opira.scrapapi.scraper.adapters.inbound.collection.strategy.api.ApiCollectionStrategy
+import org.opira.scrapapi.scraper.adapters.outbound.crossref.ResilientCrossrefApiBooksPageFetcher
 import org.opira.scrapapi.scraper.adapters.outbound.google.ResilientGoogleApiBooksPageFetcher
 import org.opira.common.extensions.CRAWLER_USER_AGENT
 import org.opira.scrapapi.scraper.adapters.outbound.gutendex.ResilientGutendexApiBooksPageFetcher
@@ -46,6 +47,11 @@ import org.opira.scrapapi.scraper.adapters.outbound.shared.telemetry.withSpan
 private const val GUTENDEX_REQUEST_TIMEOUT_MS = 120_000L
 private const val GUTENDEX_CONNECT_TIMEOUT_MS = 10_000L
 private const val GUTENDEX_SOCKET_TIMEOUT_MS = 120_000L
+
+/** Crossref answers a search in under a second (measured 2026-12-02). */
+private const val CROSSREF_REQUEST_TIMEOUT_MS = 30_000L
+private const val CROSSREF_CONNECT_TIMEOUT_MS = 10_000L
+private const val CROSSREF_SOCKET_TIMEOUT_MS = 30_000L
 
 private const val GOOGLE_BOOKS_REQUEST_TIMEOUT_MS = 5_000L
 private const val GOOGLE_BOOKS_CONNECT_TIMEOUT_MS = 2_500L
@@ -100,6 +106,24 @@ fun DependencyRegistry.apiCollectionModule(config: AppConfig) {
             }
             expectSuccess = false
         }
+        val crossrefHttpClient = HttpClient(CIO) {
+            defaultRequest {
+                header(HttpHeaders.Accept, ContentType.Application.Json.toString())
+                header(HttpHeaders.UserAgent, "Opira/1.0 (Ktor-CIO)")
+            }
+            install(ContentNegotiation) {
+                json(Json { ignoreUnknownKeys = true })
+            }
+            install(HttpTimeout) {
+                requestTimeoutMillis = CROSSREF_REQUEST_TIMEOUT_MS
+                connectTimeoutMillis = CROSSREF_CONNECT_TIMEOUT_MS
+                socketTimeoutMillis = CROSSREF_SOCKET_TIMEOUT_MS
+            }
+            install(Logging) {
+                level = LogLevel.INFO
+            }
+            expectSuccess = false
+        }
         val googleFetcher = ResilientGoogleApiBooksPageFetcher(
             url = config.googleBookApiUrl,
             apiKey = config.googleBookApiKey,
@@ -109,11 +133,16 @@ fun DependencyRegistry.apiCollectionModule(config: AppConfig) {
             url = config.gutendexApiUrl,
             httpClient = gutendexHttpClient
         )
+        val crossrefFetcher = ResilientCrossrefApiBooksPageFetcher(
+            url = config.crossrefApiUrl,
+            httpClient = crossrefHttpClient
+        )
 
         CompositeApiBooksPageFetcher(
             fetchers = mapOf(
                 DataSource.GOOGLE_BOOKS to googleFetcher,
-                DataSource.GUTENBERG to gutenbergFetcher
+                DataSource.GUTENBERG to gutenbergFetcher,
+                DataSource.CROSSREF to crossrefFetcher
             )
         )
     }

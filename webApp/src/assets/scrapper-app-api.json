@@ -1135,7 +1135,8 @@
         "enum": [
           "BOOKS_TO_SCRAPE",
           "GUTENBERG",
-          "GOOGLE_BOOKS"
+          "GOOGLE_BOOKS",
+          "CROSSREF"
         ],
         "title": "DataSourceDto"
       },

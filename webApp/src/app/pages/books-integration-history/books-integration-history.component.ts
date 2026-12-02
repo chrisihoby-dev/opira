@@ -122,6 +122,7 @@ export class BooksIntegrationHistoryComponent implements OnInit, OnDestroy {
     {label: 'All Sources', value: 'ALL'},
     {label: 'Books to Scrape', value: 'BOOKS_TO_SCRAPE'},
     {label: 'Gutenberg', value: 'GUTENBERG'},
+    {label: 'Crossref', value: 'CROSSREF'},
     {label: 'Google Books', value: 'GOOGLE_BOOKS'},
   ];
 

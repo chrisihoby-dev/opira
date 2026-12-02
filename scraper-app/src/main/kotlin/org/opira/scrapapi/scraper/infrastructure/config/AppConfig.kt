@@ -16,6 +16,7 @@ data class AppConfig(
     val googleBookApiUrl: String,
     val googleBookApiKey: String,
     val gutendexApiUrl: String,
+    val crossrefApiUrl: String,
     val booksToScrapeUrl: String
 ) {
     companion object {
@@ -34,6 +35,7 @@ data class AppConfig(
                 googleBookApiUrl = config.propertyOrNull("api.google-books")?.getString() ?: "",
                 googleBookApiKey = config.propertyOrNull("api.google-books-key")?.getString() ?: "",
                 gutendexApiUrl = config.propertyOrNull("api.gutendex")?.getString() ?: "",
+                crossrefApiUrl = config.propertyOrNull("api.crossref")?.getString() ?: "",
                 booksToScrapeUrl = config.propertyOrNull("api.books-to-scrape")?.getString() ?: ""
             )
         }

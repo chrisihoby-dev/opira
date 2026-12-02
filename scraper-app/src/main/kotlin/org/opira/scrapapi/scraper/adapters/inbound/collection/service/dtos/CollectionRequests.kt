@@ -12,6 +12,13 @@ const val GOOGLE_BOOKS_MAX_CONCURRENCY = 2
 const val GOOGLE_BOOKS_DEFAULT_DELAY_MS = 1000L
 const val GOOGLE_BOOKS_MIN_DELAY_MS = 1000L
 
+/**
+ * Crossref's public pool takes one query at a time and one per second. The engine shortens a delay by up to 15 % (its
+ * jitter), so 1.2 s keeps every gap above that second.
+ */
+const val CROSSREF_CONCURRENCY = 1
+const val CROSSREF_MIN_DELAY_MS = 1200L
+
 @Serializable
 enum class CollectionTypeDto {
     SCRAPE, API
@@ -19,12 +26,13 @@ enum class CollectionTypeDto {
 
 @Serializable
 enum class DataSourceDto {
-    BOOKS_TO_SCRAPE, GUTENBERG, GOOGLE_BOOKS;
+    BOOKS_TO_SCRAPE, GUTENBERG, GOOGLE_BOOKS, CROSSREF;
 
     fun toDomain(): DataSource = when (this) {
         BOOKS_TO_SCRAPE -> DataSource.BOOKS_TO_SCRAPE
         GUTENBERG -> DataSource.GUTENBERG
         GOOGLE_BOOKS -> DataSource.GOOGLE_BOOKS
+        CROSSREF -> DataSource.CROSSREF
     }
 }
 
@@ -53,6 +61,9 @@ data class BooksCollectionRequest(
             // A blank Gutendex search would walk the whole Gutenberg catalogue (about 70,000 books).
             errors.add("Gutenberg query cannot be blank")
         }
+        if (dataSource == DataSourceDto.CROSSREF && (query ?: searchText).isNullOrBlank()) {
+            errors.add("Crossref query cannot be blank")
+        }
         return errors
     }
 
@@ -63,6 +74,7 @@ data class BooksCollectionRequest(
             DataSourceDto.GOOGLE_BOOKS -> toGoogleBooksTarget(initiatedBy, resolveGoogleBooksConcurrency(), resolveGoogleBooksDelay())
             DataSourceDto.BOOKS_TO_SCRAPE -> toBooksToScrapeTarget(initiatedBy, defaultConc, defaultDelay)
             DataSourceDto.GUTENBERG -> toGutenbergTarget(initiatedBy, defaultConc, defaultDelay)
+            DataSourceDto.CROSSREF -> toCrossrefTarget(initiatedBy, crossrefDelay(delayMs))
         }
     }
 
@@ -92,6 +104,16 @@ data class BooksCollectionRequest(
             delayMs = delay
         )
 
+    /** Books registered with Crossref: a free-text search, at the pace its public pool allows. */
+    private fun toCrossrefTarget(initiatedBy: String, delay: Long) =
+        CollectionTarget.ApiCollection.SimpleIndexedQuery(
+            dataSource = DataSource.CROSSREF,
+            initiatedBy = initiatedBy,
+            query = (query ?: searchText).orEmpty().trim(),
+            concurrency = CROSSREF_CONCURRENCY,
+            delayMs = delay
+        )
+
     /** The site has no search: [searchText] (or [query]) names a category; blank means the whole catalogue. */
     private fun toBooksToScrapeTarget(initiatedBy: String, conc: Int, delay: Long) =
         CollectionTarget.WebScrape.SearchSession(
@@ -117,4 +139,11 @@ data class ResumeSessionRequest(
         concurrency = concurrency?.coerceIn(GOOGLE_BOOKS_MIN_CONCURRENCY, GOOGLE_BOOKS_MAX_CONCURRENCY),
         delayMs = delayMs?.let { if (it <= 0L) GOOGLE_BOOKS_DEFAULT_DELAY_MS else it.coerceAtLeast(GOOGLE_BOOKS_MIN_DELAY_MS) }
     )
+
+    /** A resumed Crossref session keeps the pace of its public pool, whatever the request asks (no delay: the stored one). */
+    fun forCrossref(): ResumeSessionRequest =
+        ResumeSessionRequest(concurrency = CROSSREF_CONCURRENCY, delayMs = delayMs?.let(::crossrefDelay))
 }
+
+/** The requested delay, raised to Crossref's minimum. */
+private fun crossrefDelay(requested: Long?): Long = (requested ?: CROSSREF_MIN_DELAY_MS).coerceAtLeast(CROSSREF_MIN_DELAY_MS)

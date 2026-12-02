@@ -63,8 +63,8 @@ describe('BooksIntegrationComponent', () => {
       environment.googleBooksEnabled = true;
     });
 
-    it('offers the three sources by default', () => {
-      expect(sourceLabels(fixture)).toEqual(['Books to Scrape', 'Project Gutenberg API', 'Google Books API']);
+    it('offers the four sources by default', () => {
+      expect(sourceLabels(fixture)).toEqual(['Books to Scrape', 'Project Gutenberg API', 'Crossref API', 'Google Books API']);
     });
 
     it('does not offer Google Books when the collection service has no API key, as Google would refuse every request', () => {
@@ -72,7 +72,7 @@ describe('BooksIntegrationComponent', () => {
       const withoutGoogle = TestBed.createComponent(BooksIntegrationComponent);
       withoutGoogle.detectChanges();
 
-      expect(sourceLabels(withoutGoogle)).toEqual(['Books to Scrape', 'Project Gutenberg API']);
+      expect(sourceLabels(withoutGoogle)).toEqual(['Books to Scrape', 'Project Gutenberg API', 'Crossref API']);
     });
   });
 
@@ -105,6 +105,15 @@ describe('BooksIntegrationComponent', () => {
       expect(component.canSubmit).toBe(true);
 
       component.gutenbergQuery = '';
+      expect(component.canSubmit).toBe(false);
+    });
+
+    it('should be valid for CROSSREF when query is non-empty', () => {
+      component.selectedDataSource.set('CROSSREF');
+      component.crossrefQuery = 'functional programming';
+      expect(component.canSubmit).toBe(true);
+
+      component.crossrefQuery = '  ';
       expect(component.canSubmit).toBe(false);
     });
 
@@ -146,6 +155,21 @@ describe('BooksIntegrationComponent', () => {
         dataSource: 'GUTENBERG',
       });
       expect(component.isStarting()).toBe(false);
+    });
+
+    it('should send a Crossref collection as a plain-text API query', () => {
+      component.selectedDataSource.set('CROSSREF');
+      component.crossrefQuery = ' functional programming ';
+
+      component.submit({resetForm: vi.fn()} as unknown as NgForm);
+
+      expect(mockCollectionService.startSession).toHaveBeenCalledWith({
+        type: 'API',
+        dataSource: 'CROSSREF',
+        query: 'functional programming',
+        concurrency: 3,
+        delayMs: 0,
+      });
     });
 
     it('should send the category of a Books to Scrape collection as its search text', () => {

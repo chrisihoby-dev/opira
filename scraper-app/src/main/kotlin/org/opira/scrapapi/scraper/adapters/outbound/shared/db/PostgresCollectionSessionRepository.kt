@@ -374,8 +374,8 @@ class PostgresCollectionSessionRepository(private val database: Database) : Coll
                 harvestError = harvestError,
                 build = build
             )
-            DataSource.GUTENBERG -> CollectionSession.ApiCollection.SimpleIndexedQuery(
-                dataSource = DataSource.GUTENBERG,
+            DataSource.GUTENBERG, DataSource.CROSSREF -> CollectionSession.ApiCollection.SimpleIndexedQuery(
+                dataSource = dataSource,
                 id = row[CollectionSessionsTable.id],
                 initiatedBy = initiatedBy,
                 query = row[CollectionSessionsTable.searchText] ?: "",

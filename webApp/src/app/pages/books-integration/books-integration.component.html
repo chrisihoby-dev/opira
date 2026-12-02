@@ -39,6 +39,11 @@
                     <i class="pi pi-book"></i> Gutenberg
                   </span>
                 }
+                @case ('CROSSREF') {
+                  <span class="chip source-chip crossref">
+                    <i class="pi pi-link"></i> Crossref
+                  </span>
+                }
                 @case ('GOOGLE_BOOKS') {
                   <span class="chip source-chip google-books">
                     <i class="pi pi-database"></i> Google Books
@@ -308,6 +313,14 @@
       >
         <i class="pi pi-book mr-2"></i> Project Gutenberg API
       </button>
+      <button
+        type="button"
+        [class.active]="selectedDataSource() === 'CROSSREF'"
+        (click)="selectedDataSource.set('CROSSREF')"
+        class="switcher-btn"
+      >
+        <i class="pi pi-link mr-2"></i> Crossref API
+      </button>
       @if (googleBooksEnabled) {
         <button
           type="button"
@@ -385,6 +398,22 @@
                 required
               />
               <small class="text-secondary">Searches titles and authors of Project Gutenberg's public-domain books, through the Gutendex API. Every book can be downloaded.</small>
+            </div>
+          }
+          @case ('CROSSREF') {
+            <div class="field">
+              <label for="crossrefQuery" class="block mb-2 font-semibold">Query</label>
+              <input
+                pInputText
+                id="crossrefQuery"
+                name="crossrefQuery"
+                type="text"
+                [(ngModel)]="crossrefQuery"
+                placeholder="e.g., functional programming"
+                class="w-full"
+                required
+              />
+              <small class="text-secondary">Searches the books registered with Crossref, mostly academic and technical publishers. They come without covers or summaries. Crossref takes one request per second, so the speed settings are ignored.</small>
             </div>
           }
         }

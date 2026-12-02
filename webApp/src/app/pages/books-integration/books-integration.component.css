@@ -367,6 +367,12 @@
   border: 1px solid #f5d0fe;
 }
 
+.source-chip.crossref {
+  background-color: #fff7ed;
+  color: #9a3412;
+  border: 1px solid #fed7aa;
+}
+
 .source-chip.google-books {
   background-color: #ecfdf5;
   color: #047857;

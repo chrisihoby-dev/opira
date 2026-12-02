@@ -21,7 +21,8 @@ enum class CollectionType {
 enum class DataSource {
     BOOKS_TO_SCRAPE,
     GUTENBERG,
-    GOOGLE_BOOKS
+    GOOGLE_BOOKS,
+    CROSSREF
 }
 
 enum class QueuedItemStatus {

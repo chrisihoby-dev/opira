@@ -108,6 +108,7 @@ fun CollectionSession.toResponse(): CollectionSessionResponse = when (this) {
         type = CollectionTypeDto.API,
         dataSource = when (dataSource) {
             DataSource.GUTENBERG -> DataSourceDto.GUTENBERG
+            DataSource.CROSSREF -> DataSourceDto.CROSSREF
             else -> error("Invalid data source for a simple query session: $dataSource")
         },
         searchText = query,

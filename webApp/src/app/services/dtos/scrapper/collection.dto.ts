@@ -19,6 +19,15 @@ export interface GutenbergCollectionRequest {
   delayMs?: number | null;
 }
 
+/** The collection service runs Crossref one request at a time, at least 1.2 s apart, whatever is asked. */
+export interface CrossrefCollectionRequest {
+  type: 'API';
+  dataSource: 'CROSSREF';
+  query?: string | null;
+  concurrency?: number | null;
+  delayMs?: number | null;
+}
+
 export interface GoogleBooksCollectionRequest {
   type: 'API';
   dataSource: 'GOOGLE_BOOKS';
@@ -31,6 +40,7 @@ export interface GoogleBooksCollectionRequest {
 export type BooksCollectionRequest =
   BooksToScrapeCollectionRequest
   | GutenbergCollectionRequest
+  | CrossrefCollectionRequest
   | GoogleBooksCollectionRequest;
 
 export interface ResumeSessionRequest {
@@ -41,7 +51,7 @@ export interface ResumeSessionRequest {
 export interface CollectionSessionResponse {
   id: string;
   type: 'SCRAPE' | 'API';
-  dataSource: 'BOOKS_TO_SCRAPE' | 'GUTENBERG' | 'GOOGLE_BOOKS';
+  dataSource: 'BOOKS_TO_SCRAPE' | 'GUTENBERG' | 'CROSSREF' | 'GOOGLE_BOOKS';
   searchText?: string | null;
   searchLabel?: string | null;
   searchValue?: string | null;

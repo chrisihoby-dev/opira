@@ -35,7 +35,7 @@ export class BooksIntegrationComponent {
   private readonly progressService = inject(CollectionProgressService);
 
   // Switcher state
-  readonly selectedDataSource = signal<'BOOKS_TO_SCRAPE' | 'GUTENBERG' | 'GOOGLE_BOOKS'>('BOOKS_TO_SCRAPE');
+  readonly selectedDataSource = signal<'BOOKS_TO_SCRAPE' | 'GUTENBERG' | 'CROSSREF' | 'GOOGLE_BOOKS'>('BOOKS_TO_SCRAPE');
 
   /** Off when the collection service has no Google Books API key: Google would answer every request with a 429. */
   readonly googleBooksEnabled = environment.googleBooksEnabled;
@@ -45,6 +45,7 @@ export class BooksIntegrationComponent {
   valueSearch = '';
   booksToScrapeCategory = '';
   gutenbergQuery = '';
+  crossrefQuery = '';
 
   // Advanced Web settings
   concurrency = 3;
@@ -71,6 +72,8 @@ export class BooksIntegrationComponent {
       return (this.booksToScrapeCategory || '').trim().length > 0;
     } else if (ds === 'GUTENBERG') {
       return (this.gutenbergQuery || '').trim().length > 0;
+    } else if (ds === 'CROSSREF') {
+      return (this.crossrefQuery || '').trim().length > 0;
     }
     return false;
   }
@@ -129,6 +132,18 @@ export class BooksIntegrationComponent {
         delayMs: this.delayMs,
       };
       labelForLog = 'Gutenberg';
+      valueForLog = text;
+    } else if (ds === 'CROSSREF') {
+      type = 'API';
+      const text = (this.crossrefQuery || '').trim();
+      payload = {
+        type: 'API',
+        dataSource: 'CROSSREF',
+        query: text || null,
+        concurrency: this.concurrency,
+        delayMs: this.delayMs,
+      };
+      labelForLog = 'Crossref';
       valueForLog = text;
     } else {
       this.isStarting.set(false);

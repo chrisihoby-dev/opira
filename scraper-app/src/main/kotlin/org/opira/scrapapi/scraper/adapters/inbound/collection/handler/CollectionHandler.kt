@@ -98,12 +98,12 @@ class CollectionHandler(
                 call.respond(status = HttpStatusCode.BadRequest, message = mapOf("error" to "Session cannot be resumed in its current state"))
             } else {
                 val request = runCatching { call.receive<ResumeSessionRequest>() }.getOrNull()
-                val (effectiveConc, effectiveDelay) = if (session.dataSource == DataSource.GOOGLE_BOOKS && request != null) {
-                    val sanitized = request.forGoogleBooks()
-                    sanitized.concurrency to sanitized.delayMs
-                } else {
-                    request?.concurrency to request?.delayMs
+                val sanitized = when (session.dataSource) {
+                    DataSource.GOOGLE_BOOKS -> request?.forGoogleBooks()
+                    DataSource.CROSSREF -> request?.forCrossref()
+                    else -> request
                 }
+                val (effectiveConc, effectiveDelay) = sanitized?.concurrency to sanitized?.delayMs
                 call.application.launch {
                     collectionService.resumeCollection(
                         sessionId = resource.sessionId,
