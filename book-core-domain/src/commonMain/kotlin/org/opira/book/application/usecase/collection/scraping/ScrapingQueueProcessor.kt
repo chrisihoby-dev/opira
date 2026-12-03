@@ -28,9 +28,8 @@ import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.HARVESTE
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.HARVESTING
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.IN_PROGRESS
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.PARTIALLY_COMPLETED
-import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.PAUSED
+import org.opira.book.domain.model.book.scraped.PAUSABLE_STATUSES
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus
-import org.opira.book.domain.model.book.scraped.canPause
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PENDING
 import org.opira.book.domain.model.book.scraped.RouteInfos.BookInfosRoute
 import org.opira.book.domain.model.book.scraped.RouteInfos.UrlInfosRoute
@@ -70,7 +69,7 @@ suspend fun processScrapingQueue(sessionId: String) {
         }.getOrElse { error ->
             if (error is CancellationException) throw error
             logger.e(error) { "Fatal error processing session $sessionId." }
-            pauseAfterFatalError(sessionId, "Fatal error: ${error.message ?: error::class.simpleName}")
+            pauseAndStop(sessionId, "Fatal error: ${error.message ?: error::class.simpleName}")
         }
 
         if (!shouldContinue) break
@@ -166,16 +165,14 @@ private suspend fun handleBatchScraping(session: WebScrape, pending: List<Scrape
         val pauseMessage = error.toPauseMessage("Fatal error during scraping batch")
         logger.e(error) { "Fatal error processing batch in session ${session.id}. Resetting batch. Reason: $pauseMessage" }
         pending.forEach { statePorts.queueRepository.updateItemStatus(it.id, PENDING, null) }
-        return pauseAfterFatalError(session.id, pauseMessage)
+        return pauseAndStop(session.id, pauseMessage)
     }.getOrDefault(false)
 }
 
 /**
- * Applies the pause invariant to an automatic pause after a fatal error.
- *
- * - The session is gone or no longer pausable (finished, failed or paused by someone else): nothing is changed, so a
- *   status set elsewhere is never overwritten.
- * - Otherwise the session is paused with [reason] and the observer is notified.
+ * The engine's own pause (a fatal error, or external errors in a batch), in one atomic step: the session is paused with
+ * [reason] only if it is still pausable, so a status set elsewhere (finished, failed, paused by someone else) is never
+ * overwritten, not even one set a moment ago. The observer hears of the pause only if it happened.
  *
  * Either way the loop stops: the caller has already returned the batch's URLs to the queue for a resume.
  *
@@ -185,13 +182,11 @@ context(
     statePorts: ScrapingStatePorts,
     engineObserver: ScrapingEngineObserver
 )
-private suspend fun pauseAfterFatalError(sessionId: String, reason: String): Boolean {
-    val session = statePorts.sessionRepository.getSession(sessionId)
-    if (session == null || !session.canPause) {
-        logger.w { "Session $sessionId is ${session?.status ?: "gone"}; not pausing after a fatal error. Reason: $reason" }
-    } else {
-        statePorts.sessionRepository.updateSessionStatus(sessionId, PAUSED, reason)
+private suspend fun pauseAndStop(sessionId: String, reason: String): Boolean {
+    if (statePorts.sessionRepository.compareAndPause(sessionId, expectedAnyOf = PAUSABLE_STATUSES, pauseReason = reason)) {
         engineObserver.onSessionPaused(sessionId)
+    } else {
+        logger.w { "Session $sessionId is gone or no longer pausable; not pausing. Reason: $reason" }
     }
     return false
 }
@@ -250,16 +245,9 @@ private suspend fun executeScrapingAndIntegration(
         }
     }
 
-    val current = statePorts.sessionRepository.getSession(session.id)
-    if (current == null || !current.canPause) {
-        logger.w { "Session ${session.id} is ${current?.status ?: "gone"}; not pausing after ${report.externalErrorsCount} external errors." }
-        return false
-    }
     val pauseReason = "Encountered ${report.externalErrorsCount} external errors (e.g. a page the source refused)."
-    logger.w { "Session ${session.id} paused (${report.externalErrorsCount} external errors). Failed URLs were returned to PENDING." }
-    statePorts.sessionRepository.updateSessionStatus(session.id, PAUSED, pauseReason)
-    engineObserver.onSessionPaused(session.id)
-    return false
+    logger.w { "Session ${session.id} hit ${report.externalErrorsCount} external errors. Failed URLs were returned to PENDING. Pausing." }
+    return pauseAndStop(session.id, pauseReason)
 }
 
 /**

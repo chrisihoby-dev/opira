@@ -22,9 +22,8 @@ import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.COMPLETE
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.HARVESTED
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.HARVESTING
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.IN_PROGRESS
-import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.PAUSED
+import org.opira.book.domain.model.book.scraped.PAUSABLE_STATUSES
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus
-import org.opira.book.domain.model.book.scraped.canPause
 
 private val logger = Logger.withTag("ApiIntegrationQueueProcessor")
 
@@ -114,21 +113,19 @@ private suspend fun processNextApiBatch(sessionId: String): Boolean {
 }
 
 /**
- * The engine's own pause (a crash, a fatal batch error, pages that could not be fetched), applied only while the session
- * can still be paused: a session finished, failed or paused by someone else keeps its status and reason. The scrape
- * engine applies the same rule (`pauseAfterFatalError`).
+ * The engine's own pause (a crash, a fatal batch error, pages that could not be fetched), in one atomic step: the session
+ * is paused with [reason] only if it is still pausable, so a session finished, failed or paused by someone else keeps
+ * its status and reason, even one set a moment ago. The scrape engine applies the same rule (`pauseAndStop`).
  */
 context(
     statePorts: ApiIntegrationStatePorts,
     engineObserver: ApiIntegrationEngineObserver
 )
 private suspend fun pauseIfStillPausable(sessionId: String, reason: String) {
-    val current = statePorts.sessionRepository.getSession(sessionId)
-    if (current == null || !current.canPause) {
-        logger.w { "Session $sessionId is ${current?.status ?: "gone"}; not pausing. Reason: $reason" }
-    } else {
-        statePorts.sessionRepository.updateSessionStatus(sessionId, PAUSED, reason)
+    if (statePorts.sessionRepository.compareAndPause(sessionId, expectedAnyOf = PAUSABLE_STATUSES, pauseReason = reason)) {
         engineObserver.onSessionPaused(sessionId)
+    } else {
+        logger.w { "Session $sessionId is gone or no longer pausable; not pausing. Reason: $reason" }
     }
 }
 

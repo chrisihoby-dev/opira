@@ -44,6 +44,21 @@ fun interface CollectionSessionStatusCasUpdater {
 }
 
 /**
+ * Outbound port for an atomic pause: the session becomes PAUSED with [pauseReason] only if its status is one of
+ * [expectedAnyOf], in a single step, so a status set by someone else in the meantime (failed, completed, already paused)
+ * is never overwritten.
+ *
+ * @return `true` if the session was paused, `false` if it was gone or no longer in one of [expectedAnyOf].
+ */
+fun interface CollectionSessionPauseCasUpdater {
+    suspend fun compareAndPause(
+        sessionId: String,
+        expectedAnyOf: Set<CollectionSessionStatus>,
+        pauseReason: String
+    ): Boolean
+}
+
+/**
  * Outbound port for atomically incrementing numerical metrics of a session.
  */
 fun interface CollectionSessionCountsUpdater {
@@ -116,6 +131,7 @@ interface CollectionSessionRepository :
     CollectionSessionsProvider,
     CollectionSessionStatusUpdater,
     CollectionSessionStatusCasUpdater,
+    CollectionSessionPauseCasUpdater,
     CollectionSessionHarvestingStatusUpdater,
     CollectionSessionCountsUpdater,
     CollectionSessionEndUpdater,

@@ -44,20 +44,17 @@ private enum class Trouble {
 
 /**
  * A session store that can fail once, at the claim (the loop crashes) or at the first page update (the batch fails).
- * With [failedMeanwhile], someone fails the session just before the trouble: after the engine has read it.
+ * [meanwhile] happens just before the trouble.
  */
-private class TroubledRepository(private val trouble: Trouble, private val failedMeanwhile: Boolean) :
-    FakeCollectionSessionRepository() {
+private class TroubledRepository(private val trouble: Trouble, private val meanwhile: Meanwhile) : StaleReadRepository() {
     private var failed = false
 
-    suspend fun failSessionsIfAsked() {
-        if (failedMeanwhile) sessions.keys.toList().forEach { updateSessionStatus(it, FAILED) }
-    }
+    suspend fun meanwhileHappens() = happen(meanwhile)
 
     private suspend fun failOnceIf(here: Trouble, what: String) {
         if (trouble == here && !failed) {
             failed = true
-            failSessionsIfAsked()
+            meanwhileHappens()
             error(what)
         }
     }
@@ -76,12 +73,9 @@ private class TroubledRepository(private val trouble: Trouble, private val faile
 /** The session after the run, and how many paused events the engine reported. */
 private data class AfterTrouble(val session: CollectionSession, val pausedEvents: Int)
 
-/**
- * Runs the API queue loop of a session in progress into [trouble]. With [failedMeanwhile], someone fails the session just
- * before the trouble, so the engine's automatic pause meets a session that is no longer pausable.
- */
-private suspend fun runInto(trouble: Trouble, failedMeanwhile: Boolean): AfterTrouble {
-    val repo = TroubledRepository(trouble, failedMeanwhile)
+/** Runs the API queue loop of a session in progress into [trouble], with [meanwhile] happening just before it. */
+private suspend fun runInto(trouble: Trouble, meanwhile: Meanwhile): AfterTrouble {
+    val repo = TroubledRepository(trouble, meanwhile)
     var pausedEvents = 0
     val sessionId = repo.createSession(
         CollectionTarget.ApiCollection.SimpleIndexedQuery(
@@ -98,7 +92,7 @@ private suspend fun runInto(trouble: Trouble, failedMeanwhile: Boolean): AfterTr
     val ports = object : ApiIntegrationExecutionPorts {
         override val fetcher = ApiBooksPageFetcher {
             if (trouble == Trouble.PAGE_NOT_FETCHED) {
-                repo.failSessionsIfAsked()
+                repo.meanwhileHappens()
                 ApiFetchResult.FatalError.GenericError("Gutendex did not answer in time")
             } else {
                 ApiFetchResult.Success(emptyList())
@@ -120,7 +114,7 @@ private suspend fun runInto(trouble: Trouble, failedMeanwhile: Boolean): AfterTr
     }
 
     processApiIntegrationQueue(sessionId = sessionId, statePorts = state, executionPorts = ports, engineObserver = observer)
-    return AfterTrouble(repo.getSession(sessionId)!!, pausedEvents)
+    return AfterTrouble(repo.stored(sessionId), pausedEvents)
 }
 
 class ApiAutomaticPauseTest : BehaviorSpec({
@@ -128,7 +122,7 @@ class ApiAutomaticPauseTest : BehaviorSpec({
     Trouble.entries.forEach { trouble ->
         Given("an API session in progress that runs into $trouble") {
             When("it is still running") {
-                val after = runInto(trouble, failedMeanwhile = false)
+                val after = runInto(trouble, Meanwhile.NOTHING)
 
                 Then("it pauses, with a reason, and says so") {
                     after.session.status shouldBe PAUSED
@@ -138,9 +132,18 @@ class ApiAutomaticPauseTest : BehaviorSpec({
             }
 
             When("someone has failed it meanwhile") {
-                val after = runInto(trouble, failedMeanwhile = true)
+                val after = runInto(trouble, Meanwhile.FAILED)
 
                 Then("it stays FAILED: an automatic pause never revives a session that is no longer pausable") {
+                    after.session.status shouldBe FAILED
+                    after.pausedEvents shouldBe 0
+                }
+            }
+
+            When("someone fails it right after the engine has checked it") {
+                val after = runInto(trouble, Meanwhile.FAILED_AFTER_THE_CHECK)
+
+                Then("it still stays FAILED: the pause and its check are one step") {
                     after.session.status shouldBe FAILED
                     after.pausedEvents shouldBe 0
                 }
@@ -149,7 +152,7 @@ class ApiAutomaticPauseTest : BehaviorSpec({
     }
 
     Given("an API session whose loop crashes") {
-        val after = runInto(Trouble.LOOP_CRASH, failedMeanwhile = false)
+        val after = runInto(Trouble.LOOP_CRASH, Meanwhile.NOTHING)
 
         Then("the pause reason says the queue processor crashed") {
             after.session.pauseReason.orEmpty() shouldContain "Queue processor crashed"

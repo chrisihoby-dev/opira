@@ -25,6 +25,7 @@ import org.opira.book.domain.model.book.scraped.CollectionSessionQuery
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus
 import org.opira.book.domain.model.book.scraped.CollectionType
 import org.opira.book.domain.model.book.scraped.DataSource
+import org.opira.book.domain.model.book.scraped.PAUSABLE_STATUSES
 import org.opira.scrapapi.scraper.infrastructure.config.createPostgresDatabase
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.containers.wait.strategy.Wait
@@ -537,6 +538,45 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
                     moved.shouldBeTrue()
                     session?.status shouldBe CollectionSessionStatus.HARVESTING
                     session?.harvestError shouldBe null
+                }
+            }
+
+            When("compare-and-pause meets a session in progress") {
+                insertSessionRecord(database, sessionId, CollectionSessionStatus.IN_PROGRESS, now().toEpochMilliseconds())
+                val paused = repository.compareAndPause(sessionId, PAUSABLE_STATUSES, pauseReason = "source unavailable")
+                val session = repository.getSession(sessionId)
+
+                Then("it pauses the session and records the reason in the same step") {
+                    paused.shouldBeTrue()
+                    session?.status shouldBe CollectionSessionStatus.PAUSED
+                    session?.pauseReason shouldBe "source unavailable"
+                }
+            }
+
+            When("compare-and-pause meets a session that has failed, or was already paused with a reason") {
+                insertSessionRecord(database, sessionId, CollectionSessionStatus.FAILED, now().toEpochMilliseconds())
+                val pausedFailed = repository.compareAndPause(sessionId, PAUSABLE_STATUSES, pauseReason = "too late")
+                val failed = repository.getSession(sessionId)
+                val pausedId = "session-paused-by-admin"
+                insertSessionRecord(database, pausedId, CollectionSessionStatus.IN_PROGRESS, now().toEpochMilliseconds())
+                repository.updateSessionStatus(pausedId, CollectionSessionStatus.PAUSED, pauseReason = "admin pause")
+                val pausedAgain = repository.compareAndPause(pausedId, PAUSABLE_STATUSES, pauseReason = "engine pause")
+                val alreadyPaused = repository.getSession(pausedId)
+
+                Then("nothing changes: the status and the earlier reason are kept") {
+                    pausedFailed.shouldBeFalse()
+                    failed?.status shouldBe CollectionSessionStatus.FAILED
+                    failed?.pauseReason shouldBe null
+                    pausedAgain.shouldBeFalse()
+                    alreadyPaused?.pauseReason shouldBe "admin pause"
+                }
+            }
+
+            When("compare-and-pause meets an unknown session") {
+                val paused = repository.compareAndPause("no-such-session", PAUSABLE_STATUSES, pauseReason = "anything")
+
+                Then("it reports that nothing was paused") {
+                    paused.shouldBeFalse()
                 }
             }
 
