@@ -2,6 +2,7 @@ package org.opira.scrapapi.scraper.adapters.outbound.shared
 
 import org.opira.book.domain.model.book.scraped.BookInfo
 import org.opira.book.domain.model.book.scraped.CollectedBookInfos.CollectedBook
+import org.opira.common.utils.secureGoogleCoverUrl
 import org.opira.scrapapi.scraper.adapters.outbound.google.Volume
 
 private const val ISBN_13 = "ISBN_13"
@@ -12,7 +13,7 @@ fun volumeToCollectedBookInfos(volume: Volume): CollectedBook {
     return CollectedBook(BookInfo.ApiBookInfo(
         title = volume.volumeInfo?.title,
         price = volume.saleInfo?.retailPrice?.amount?.toString(),
-        cover = volume.volumeInfo?.imageLinks?.thumbnail,
+        cover = volume.volumeInfo?.imageLinks?.thumbnail?.let(::secureGoogleCoverUrl),
         category = volume.volumeInfo?.categories?.joinToString(","),
         detailUrl = volume.selfLink,
         description = volume.volumeInfo?.description,
