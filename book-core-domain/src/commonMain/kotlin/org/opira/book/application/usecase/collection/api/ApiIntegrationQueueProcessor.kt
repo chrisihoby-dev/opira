@@ -24,6 +24,7 @@ import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.HARVESTI
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.IN_PROGRESS
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.PAUSED
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus
+import org.opira.book.domain.model.book.scraped.canPause
 
 private val logger = Logger.withTag("ApiIntegrationQueueProcessor")
 
@@ -59,8 +60,7 @@ suspend fun processApiIntegrationQueue(sessionId: String) {
         }.onFailure { error ->
             if (error is CancellationException) throw error
             logger.e(error) { "Queue processor unhandled error for session $sessionId. Pausing." }
-            statePorts.sessionRepository.updateSessionStatus(sessionId, PAUSED, "Queue processor crashed: ${error.message}")
-            engineObserver.onSessionPaused(sessionId)
+            pauseIfStillPausable(sessionId, "Queue processor crashed: ${error.message}")
         }.getOrDefault(false)
 
         if (!shouldContinue) break
@@ -89,9 +89,13 @@ private suspend fun processNextApiBatch(sessionId: String): Boolean {
 
     return if (pending.isEmpty()) {
         logger.i { "No more pending pages for session $sessionId. Marking completed." }
-        statePorts.sessionRepository.updateSessionStatus(sessionId, COMPLETED)
-        statePorts.sessionRepository.updateSessionEnd(sessionId, now())
-        engineObserver.onSessionCompleted(sessionId)
+        // Atomic: a pause (or a failure) since the loop read the session must not be overwritten.
+        if (statePorts.sessionRepository.compareAndSetStatus(sessionId, expected = session.status, newStatus = COMPLETED)) {
+            statePorts.sessionRepository.updateSessionEnd(sessionId, now())
+            engineObserver.onSessionCompleted(sessionId)
+        } else {
+            logger.i { "Queue of session $sessionId is empty, but the session left ${session.status}. Not completing it." }
+        }
         false
     } else {
         logger.i { "Processing batch of ${pending.size} API pages for session $sessionId" }
@@ -102,11 +106,29 @@ private suspend fun processNextApiBatch(sessionId: String): Boolean {
             if (error is CancellationException) throw error
             logger.e(error) { "Fatal error processing batch in session $sessionId. Resetting batch and pausing." }
             pending.forEach { statePorts.queueRepository.updateItemStatus(it.id, QueuedItemStatus.PENDING, null) }
-            statePorts.sessionRepository.updateSessionStatus(sessionId, PAUSED, "Fatal error during API batch: ${error.message ?: error::class.simpleName}")
-            engineObserver.onSessionPaused(sessionId)
+            pauseIfStillPausable(sessionId, "Fatal error during API batch: ${error.message ?: error::class.simpleName}")
         }
 
         result.getOrDefault(false)
+    }
+}
+
+/**
+ * The engine's own pause (a crash, a fatal batch error, pages that could not be fetched), applied only while the session
+ * can still be paused: a session finished, failed or paused by someone else keeps its status and reason. The scrape
+ * engine applies the same rule (`pauseAfterFatalError`).
+ */
+context(
+    statePorts: ApiIntegrationStatePorts,
+    engineObserver: ApiIntegrationEngineObserver
+)
+private suspend fun pauseIfStillPausable(sessionId: String, reason: String) {
+    val current = statePorts.sessionRepository.getSession(sessionId)
+    if (current == null || !current.canPause) {
+        logger.w { "Session $sessionId is ${current?.status ?: "gone"}; not pausing. Reason: $reason" }
+    } else {
+        statePorts.sessionRepository.updateSessionStatus(sessionId, PAUSED, reason)
+        engineObserver.onSessionPaused(sessionId)
     }
 }
 
@@ -208,8 +230,7 @@ private suspend fun executeApiBatchIntegration(
     if (totalExternalErrors > 0) {
         val pauseReason = apiPauseReason(fatalErrorMessages)
         logger.w(pauseReason)
-        statePorts.sessionRepository.updateSessionStatus(session.id, PAUSED, pauseReason)
-        engineObserver.onSessionPaused(session.id)
+        pauseIfStillPausable(session.id, pauseReason)
         return false
     }
 

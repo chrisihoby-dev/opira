@@ -68,10 +68,10 @@ internal suspend fun executeHarvesting(session: WebScrape, parentJob: Job?) {
         logger.i { "Completed harvesting for session ${session.id}. Total harvested: $finalHarvested" }
         engineObserver.onHarvestCompleted(session.id, finalHarvested)
         statePorts.sessionRepository.markHarvestingComplete(session.id)
-        if (finalSession?.status == HARVESTING) {
-            statePorts.sessionRepository.updateSessionStatus(session.id, HARVESTED)
-        } else {
-            logger.i { "Harvesting finished, but session status is ${finalSession?.status}. Leaving status unchanged." }
+        // Atomic: a pause (or a failure) can land at any moment since the read above, and must not be overwritten.
+        val recorded = statePorts.sessionRepository.compareAndSetStatus(session.id, expected = HARVESTING, newStatus = HARVESTED)
+        if (!recorded) {
+            logger.i { "Harvesting finished, but session ${session.id} is no longer HARVESTING. Leaving its status unchanged." }
         }
     }.onFailure { error ->
         if (error is CancellationException) {

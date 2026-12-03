@@ -123,9 +123,14 @@ private suspend fun handleEmptyQueue(session: WebScrape): Boolean {
         } else {
             COMPLETED
         }
-        statePorts.sessionRepository.updateSessionStatus(session.id, finalStatus)
-        statePorts.sessionRepository.updateSessionEnd(session.id, now())
-        engineObserver.onSessionCompleted(session.id)
+        // Atomic: a pause (or a failure) since the loop read the session must not be overwritten.
+        val completed = statePorts.sessionRepository.compareAndSetStatus(session.id, expected = session.status, newStatus = finalStatus)
+        if (completed) {
+            statePorts.sessionRepository.updateSessionEnd(session.id, now())
+            engineObserver.onSessionCompleted(session.id)
+        } else {
+            logger.i { "Queue of session ${session.id} is empty, but the session left ${session.status}. Not completing it." }
+        }
         return false
     }
 }
@@ -139,8 +144,13 @@ context(
     engineObserver: ScrapingEngineObserver
 )
 private suspend fun handleBatchScraping(session: WebScrape, pending: List<ScrapeUrl>): Boolean {
-    if (session.status == HARVESTED) {
-        statePorts.sessionRepository.updateSessionStatus(session.id, IN_PROGRESS)
+    // Atomic: if the session was paused (or failed) since the loop read it, keep that status, hand the batch back and stop.
+    if (session.status == HARVESTED &&
+        !statePorts.sessionRepository.compareAndSetStatus(session.id, expected = HARVESTED, newStatus = IN_PROGRESS)
+    ) {
+        logger.i { "Session ${session.id} left HARVESTED before its batch started. Handing the batch back." }
+        pending.forEach { statePorts.queueRepository.updateItemStatus(it.id, PENDING, null) }
+        return false
     }
 
     logger.i { "Processing batch of ${pending.size} URLs for session ${session.id}" }
