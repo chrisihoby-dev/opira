@@ -99,9 +99,11 @@ class CollectionHandler(
             } else {
                 val request = runCatching { call.receive<ResumeSessionRequest>() }.getOrNull()
                 val sanitized = when (session.dataSource) {
+                    // Exhaustive on purpose: a new source has to choose its pace limits here.
                     DataSource.GOOGLE_BOOKS -> request?.forGoogleBooks()
                     DataSource.CROSSREF -> request?.forCrossref()
-                    else -> request
+                    DataSource.BOOKS_TO_SCRAPE -> request?.forBooksToScrape()
+                    DataSource.GUTENBERG -> request?.forGutenberg()
                 }
                 val (effectiveConc, effectiveDelay) = sanitized?.concurrency to sanitized?.delayMs
                 call.application.launch {

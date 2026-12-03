@@ -40,9 +40,10 @@ Then build and install: `./gradlew :androidApp:assembleDebug`, then `adb install
 ## 2. Android 17 and later: grant the local-network permission
 
 On an Android 17 (API 37) emulator the app **cannot reach `10.0.2.2` until it is granted the local-network permission**.
-Until then the connection simply hangs, and the login screen shows *"Login credentials are invalid"* even though the
-password is right (the app shows that same message for any failure, a network one included). The tell-tale sign: nothing
-at all arrives in the stack's logs (`docker compose logs supabase-auth`).
+Until then the connection simply hangs, and once the request gives up the login screen shows *"Cannot reach the
+server. Check your connection and try again."* (builds before 2026-12-03 showed *"Login credentials are invalid"*
+instead, for any failure). The tell-tale sign: nothing at all arrives in the stack's logs
+(`docker compose logs supabase-auth`).
 
 Grant it once per install:
 
@@ -73,6 +74,6 @@ Not tested. The stack only listens on the computer's own loopback, so two change
 
 | Symptom | Likely cause |
 | :--- | :--- |
-| "Login credentials are invalid", nothing in the auth server's log | The app cannot reach the stack: the local-network permission (above), or wrong `SUPABASE_URL` in the build, or the stack is not running. |
+| "Cannot reach the server", nothing in the auth server's log | The app cannot reach the stack: the local-network permission (above), or wrong `SUPABASE_URL` in the build, or the stack is not running. |
 | "Login credentials are invalid", and a failed `/token` request (not 200) in the auth server's log | The password is wrong, or the build holds another project's anon key. |
 | The emulator cannot resolve names while a VPN runs on the computer | Start the emulator with `-dns-server <a public DNS server>`. This concerns names only: `10.0.2.2` is an address, so it is not what blocks it. |

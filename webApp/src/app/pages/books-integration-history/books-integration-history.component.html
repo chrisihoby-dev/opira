@@ -533,7 +533,7 @@
             id="dlgConcurrency"
             type="number"
             min="1"
-            max="10"
+            [max]="resumeMaxConcurrency()"
             [ngModel]="overrideConcurrency()"
             (ngModelChange)="overrideConcurrency.set($event)"
             class="w-full"

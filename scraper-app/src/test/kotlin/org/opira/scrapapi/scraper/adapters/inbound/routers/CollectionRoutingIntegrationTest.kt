@@ -67,6 +67,7 @@ import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.Colle
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.CollectionSessionsPagedResponse
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.CollectionTypeDto
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.DataSourceDto
+import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.ResumeSessionRequest
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.UrlsToCollectRequest
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionSessionsTable
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionQueueItemsTable
@@ -84,6 +85,14 @@ private const val SCRAP_SIMULATION_DELAY_MS = 500L
 private const val WAIT_POLL_MS = 50L
 private const val MAX_POLL_ATTEMPTS = 40
 private const val EXPECTED_PAUSED_AND_COMPLETED_UPDATES = 2
+
+// Pace limits for Books to Scrape (session log 2026-12-03, decision DB2), asked through the routes.
+private const val TOO_MANY_REQUESTS_AT_ONCE = 50
+private const val BOOKS_TO_SCRAPE_MOST_REQUESTS_AT_ONCE = 10
+private const val NEGATIVE_DELAY_MS = -500L
+
+// One request at a time after the resume: three simulated pages of 500 ms each need more than the usual 2 s of polling.
+private const val RESUME_MAX_POLL_ATTEMPTS = 120
 
 class CollectionRoutingIntegrationTest : BehaviorSpec() {
 
@@ -447,8 +456,8 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                 }
             }
 
-            When("pausing and resuming a stateful collection session") {
-                Then("it should pause the session and resume to COMPLETED") {
+            When("pausing and resuming a stateful collection session, asking for a pace outside the limits each time") {
+                Then("it should pause the session and resume to COMPLETED, at a pace brought back within the limits") {
                     testApplication {
                         val clientTest = createClient {
                             install(ContentNegotiation) { json(apiJsonConfig) }
@@ -485,7 +494,8 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                                 BooksCollectionRequest(
                                     type = CollectionTypeDto.SCRAPE,
                                     dataSource = DataSourceDto.BOOKS_TO_SCRAPE,
-                                    searchText = "Refactoring"
+                                    searchText = "Refactoring",
+                                    concurrency = TOO_MANY_REQUESTS_AT_ONCE
                                 )
                             )
                         }
@@ -525,27 +535,34 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                         }
                         val session = statusResponse.body<CollectionSessionResponse>()
                         session.status shouldBe "PAUSED"
+                        // It was started with the most requests at once that Books to Scrape allows
+                        session.concurrency shouldBe BOOKS_TO_SCRAPE_MOST_REQUESTS_AT_ONCE
 
-                        // Resume session
+                        // Resume session, asking for no request at all at once and a negative delay
                         val resumeResponse = clientTest.post(Resume(sessionId = sessionId)) {
+                            contentType(Json)
                             headers { append(Authorization, "Bearer $accessToken") }
+                            setBody(ResumeSessionRequest(concurrency = 0, delayMs = NEGATIVE_DELAY_MS))
                         }
                         resumeResponse shouldHaveStatus OK
                         resumeResponse.body<Map<String, String>>()["status"] shouldBe "resuming"
 
                         // Verify that the status eventually transitions to COMPLETED
-                        var currentStatus = "PAUSED"
+                        var currentSession = session
                         var attempts = 0
-                        while (currentStatus != "COMPLETED" && attempts < MAX_POLL_ATTEMPTS) {
+                        while (currentSession.status != "COMPLETED" && attempts < RESUME_MAX_POLL_ATTEMPTS) {
                             delay(WAIT_POLL_MS.milliseconds)
                             val pollResponse = clientTest.get(Status(sessionId = sessionId)) {
                                 headers { append(Authorization, "Bearer $accessToken") }
                             }
-                            currentStatus = pollResponse.body<CollectionSessionResponse>().status
+                            currentSession = pollResponse.body<CollectionSessionResponse>()
                             attempts++
                         }
 
-                        currentStatus shouldBe "COMPLETED"
+                        currentSession.status shouldBe "COMPLETED"
+                        // It ran one request at a time with no delay, instead of pausing on its first batch
+                        currentSession.concurrency shouldBe 1
+                        currentSession.delayMs shouldBe 0L
                     }
                 }
             }

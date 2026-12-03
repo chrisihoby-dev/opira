@@ -21,6 +21,7 @@ import {
 } from '../../services/collection-progress.service';
 import {PaginatorComponent} from '../../components/paginator/paginator.component';
 import {ResumeSessionRequest} from '../../services/dtos/scrapper/collection.dto';
+import {maxConcurrencyFor, withinSourcePace} from '../../utils/collection-pace.utils';
 import {Subscription} from 'rxjs';
 
 @Component({
@@ -294,6 +295,9 @@ export class BooksIntegrationHistoryComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** The most requests at once the collection service runs for the session being resumed. */
+  readonly resumeMaxConcurrency = computed(() => maxConcurrencyFor(this.sessionResuming()?.dataSource));
+
   openResumeDialog(integration: IntegrationState): void {
     this.overrideConcurrency.set(integration.concurrency ?? 3);
     this.overrideDelayMs.set(integration.delayMs ?? 0);
@@ -305,7 +309,7 @@ export class BooksIntegrationHistoryComponent implements OnInit, OnDestroy {
   }
 
   setResumePreset(concurrency: number, delayMs: number): void {
-    this.overrideConcurrency.set(concurrency);
+    this.overrideConcurrency.set(withinSourcePace(this.sessionResuming()?.dataSource, concurrency));
     this.overrideDelayMs.set(delayMs);
   }
 
@@ -313,8 +317,10 @@ export class BooksIntegrationHistoryComponent implements OnInit, OnDestroy {
     const session = this.sessionResuming();
     if (!session) return;
 
+    // The pace the service will run, so the list shows the real one before the next refresh.
+    const concurrency = withinSourcePace(session.dataSource, this.overrideConcurrency());
     const payload: ResumeSessionRequest = {
-      concurrency: this.overrideConcurrency(),
+      concurrency,
       delayMs: this.overrideDelayMs(),
     };
 
@@ -330,7 +336,7 @@ export class BooksIntegrationHistoryComponent implements OnInit, OnDestroy {
                   canPause: true,
                   canResume: false,
                   pauseReason: null,
-                  concurrency: this.overrideConcurrency(),
+                  concurrency,
                   delayMs: this.overrideDelayMs(),
                   optimisticUntil: Date.now() + 6000,
                 }

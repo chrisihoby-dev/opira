@@ -233,18 +233,37 @@ describe('BooksIntegrationHistoryComponent', () => {
     expect(component.overrideConcurrency()).toBe(1);
     expect(component.overrideDelayMs()).toBe(1500);
 
-    // Apply Turbo preset
+    // Apply Turbo preset: a Gutenberg session runs at most 3 requests at once, and the field offers no more
+    expect(component.resumeMaxConcurrency()).toBe(3);
     component.setResumePreset(5, 0);
-    expect(component.overrideConcurrency()).toBe(5);
+    expect(component.overrideConcurrency()).toBe(3);
     expect(component.overrideDelayMs()).toBe(0);
 
     component.confirmResume();
 
     expect(mockCollectionService.resumeSession).toHaveBeenCalledWith('sess-running-1', {
-      concurrency: 5,
+      concurrency: 3,
       delayMs: 0,
     });
     expect(component.sessionResuming()).toBeNull();
+  });
+
+  it('shows the pace the service will run after a resume, not a pace above the source limits', () => {
+    const pausedSession: IntegrationState = {
+      ...sampleIntegrationState,
+      status: 'PAUSED',
+      loading: false,
+      canResume: true,
+      canPause: false,
+    };
+    component.sessions.set([pausedSession]);
+
+    component.openResumeDialog(pausedSession);
+    component.overrideConcurrency.set(8); // typed into the field, above Gutenberg's limit
+    component.confirmResume();
+
+    expect(mockCollectionService.resumeSession).toHaveBeenCalledWith('sess-running-1', {concurrency: 3, delayMs: 200});
+    expect(component.sessions().find((s) => s.id === 'sess-running-1')?.concurrency).toBe(3);
   });
 
   it('should handle cancel and delete', () => {
