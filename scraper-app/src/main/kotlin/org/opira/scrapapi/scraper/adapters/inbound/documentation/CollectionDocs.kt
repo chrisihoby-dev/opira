@@ -3,12 +3,14 @@ package org.opira.scrapapi.scraper.adapters.inbound.documentation
 import io.github.smiley4.ktoropenapi.config.ResponsesConfig
 import io.github.smiley4.ktoropenapi.config.RouteConfig
 import io.ktor.http.HttpStatusCode.Companion.BadRequest
+import io.ktor.http.HttpStatusCode.Companion.Conflict
 import io.ktor.http.HttpStatusCode.Companion.InternalServerError
 import io.ktor.http.HttpStatusCode.Companion.NotFound
 import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.http.HttpStatusCode.Companion.Unauthorized
 import io.ktor.http.HttpStatusCode.Companion.UnprocessableEntity
 import org.opira.common.adapters.outbound.user.dtos.ApiError
+import org.opira.scrapapi.scraper.adapters.inbound.collection.handler.PAUSE_CONFLICT_MESSAGE
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.BooksCollectionRequest
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.CollectionSessionResponse
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.CollectionSessionsPagedResponse
@@ -260,6 +262,15 @@ fun RouteConfig.collectionSessionPauseDoc() {
                 example("session cannot be paused example") {
                     description = "Session is already paused, completed, or currently in an unpausable harvesting state"
                     value = mapOf("error" to "Session cannot be paused in its current state")
+                }
+            }
+        }
+        Conflict to {
+            description = "Conflict - The session completed, failed or was paused by the engine while the pause was applied"
+            body<Map<String, String>> {
+                example("session changed meanwhile example") {
+                    description = "The session kept the status it reached meanwhile, given in `status`"
+                    value = mapOf("error" to PAUSE_CONFLICT_MESSAGE, "status" to "COMPLETED")
                 }
             }
         }

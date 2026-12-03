@@ -22,7 +22,7 @@ class GoogleBookExtractorTest : BehaviorSpec({
         pageIndex = 0
     )
 
-    fun createTestVolume(authors: List<String>): Volume = Volume(
+    fun createTestVolume(authors: List<String>, thumbnail: String = "http://example.com/thumb.jpg"): Volume = Volume(
         kind = "books#volume",
         id = "la6aDwAAQBAJ",
         etag = "testEtag",
@@ -47,7 +47,7 @@ class GoogleBookExtractorTest : BehaviorSpec({
             panelizationSummary = null,
             imageLinks = ImageLinks(
                 smallThumbnail = "http://example.com/small.jpg",
-                thumbnail = "http://example.com/thumb.jpg"
+                thumbnail = thumbnail
             ),
             language = null,
             previewLink = null,
@@ -87,6 +87,22 @@ class GoogleBookExtractorTest : BehaviorSpec({
     )
 
     fun mapVolumeToCollectedBookInfos(volume: Volume): CollectedBook = volumeToCollectedBookInfos(volume)
+
+    Given("a Google volume whose cover link is http, with the page-curl effect, as Google gives it") {
+        val volume = createTestVolume(
+            authors = listOf("Stephen Samuel"),
+            thumbnail = "http://books.google.com/books/content?id=la6aDwAAQBAJ&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+        )
+
+        When("it is mapped to a collected book") {
+            val book = volumeToCollectedBookInfos(volume)
+
+            Then("the cover is the https link without the effect, which the web app's content policy allows") {
+                book.bookInfo.cover shouldBe
+                    "https://books.google.com/books/content?id=la6aDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+            }
+        }
+    }
 
     Given("a Google Books fetcher mock") {
         When("a successful response with books is returned") {

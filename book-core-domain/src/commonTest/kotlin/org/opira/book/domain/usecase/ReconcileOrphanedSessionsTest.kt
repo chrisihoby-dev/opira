@@ -8,7 +8,7 @@ import org.opira.book.application.ports.inbound.collection.ReconcileOrphanedSess
 import org.opira.book.application.ports.inbound.collection.ReconciliationSummary
 import org.opira.book.application.ports.outbound.collection.session.ActiveCollectionSessionsFetcher
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionFailureRecorder
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionStatusUpdater
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionPauseCasUpdater
 import org.opira.book.application.ports.outbound.collection.session.SessionLeaseRevoker
 import org.opira.book.application.usecase.collection.session.reconcileOrphanedSessions
 import org.opira.book.domain.model.book.scraped.CollectionSession
@@ -16,6 +16,7 @@ import org.opira.book.domain.model.book.scraped.CollectionSession.ApiCollection.
 import org.opira.book.domain.model.book.scraped.CollectionSession.WebScrape.SearchSession
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus
 import org.opira.book.domain.model.book.scraped.DataSource
+import org.opira.book.domain.model.book.scraped.PAUSABLE_STATUSES
 
 private const val TEST_TIMESTAMP_MS = 1_700_000_000_000L
 private const val PENDING_ERROR =
@@ -82,8 +83,9 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
         val failedSessions = mutableListOf<Triple<String, String, Instant>>()
 
         val fetcher = ActiveCollectionSessionsFetcher { activeSessions }
-        val statusUpdater = CollectionSessionStatusUpdater { id, _, reason ->
+        val pauser = CollectionSessionPauseCasUpdater { id, _, reason ->
             pausedSessions.add(id to reason)
+            true
         }
         val failureRecorder = CollectionSessionFailureRecorder { id, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
@@ -94,7 +96,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 fetchActiveSessions = fetcher,
-                statusUpdater = statusUpdater,
+                pauser = pauser,
                 recordFailure = failureRecorder,
                 leaseRevoker = leaseRevoker
             )
@@ -120,8 +122,9 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
         val failedSessions = mutableListOf<Triple<String, String, Instant>>()
 
         val fetcher = ActiveCollectionSessionsFetcher { listOf(session) }
-        val statusUpdater = CollectionSessionStatusUpdater { id, _, reason ->
+        val pauser = CollectionSessionPauseCasUpdater { id, _, reason ->
             pausedSessions.add(id to reason)
+            true
         }
         val failureRecorder = CollectionSessionFailureRecorder { id, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
@@ -132,7 +135,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 fetchActiveSessions = fetcher,
-                statusUpdater = statusUpdater,
+                pauser = pauser,
                 recordFailure = failureRecorder,
                 leaseRevoker = leaseRevoker
             )
@@ -161,8 +164,9 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
         val failedSessions = mutableListOf<Triple<String, String, Instant>>()
 
         val fetcher = ActiveCollectionSessionsFetcher { listOf(session) }
-        val statusUpdater = CollectionSessionStatusUpdater { id, _, reason ->
+        val pauser = CollectionSessionPauseCasUpdater { id, _, reason ->
             pausedSessions.add(id to reason)
+            true
         }
         val failureRecorder = CollectionSessionFailureRecorder { id, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
@@ -173,7 +177,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 fetchActiveSessions = fetcher,
-                statusUpdater = statusUpdater,
+                pauser = pauser,
                 recordFailure = failureRecorder,
                 leaseRevoker = leaseRevoker
             )
@@ -200,8 +204,9 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
         val failedSessions = mutableListOf<Triple<String, String, Instant>>()
 
         val fetcher = ActiveCollectionSessionsFetcher { listOf(session) }
-        val statusUpdater = CollectionSessionStatusUpdater { id, _, reason ->
+        val pauser = CollectionSessionPauseCasUpdater { id, _, reason ->
             pausedSessions.add(id to reason)
+            true
         }
         val failureRecorder = CollectionSessionFailureRecorder { id, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
@@ -212,7 +217,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 fetchActiveSessions = fetcher,
-                statusUpdater = statusUpdater,
+                pauser = pauser,
                 recordFailure = failureRecorder,
                 leaseRevoker = leaseRevoker
             )
@@ -240,8 +245,9 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
         val failedSessions = mutableListOf<Triple<String, String, Instant>>()
 
         val fetcher = ActiveCollectionSessionsFetcher { listOf(session) }
-        val statusUpdater = CollectionSessionStatusUpdater { id, _, reason ->
+        val pauser = CollectionSessionPauseCasUpdater { id, _, reason ->
             pausedSessions.add(id to reason)
+            true
         }
         val failureRecorder = CollectionSessionFailureRecorder { id, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
@@ -252,7 +258,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 fetchActiveSessions = fetcher,
-                statusUpdater = statusUpdater,
+                pauser = pauser,
                 recordFailure = failureRecorder,
                 leaseRevoker = leaseRevoker
             )
@@ -293,8 +299,9 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
         val failedSessions = mutableListOf<Triple<String, String, Instant>>()
 
         val fetcher = ActiveCollectionSessionsFetcher { sessions }
-        val statusUpdater = CollectionSessionStatusUpdater { id, _, reason ->
+        val pauser = CollectionSessionPauseCasUpdater { id, _, reason ->
             pausedSessions.add(id to reason)
+            true
         }
         val failureRecorder = CollectionSessionFailureRecorder { id, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
@@ -305,7 +312,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 fetchActiveSessions = fetcher,
-                statusUpdater = statusUpdater,
+                pauser = pauser,
                 recordFailure = failureRecorder,
                 leaseRevoker = leaseRevoker
             )
@@ -337,8 +344,9 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
         val failedSessions = mutableListOf<Triple<String, String, Instant>>()
 
         val fetcher = ActiveCollectionSessionsFetcher { sessions }
-        val statusUpdater = CollectionSessionStatusUpdater { id, _, reason ->
+        val pauser = CollectionSessionPauseCasUpdater { id, _, reason ->
             pausedSessions.add(id to reason)
+            true
         }
         val failureRecorder = CollectionSessionFailureRecorder { id, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
@@ -350,7 +358,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
                 currentInstant = fixedInstant,
                 pauseReason = ReconcileOrphanedSessionsUseCase.HEARTBEAT_TIMEOUT_PAUSE_REASON,
                 fetchActiveSessions = fetcher,
-                statusUpdater = statusUpdater,
+                pauser = pauser,
                 recordFailure = failureRecorder,
                 leaseRevoker = leaseRevoker
             )
@@ -364,6 +372,38 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
                 failedSessions.map { it.first to it.second } shouldContainExactly listOf(
                     "timeout-1" to "Session aborted: Worker heartbeat lost before collection could begin."
                 )
+            }
+        }
+    }
+
+    Given("a session that finished on its own after the reconciler fetched it as running") {
+        val session = createGutenbergSearchSession(
+            id = "finished-meanwhile",
+            status = CollectionSessionStatus.IN_PROGRESS,
+            isHarvestingComplete = true
+        )
+        val revokedLeases = mutableListOf<String>()
+        val pauseAttempts = mutableListOf<Set<CollectionSessionStatus>>()
+        val failedSessions = mutableListOf<String>()
+
+        When("reconcileOrphanedSessions is invoked") {
+            val summary = reconcileOrphanedSessions(
+                currentInstant = fixedInstant,
+                fetchActiveSessions = ActiveCollectionSessionsFetcher { listOf(session) },
+                // The store now holds COMPLETED, so the compare-and-pause finds nothing to pause.
+                pauser = CollectionSessionPauseCasUpdater { _, expectedAnyOf, _ ->
+                    pauseAttempts += expectedAnyOf
+                    false
+                },
+                recordFailure = CollectionSessionFailureRecorder { id, _, _ -> failedSessions += id },
+                leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
+            )
+
+            Then("it asks to pause it only from a pausable status, and counts it as neither paused nor failed") {
+                pauseAttempts shouldContainExactly listOf(PAUSABLE_STATUSES)
+                summary shouldBe ReconciliationSummary(totalReconciled = 1, pausedCount = 0, failedCount = 0)
+                failedSessions shouldBe emptyList()
+                revokedLeases shouldContainExactly listOf("finished-meanwhile")
             }
         }
     }

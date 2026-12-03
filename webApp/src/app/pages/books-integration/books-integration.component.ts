@@ -9,6 +9,7 @@ import {
   IntegrationState,
 } from '../../services/collection-progress.service';
 import {BooksCollectionRequest} from '../../services/dtos/scrapper/collection.dto';
+import {maxConcurrencyFor, withinSourcePace} from '../../utils/collection-pace.utils';
 import {InputTextModule} from 'primeng/inputtext';
 import {ButtonModule} from 'primeng/button';
 import {CardModule} from 'primeng/card';
@@ -50,6 +51,8 @@ export class BooksIntegrationComponent {
   // Advanced Web settings
   concurrency = 3;
   delayMs = 0;
+  /** The most requests at once the collection service runs for the selected source. */
+  readonly maxConcurrency = computed(() => maxConcurrencyFor(this.selectedDataSource()));
   readonly showAdvancedSettings = signal<boolean>(false);
 
   // Submission state
@@ -79,7 +82,7 @@ export class BooksIntegrationComponent {
   }
 
   setStartPreset(concurrency: number, delayMs: number): void {
-    this.concurrency = concurrency;
+    this.concurrency = withinSourcePace(this.selectedDataSource(), concurrency);
     this.delayMs = delayMs;
   }
 

@@ -240,6 +240,16 @@ describe('BooksIntegrationComponent', () => {
       expect(component.concurrency).toBe(5);
       expect(component.delayMs).toBe(0);
     });
+
+    it('keeps a preset within the limits of the selected source, and the field offers no more than that', () => {
+      component.selectedDataSource.set('GUTENBERG');
+      component.setStartPreset(5, 0);
+      expect(component.concurrency).toBe(3);
+      expect(component.maxConcurrency()).toBe(3);
+
+      component.selectedDataSource.set('BOOKS_TO_SCRAPE');
+      expect(component.maxConcurrency()).toBe(10);
+    });
   });
 
   describe('in-cockpit live progress monitoring', () => {

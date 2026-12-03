@@ -21,7 +21,17 @@ import {
 } from '../../services/collection-progress.service';
 import {PaginatorComponent} from '../../components/paginator/paginator.component';
 import {ResumeSessionRequest} from '../../services/dtos/scrapper/collection.dto';
+import {maxConcurrencyFor, withinSourcePace} from '../../utils/collection-pace.utils';
 import {Subscription} from 'rxjs';
+import {HttpErrorResponse, HttpStatusCode} from '@angular/common/http';
+
+/** The status a session kept when its pause lost the race (409 Conflict), or null for any other error. */
+function pauseConflictStatus(err: unknown): string | null {
+  if (!(err instanceof HttpErrorResponse) || err.status !== HttpStatusCode.Conflict) return null;
+  const body: unknown = err.error;
+  if (typeof body !== 'object' || body === null || !('status' in body)) return null;
+  return typeof body.status === 'string' ? body.status : null;
+}
 
 @Component({
   selector: 'app-books-integration-history',
@@ -267,32 +277,44 @@ export class BooksIntegrationHistoryComponent implements OnInit, OnDestroy {
 
   pause(id: string): void {
     this.collectionService.pauseSession(id).subscribe({
-      next: () => {
-        this.sessions.update((list) =>
-          list.map((item) =>
-            item.id === id
-              ? {
-                  ...item,
-                  status: 'PAUSED',
-                  loading: false,
-                  canPause: false,
-                  canResume: true,
-                }
-              : item,
-          ),
-        );
-        const sub = this.pageSubscriptions.get(id);
-        if (sub) {
-          sub.unsubscribe();
-          this.pageSubscriptions.delete(id);
-          this.activeStreamCount.set(this.pageSubscriptions.size);
+      next: () => this.showStoppedSession(id, 'PAUSED'),
+      error: (err: unknown) => {
+        // 409: the session completed, failed or was paused by the engine before the pause applied; show what it kept.
+        const keptStatus = pauseConflictStatus(err);
+        if (keptStatus) {
+          this.showStoppedSession(id, keptStatus);
+        } else {
+          console.error('[BooksIntegrationHistory] Failed to pause session:', err);
         }
-      },
-      error: (err) => {
-        console.error('[BooksIntegrationHistory] Failed to pause session:', err);
       },
     });
   }
+
+  /** Shows a session that is no longer running in [status], and stops following its progress. */
+  private showStoppedSession(id: string, status: string): void {
+    this.sessions.update((list) =>
+      list.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              status,
+              loading: false,
+              canPause: false,
+              canResume: status === 'PAUSED',
+            }
+          : item,
+      ),
+    );
+    const sub = this.pageSubscriptions.get(id);
+    if (sub) {
+      sub.unsubscribe();
+      this.pageSubscriptions.delete(id);
+      this.activeStreamCount.set(this.pageSubscriptions.size);
+    }
+  }
+
+  /** The most requests at once the collection service runs for the session being resumed. */
+  readonly resumeMaxConcurrency = computed(() => maxConcurrencyFor(this.sessionResuming()?.dataSource));
 
   openResumeDialog(integration: IntegrationState): void {
     this.overrideConcurrency.set(integration.concurrency ?? 3);
@@ -305,7 +327,7 @@ export class BooksIntegrationHistoryComponent implements OnInit, OnDestroy {
   }
 
   setResumePreset(concurrency: number, delayMs: number): void {
-    this.overrideConcurrency.set(concurrency);
+    this.overrideConcurrency.set(withinSourcePace(this.sessionResuming()?.dataSource, concurrency));
     this.overrideDelayMs.set(delayMs);
   }
 
@@ -313,8 +335,10 @@ export class BooksIntegrationHistoryComponent implements OnInit, OnDestroy {
     const session = this.sessionResuming();
     if (!session) return;
 
+    // The pace the service will run, so the list shows the real one before the next refresh.
+    const concurrency = withinSourcePace(session.dataSource, this.overrideConcurrency());
     const payload: ResumeSessionRequest = {
-      concurrency: this.overrideConcurrency(),
+      concurrency,
       delayMs: this.overrideDelayMs(),
     };
 
@@ -330,7 +354,7 @@ export class BooksIntegrationHistoryComponent implements OnInit, OnDestroy {
                   canPause: true,
                   canResume: false,
                   pauseReason: null,
-                  concurrency: this.overrideConcurrency(),
+                  concurrency,
                   delayMs: this.overrideDelayMs(),
                   optimisticUntil: Date.now() + 6000,
                 }

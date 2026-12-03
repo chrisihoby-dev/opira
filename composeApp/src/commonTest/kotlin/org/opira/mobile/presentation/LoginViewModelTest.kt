@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.opira.user.application.ports.inbound.auth.UserLoginUseCase
 import org.opira.user.domain.core.LoginError
+import org.opira.user.domain.core.LoginErrorSource
 import org.opira.user.domain.core.LoginSuccess
 import org.opira.user.domain.core.OAuthProviderType
 import org.opira.user.domain.core.SsoLoginCommand
@@ -165,6 +166,29 @@ class LoginViewModelTest : BehaviorSpec({
                 vm.uiState.value.email.shouldBe("user@example.com")
                 vm.uiState.value.password.shouldBe("wrong")
                 vm.uiState.value.hidePwd.shouldBeFalse()
+            }
+        }
+    }
+
+    Given("Logging in while the auth server cannot be reached") {
+        val unreachable = "Cannot reach the server. Check your connection and try again."
+        val loginUseCase = UserLoginUseCase { _ -> LoginError(listOf(unreachable), LoginErrorSource.NETWORK_ERROR) }
+        val vm = LoginViewModel(loginUseCase)
+        vm.onIntent(LoginIntent.UpdateEmail("user@example.com"))
+        vm.onIntent(LoginIntent.UpdatePassword("secret"))
+
+        When("SubmitLogin intent is dispatched") {
+            TestScope(testDispatcher).runTest {
+                vm.onIntent(LoginIntent.SubmitLogin)
+                advanceUntilIdle()
+            }
+
+            Then("the network message reaches the screen with a network source, which outlines no field") {
+                vm.uiState.value.errorMessage.shouldBe(unreachable)
+                vm.uiState.value.errorSource.shouldBe(LoginErrorSource.NETWORK_ERROR)
+                vm.uiState.value.email.shouldBe("user@example.com")
+                vm.uiState.value.password.shouldBe("secret")
+                vm.uiState.value.isLoading.shouldBeFalse()
             }
         }
     }

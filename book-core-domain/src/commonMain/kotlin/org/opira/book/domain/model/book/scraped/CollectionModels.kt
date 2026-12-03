@@ -172,7 +172,8 @@ data class CollectionSessionQuery(
     val initiatedBy: String? = null
 )
 
-private val PAUSABLE_STATUSES = setOf(
+/** The statuses from which a session can be paused, by an admin or by the engines. */
+val PAUSABLE_STATUSES: Set<CollectionSessionStatus> = setOf(
     CollectionSessionStatus.HARVESTING,
     CollectionSessionStatus.HARVESTED,
     CollectionSessionStatus.IN_PROGRESS

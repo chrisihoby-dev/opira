@@ -11,6 +11,7 @@ import io.ktor.server.websocket.sendSerialized
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.close
 import kotlinx.coroutines.launch
+import org.opira.book.application.ports.inbound.collection.PauseOutcome
 import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.DataSource
 import org.opira.book.domain.model.book.scraped.canPause
@@ -31,6 +32,9 @@ import org.opira.common.security.isSafePublicUrl
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.toResponse
 import org.slf4j.LoggerFactory
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.StartCollectionOutcome
+
+/** The 409 answer of a pause that lost the race: the session left its pausable status between the check and the pause. */
+const val PAUSE_CONFLICT_MESSAGE = "The session completed, failed or was paused by the engine before the pause was applied"
 
 class CollectionHandler(
     private val collectionService: CollectionService
@@ -86,8 +90,17 @@ class CollectionHandler(
             if (!session.canPause) {
                 call.respond(status = HttpStatusCode.BadRequest, message = mapOf("error" to "Session cannot be paused in its current state"))
             } else {
-                collectionService.pauseCollection(resource.sessionId)
-                call.respond(status = OK, message = mapOf("status" to "paused"))
+                when (val outcome = collectionService.pauseCollection(resource.sessionId)) {
+                    PauseOutcome.Paused -> call.respond(status = OK, message = mapOf("status" to "paused"))
+                    // The engine completed, failed or paused the session since the check above: say which status it kept.
+                    is PauseOutcome.NotPaused -> call.respond(
+                        status = HttpStatusCode.Conflict,
+                        message = buildMap {
+                            put("error", PAUSE_CONFLICT_MESSAGE)
+                            outcome.currentStatus?.let { put("status", it.name) }
+                        }
+                    )
+                }
             }
         }
     }
@@ -99,9 +112,11 @@ class CollectionHandler(
             } else {
                 val request = runCatching { call.receive<ResumeSessionRequest>() }.getOrNull()
                 val sanitized = when (session.dataSource) {
+                    // Exhaustive on purpose: a new source has to choose its pace limits here.
                     DataSource.GOOGLE_BOOKS -> request?.forGoogleBooks()
                     DataSource.CROSSREF -> request?.forCrossref()
-                    else -> request
+                    DataSource.BOOKS_TO_SCRAPE -> request?.forBooksToScrape()
+                    DataSource.GUTENBERG -> request?.forGutenberg()
                 }
                 val (effectiveConc, effectiveDelay) = sanitized?.concurrency to sanitized?.delayMs
                 call.application.launch {

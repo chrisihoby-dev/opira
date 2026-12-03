@@ -444,7 +444,7 @@
               name="concurrency"
               type="number"
               min="1"
-              max="10"
+              [max]="maxConcurrency()"
               [(ngModel)]="concurrency"
               placeholder="e.g., 3"
               class="w-full"
