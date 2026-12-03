@@ -35,21 +35,16 @@ jobs:
 
     steps:
       - name: Checkout Codebase
-        uses: actions/checkout@v4
-
-      - name: Make gradlew executable
-        run: chmod +x gradlew
+        uses: actions/checkout@v7
 
       - name: Set up Java 21 LTS
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: "temurin"
           java-version: "21"
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "9.8.0"
+        uses: gradle/actions/setup-gradle@v6
 
       - name: 1. Verify Konsist Architectural Guardrails
         run: ./gradlew :architecture-check:test --no-daemon
@@ -68,21 +63,16 @@ jobs:
 
     steps:
       - name: Checkout Codebase
-        uses: actions/checkout@v4
-
-      - name: Make gradlew executable
-        run: chmod +x gradlew
+        uses: actions/checkout@v7
 
       - name: Set up Java 21 LTS
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: "temurin"
           java-version: "21"
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "9.8.0"
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Run Detekt, Konsist, all test suites and Kover verification
         run: ./gradlew detekt check --continue --no-daemon
@@ -100,7 +90,7 @@ jobs:
 
       - name: Upload test, coverage and static-analysis reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: quality-gate-reports
           path: |
@@ -116,12 +106,12 @@ jobs:
 
     steps:
       - name: Checkout Codebase
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Set up Node.js 22 LTS
-        uses: actions/setup-node@v4
+      - name: Set up Node.js 26 LTS
+        uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: "npm"
           cache-dependency-path: "webApp/package-lock.json"
 
