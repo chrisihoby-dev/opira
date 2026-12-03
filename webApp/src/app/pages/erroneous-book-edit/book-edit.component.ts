@@ -114,8 +114,14 @@ export class BookEditComponent {
       `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="200" height="300" viewBox="0 0 200 300"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#eef2ff"/><stop offset="100%" stop-color="#e0e7ff"/></linearGradient></defs><rect width="200" height="300" fill="url(#g)"/><g fill="#94a3b8"><rect x="36" y="50" width="128" height="12" rx="6"/><rect x="36" y="76" width="100" height="10" rx="5"/><rect x="36" y="98" width="120" height="10" rx="5"/><rect x="36" y="120" width="108" height="10" rx="5"/></g><g fill="#cbd5e1"><rect x="36" y="162" width="128" height="8" rx="4"/><rect x="36" y="180" width="118" height="8" rx="4"/><rect x="36" y="198" width="110" height="8" rx="4"/><rect x="36" y="216" width="124" height="8" rx="4"/></g></svg>`,
     );
 
-  // Locally selected cover (data URL) takes precedence over incoming covers
+  /**
+   * The cover the admin uploaded: its path on the stack's storage, which the book is saved with. It takes precedence
+   * over the incoming covers.
+   */
   readonly uploadedCover = signal<string | null>(null);
+
+  /** True while an uploaded cover is being stored: the book cannot be saved meanwhile, or it would keep the old one. */
+  readonly uploadingCover = signal(false);
 
   readonly coverUrl = computed(
     () => {
@@ -282,6 +288,7 @@ export class BookEditComponent {
 
   /** Saves, and when that works opens the next record of the list the admin came from. */
   onSaveAndFixNext(): void {
+    if (this.uploadingCover()) return;
     this.openNextAfterSave = true;
     this.onSaveChanges();
   }
@@ -338,7 +345,7 @@ export class BookEditComponent {
   }
 
   onSaveChanges(): void {
-    if (this.saved() || this.saving()) return;
+    if (this.saved() || this.saving() || this.uploadingCover()) return;
     this.successMessage.set(null);
     this.errorMessage.set(null);
 
@@ -471,7 +478,12 @@ export class BookEditComponent {
     event.preventDefault();
   }
 
+  /**
+   * Checks the file here first (type and the 5 MB limit, for a quick answer), then stores it on the server, which
+   * checks it again from its bytes. The stored path becomes the cover the book is saved with.
+   */
   private processImageFile(file: File): void {
+    if (this.saved() || this.uploadingCover()) return;
     this.successMessage.set(null);
     this.errorMessage.set(null);
 
@@ -482,18 +494,19 @@ export class BookEditComponent {
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = typeof reader.result === 'string' ? reader.result : null;
-      if (dataUrl) {
-        this.uploadedCover.set(dataUrl);
-      } else {
-        this.errorMessage.set('Failed to read the selected image.');
-      }
-    };
-    reader.onerror = () => {
-      this.errorMessage.set('Error reading the image file.');
-    };
-    reader.readAsDataURL(file);
+    this.uploadingCover.set(true);
+    this.bookRegistration
+      .uploadCover(file)
+      .pipe(finalize(() => this.uploadingCover.set(false)))
+      .subscribe({
+        next: (res) => {
+          if (this.bookRegistration.isCoverStored(res)) {
+            this.uploadedCover.set(res.path);
+          } else {
+            this.errorMessage.set(res.errors.join(' ') || 'The cover could not be uploaded.');
+          }
+        },
+        error: () => this.errorMessage.set('The cover could not be uploaded. Try again.'),
+      });
   }
 }

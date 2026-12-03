@@ -1,7 +1,7 @@
 import {TestBed} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, convertToParamMap, provideRouter, Router} from '@angular/router';
-import {of} from 'rxjs';
+import {of, Subject, throwError} from 'rxjs';
 import {Button} from 'primeng/button';
 import {BookEditComponent} from './book-edit.component';
 import {BookRegistrationService} from '../../services/book-registration.service';
@@ -10,6 +10,7 @@ import {BookService} from '../../services/book.service';
 
 describe('BookEditComponent', () => {
   let registerBook: ReturnType<typeof vi.fn>;
+  let uploadCover: ReturnType<typeof vi.fn>;
   let searchErroneousBooks: ReturnType<typeof vi.fn>;
   let getErroneousBookById: ReturnType<typeof vi.fn>;
   let router: Router;
@@ -53,8 +54,10 @@ describe('BookEditComponent', () => {
           provide: BookRegistrationService,
           useValue: {
             registerBook,
+            uploadCover,
             isSuccess: (res: unknown) => typeof res === 'string',
             isFailure: (res: unknown) => typeof res === 'object',
+            isCoverStored: (res: {path?: unknown}) => typeof res.path === 'string',
           },
         },
       ],
@@ -75,8 +78,33 @@ describe('BookEditComponent', () => {
     return (fixture.nativeElement as HTMLElement).querySelector('form') as HTMLElement;
   }
 
+  const storedPath = '/storage/v1/object/public/images/books-cover/abc.png';
+
+  function pngFile(size = 64): File {
+    const bytes = new Uint8Array(size);
+    bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    return new File([bytes], 'cover.png', {type: 'image/png'});
+  }
+
+  function choose(fixture: ReturnType<typeof setup>, file: File): void {
+    fixture.componentInstance.onFileSelected({target: {files: [file]}} as unknown as Event);
+    fixture.detectChanges();
+  }
+
+  function coverSrc(fixture: ReturnType<typeof setup>): string | null {
+    return (fixture.nativeElement as HTMLElement).querySelector('img.cover-thumb')?.getAttribute('src') ?? null;
+  }
+
+  function saveButton(fixture: ReturnType<typeof setup>): Button {
+    const found = fixture.debugElement
+      .queryAll(By.directive(Button))
+      .find((b) => b.componentInstance.label === 'Save Changes');
+    return found?.componentInstance as Button;
+  }
+
   beforeEach(() => {
     registerBook = vi.fn().mockReturnValue(of('Book registered successfully.'));
+    uploadCover = vi.fn().mockReturnValue(of({path: storedPath}));
     searchErroneousBooks = vi.fn().mockReturnValue(of({items: []}));
     getErroneousBookById = vi.fn();
   });
@@ -130,6 +158,85 @@ describe('BookEditComponent', () => {
       fixture.componentInstance.onSaveChanges();
 
       expect(registerBook.mock.calls[0][0].fieldOrigins).toBeUndefined();
+    });
+  });
+
+  describe('uploading a cover', () => {
+    it('sends the chosen image, shows the stored cover and saves the book with its path', () => {
+      const fixture = setup('books/:id/edit', {book: erroneousRecord});
+      const file = pngFile();
+
+      choose(fixture, file);
+
+      expect(uploadCover).toHaveBeenCalledWith(file);
+      expect(coverSrc(fixture)).toBe(storedPath);
+
+      fixture.componentInstance.onSaveChanges();
+
+      expect(registerBook.mock.calls[0][0].cover).toBe(storedPath);
+    });
+
+    it('does not send a file the page already refuses, and says why', () => {
+      const fixture = setup('books/:id/edit', {book: erroneousRecord});
+
+      choose(fixture, new File(['<svg></svg>'], 'cover.svg', {type: 'image/svg+xml'}));
+
+      expect(uploadCover).not.toHaveBeenCalled();
+      expect((fixture.nativeElement as HTMLElement).querySelector('.alert.error')?.textContent).toContain('SVG is not allowed');
+    });
+
+    it('does not send a file over 5 MB', () => {
+      const fixture = setup('books/:id/edit', {book: erroneousRecord});
+
+      choose(fixture, pngFile(5 * 1024 * 1024 + 1));
+
+      expect(uploadCover).not.toHaveBeenCalled();
+      expect(fixture.componentInstance.errorMessage()).toContain('too large');
+    });
+
+    it('shows the reason the server refused the file, and keeps the cover it had', () => {
+      uploadCover.mockReturnValue(of({type: 'VALIDATION_ERROR', errors: ['Please select a valid raster image file.']}));
+      const fixture = setup('books/:id/edit', {book: erroneousRecord});
+      const before = coverSrc(fixture);
+
+      choose(fixture, pngFile());
+
+      expect(fixture.componentInstance.errorMessage()).toBe('Please select a valid raster image file.');
+      expect(coverSrc(fixture)).toBe(before);
+      expect(fixture.componentInstance.uploadedCover()).toBeNull();
+    });
+
+    it('says so when the upload itself fails', () => {
+      uploadCover.mockReturnValue(throwError(() => new Error('offline')));
+      const fixture = setup('books/:id/edit', {book: erroneousRecord});
+
+      choose(fixture, pngFile());
+
+      expect(fixture.componentInstance.errorMessage()).toBe('The cover could not be uploaded. Try again.');
+      expect(fixture.componentInstance.uploadingCover()).toBe(false);
+    });
+
+    it('cannot save the book while the cover is still uploading', () => {
+      const pending = new Subject<{path: string}>();
+      uploadCover.mockReturnValue(pending);
+      const fixture = setup('books/:id/edit', {book: erroneousRecord});
+
+      choose(fixture, pngFile());
+
+      expect(saveButton(fixture).disabled).toBe(true);
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Uploading the cover');
+      fixture.componentInstance.onSaveChanges();
+      fixture.componentInstance.onSaveAndFixNext();
+      expect(registerBook).not.toHaveBeenCalled();
+
+      pending.next({path: storedPath});
+      pending.complete();
+      fixture.detectChanges();
+
+      expect(saveButton(fixture).disabled).toBe(false);
+      fixture.componentInstance.onSaveChanges();
+      expect(registerBook.mock.calls[0][0].cover).toBe(storedPath);
+      expect(searchErroneousBooks).not.toHaveBeenCalled();
     });
   });
 

@@ -1,12 +1,15 @@
 package org.opira.bookapi.application.adapters.inbound.routers.openapidocs
 
 import io.github.smiley4.ktoropenapi.config.RouteConfig
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode.Companion.BadRequest
 import io.ktor.http.HttpStatusCode.Companion.InternalServerError
+import io.ktor.http.HttpStatusCode.Companion.PayloadTooLarge
 import io.ktor.http.HttpStatusCode.Companion.TooManyRequests
 import io.ktor.http.HttpStatusCode.Companion.UnprocessableEntity
 import io.ktor.http.HttpStatusCode.Companion.NotFound
 import io.ktor.http.HttpStatusCode.Companion.OK
+import org.opira.bookapi.application.adapters.inbound.book.service.COVER_TOO_LARGE
 import org.opira.bookapi.application.adapters.inbound.book.service.EXTERNAL_ERROR
 import org.opira.bookapi.application.adapters.inbound.book.service.VALIDATION_ERROR
 import org.opira.bookapi.application.adapters.inbound.errorFixer.service.NOT_FOUND_ERROR
@@ -25,6 +28,7 @@ import org.opira.common.dtos.BookErrorRequest
 import org.opira.common.dtos.BookInfosRequest
 import org.opira.common.dtos.BookResponse
 import org.opira.common.dtos.CollectedBookDto
+import org.opira.common.dtos.CoverUploadResponse
 import org.opira.common.adapters.outbound.book.dtos.ValidationFailedSummaryDto
 import org.opira.common.adapters.outbound.book.dtos.InfrastructureErrorSummaryDto
 import org.opira.common.adapters.outbound.book.dtos.PageParsingErrorSummaryDto
@@ -223,6 +227,71 @@ fun RouteConfig.bookRegistrationDoc() {
                     value = BookResponse.Failure(
                         type = EXTERNAL_ERROR,
                         errors = listOf("Upstream service not reachable", "Timeout while fetching metadata")
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Documents: POST `/books/covers` (signed-in admins only).
+ *
+ * The body is the image file itself. Returns:
+ * - 200 OK with a [CoverUploadResponse] (the path the book is then registered with as its cover)
+ * - 400 Bad Request with [BookResponse.Failure] when the file is empty or not a JPEG, PNG, WebP or GIF image
+ * - 413 Payload Too Large with [BookResponse.Failure] when it is over 5 MB
+ * - 500 Internal Server Error with [BookResponse.Failure] when the storage failed
+ */
+fun RouteConfig.bookCoverUploadDoc() {
+    summary = "Cover upload"
+    description = "Stores a cover image and answers its path on the stack's own storage. The type is read from the " +
+        "file's bytes, never from its name or declared type. At most 5 MB. Requires 'admin' role."
+    securitySchemeNames("JwtBearer")
+    request {
+        body<ByteArray> {
+            description = "The image file (JPEG, PNG, WebP or GIF)"
+            mediaTypes(ContentType.Image.JPEG, ContentType.Image.PNG, ContentType("image", "webp"), ContentType.Image.GIF)
+        }
+    }
+    response {
+        OK to {
+            description = "Cover stored"
+            body<CoverUploadResponse> {
+                example("cover upload success example") {
+                    value = CoverUploadResponse(
+                        path = "/storage/v1/object/public/images/books-cover/" +
+                            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad.png"
+                    )
+                }
+            }
+        }
+        BadRequest to {
+            description = "The file is empty or not an accepted image"
+            body<BookResponse.Failure> {
+                example("cover upload not an image example") {
+                    value = BookResponse.Failure(
+                        type = VALIDATION_ERROR,
+                        errors = listOf("Please select a valid raster image file (PNG, JPG, WEBP, or GIF). SVG is not allowed.")
+                    )
+                }
+            }
+        }
+        PayloadTooLarge to {
+            description = "The file is over 5 MB"
+            body<BookResponse.Failure> {
+                example("cover upload too large example") {
+                    value = BookResponse.Failure(type = COVER_TOO_LARGE, errors = listOf("Image is too large (max 5 MB)."))
+                }
+            }
+        }
+        InternalServerError to {
+            description = INTERNAL_SERVER_ERROR
+            body<BookResponse.Failure> {
+                example("cover upload storage error example") {
+                    value = BookResponse.Failure(
+                        type = EXTERNAL_ERROR,
+                        errors = listOf("The cover could not be stored. Try again later.")
                     )
                 }
             }

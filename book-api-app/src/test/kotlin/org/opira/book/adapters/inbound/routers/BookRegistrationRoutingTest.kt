@@ -16,6 +16,7 @@ import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.testing.testApplication
 import org.opira.book.application.ports.inbound.book.BooksValidationResult.ValidationSuccess
 import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCase
+import org.opira.bookapi.application.adapters.inbound.book.service.BookCoverService
 import org.opira.bookapi.application.adapters.inbound.book.service.BooksRegistrationService
 import org.opira.bookapi.application.adapters.inbound.configureBookRegistrationRouting
 import org.opira.common.dtos.BookInfosRequest
@@ -56,6 +57,7 @@ private suspend fun postRegistration(token: String?): Pair<HttpStatusCode, Boole
                     erroneousBookDetailsFetcher = { null },
                 )
             }
+            dependencies.provide { BookCoverService { error("covers are not used by this test") } }
             configureHTTPConf()
             configureAuth()
             configureBookRegistrationRouting()

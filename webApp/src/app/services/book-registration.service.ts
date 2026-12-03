@@ -7,6 +7,8 @@ import {
   BookInfosRequest,
   BookRegisterFailureResponse,
   BookRegisterResponse,
+  CoverUploadResponse,
+  CoverUploadResult,
 } from './dtos/book-registration/book-registration.dto';
 import {environment} from '../../environments/environment';
 
@@ -60,6 +62,29 @@ export class BookRegistrationService {
           }),
         ) as unknown as Observable<BookRegisterResponse>
     );
+  }
+
+  /**
+   * POST /books/covers
+   * Stores a cover image (admins only): the file itself is the body, sent with its own content type. The server
+   * reads the type from the bytes and refuses anything that is not a JPEG, PNG, WebP or GIF of at most 5 MB.
+   *
+   * Emits the stored path, or the failure body for 400, 413 and 500; other errors stay on the error channel.
+   */
+  uploadCover(file: File): Observable<CoverUploadResult> {
+    return this.http.post<CoverUploadResponse>(`${this.baseUrl}/books/covers`, file).pipe(
+      catchError((err: HttpErrorResponse) => {
+        const body: unknown = err.error;
+        if ([400, 413, 500].includes(err.status) && this.isFailure(body as BookRegisterResponse)) {
+          return of(body as BookRegisterFailureResponse);
+        }
+        return throwError(() => err);
+      }),
+    );
+  }
+
+  isCoverStored(res: CoverUploadResult): res is CoverUploadResponse {
+    return typeof (res as CoverUploadResponse).path === 'string';
   }
 
   /** Type guards for consumers */

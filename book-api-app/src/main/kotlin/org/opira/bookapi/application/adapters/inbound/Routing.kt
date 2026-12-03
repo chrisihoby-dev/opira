@@ -14,6 +14,7 @@ import org.opira.bookapi.application.adapters.inbound.auth.service.Authenticatio
 import org.opira.bookapi.application.adapters.inbound.book.router.bookRegistrationRoutes
 import org.opira.bookapi.application.adapters.inbound.book.router.bookSearchRoutes
 import org.opira.bookapi.application.adapters.inbound.book.service.BookSearchService
+import org.opira.bookapi.application.adapters.inbound.book.service.BookCoverService
 import org.opira.bookapi.application.adapters.inbound.book.service.BooksRegistrationService
 import org.opira.bookapi.application.adapters.inbound.collection.router.bookProcessingRoutes
 import org.opira.bookapi.application.adapters.inbound.collection.service.IntegrationProcessService
@@ -154,12 +155,13 @@ fun Application.configureBookErrorsHandlingRouting() {
  */
 fun Application.configureBookRegistrationRouting() {
     val booksRegistrationService: BooksRegistrationService by dependencies
+    val bookCoverService: BookCoverService by dependencies
     routing {
         route({
             tags = listOf("Book Registration API")
-            description = "Endpoints for registering single books"
+            description = "Endpoints for registering single books and storing their covers"
         }) {
-            bookRegistrationRoutes(booksRegistrationService)
+            bookRegistrationRoutes(booksRegistrationService, bookCoverService)
         }
     }
 }

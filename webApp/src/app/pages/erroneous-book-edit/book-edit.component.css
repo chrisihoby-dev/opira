@@ -82,6 +82,11 @@
   gap: 1rem;
 }
 
+.upload-status {
+  color: #4f46e5; /* Opira indigo */
+  font-weight: 500;
+}
+
 .fake-link {
   background: none;
   border: none;

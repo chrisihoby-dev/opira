@@ -11,6 +11,8 @@ private const val DEFAULT_LOOKUP_TIMEOUT_SECONDS = 8L
 private const val DEFAULT_FIX_RATE_LIMIT_PER_MINUTE = 10
 private const val DEFAULT_FIX_DAILY_CAP = 500
 private const val DEFAULT_FIX_CACHE_TTL_MINUTES = 10L
+private const val DEFAULT_STORAGE_BUCKET = "images"
+private const val DEFAULT_COVER_FOLDER = "books-cover"
 
 data class AdminBootstrapConfig(
     val email: String = EMPTY_STRING,
@@ -21,6 +23,10 @@ data class AdminBootstrapConfig(
 /** A true/false setting that is off when absent or not exactly `true` or `false`. */
 private fun ApplicationConfig.flag(path: String): Boolean =
     propertyOrNull(path)?.getString()?.toBooleanStrictOrNull() ?: false
+
+/** A text setting, or [default] when it is absent. */
+private fun ApplicationConfig.text(path: String, default: String): String =
+    propertyOrNull(path)?.getString() ?: default
 
 data class AppConfig(
     val openRouterApiKey: String,
@@ -36,6 +42,9 @@ data class AppConfig(
     val databaseEndpoint: String,
     val supabaseDomain: String,
     val supabaseServiceRoleKey: String,
+    /** The public Storage bucket covers are stored in, and the folder inside it. */
+    val storageBucket: String = DEFAULT_STORAGE_BUCKET,
+    val coverFolder: String = DEFAULT_COVER_FOLDER,
     val firebaseServiceAccountPath: String,
     val appBaseUrl: String,
     val adminBootstrap: AdminBootstrapConfig = AdminBootstrapConfig(),
@@ -60,6 +69,8 @@ data class AppConfig(
                 databaseEndpoint = config.property("database.endpoint").getString(),
                 supabaseDomain = config.propertyOrNull("supabase.domain")?.getString() ?: EMPTY_STRING,
                 supabaseServiceRoleKey = config.propertyOrNull("supabase.auth.serviceRole")?.getString() ?: EMPTY_STRING,
+                storageBucket = config.text("supabase.storage.bucket-name", DEFAULT_STORAGE_BUCKET),
+                coverFolder = config.text("supabase.storage.books-image-folder", DEFAULT_COVER_FOLDER),
                 firebaseServiceAccountPath = config.propertyOrNull("firebase.service-account-path")?.getString() ?: DEFAULT_FIREBASE_PATH,
                 appBaseUrl = config.property("api.app-base-url").getString(),
                 adminBootstrap = AdminBootstrapConfig(

@@ -12,6 +12,13 @@ sealed class BookResponse {
     data class Failure(val type: String, val errors: List<String>) : BookResponse()
 }
 
+/**
+ * A stored cover. [path] is served by the stack's own storage (`/storage/v1/object/public/...`), not a full address:
+ * it is what the book is registered with as its `cover`.
+ */
+@Serializable
+data class CoverUploadResponse(val path: String)
+
 @Serializable
 data class BookInfosRequest(
     val id: String,

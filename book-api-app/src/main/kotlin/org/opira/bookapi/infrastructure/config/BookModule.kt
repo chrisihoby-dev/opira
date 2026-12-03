@@ -1,17 +1,21 @@
 package org.opira.bookapi.infrastructure.config
 
 import arrow.core.curried
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.storage.storage
 import io.ktor.server.plugins.di.DependencyRegistry
 import io.ktor.server.plugins.di.resolve
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCase
 import org.opira.book.application.ports.inbound.book.BooksValidationUseCase
+import org.opira.book.application.ports.inbound.book.SaveUploadedCoverUseCase
 import org.opira.book.application.ports.inbound.collection.CollectedBooksIntegrationUseCase
 import org.opira.book.application.ports.inbound.errorFixer.BookErrorFixUseCase
 import org.opira.book.application.ports.outbound.book.BookDetailsFetcher
 import org.opira.book.application.ports.outbound.book.BookEntitiesSaver
 import org.opira.book.application.ports.outbound.book.BookFacetsFetcher
+import org.opira.book.application.ports.outbound.book.CoverImageSaver
 import org.opira.book.application.ports.outbound.book.BooksPaginatedSearcher
 import org.opira.book.application.ports.outbound.book.ResolvedRecordsPurger
 import org.opira.book.application.ports.outbound.book.ValidBookIsbnLookup
@@ -27,7 +31,9 @@ import org.opira.book.application.usecase.errorFixer.proposeBookFix
 import org.opira.book.application.usecase.errorFixer.proposeBookFixWithinLimits
 import org.opira.book.application.usecase.collection.integrateCollectedBooks
 import org.opira.book.application.usecase.book.saveAndValidateBooks
+import org.opira.book.application.usecase.book.saveUploadedCover
 import org.opira.book.application.usecase.book.validateBooks
+import org.opira.bookapi.application.adapters.inbound.book.service.BookCoverService
 import org.opira.bookapi.application.adapters.inbound.book.service.BookSearchService
 import org.opira.bookapi.application.adapters.inbound.book.service.BooksRegistrationService
 import org.opira.bookapi.application.adapters.inbound.collection.service.IntegrationProcessService
@@ -47,6 +53,7 @@ import org.opira.bookapi.application.adapters.outbound.persistence.MongoResolved
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoValidatedBookRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.model.BookSource.API
 import org.opira.bookapi.application.adapters.outbound.persistence.model.BookSource.SCRAP
+import org.opira.bookapi.application.adapters.outbound.storage.SupabaseCoverImageSaver
 
 internal const val QUALIFIER_VALIDATE_AND_SAVE_BOOK = "validateAndSaveBook"
 private const val QUALIFIER_SCRAP = "scrap"
@@ -221,5 +228,13 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
             erroneousBookDetailsFetcher = ErroneousBookDetailsFetcher(mongoCollectedBookRepository::getErroneousBookById),
         )
     }
+
+    // Uploaded covers: stored in the stack's Supabase Storage with the book API's service-role client.
+    provide { SupabaseCoverImageSaver(resolve<SupabaseClient>().storage.from(config.storageBucket), config.coverFolder) }
+    provide<SaveUploadedCoverUseCase> {
+        val coverSaver = CoverImageSaver(resolve<SupabaseCoverImageSaver>()::save)
+        SaveUploadedCoverUseCase { bytes -> saveUploadedCover(saveCoverImage = coverSaver, bytes = bytes) }
+    }
+    provide { BookCoverService(saveUploadedCover = resolve()) }
 }
 

@@ -13,14 +13,20 @@
         @if (provenance('cover'); as p) {
           <div><span class="origin-badge" [class.catalog]="p.origin === 'LOOKUP'">Cover: {{ p.label }}</span></div>
         }
-        <div>
-          Drag-and-drop file upload or
-          <button class="fake-link" type="button" (click)="onChangeCover()">browse here</button>
-          .
-        </div>
+        @if (uploadingCover()) {
+          <div class="upload-status" role="status">Uploading the cover…</div>
+        } @else {
+          <div>
+            Drag-and-drop file upload or
+            <button class="fake-link" type="button" (click)="onChangeCover()">browse here</button>
+            .
+          </div>
+        }
         <p-button
           label="Change Cover"
           styleClass="p-button-outlined p-button-sm"
+          [loading]="uploadingCover()"
+          [disabled]="uploadingCover()"
           (onClick)="onChangeCover()"
         ></p-button>
       </div>
@@ -185,14 +191,14 @@
           <p-button
             label="Save Changes"
             [styleClass]="editsErroneousBook ? 'p-button-outlined' : ''"
-            [disabled]="bookForm().invalid() || saving()"
+            [disabled]="bookForm().invalid() || saving() || uploadingCover()"
             (onClick)="onSaveChanges()"
           ></p-button>
           @if (editsErroneousBook) {
             <p-button
               label="Save and fix the next"
               icon="pi pi-forward"
-              [disabled]="bookForm().invalid() || saving()"
+              [disabled]="bookForm().invalid() || saving() || uploadingCover()"
               (onClick)="onSaveAndFixNext()"
             ></p-button>
           }

@@ -29,3 +29,14 @@ export interface BookRegisterFailureResponse {
 
 // Polymorphic union for convenience
 export type BookRegisterResponse = string | BookRegisterFailureResponse;
+
+/**
+ * A stored cover (POST /books/covers, HTTP 200). `path` is served by the stack's own storage
+ * (`/storage/v1/object/public/...`) from the web app's origin; the book is registered with it as its `cover`.
+ */
+export interface CoverUploadResponse {
+  path: string;
+}
+
+/** The stored cover, or why it was refused: 400 (not an image), 413 (over 5 MB) or 500 (storage failure). */
+export type CoverUploadResult = CoverUploadResponse | BookRegisterFailureResponse;
