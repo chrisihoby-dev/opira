@@ -12,6 +12,7 @@ import org.opira.book.application.ports.inbound.collection.GetCollectedItemsUseC
 import org.opira.book.application.ports.inbound.collection.GetCollectionSessionUseCase
 import org.opira.book.application.ports.inbound.collection.ListCollectionSessionsUseCase
 import org.opira.book.application.ports.inbound.collection.PauseCollectionUseCase
+import org.opira.book.application.ports.inbound.collection.PauseOutcome
 import org.opira.book.application.ports.inbound.collection.ResumeCollectionUseCase
 import org.opira.book.application.ports.inbound.collection.StartCollectionUseCase
 import org.opira.book.domain.model.book.scraped.CollectionSession
@@ -65,7 +66,7 @@ class CollectionServiceTest : BehaviorSpec({
 
     val dummyGetCollectedItems = GetCollectedItemsUseCase { emptyList() }
     val dummyStartCollection = StartCollectionUseCase { "new-session-id" }
-    val dummyPauseCollection = PauseCollectionUseCase { }
+    val dummyPauseCollection = PauseCollectionUseCase { PauseOutcome.Paused }
     val dummyResumeCollection = ResumeCollectionUseCase { _, _, _ -> }
     val dummyListSessions = ListCollectionSessionsUseCase {
         CollectionSessionPagedResult(

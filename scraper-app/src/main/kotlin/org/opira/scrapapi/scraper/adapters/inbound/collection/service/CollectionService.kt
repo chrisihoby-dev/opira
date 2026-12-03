@@ -14,6 +14,7 @@ import org.opira.book.application.ports.inbound.collection.GetCollectedItemsUseC
 import org.opira.book.application.ports.inbound.collection.GetCollectionSessionUseCase
 import org.opira.book.application.ports.inbound.collection.ListCollectionSessionsUseCase
 import org.opira.book.application.ports.inbound.collection.PauseCollectionUseCase
+import org.opira.book.application.ports.inbound.collection.PauseOutcome
 import org.opira.book.application.ports.inbound.collection.ResumeCollectionUseCase
 import org.opira.book.application.ports.inbound.collection.StartCollectionUseCase
 import org.opira.book.domain.model.book.scraped.CollectedBookInfos
@@ -97,10 +98,15 @@ class CollectionService(
         return outcome
     }
 
-    suspend fun pauseCollection(sessionId: String) {
+    suspend fun pauseCollection(sessionId: String): PauseOutcome {
         logger.info("Pausing collection session '{}'", sessionId)
-        pauseCollectionUseCase(sessionId)
-        logger.info("Paused collection session '{}'", sessionId)
+        val outcome = pauseCollectionUseCase(sessionId)
+        when (outcome) {
+            PauseOutcome.Paused -> logger.info("Paused collection session '{}'", sessionId)
+            is PauseOutcome.NotPaused ->
+                logger.info("Collection session '{}' was not paused: it is now {}", sessionId, outcome.currentStatus)
+        }
+        return outcome
     }
 
     suspend fun resumeCollection(sessionId: String, concurrency: Int? = null, delayMs: Long? = null) {

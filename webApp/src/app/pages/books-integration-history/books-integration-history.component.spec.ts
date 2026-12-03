@@ -1,6 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {provideRouter} from '@angular/router';
-import {of, Subject} from 'rxjs';
+import {of, Subject, throwError} from 'rxjs';
+import {HttpErrorResponse, HttpStatusCode} from '@angular/common/http';
 import {BooksIntegrationHistoryComponent} from './books-integration-history.component';
 import {CollectionService} from '../../services/collection.service';
 import {
@@ -205,6 +206,42 @@ describe('BooksIntegrationHistoryComponent', () => {
       status: undefined,
       dataSource: 'GUTENBERG',
     });
+  });
+
+  it('should show the status a session kept when its pause lost the race (409)', () => {
+    mockCollectionService.pauseSession.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: HttpStatusCode.Conflict,
+            error: {error: 'The session completed before the pause was applied', status: 'COMPLETED'},
+          }),
+      ),
+    );
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    component.pause('sess-running-1');
+
+    const kept = component.sessions().find((s) => s.id === 'sess-running-1');
+    expect(kept?.status).toBe('COMPLETED');
+    expect(kept?.canPause).toBe(false);
+    expect(kept?.canResume).toBe(false);
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  it('should leave the session as it was when the pause fails for another reason', () => {
+    mockCollectionService.pauseSession.mockReturnValue(
+      throwError(() => new HttpErrorResponse({status: HttpStatusCode.InternalServerError})),
+    );
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const before = component.sessions().find((s) => s.id === 'sess-running-1');
+
+    component.pause('sess-running-1');
+
+    expect(component.sessions().find((s) => s.id === 'sess-running-1')).toEqual(before);
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 
   it('should pause an in-progress session', () => {

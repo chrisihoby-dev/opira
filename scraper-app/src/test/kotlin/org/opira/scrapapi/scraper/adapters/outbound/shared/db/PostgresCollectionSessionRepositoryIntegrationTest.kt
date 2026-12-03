@@ -572,6 +572,20 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
                 }
             }
 
+            When("compare-and-pause without a reason meets a session resumed after an earlier pause") {
+                insertSessionRecord(database, sessionId, CollectionSessionStatus.IN_PROGRESS, now().toEpochMilliseconds())
+                repository.updateSessionStatus(sessionId, CollectionSessionStatus.PAUSED, pauseReason = "rate limited")
+                repository.compareAndSetStatus(sessionId, CollectionSessionStatus.PAUSED, CollectionSessionStatus.HARVESTING)
+                val paused = repository.compareAndPause(sessionId, PAUSABLE_STATUSES, pauseReason = null)
+                val session = repository.getSession(sessionId)
+
+                Then("it pauses the session and leaves no reason behind, not the earlier one") {
+                    paused.shouldBeTrue()
+                    session?.status shouldBe CollectionSessionStatus.PAUSED
+                    session?.pauseReason shouldBe null
+                }
+            }
+
             When("compare-and-pause meets an unknown session") {
                 val paused = repository.compareAndPause("no-such-session", PAUSABLE_STATUSES, pauseReason = "anything")
 

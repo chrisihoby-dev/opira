@@ -9,6 +9,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.opira.book.application.ports.inbound.collection.PauseOutcome
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
 import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
@@ -20,6 +21,7 @@ import org.opira.book.domain.model.book.scraped.CollectionSession.WebScrape
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.HARVESTING
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.IN_PROGRESS
+import org.opira.book.domain.model.book.scraped.PAUSABLE_STATUSES
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.PAUSED
 import kotlin.math.absoluteValue
 import kotlin.random.Random
@@ -100,18 +102,28 @@ suspend fun startStatefulScraping(session: WebScrape) {
 }
 
 /**
- * Pauses an active scraping session by transitioning its status to [PAUSED] and notifying observers.
- * The owning worker's watchdog will detect this status change and cooperatively cancel its jobs.
+ * An admin's pause of an active session, in one atomic step: the session becomes PAUSED (with no reason) only if it is
+ * still pausable. Only then is its lease revoked and the pause reported; the owning worker's watchdog sees the status
+ * change and cooperatively cancels its jobs.
+ *
+ * The route checked [canPause][org.opira.book.domain.model.book.scraped.canPause] before calling this, but the engine
+ * keeps running: a session that completed, failed or was paused by the engine since then keeps that status, and the
+ * caller learns which one through [PauseOutcome.NotPaused].
  */
 context(
     sessionRepository: CollectionSessionRepository,
     scrapingEngineObserver: ScrapingEngineObserver,
     leaseRevoker: SessionLeaseRevoker
 )
-suspend fun pauseStatefulScraping(sessionId: String) {
-    sessionRepository.updateSessionStatus(sessionId, PAUSED)
+suspend fun pauseStatefulScraping(sessionId: String): PauseOutcome {
+    if (!sessionRepository.compareAndPause(sessionId, expectedAnyOf = PAUSABLE_STATUSES, pauseReason = null)) {
+        val currentStatus = sessionRepository.getSession(sessionId)?.status
+        logger.i { "Session $sessionId is ${currentStatus ?: "gone"}, no longer pausable; the admin's pause is not applied." }
+        return PauseOutcome.NotPaused(currentStatus)
+    }
     leaseRevoker.revokeLease(sessionId)
     scrapingEngineObserver.onSessionPaused(sessionId)
+    return PauseOutcome.Paused
 }
 
 /**

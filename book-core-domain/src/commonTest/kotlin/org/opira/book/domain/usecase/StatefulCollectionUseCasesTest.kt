@@ -1127,7 +1127,7 @@ open class FakeCollectionSessionRepository : CollectionSessionRepository, Collec
     override suspend fun compareAndPause(
         sessionId: String,
         expectedAnyOf: Set<CollectionSessionStatus>,
-        pauseReason: String
+        pauseReason: String?
     ): Boolean {
         lock.withLock {
             val session = sessions[sessionId] ?: return false

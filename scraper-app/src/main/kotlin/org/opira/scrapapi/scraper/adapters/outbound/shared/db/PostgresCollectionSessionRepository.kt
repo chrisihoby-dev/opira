@@ -221,7 +221,7 @@ class PostgresCollectionSessionRepository(private val database: Database) : Coll
     override suspend fun compareAndPause(
         sessionId: String,
         expectedAnyOf: Set<CollectionSessionStatus>,
-        pauseReason: String
+        pauseReason: String?
     ): Boolean = database.dbQuery {
         val updatedRows = CollectionSessionsTable.update({
             (CollectionSessionsTable.id eq sessionId) and (CollectionSessionsTable.status inList expectedAnyOf)
