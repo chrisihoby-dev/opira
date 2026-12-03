@@ -77,6 +77,21 @@ describe('BookDetailComponent', () => {
     expect(compiled.querySelector('.preview-action-btn')).toBeTruthy();
   });
 
+  it('shows a cover stored on the stack from its path, and the placeholder for a cover it cannot show', async () => {
+    const stored =
+      '/storage/v1/object/public/images/books-cover/ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad.png';
+    const coverOf = async (cover: string) => {
+      const fixture = TestBed.createComponent(BookDetailComponent);
+      fixture.componentInstance['bookResource']['set']?.({...mockBook, cover});
+      fixture.detectChanges();
+      await fixture.whenStable();
+      return (fixture.nativeElement as HTMLElement).querySelector('.cover-image')?.getAttribute('src');
+    };
+
+    expect(await coverOf(stored)).toBe(stored);
+    expect(await coverOf('data:image/png;base64,iVBORw0KGgo=')).toContain('data:image/svg+xml');
+  });
+
   it('labels a synopsis written by AI, and only that', async () => {
     const aiBook: BookDto = {...mockBook, descriptionAiWritten: true};
     const fixture = TestBed.createComponent(BookDetailComponent);

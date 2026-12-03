@@ -37,6 +37,7 @@ import compose.icons.FeatherIcons
 import compose.icons.feathericons.BookOpen
 import compose.icons.feathericons.Download
 import org.opira.book.domain.model.book.model.BookSummaryItem
+import org.opira.mobile.presentation.coverAddress
 import org.opira.mobile.theme.BookSpineShape
 import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.OpiraBrandColors
@@ -93,7 +94,7 @@ private fun BookCardCover(
     rawCoverUrl: String?,
     title: String,
 ) {
-    val coverUrl = normalizedCoverUrl(rawCoverUrl)
+    val coverUrl = coverAddress(rawCoverUrl, LocalStackUrl.current)
     val hasCover = coverUrl != null
     var isLoading by remember(coverUrl) { mutableStateOf(hasCover) }
     var isError by remember(coverUrl) { mutableStateOf(!hasCover) }
@@ -312,14 +313,6 @@ private fun CategoryBadge(text: String) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
         )
-    }
-}
-
-internal fun normalizedCoverUrl(cover: String?): String? {
-    val normalized = cover?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-    return normalized.takeIf {
-        it.startsWith(prefix = "http://", ignoreCase = true) ||
-            it.startsWith(prefix = "https://", ignoreCase = true)
     }
 }
 

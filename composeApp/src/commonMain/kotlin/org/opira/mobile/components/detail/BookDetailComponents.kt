@@ -48,7 +48,8 @@ import compose.icons.feathericons.Download
 import compose.icons.feathericons.FileText
 import compose.icons.feathericons.Globe
 import compose.icons.feathericons.Tag
-import org.opira.mobile.components.cards.normalizedCoverUrl
+import org.opira.mobile.components.cards.LocalStackUrl
+import org.opira.mobile.presentation.coverAddress
 import org.opira.mobile.theme.BookSpineShape
 import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.OpiraBrandColors
@@ -79,7 +80,7 @@ fun BookCoverPoster(
     rawCoverUrl: String?,
     modifier: Modifier = Modifier,
 ) {
-    val coverUrl = normalizedCoverUrl(rawCoverUrl)
+    val coverUrl = coverAddress(rawCoverUrl, LocalStackUrl.current)
     val hasCover = coverUrl != null
     var isLoading by remember(coverUrl) { mutableStateOf(hasCover) }
     var isError by remember(coverUrl) { mutableStateOf(!hasCover) }

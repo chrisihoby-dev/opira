@@ -1,6 +1,7 @@
 import {
   isTrustedApiUrl,
   sanitizeOAuthError,
+  toSafeCoverUrl,
   toSafeExternalUrl,
   validateRasterImageFile,
 } from './security.utils';
@@ -51,6 +52,42 @@ describe('security.utils', () => {
       expect(toSafeExternalUrl('not-a-valid-url')).toBeNull();
       expect(toSafeExternalUrl('')).toBeNull();
       expect(toSafeExternalUrl(null)).toBeNull();
+    });
+  });
+
+  describe('toSafeCoverUrl', () => {
+    const hash = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+    const stored = `/storage/v1/object/public/images/books-cover/${hash}.png`;
+
+    it('keeps the path of a cover stored on the stack, to load from the same origin', () => {
+      expect(toSafeCoverUrl(stored)).toBe(stored);
+      expect(toSafeCoverUrl(` ${stored} `)).toBe(stored);
+      for (const ext of ['jpg', 'webp', 'gif']) {
+        expect(toSafeCoverUrl(`/storage/v1/object/public/images/books-cover/${hash}.${ext}`)).not.toBeNull();
+      }
+    });
+
+    it('keeps an http(s) link', () => {
+      expect(toSafeCoverUrl('https://covers.openlibrary.org/b/id/1-L.jpg')).toBe(
+        'https://covers.openlibrary.org/b/id/1-L.jpg',
+      );
+    });
+
+    it('refuses anything else, including paths that only look like a stored cover', () => {
+      for (const raw of [
+        null,
+        undefined,
+        '',
+        'data:image/png;base64,iVBORw0KGgo=',
+        'javascript:alert(1)',
+        '/images/cover.png',
+        `/storage/v1/object/public/images/../${hash}.png`,
+        `/storage/v1/object/sign/images/books-cover/${hash}.png`,
+        `/storage/v1/object/public/images/books-cover/${hash}.svg`,
+        `${stored}?download=1`,
+      ]) {
+        expect(toSafeCoverUrl(raw)).toBeNull();
+      }
     });
   });
 

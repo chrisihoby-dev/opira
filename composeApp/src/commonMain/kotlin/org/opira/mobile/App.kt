@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,9 +18,11 @@ import androidx.navigation.compose.rememberNavController
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+import org.opira.common.module.AppConfig
 import org.opira.common.notifications.NotificationRepository
 import org.opira.common.notifier.GlobalNotifier
 import org.opira.mobile.components.banners.GlobalBanner
+import org.opira.mobile.components.cards.LocalStackUrl
 import org.opira.mobile.models.Account
 import org.opira.mobile.models.BookDetail
 import org.opira.mobile.models.BookSearch
@@ -93,31 +96,34 @@ fun App() {
         }
     }
 
-    AppTheme(darkTheme = isDark) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background,
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                NavHost(navController = navController, startDestination = Home) {
-                    composable<Home> { HomeScreen(navController) }
-                    composable<Login> { LoginScreen(navController) }
-                    composable<Signup> { SignupScreen(navController) }
-                    composable<BookSearch> { BookSearchScreen(navController) }
-                    composable<Account> { AccountScreen(navController) }
-                    composable<Settings> { SettingsScreen(navController) }
-                    composable<Notifications> { NotificationsScreen(navController) }
-                    composable<EditProfile> { EditProfileScreen(navController) }
-                    composable<BookDetail> {
-                        BookDetailScreen(navController = navController)
+    val appConfig: AppConfig = koinInject()
+    CompositionLocalProvider(LocalStackUrl provides appConfig.supabaseUrl) {
+        AppTheme(darkTheme = isDark) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background,
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    NavHost(navController = navController, startDestination = Home) {
+                        composable<Home> { HomeScreen(navController) }
+                        composable<Login> { LoginScreen(navController) }
+                        composable<Signup> { SignupScreen(navController) }
+                        composable<BookSearch> { BookSearchScreen(navController) }
+                        composable<Account> { AccountScreen(navController) }
+                        composable<Settings> { SettingsScreen(navController) }
+                        composable<Notifications> { NotificationsScreen(navController) }
+                        composable<EditProfile> { EditProfileScreen(navController) }
+                        composable<BookDetail> {
+                            BookDetailScreen(navController = navController)
+                        }
                     }
+    
+                    GlobalBanner(
+                        globalMessage = globalMessage,
+                        onDismiss = { globalNotifier.clearMessage() },
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    )
                 }
-
-                GlobalBanner(
-                    globalMessage = globalMessage,
-                    onDismiss = { globalNotifier.clearMessage() },
-                    modifier = Modifier.align(Alignment.TopCenter)
-                )
             }
         }
     }

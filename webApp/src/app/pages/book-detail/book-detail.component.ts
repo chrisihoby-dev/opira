@@ -12,7 +12,7 @@ import {catchError} from 'rxjs/operators';
 import {BookDto} from '../../services/dtos/book/book.dto';
 import {BookService} from '../../services/book.service';
 import {SupabaseService} from '../../services/supabase.service';
-import {toSafeExternalUrl} from '../../utils/security.utils';
+import {toSafeCoverUrl, toSafeExternalUrl} from '../../utils/security.utils';
 
 export interface BookDownloadFormat {
   format: string;
@@ -85,7 +85,7 @@ export class BookDetailComponent {
   readonly bookCategories = computed(() => this.book()?.categories || []);
   readonly bookCover = computed(() => {
     const raw = this.book()?.cover;
-    return toSafeExternalUrl(raw) || this.defaultCover;
+    return toSafeCoverUrl(raw) || this.defaultCover;
   });
   readonly bookDescription = computed(
     () => this.book()?.description?.trim() || null,
