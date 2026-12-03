@@ -158,7 +158,7 @@ fun RouteConfig.fixBookErrorsDoc() {
 }
 
 /**
- * Documents: POST `/books/register`.
+ * Documents: POST `/books/register` (signed-in admins only).
  *
  * Accepts a [BookInfosRequest] and returns:
  * - 200 OK with a confirmation message body (String) on success
@@ -167,7 +167,8 @@ fun RouteConfig.fixBookErrorsDoc() {
  */
 fun RouteConfig.bookRegistrationDoc() {
     summary = "Book registration"
-    description = "Validate and register a single book"
+    description = "Validate and register a single book. Requires 'admin' role."
+    securitySchemeNames("JwtBearer")
 
     request {
         body<BookInfosRequest> {
