@@ -11,6 +11,7 @@ import org.opira.book.domain.model.book.model.DomainBaseBookErrorWithId
 import org.opira.book.domain.model.book.model.FieldProvenance
 import org.opira.book.domain.model.book.model.MissingField
 import org.opira.book.domain.model.book.model.ValidationMessages
+import org.opira.book.domain.model.book.model.isStoredCoverPath
 import org.opira.book.domain.model.book.scraped.BookInfo
 
 /**
@@ -77,7 +78,7 @@ internal fun createBookEntityFromCollectedBook(
     )
     bookInfo.cover?.takeIf { it.isNotBlank() }?.let { coverUrl ->
         ensureOrAccumulate(
-            coverUrl.isValidHttpUrl(),
+            coverUrl.isAcceptedCover(),
             buildErrorWithId(bookInfo.id, "Cover Image URL must use http or https scheme")
         )
     }
@@ -178,3 +179,9 @@ fun String.isValidHttpUrl(): Boolean {
         !trimmed.contains("data:", ignoreCase = true)
     return isHttpOrHttps && hasNoDangerousScheme
 }
+
+/**
+ * True when a book may keep this as its cover: an http(s) link ([isValidHttpUrl]), or the path of a cover stored on
+ * the stack's own storage ([isStoredCoverPath]). Anything else (a `data:` URL, another scheme, another path) is not.
+ */
+fun String.isAcceptedCover(): Boolean = isValidHttpUrl() || isStoredCoverPath()

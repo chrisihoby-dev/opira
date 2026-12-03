@@ -11,6 +11,22 @@ import arrow.core.raise.zipOrAccumulate
 /** The largest cover an admin may upload: 5 MB, the limit the web app already announces. */
 const val MAX_COVER_BYTES = 5 * 1024 * 1024
 
+/** Where the stack's storage serves the objects of a public bucket, relative to the stack's own address. */
+const val PUBLIC_STORAGE_PATH = "/storage/v1/object/public"
+
+/**
+ * Exactly the shape of a stored cover's path: `<PUBLIC_STORAGE_PATH>/<bucket>/<folder>/<sha256>.<extension>`, with
+ * plain lowercase names (no dot, so no `..`), a 64-character lowercase hex hash, an accepted format's extension, and
+ * nothing before or after (no address, query string or space).
+ */
+private val storedCoverPathShape = Regex(
+    "^$PUBLIC_STORAGE_PATH/[a-z0-9_-]+/[a-z0-9_-]+/[0-9a-f]{64}\\." +
+        "(${CoverImageFormat.entries.joinToString("|") { it.extension }})$",
+)
+
+/** True when this text is the path of a cover stored on the stack's own storage (what an admin's upload answers). */
+fun String.isStoredCoverPath(): Boolean = storedCoverPathShape.matches(this)
+
 private const val BYTE_MASK = 0xFF
 private const val WEBP_TAG_OFFSET = 8
 

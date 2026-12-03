@@ -5,11 +5,9 @@ import io.ktor.http.ContentType
 import kotlinx.coroutines.CancellationException
 import org.opira.book.application.ports.outbound.book.CoverSaveResult
 import org.opira.book.domain.model.book.model.CoverImage
+import org.opira.book.domain.model.book.model.PUBLIC_STORAGE_PATH
 import org.opira.common.utils.sha256Hex
 import org.slf4j.LoggerFactory.getLogger
-
-/** Where Supabase Storage serves a public bucket's objects, relative to the stack's address (the web app's origin). */
-const val PUBLIC_STORAGE_PATH = "/storage/v1/object/public"
 
 /**
  * Stores checked cover images in a public Supabase Storage [bucket] (`images` in the stack), under [folder]
@@ -19,7 +17,8 @@ const val PUBLIC_STORAGE_PATH = "/storage/v1/object/public"
  *   once, and storing it again (`upsert`) changes nothing.
  * - It is served with the content type of the format read from its bytes, never one a client declared.
  * - The answer is a path, `/storage/v1/object/public/<bucket>/<object>`, never a full address: the web app loads it
- *   from its own origin, and the mobile app puts its own stack address in front.
+ *   from its own origin, and the mobile app puts its own stack address in front. The domain accepts exactly this
+ *   shape as a cover (`isStoredCoverPath`), so bucket and folder names stay plain lowercase.
  * - No SDK error leaves this class: a failure is a [CoverSaveResult.Failed].
  */
 class SupabaseCoverImageSaver(private val bucket: BucketApi, private val folder: String) {

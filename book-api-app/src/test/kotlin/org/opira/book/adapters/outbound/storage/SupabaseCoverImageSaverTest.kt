@@ -19,7 +19,8 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.book.application.ports.outbound.book.CoverSaveResult
 import org.opira.book.domain.model.book.model.CoverImage
 import org.opira.book.domain.model.book.model.checkCover
-import org.opira.bookapi.application.adapters.outbound.storage.PUBLIC_STORAGE_PATH
+import org.opira.book.domain.model.book.model.PUBLIC_STORAGE_PATH
+import org.opira.book.domain.model.book.model.isStoredCoverPath
 import org.opira.bookapi.application.adapters.outbound.storage.SupabaseCoverImageSaver
 import org.opira.common.utils.sha256Hex
 import org.testcontainers.containers.GenericContainer
@@ -147,6 +148,10 @@ class SupabaseCoverImageSaverTest : BehaviorSpec() {
 
                 Then("the answer is the public path of an object named after the image's content") {
                     result shouldBe CoverSaveResult.Stored("$PUBLIC_STORAGE_PATH/$BUCKET/$FOLDER/${sha256Hex(png.bytes)}.png")
+                }
+
+                Then("the domain accepts that path as a book's cover") {
+                    result.shouldBeInstanceOf<CoverSaveResult.Stored>().path.isStoredCoverPath() shouldBe true
                 }
 
                 Then("that path serves the same bytes, as image/png, without a key") {
