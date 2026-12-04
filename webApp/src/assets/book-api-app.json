@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Asphalte API",
-    "description": "Asphalte endpoints documentation",
+    "title": "Opira Book API",
+    "description": "Books, search, users and the book fixer of the Opira platform",
     "version": "latest"
   },
   "externalDocs": {
@@ -11,7 +11,7 @@
   "servers": [
     {
       "url": "http://localhost:8080",
-      "description": "Asphalte API server"
+      "description": "Opira Book API server"
     }
   ],
   "tags": [],
