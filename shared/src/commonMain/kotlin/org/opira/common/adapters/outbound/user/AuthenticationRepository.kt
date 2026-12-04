@@ -1,6 +1,7 @@
 package org.opira.common.adapters.outbound.user
 
 import arrow.core.raise.catch
+import co.touchlab.kermit.Logger
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthRestException
@@ -27,6 +28,8 @@ import org.opira.user.domain.core.isValidEmail
 class AuthenticationRepository(
     private val supabase: SupabaseClient,
 ) {
+    private val logger = Logger.withTag("AuthenticationRepository")
+
     /**
      * Attempts to sign in using Supabase's email/password provider.
      *
@@ -57,13 +60,19 @@ class AuthenticationRepository(
             LoginSuccess("$email logged in successfully")
         }) { exception ->
             // 3. On failure, do not leak user existence: every refusal gets the same message (Security Fix)
+            // The cause is logged where it is not the server's answer, without the credentials: the screen shows one
+            // message for every network failure, and only the log tells a wrong address from a broken client.
             when (exception) {
-                is HttpRequestException, is HttpRequestTimeoutException ->
+                is HttpRequestException, is HttpRequestTimeoutException -> {
+                    logger.w(exception) { "Login got no answer from the auth server" }
                     LoginError(messageErrors = listOf(unreachableMessage), source = NETWORK_ERROR)
+                }
                 is AuthRestException ->
                     LoginError(messageErrors = listOf(genericMessage), source = LoginErrorSource.BOTH)
-                else ->
+                else -> {
+                    logger.e(exception) { "Login failed unexpectedly" }
                     LoginError(messageErrors = listOf(genericMessage), source = GENERIC)
+                }
             }
         }
     }

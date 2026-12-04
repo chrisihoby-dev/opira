@@ -2415,7 +2415,7 @@
           "Book Registration API"
         ],
         "summary": "Book registration",
-        "description": "Validate and register a single book",
+        "description": "Validate and register a single book. Requires 'admin' role.",
         "parameters": [],
         "requestBody": {
           "description": "Book information to register",
@@ -2521,7 +2521,165 @@
             }
           }
         },
-        "deprecated": false
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/books/covers": {
+      "post": {
+        "tags": [
+          "Book Registration API"
+        ],
+        "summary": "Cover upload",
+        "description": "Stores a cover image and answers its path on the stack's own storage. The type is read from the file's bytes, never from its name or declared type. At most 5 MB. Requires 'admin' role.",
+        "parameters": [],
+        "requestBody": {
+          "description": "The image file (JPEG, PNG, WebP or GIF)",
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "maximum": 127,
+                  "minimum": -128,
+                  "title": "Byte"
+                },
+                "title": "Array<Byte>"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "maximum": 127,
+                  "minimum": -128,
+                  "title": "Byte"
+                },
+                "title": "Array<Byte>"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "maximum": 127,
+                  "minimum": -128,
+                  "title": "Byte"
+                },
+                "title": "Array<Byte>"
+              }
+            },
+            "image/gif": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "maximum": 127,
+                  "minimum": -128,
+                  "title": "Byte"
+                },
+                "title": "Array<Byte>"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "Cover stored",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.dtos.CoverUploadResponse"
+                },
+                "examples": {
+                  "cover upload success example": {
+                    "value": {
+                      "path": "/storage/v1/object/public/images/books-cover/ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad.png"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The file is empty or not an accepted image",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.dtos.BookResponse.Failure"
+                },
+                "examples": {
+                  "cover upload not an image example": {
+                    "value": {
+                      "type": "VALIDATION_ERROR",
+                      "errors": [
+                        "Please select a valid raster image file (PNG, JPG, WEBP, or GIF). SVG is not allowed."
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file is over 5 MB",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.dtos.BookResponse.Failure"
+                },
+                "examples": {
+                  "cover upload too large example": {
+                    "value": {
+                      "type": "COVER_TOO_LARGE",
+                      "errors": [
+                        "Image is too large (max 5 MB)."
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.dtos.BookResponse.Failure"
+                },
+                "examples": {
+                  "cover upload storage error example": {
+                    "value": {
+                      "type": "EXTERNAL_ERROR",
+                      "errors": [
+                        "The cover could not be stored. Try again later."
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
       }
     },
     "/notifications/stream": {
@@ -4697,6 +4855,19 @@
           "type"
         ],
         "title": "BookResponse.Failure"
+      },
+      "org.opira.common.dtos.CoverUploadResponse": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "CoverUploadResponse"
       }
     },
     "examples": {},
