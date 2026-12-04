@@ -12,7 +12,7 @@ import {catchError} from 'rxjs/operators';
 import {BookDto} from '../../services/dtos/book/book.dto';
 import {BookService} from '../../services/book.service';
 import {SupabaseService} from '../../services/supabase.service';
-import {toSafeExternalUrl} from '../../utils/security.utils';
+import {nextCoverSource, toSafeCoverUrl, toSafeExternalUrl} from '../../utils/security.utils';
 
 export interface BookDownloadFormat {
   format: string;
@@ -85,7 +85,7 @@ export class BookDetailComponent {
   readonly bookCategories = computed(() => this.book()?.categories || []);
   readonly bookCover = computed(() => {
     const raw = this.book()?.cover;
-    return toSafeExternalUrl(raw) || this.defaultCover;
+    return toSafeCoverUrl(raw) || this.defaultCover;
   });
   readonly bookDescription = computed(
     () => this.book()?.description?.trim() || null,
@@ -159,10 +159,12 @@ export class BookDetailComponent {
     return 'pi pi-file';
   }
 
+  /** A cover that fails falls back to the source's own link, when the book keeps one, then to the placeholder. */
   onImgError(event: Event): void {
     const target = event.target as HTMLImageElement | null;
-    if (target && target.src !== this.defaultCover) {
-      target.src = this.defaultCover;
+    const next = target ? nextCoverSource(target.src, this.book()?.originalCover, this.defaultCover) : null;
+    if (target && next) {
+      target.src = next;
     }
   }
 

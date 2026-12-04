@@ -18,11 +18,13 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType.Application.Json
 import io.ktor.http.HttpHeaders.Authorization
 import io.ktor.http.HttpStatusCode.Companion.BadRequest
+import io.ktor.http.HttpStatusCode.Companion.Conflict
 import io.ktor.http.HttpStatusCode.Companion.NotFound
 import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.plugins.di.dependencies
+import io.ktor.server.plugins.di.resolve
 import io.ktor.server.testing.testApplication
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
@@ -35,12 +37,17 @@ import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
+import org.opira.book.application.ports.inbound.collection.PauseCollectionUseCase
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
 import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.scraping.UrlToScrapedItemConverter
+import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
+import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
+import org.opira.book.application.usecase.collection.scraping.pauseStatefulScraping
 import org.opira.book.domain.model.book.model.ProcessReportModel
 import org.opira.book.domain.model.book.scraped.BookInfo
 import org.opira.book.domain.model.book.scraped.CollectionType
@@ -67,6 +74,7 @@ import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.Colle
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.CollectionSessionsPagedResponse
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.CollectionTypeDto
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.DataSourceDto
+import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.ResumeSessionRequest
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.UrlsToCollectRequest
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionSessionsTable
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionQueueItemsTable
@@ -84,6 +92,14 @@ private const val SCRAP_SIMULATION_DELAY_MS = 500L
 private const val WAIT_POLL_MS = 50L
 private const val MAX_POLL_ATTEMPTS = 40
 private const val EXPECTED_PAUSED_AND_COMPLETED_UPDATES = 2
+
+// Pace limits for Books to Scrape (session log 2026-12-03, decision DB2), asked through the routes.
+private const val TOO_MANY_REQUESTS_AT_ONCE = 50
+private const val BOOKS_TO_SCRAPE_MOST_REQUESTS_AT_ONCE = 10
+private const val NEGATIVE_DELAY_MS = -500L
+
+// One request at a time after the resume: three simulated pages of 500 ms each need more than the usual 2 s of polling.
+private const val RESUME_MAX_POLL_ATTEMPTS = 120
 
 class CollectionRoutingIntegrationTest : BehaviorSpec() {
 
@@ -447,8 +463,8 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                 }
             }
 
-            When("pausing and resuming a stateful collection session") {
-                Then("it should pause the session and resume to COMPLETED") {
+            When("pausing and resuming a stateful collection session, asking for a pace outside the limits each time") {
+                Then("it should pause the session and resume to COMPLETED, at a pace brought back within the limits") {
                     testApplication {
                         val clientTest = createClient {
                             install(ContentNegotiation) { json(apiJsonConfig) }
@@ -485,7 +501,8 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                                 BooksCollectionRequest(
                                     type = CollectionTypeDto.SCRAPE,
                                     dataSource = DataSourceDto.BOOKS_TO_SCRAPE,
-                                    searchText = "Refactoring"
+                                    searchText = "Refactoring",
+                                    concurrency = TOO_MANY_REQUESTS_AT_ONCE
                                 )
                             )
                         }
@@ -525,27 +542,34 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                         }
                         val session = statusResponse.body<CollectionSessionResponse>()
                         session.status shouldBe "PAUSED"
+                        // It was started with the most requests at once that Books to Scrape allows
+                        session.concurrency shouldBe BOOKS_TO_SCRAPE_MOST_REQUESTS_AT_ONCE
 
-                        // Resume session
+                        // Resume session, asking for no request at all at once and a negative delay
                         val resumeResponse = clientTest.post(Resume(sessionId = sessionId)) {
+                            contentType(Json)
                             headers { append(Authorization, "Bearer $accessToken") }
+                            setBody(ResumeSessionRequest(concurrency = 0, delayMs = NEGATIVE_DELAY_MS))
                         }
                         resumeResponse shouldHaveStatus OK
                         resumeResponse.body<Map<String, String>>()["status"] shouldBe "resuming"
 
                         // Verify that the status eventually transitions to COMPLETED
-                        var currentStatus = "PAUSED"
+                        var currentSession = session
                         var attempts = 0
-                        while (currentStatus != "COMPLETED" && attempts < MAX_POLL_ATTEMPTS) {
+                        while (currentSession.status != "COMPLETED" && attempts < RESUME_MAX_POLL_ATTEMPTS) {
                             delay(WAIT_POLL_MS.milliseconds)
                             val pollResponse = clientTest.get(Status(sessionId = sessionId)) {
                                 headers { append(Authorization, "Bearer $accessToken") }
                             }
-                            currentStatus = pollResponse.body<CollectionSessionResponse>().status
+                            currentSession = pollResponse.body<CollectionSessionResponse>()
                             attempts++
                         }
 
-                        currentStatus shouldBe "COMPLETED"
+                        currentSession.status shouldBe "COMPLETED"
+                        // It ran one request at a time with no delay, instead of pausing on its first batch
+                        currentSession.concurrency shouldBe 1
+                        currentSession.delayMs shouldBe 0L
                     }
                 }
             }
@@ -867,6 +891,90 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                         validGoogleResponse shouldHaveStatus OK
                         val googleStartMap = validGoogleResponse.body<Map<String, String>>()
                         googleStartMap["sessionId"] shouldNotBe null
+                    }
+                }
+            }
+
+            When("an admin pauses a running session that the engine completes between the route's check and the pause") {
+                Then("it answers 409 with the status the session kept, and the session stays COMPLETED") {
+                    val racedSessionId = "completes-during-pause"
+                    transaction(database) {
+                        CollectionSessionsTable.insert {
+                            it[id] = racedSessionId
+                            it[type] = CollectionType.SCRAPE
+                            it[dataSource] = DataSource.BOOKS_TO_SCRAPE
+                            it[searchText] = "kotlin"
+                            it[status] = CollectionSessionStatus.IN_PROGRESS
+                            it[startedAt] = now().toEpochMilliseconds()
+                            it[totalHarvested] = 3
+                            it[totalScraped] = 2
+                            it[totalSuccess] = 2
+                            it[totalFailure] = 0
+                            it[externalErrors] = 0
+                            it[isHarvestingComplete] = true
+                            it[initiatedBy] = "some-subject"
+                        }
+                    }
+
+                    testApplication {
+                        val clientTest = createClient {
+                            install(ContentNegotiation) { json(apiJsonConfig) }
+                            install(Resources)
+                        }
+
+                        environment {
+                            config = createTestConfig(
+                                serviceRole = supabaseServiceRole,
+                                signingSecret = supabaseSigningSecret
+                            ).apply {
+                                put("postgres.url", postgresUrl)
+                                put("postgres.user", "postgres")
+                                put("postgres.password", "postgres")
+                            }
+                        }
+
+                        application {
+                            dependencies.provide<Database> { database }
+                            dependencies.provide<SearchCatalogHarvester>("books-to-scrape") { mockBookUrlHarvester }
+                            dependencies.provide<ScopedUrlToScrapedItemConverter>("books-to-scrape") { mockScopedConverter }
+                            dependencies.provide<CollectedBookStorer>("scrap") { mockCollectedBookStorer }
+                            dependencies.provide<CollectedBookStorer>("api") { mockCollectedBookStorer }
+                            // The real pause on the real repository, with the engine completing the session just before it:
+                            // after the route's canPause check.
+                            dependencies.provide<PauseCollectionUseCase> {
+                                val repository = resolve<CollectionSessionRepository>()
+                                val observer = resolve<ScrapingEngineObserver>()
+                                val leases = resolve<ActiveSessionLeaseRepository>()
+                                PauseCollectionUseCase { sessionId ->
+                                    transaction(database) {
+                                        CollectionSessionsTable.update({ CollectionSessionsTable.id eq sessionId }) {
+                                            it[CollectionSessionsTable.status] = CollectionSessionStatus.COMPLETED
+                                        }
+                                    }
+                                    pauseStatefulScraping(
+                                        sessionId = sessionId,
+                                        sessionRepository = repository,
+                                        scrapingEngineObserver = observer,
+                                        leaseRevoker = leases
+                                    )
+                                }
+                            }
+
+                            configureContext()
+                            configureScraperRouting()
+                        }
+
+                        val pauseResponse = clientTest.post(Pause(sessionId = racedSessionId)) {
+                            headers { append(Authorization, "Bearer $accessToken") }
+                        }
+                        pauseResponse shouldHaveStatus Conflict
+                        pauseResponse.body<Map<String, String>>()["status"] shouldBe "COMPLETED"
+
+                        val after = clientTest.get(Status(sessionId = racedSessionId)) {
+                            headers { append(Authorization, "Bearer $accessToken") }
+                        }.body<CollectionSessionResponse>()
+                        after.status shouldBe "COMPLETED"
+                        after.canResume shouldBe false
                     }
                 }
             }

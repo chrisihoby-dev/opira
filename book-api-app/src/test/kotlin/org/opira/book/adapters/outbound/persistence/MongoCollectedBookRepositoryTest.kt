@@ -31,6 +31,7 @@ import org.bson.Document
 import org.opira.book.domain.model.book.response.BookProcessFailure
 import org.opira.book.domain.model.book.response.DefaultBookError
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoBookFailureRepository
+import org.opira.bookapi.application.adapters.outbound.persistence.MongoCoverCopyFinder
 import org.opira.bookapi.application.adapters.outbound.persistence.bulkUpsertRetryingDuplicateKey
 import org.opira.book.domain.model.book.model.BookSearchQuery
 import org.opira.book.domain.model.book.model.BookSourceFilter
@@ -632,6 +633,50 @@ class MongoCollectedBookRepositoryTest : BehaviorSpec() {
                     second.createdAt shouldBe first.createdAt
                     second.collectedBy shouldBe "session-1"
                     second.updatedAt.shouldNotBeNull() shouldBeGreaterThan first.updatedAt.shouldNotBeNull()
+                }
+            }
+        }
+
+        Given("a collected record whose cover is a copy on the stack's storage") {
+            val link = "https://www.gutenberg.org/cache/epub/1/pg1.cover.medium.jpg"
+            val copy = "/storage/v1/object/public/images/books-cover/${"d".repeat(64)}.jpg"
+            fun record(cover: String?, originalCover: String?) = CollectedBook(
+                BookInfo.ScrapedBookInfo(
+                    id = "copy-page",
+                    title = "Copied cover",
+                    cover = cover,
+                    originalCover = originalCover,
+                    detailUrl = "http://detail/copy-page",
+                ),
+            )
+            suspend fun storedCovers() = booksCollection.find().toList().single().brut.let { it.cover to it.originalCover }
+
+            When("it is saved") {
+                Then("the copy and the source's link are stored, and the link finds the copy") {
+                    repository.saveCollectedBooks(listOf(record(cover = copy, originalCover = link)))
+
+                    storedCovers() shouldBe (copy to link)
+                    MongoCoverCopyFinder(mongoDatabase).find(setOf(link, "https://covers.openlibrary.org/b/id/1-L.jpg")) shouldBe
+                        mapOf(link to copy)
+                }
+            }
+
+            When("the page is scraped again without a cover") {
+                Then("the copy and the original stay, like any value a scrape did not find") {
+                    repository.saveCollectedBooks(listOf(record(cover = copy, originalCover = link)))
+                    repository.saveCollectedBooks(listOf(record(cover = null, originalCover = null)))
+
+                    storedCovers() shouldBe (copy to link)
+                }
+            }
+
+            When("the page is scraped again with the source's link as its cover") {
+                Then("the original is removed, and the link no longer finds a copy") {
+                    repository.saveCollectedBooks(listOf(record(cover = copy, originalCover = link)))
+                    repository.saveCollectedBooks(listOf(record(cover = link, originalCover = null)))
+
+                    storedCovers() shouldBe (link to null)
+                    MongoCoverCopyFinder(mongoDatabase).find(setOf(link)) shouldBe emptyMap()
                 }
             }
         }

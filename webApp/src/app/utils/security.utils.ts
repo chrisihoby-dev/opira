@@ -79,6 +79,40 @@ export function toSafeExternalUrl(rawUrl?: string | null): string | null {
 }
 
 /**
+ * Exactly the shape of a cover stored on the stack's own storage: what the book API answers an upload with, and what
+ * the domain accepts on save (`isStoredCoverPath` in book-core-domain). The stack serves it on the app's own origin.
+ */
+const STORED_COVER_PATH =
+  /^\/storage\/v1\/object\/public\/[a-z0-9_-]+\/[a-z0-9_-]+\/[0-9a-f]{64}\.(?:jpg|png|webp|gif)$/;
+
+/**
+ * A book cover that is safe to show: the path of a cover stored on the stack's own storage, loaded from the app's
+ * own origin, or an http(s) link ({@link toSafeExternalUrl}). Anything else (`data:`, `javascript:`, another path)
+ * gives `null`, so the page shows its placeholder.
+ */
+export function toSafeCoverUrl(rawUrl?: string | null): string | null {
+  const trimmed = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  return STORED_COVER_PATH.test(trimmed) ? trimmed : toSafeExternalUrl(trimmed);
+}
+
+/**
+ * What a cover image loads next when the address it shows ([currentSrc], as the browser resolved it) fails: the
+ * source's own link kept next to a copied cover ([originalCover], only when it is an http(s) link, and only once),
+ * then the [placeholder]. `null` when the placeholder itself failed, so nothing is tried again.
+ */
+export function nextCoverSource(
+  currentSrc: string,
+  originalCover: string | null | undefined,
+  placeholder: string,
+): string | null {
+  if (currentSrc === placeholder) {
+    return null;
+  }
+  const original = toSafeExternalUrl(originalCover);
+  return original && currentSrc !== original ? original : placeholder;
+}
+
+/**
  * Verifies that an outgoing HTTP request URL strictly matches the origin and base path boundary
  * of one of the configured backend API base URLs (preventing prefix-based token leakage).
  */

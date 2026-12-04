@@ -217,6 +217,21 @@ class PostgresCollectionSessionRepository(private val database: Database) : Coll
         }
     }
 
+    /** One conditional UPDATE: the status check and the pause (with its reason) happen together. */
+    override suspend fun compareAndPause(
+        sessionId: String,
+        expectedAnyOf: Set<CollectionSessionStatus>,
+        pauseReason: String?
+    ): Boolean = database.dbQuery {
+        val updatedRows = CollectionSessionsTable.update({
+            (CollectionSessionsTable.id eq sessionId) and (CollectionSessionsTable.status inList expectedAnyOf)
+        }) {
+            it[CollectionSessionsTable.status] = CollectionSessionStatus.PAUSED
+            it[CollectionSessionsTable.pauseReason] = pauseReason
+        }
+        updatedRows > 0
+    }
+
     override suspend fun compareAndSetStatus(
         sessionId: String,
         expected: CollectionSessionStatus,

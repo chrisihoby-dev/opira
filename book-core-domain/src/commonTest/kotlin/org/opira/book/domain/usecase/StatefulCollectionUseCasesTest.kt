@@ -1124,6 +1124,24 @@ open class FakeCollectionSessionRepository : CollectionSessionRepository, Collec
         }
     }
 
+    override suspend fun compareAndPause(
+        sessionId: String,
+        expectedAnyOf: Set<CollectionSessionStatus>,
+        pauseReason: String?
+    ): Boolean {
+        lock.withLock {
+            val session = sessions[sessionId] ?: return false
+            if (session.status !in expectedAnyOf) return false
+            val paused = CollectionSessionStatus.PAUSED
+            sessions[sessionId] = when (session) {
+                is SearchSession -> session.copy(status = paused, pauseReason = pauseReason)
+                is LabelValueIndexedQuery -> session.copy(status = paused, pauseReason = pauseReason)
+                is SimpleIndexedQuery -> session.copy(status = paused, pauseReason = pauseReason)
+            }
+            return true
+        }
+    }
+
     override suspend fun incrementSessionCountsRaw(
         sessionId: String,
         harvestedDelta: Int,

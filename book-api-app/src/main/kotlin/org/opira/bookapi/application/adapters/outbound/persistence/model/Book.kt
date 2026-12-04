@@ -10,6 +10,8 @@ data class Book(
     val title: String,
     val price: Float?,
     val cover: String,
+    /** The source's own cover link when [cover] is a copy on the stack's storage; absent otherwise. */
+    val originalCover: String? = null,
     val categories: List<String>,
     val description: String?,
     val isbn: String?,

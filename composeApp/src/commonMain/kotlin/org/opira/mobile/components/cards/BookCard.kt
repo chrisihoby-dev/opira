@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,6 +38,7 @@ import compose.icons.FeatherIcons
 import compose.icons.feathericons.BookOpen
 import compose.icons.feathericons.Download
 import org.opira.book.domain.model.book.model.BookSummaryItem
+import org.opira.mobile.presentation.coverAddresses
 import org.opira.mobile.theme.BookSpineShape
 import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.OpiraBrandColors
@@ -75,6 +77,7 @@ fun BookCard(
         ) {
             BookCardCover(
                 rawCoverUrl = book.cover,
+                originalCover = book.originalCover,
                 title = book.title.orEmpty(),
             )
 
@@ -91,9 +94,13 @@ fun BookCard(
 @Composable
 private fun BookCardCover(
     rawCoverUrl: String?,
+    originalCover: String?,
     title: String,
 ) {
-    val coverUrl = normalizedCoverUrl(rawCoverUrl)
+    // The copy on the stack's storage first, then the source's own link when the copy cannot be loaded.
+    val addresses = coverAddresses(rawCoverUrl, originalCover, LocalStackUrl.current)
+    var attempt by remember(addresses) { mutableIntStateOf(0) }
+    val coverUrl = addresses.getOrNull(attempt)
     val hasCover = coverUrl != null
     var isLoading by remember(coverUrl) { mutableStateOf(hasCover) }
     var isError by remember(coverUrl) { mutableStateOf(!hasCover) }
@@ -129,8 +136,12 @@ private fun BookCardCover(
                     isError = false
                 },
                 onError = {
-                    isLoading = false
-                    isError = true
+                    if (attempt < addresses.lastIndex) {
+                        attempt++
+                    } else {
+                        isLoading = false
+                        isError = true
+                    }
                 },
             )
         }
@@ -312,14 +323,6 @@ private fun CategoryBadge(text: String) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
         )
-    }
-}
-
-internal fun normalizedCoverUrl(cover: String?): String? {
-    val normalized = cover?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-    return normalized.takeIf {
-        it.startsWith(prefix = "http://", ignoreCase = true) ||
-            it.startsWith(prefix = "https://", ignoreCase = true)
     }
 }
 

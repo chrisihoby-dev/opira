@@ -36,5 +36,16 @@ class CryptoUtilsTest : BehaviorSpec({
                 hash1.length shouldBe 64
             }
         }
+
+        When("computing sha256Hex of bytes") {
+            Then("it gives the published SHA-256 of \"abc\" in lowercase hex") {
+                sha256Hex("abc".encodeToByteArray()) shouldBe
+                    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+            }
+
+            Then("a text and its UTF-8 bytes give the same hash") {
+                sha256Hex("héllo") shouldBe sha256Hex("héllo".toByteArray(Charsets.UTF_8))
+            }
+        }
     }
 })

@@ -1,12 +1,15 @@
 package org.opira.book.domain.usecase
 
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.ints.shouldBeExactly
 import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCase
 import org.opira.book.application.ports.inbound.book.BooksValidationUseCase
 import org.opira.book.application.ports.inbound.collection.CollectedBooksIntegrationUseCase
 import org.opira.book.application.ports.inbound.collection.invoke
 import org.opira.book.application.ports.outbound.book.BookEntitiesSaver
+import org.opira.book.application.ports.outbound.book.ArchivedCoverFinder
+import org.opira.book.application.ports.outbound.book.CoverArchiver
 import org.opira.book.application.ports.outbound.book.ResolvedRecordsPurger
 import org.opira.book.application.ports.outbound.book.ValidBookIsbnLookup
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookSaver
@@ -14,12 +17,14 @@ import org.opira.book.application.ports.outbound.errorFixer.BookErrorsSaver
 import org.opira.book.application.usecase.collection.integrateCollectedBooks
 import org.opira.book.application.usecase.book.saveAndValidateBooks
 import org.opira.book.application.usecase.book.validateBooks
+import org.opira.book.domain.model.book.model.CoverSource
 import org.opira.book.domain.model.book.model.ProcessReportModel
 
 import org.opira.book.domain.model.book.response.BooksOperationResponse
 import org.opira.book.domain.model.book.response.BooksOperationResponse.Failure
 import org.opira.book.domain.model.book.scraped.BookInfo
 import org.opira.book.domain.model.book.scraped.CollectedBookInfos
+import org.opira.book.domain.model.book.entity.BookEntity
 
 
 class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
@@ -44,13 +49,19 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
     fun createCollectedBooksIntegrationUseCase(
         collectedBookSaver: CollectedBookSaver,
         booksValidatorSaver: BooksValidationStorageUseCase,
-        bookErrorsSaver: BookErrorsSaver
+        bookErrorsSaver: BookErrorsSaver,
+        archiveCover: CoverArchiver = CoverArchiver { null },
+        findCoverCopies: ArchivedCoverFinder = ArchivedCoverFinder { emptyMap() },
+        copiedCoverSources: Set<CoverSource> = emptySet()
     ): CollectedBooksIntegrationUseCase = CollectedBooksIntegrationUseCase { books, authorsRequired ->
         integrateCollectedBooks(
             collectedBookSaver = collectedBookSaver,
             booksValidatorSaver = booksValidatorSaver,
             bookErrorsSaver = bookErrorsSaver,
+            archiveCover = archiveCover,
+            findCoverCopies = findCoverCopies,
             books = books,
+            copiedCoverSources = copiedCoverSources,
             authorsRequired = authorsRequired
         )
     }
@@ -207,6 +218,45 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
                 report.externalErrorsCount shouldBeExactly 1
 
 
+            }
+        }
+    }
+
+    Given("a collected Gutenberg book whose source's covers are copied") {
+        val link = "https://www.gutenberg.org/cache/epub/1342/pg1342.cover.medium.jpg"
+        val path = "/storage/v1/object/public/images/books-cover/${"a".repeat(64)}.jpg"
+        val book = CollectedBookInfos.CollectedBook(BookInfo.ScrapedBookInfo(
+            id = "1342",
+            title = "Pride and Prejudice",
+            cover = link,
+            description = "A novel of manners.",
+            category = "Fiction",
+            price = "10.99",
+            authors = listOf("Jane Austen"),
+            detailUrl = "https://www.gutenberg.org/ebooks/1342",
+            isbn = "1342",
+        ))
+        val collectedRecords = mutableListOf<CollectedBookInfos.CollectedBook>()
+        val savedBooks = mutableListOf<BookEntity>()
+        val integrate = createCollectedBooksIntegrationUseCase(
+            collectedBookSaver = { collectedRecords += it },
+            booksValidatorSaver = createBooksValidationStorageUseCase { entities ->
+                savedBooks += entities
+                BooksOperationResponse.Success
+            },
+            bookErrorsSaver = {},
+            archiveCover = { copied -> if (copied == link) path else null },
+            copiedCoverSources = setOf(CoverSource.GUTENBERG),
+        )
+
+        When("it is integrated") {
+            val report = integrate(listOf(book))
+
+            Then("the collected record and the saved book both have the copy, and the record keeps the link") {
+                report.bookProcessSuccessCount shouldBeExactly 1
+                collectedRecords.map { it.bookInfo.cover to it.bookInfo.originalCover } shouldContainExactly
+                    listOf(path to link)
+                savedBooks.map { it.coverImage } shouldContainExactly listOf(path)
             }
         }
     }

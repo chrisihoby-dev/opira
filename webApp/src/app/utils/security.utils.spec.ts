@@ -1,6 +1,8 @@
 import {
   isTrustedApiUrl,
+  nextCoverSource,
   sanitizeOAuthError,
+  toSafeCoverUrl,
   toSafeExternalUrl,
   validateRasterImageFile,
 } from './security.utils';
@@ -51,6 +53,63 @@ describe('security.utils', () => {
       expect(toSafeExternalUrl('not-a-valid-url')).toBeNull();
       expect(toSafeExternalUrl('')).toBeNull();
       expect(toSafeExternalUrl(null)).toBeNull();
+    });
+  });
+
+  describe('toSafeCoverUrl', () => {
+    const hash = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+    const stored = `/storage/v1/object/public/images/books-cover/${hash}.png`;
+
+    it('keeps the path of a cover stored on the stack, to load from the same origin', () => {
+      expect(toSafeCoverUrl(stored)).toBe(stored);
+      expect(toSafeCoverUrl(` ${stored} `)).toBe(stored);
+      for (const ext of ['jpg', 'webp', 'gif']) {
+        expect(toSafeCoverUrl(`/storage/v1/object/public/images/books-cover/${hash}.${ext}`)).not.toBeNull();
+      }
+    });
+
+    it('keeps an http(s) link', () => {
+      expect(toSafeCoverUrl('https://covers.openlibrary.org/b/id/1-L.jpg')).toBe(
+        'https://covers.openlibrary.org/b/id/1-L.jpg',
+      );
+    });
+
+    it('refuses anything else, including paths that only look like a stored cover', () => {
+      for (const raw of [
+        null,
+        undefined,
+        '',
+        'data:image/png;base64,iVBORw0KGgo=',
+        'javascript:alert(1)',
+        '/images/cover.png',
+        `/storage/v1/object/public/images/../${hash}.png`,
+        `/storage/v1/object/sign/images/books-cover/${hash}.png`,
+        `/storage/v1/object/public/images/books-cover/${hash}.svg`,
+        `${stored}?download=1`,
+      ]) {
+        expect(toSafeCoverUrl(raw)).toBeNull();
+      }
+    });
+  });
+
+  describe('nextCoverSource', () => {
+    const placeholder = 'data:image/svg+xml;utf8,%3Csvg%3E';
+    const copy = 'http://localhost/storage/v1/object/public/images/books-cover/a.png';
+    const link = 'https://www.gutenberg.org/cache/epub/345/pg345.cover.medium.jpg';
+
+    it("tries the source's own link after a copy that fails, then the placeholder", () => {
+      expect(nextCoverSource(copy, link, placeholder)).toBe(link);
+      expect(nextCoverSource(link, link, placeholder)).toBe(placeholder);
+    });
+
+    it('goes straight to the placeholder when the book keeps no usable original', () => {
+      for (const original of [null, undefined, '', 'javascript:alert(1)', 'data:image/png;base64,iVBORw0KGgo=', '/x']) {
+        expect(nextCoverSource(copy, original, placeholder)).toBe(placeholder);
+      }
+    });
+
+    it('stops when the placeholder itself fails, so nothing loops', () => {
+      expect(nextCoverSource(placeholder, link, placeholder)).toBeNull();
     });
   });
 

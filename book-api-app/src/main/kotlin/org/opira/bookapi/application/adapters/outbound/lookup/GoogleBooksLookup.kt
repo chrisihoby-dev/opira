@@ -8,6 +8,7 @@ import org.opira.book.domain.model.book.model.BookCandidate
 import org.opira.book.domain.model.book.model.EvidenceSource
 import org.opira.book.domain.model.book.model.LookupQuery
 import org.opira.book.domain.model.book.model.LookupResult
+import org.opira.common.utils.secureGoogleCoverUrl
 
 private const val MAX_RESULTS = "5"
 private const val FIELDS =
@@ -92,15 +93,11 @@ internal fun GoogleVolume.toCandidate(): BookCandidate? {
         authors = info.authors.orEmpty(),
         isbn = isbn?.identifier,
         description = info.description?.let(::plainText),
-        cover = info.imageLinks?.thumbnail?.let(::secureCoverUrl),
+        cover = info.imageLinks?.thumbnail?.let(::secureGoogleCoverUrl),
         language = info.language,
         publishedDate = info.publishedDate,
     )
 }
-
-/** Google serves thumbnails over http and with a page-curl effect; ask for https and drop the effect. */
-internal fun secureCoverUrl(url: String): String =
-    url.trim().replaceFirst("http://", "https://").replace("&edge=curl", "")
 
 /** Google descriptions carry HTML; keep the text, with paragraph breaks as line breaks. */
 internal fun plainText(html: String): String = html

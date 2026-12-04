@@ -32,6 +32,8 @@ data class BookSummaryDto(
     val pageCount: Int? = null,
     val downloadLinks: Map<String, String>? = null,
     val language: String? = null,
+    /** The source's own cover link when [cover] is a copy on the stack's storage; load it when the copy fails. */
+    val originalCover: String? = null,
 )
 
 /**
@@ -73,6 +75,8 @@ data class BookDto(
     val previewLink: String? = null,
     /** True when the description was written by a language model and has not been verified. Absent means false. */
     val descriptionAiWritten: Boolean = false,
+    /** The source's own cover link when [cover] is a copy on the stack's storage; load it when the copy fails. */
+    val originalCover: String? = null,
 )
 
 /**

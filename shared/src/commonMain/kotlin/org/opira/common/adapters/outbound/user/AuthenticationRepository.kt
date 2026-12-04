@@ -1,16 +1,20 @@
 package org.opira.common.adapters.outbound.user
 
 import arrow.core.raise.catch
+import co.touchlab.kermit.Logger
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.Apple
+import io.github.jan.supabase.exceptions.HttpRequestException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import org.opira.user.domain.core.LoginError
 import org.opira.user.domain.core.LoginErrorSource
 import org.opira.user.domain.core.LoginErrorSource.EMAIL
 import org.opira.user.domain.core.LoginErrorSource.GENERIC
+import org.opira.user.domain.core.LoginErrorSource.NETWORK_ERROR
 import org.opira.user.domain.core.LoginResponse
 import org.opira.user.domain.core.LoginSuccess
 import org.opira.user.domain.core.OAuthProviderType
@@ -24,15 +28,20 @@ import org.opira.user.domain.core.isValidEmail
 class AuthenticationRepository(
     private val supabase: SupabaseClient,
 ) {
+    private val logger = Logger.withTag("AuthenticationRepository")
+
     /**
      * Attempts to sign in using Supabase's email/password provider.
      *
      * On success returns [LoginSuccess], otherwise wraps the error message in [LoginError].
-     * The error message is generic for security reasons, but [LoginError.source] indicates
-     * which field should be highlighted in the UI.
+     * A refusal by the auth server gets the same generic message whatever the cause, so the answer never reveals
+     * whether an account exists; [LoginError.source] tells the UI which fields to highlight.
+     * A request that got no answer (connection failure or timeout) says so instead, with [NETWORK_ERROR]: no field
+     * is wrong then, and blaming the credentials would send the user looking in the wrong place.
      */
     suspend fun login(email: String, password: String): LoginResponse {
         val genericMessage = "Login credentials are invalid. Check that your mail and password are correct"
+        val unreachableMessage = "Cannot reach the server. Check your connection and try again."
 
         return catch({
             // 1. Syntax Validation
@@ -50,17 +59,21 @@ class AuthenticationRepository(
             }
             LoginSuccess("$email logged in successfully")
         }) { exception ->
-            // 3. On failure, do not leak user existence (Security Fix)
-            val source = if (exception is AuthRestException) {
-                LoginErrorSource.BOTH
-            } else {
-                GENERIC
+            // 3. On failure, do not leak user existence: every refusal gets the same message (Security Fix)
+            // The cause is logged where it is not the server's answer, without the credentials: the screen shows one
+            // message for every network failure, and only the log tells a wrong address from a broken client.
+            when (exception) {
+                is HttpRequestException, is HttpRequestTimeoutException -> {
+                    logger.w(exception) { "Login got no answer from the auth server" }
+                    LoginError(messageErrors = listOf(unreachableMessage), source = NETWORK_ERROR)
+                }
+                is AuthRestException ->
+                    LoginError(messageErrors = listOf(genericMessage), source = LoginErrorSource.BOTH)
+                else -> {
+                    logger.e(exception) { "Login failed unexpectedly" }
+                    LoginError(messageErrors = listOf(genericMessage), source = GENERIC)
+                }
             }
-
-            LoginError(
-                messageErrors = listOf(genericMessage),
-                source = source
-            )
         }
     }
 

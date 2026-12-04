@@ -13,6 +13,8 @@ import org.opira.book.domain.model.book.model.MissingField
  * @property title optional book title
  * @property price optional price as raw text (e.g., "£12.50"); parsing happens later
  * @property cover optional URL/reference to the cover image
+ * @property originalCover the source's own cover link when [cover] holds a copy on the stack's storage, kept so a
+ * client can fall back to it; null when [cover] is still the source's link.
  * @property category optional single category string (may contain comma-separated values)
  * @property detailUrl optional source detail page URL
  * @property description optional free-form description/summary
@@ -33,6 +35,7 @@ sealed interface BookInfo {
     val title: String?
     val price: String?
     val cover: String?
+    val originalCover: String?
     val category: String?
     val detailUrl: String?
     val description: String?
@@ -70,6 +73,7 @@ sealed interface BookInfo {
         override val language: String? = null,
         override val downloadLinks: Map<String, String>? = null,
         override val provenance: Map<MissingField, FieldProvenance> = emptyMap(),
+        override val originalCover: String? = null,
     ) : BookInfo
 
     data class ApiBookInfo(
@@ -89,5 +93,6 @@ sealed interface BookInfo {
         override val previewLink: String? = null,
         override val downloadLinks: Map<String, String>? = null,
         override val provenance: Map<MissingField, FieldProvenance> = emptyMap(),
+        override val originalCover: String? = null,
     ) : BookInfo
 }

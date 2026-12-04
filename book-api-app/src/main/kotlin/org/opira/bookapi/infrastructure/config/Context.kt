@@ -22,6 +22,7 @@ fun Application.configureContext(
     userSearcher: UserSearcher? = null,
 ) {
     val config = AppConfig.load(environment.config)
+    logCoverCopySources(config.coverCopySources)
 
     FirebaseInitializer.initialize(config.firebaseServiceAccountPath)
 

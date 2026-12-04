@@ -1,6 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {provideRouter} from '@angular/router';
-import {of, Subject} from 'rxjs';
+import {of, Subject, throwError} from 'rxjs';
+import {HttpErrorResponse, HttpStatusCode} from '@angular/common/http';
 import {BooksIntegrationHistoryComponent} from './books-integration-history.component';
 import {CollectionService} from '../../services/collection.service';
 import {
@@ -207,6 +208,42 @@ describe('BooksIntegrationHistoryComponent', () => {
     });
   });
 
+  it('should show the status a session kept when its pause lost the race (409)', () => {
+    mockCollectionService.pauseSession.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: HttpStatusCode.Conflict,
+            error: {error: 'The session completed before the pause was applied', status: 'COMPLETED'},
+          }),
+      ),
+    );
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    component.pause('sess-running-1');
+
+    const kept = component.sessions().find((s) => s.id === 'sess-running-1');
+    expect(kept?.status).toBe('COMPLETED');
+    expect(kept?.canPause).toBe(false);
+    expect(kept?.canResume).toBe(false);
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  it('should leave the session as it was when the pause fails for another reason', () => {
+    mockCollectionService.pauseSession.mockReturnValue(
+      throwError(() => new HttpErrorResponse({status: HttpStatusCode.InternalServerError})),
+    );
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const before = component.sessions().find((s) => s.id === 'sess-running-1');
+
+    component.pause('sess-running-1');
+
+    expect(component.sessions().find((s) => s.id === 'sess-running-1')).toEqual(before);
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
   it('should pause an in-progress session', () => {
     component.pause('sess-running-1');
 
@@ -233,18 +270,37 @@ describe('BooksIntegrationHistoryComponent', () => {
     expect(component.overrideConcurrency()).toBe(1);
     expect(component.overrideDelayMs()).toBe(1500);
 
-    // Apply Turbo preset
+    // Apply Turbo preset: a Gutenberg session runs at most 3 requests at once, and the field offers no more
+    expect(component.resumeMaxConcurrency()).toBe(3);
     component.setResumePreset(5, 0);
-    expect(component.overrideConcurrency()).toBe(5);
+    expect(component.overrideConcurrency()).toBe(3);
     expect(component.overrideDelayMs()).toBe(0);
 
     component.confirmResume();
 
     expect(mockCollectionService.resumeSession).toHaveBeenCalledWith('sess-running-1', {
-      concurrency: 5,
+      concurrency: 3,
       delayMs: 0,
     });
     expect(component.sessionResuming()).toBeNull();
+  });
+
+  it('shows the pace the service will run after a resume, not a pace above the source limits', () => {
+    const pausedSession: IntegrationState = {
+      ...sampleIntegrationState,
+      status: 'PAUSED',
+      loading: false,
+      canResume: true,
+      canPause: false,
+    };
+    component.sessions.set([pausedSession]);
+
+    component.openResumeDialog(pausedSession);
+    component.overrideConcurrency.set(8); // typed into the field, above Gutenberg's limit
+    component.confirmResume();
+
+    expect(mockCollectionService.resumeSession).toHaveBeenCalledWith('sess-running-1', {concurrency: 3, delayMs: 200});
+    expect(component.sessions().find((s) => s.id === 'sess-running-1')?.concurrency).toBe(3);
   });
 
   it('should handle cancel and delete', () => {

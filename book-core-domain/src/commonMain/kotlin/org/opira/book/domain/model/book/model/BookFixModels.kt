@@ -1,6 +1,6 @@
 package org.opira.book.domain.model.book.model
 
-import org.opira.book.domain.model.book.entity.isValidHttpUrl
+import org.opira.book.domain.model.book.entity.isAcceptedCover
 
 /**
  * The mandatory book fields a fixer may be asked to fill. This is a closed set defined in code: nothing a client
@@ -173,7 +173,7 @@ data class FixedBook(
  */
 fun BookToFix.missingFields(): Set<MissingField> = buildSet {
     if (title.isNullOrBlank()) add(MissingField.TITLE)
-    if (cover.isNullOrBlank() || !cover.isValidHttpUrl()) add(MissingField.COVER)
+    if (cover.isNullOrBlank() || !cover.isAcceptedCover()) add(MissingField.COVER)
     if (description.isNullOrBlank()) add(MissingField.DESCRIPTION)
     if (isbn.isNullOrBlank()) add(MissingField.ISBN)
     if (authors.none { it.isNotBlank() }) add(MissingField.AUTHORS)

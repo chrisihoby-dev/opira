@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.toList
 import org.bson.Document
 import org.bson.conversions.Bson
 import org.bson.types.ObjectId
+import org.opira.book.domain.model.book.entity.isValidHttpUrl
 import org.opira.book.domain.model.book.model.BookErrorDetail
 import org.opira.book.domain.model.book.model.BookSearchQuery
 import org.opira.book.domain.model.book.model.BookSourceFilter
@@ -59,6 +60,17 @@ data class EnrichmentCandidate(val failureId: String, val item: ErroneousBookIte
  * queue is exhausted. A row whose record is gone is skipped from [candidates] but still moves the cursor.
  */
 data class EnrichmentBatch(val candidates: List<EnrichmentCandidate>, val lastFailureId: String?)
+
+/**
+ * The source's own cover link, kept next to a copied cover. A scrape that carries one writes it. A scrape whose cover
+ * is the source's link again (copying switched off, or the copy failed) removes it. A scrape without a cover leaves
+ * both alone, like any absent value.
+ */
+private fun originalCoverUpdate(brut: BrutBook): Bson? = when {
+    !brut.originalCover.isNullOrBlank() -> Updates.set("brut.originalCover", brut.originalCover)
+    brut.cover.isValidHttpUrl() -> Updates.unset("brut.originalCover")
+    else -> null
+}
 
 class MongoCollectedBookRepository(database: MongoDatabase) {
     private val logger = LoggerFactory.getLogger(MongoCollectedBookRepository::class.java)
@@ -477,6 +489,7 @@ class MongoCollectedBookRepository(database: MongoDatabase) {
             brutField("bookId", brut.bookId),
             brutField("price", brut.price),
             brutField("cover", brut.cover),
+            originalCoverUpdate(brut),
             brutField("category", brut.category),
             brutField("detailUrl", brut.detailUrl),
             brutField("description", brut.description),

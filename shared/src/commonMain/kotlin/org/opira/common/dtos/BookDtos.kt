@@ -12,6 +12,25 @@ sealed class BookResponse {
     data class Failure(val type: String, val errors: List<String>) : BookResponse()
 }
 
+/**
+ * A stored cover. [path] is served by the stack's own storage (`/storage/v1/object/public/...`), not a full address:
+ * it is what the book is registered with as its `cover`.
+ */
+@Serializable
+data class CoverUploadResponse(val path: String)
+
+/**
+ * A source whose collected covers this stack copies into its own storage: its setting [name] (`gutenberg`,
+ * `open-library`, `google-books`, `books-to-scrape`), the [host] its covers come from, and where it states its
+ * [termsUrl].
+ */
+@Serializable
+data class CopiedCoverSource(val name: String, val host: String, val termsUrl: String)
+
+/** The sources whose covers this stack copies; empty when copying is off, as by default. */
+@Serializable
+data class CopiedCoverSourcesResponse(val sources: List<CopiedCoverSource>)
+
 @Serializable
 data class BookInfosRequest(
     val id: String,

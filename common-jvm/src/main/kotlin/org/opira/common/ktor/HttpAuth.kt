@@ -50,7 +50,7 @@ fun Application.configureAuth(
     val m2mAudience = environment.config.property("supabase.auth.standardApiAudience").getString()
     install(Authentication) {
         jwt("auth-jwt") {
-            realm = "asphalte-rest-api"
+            realm = "opira-api"
             val authDomain = supabaseIssuer(domain)
             verifier(
                 JWT.require(HMAC256(signingSecret)) // Use Auth0-provided secret

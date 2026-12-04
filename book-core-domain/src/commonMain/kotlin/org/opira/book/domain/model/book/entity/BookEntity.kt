@@ -11,6 +11,7 @@ import org.opira.book.domain.model.book.model.DomainBaseBookErrorWithId
 import org.opira.book.domain.model.book.model.FieldProvenance
 import org.opira.book.domain.model.book.model.MissingField
 import org.opira.book.domain.model.book.model.ValidationMessages
+import org.opira.book.domain.model.book.model.isStoredCoverPath
 import org.opira.book.domain.model.book.scraped.BookInfo
 
 /**
@@ -23,6 +24,8 @@ import org.opira.book.domain.model.book.scraped.BookInfo
  * @property isbn normalized ISBN
  * @property title non-empty title
  * @property coverImage non-empty cover image URL/reference
+ * @property originalCover the source's own cover link when [coverImage] is a copy on the stack's storage; null when
+ * the cover is the source's link, or when the save does not say (an admin's edit keeps the stored one then)
  * @property description non-empty description
  * @property categories list of normalized category names
  * @property price optional price as float (0.0f when absent or unparsable)
@@ -52,6 +55,7 @@ data class BookEntity(
     val downloadLinks: Map<String, String>? = null,
     val source: BookSource,
     val provenance: Map<MissingField, FieldProvenance> = emptyMap(),
+    val originalCover: String? = null,
 )
 
 /**
@@ -77,7 +81,7 @@ internal fun createBookEntityFromCollectedBook(
     )
     bookInfo.cover?.takeIf { it.isNotBlank() }?.let { coverUrl ->
         ensureOrAccumulate(
-            coverUrl.isValidHttpUrl(),
+            coverUrl.isAcceptedCover(),
             buildErrorWithId(bookInfo.id, "Cover Image URL must use http or https scheme")
         )
     }
@@ -148,6 +152,7 @@ private fun createBookEntity(
     detailUrl = bookInfo.detailUrl,
     downloadLinks = bookInfo.downloadLinks,
     provenance = bookInfo.provenance,
+    originalCover = bookInfo.originalCover,
     source = when (bookInfo) {
         is BookInfo.ScrapedBookInfo -> BookSource.Scrap
         is BookInfo.ApiBookInfo -> BookSource.Api
@@ -178,3 +183,9 @@ fun String.isValidHttpUrl(): Boolean {
         !trimmed.contains("data:", ignoreCase = true)
     return isHttpOrHttps && hasNoDangerousScheme
 }
+
+/**
+ * True when a book may keep this as its cover: an http(s) link ([isValidHttpUrl]), or the path of a cover stored on
+ * the stack's own storage ([isStoredCoverPath]). Anything else (a `data:` URL, another scheme, another path) is not.
+ */
+fun String.isAcceptedCover(): Boolean = isValidHttpUrl() || isStoredCoverPath()

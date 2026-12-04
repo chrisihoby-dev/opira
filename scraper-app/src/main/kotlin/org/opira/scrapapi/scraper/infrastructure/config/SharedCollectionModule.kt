@@ -162,7 +162,7 @@ fun DependencyRegistry.sharedCollectionModule() {
         ReconcileOrphanedSessionsUseCase { reason ->
             reconcileOrphanedSessions(
                 fetchActiveSessions = postgresRepo::getActiveSessions,
-                statusUpdater = postgresRepo,
+                pauser = postgresRepo,
                 recordFailure = postgresRepo::recordSessionFailure,
                 leaseRevoker = leaseRepository,
                 pauseReason = reason

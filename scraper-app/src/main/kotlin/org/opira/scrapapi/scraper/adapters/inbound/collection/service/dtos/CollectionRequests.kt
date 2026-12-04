@@ -19,6 +19,17 @@ const val GOOGLE_BOOKS_MIN_DELAY_MS = 1000L
 const val CROSSREF_CONCURRENCY = 1
 const val CROSSREF_MIN_DELAY_MS = 1200L
 
+/**
+ * Pace limits for the sources without limits of their own. Below one request at a time a scrape batch cannot run (its
+ * semaphore needs a permit), so the session would pause on its first batch. Books to Scrape is built for scraping
+ * practice, so it gets what the web form offers; Gutendex is a free service run by volunteers, and an API session asks
+ * for `concurrency` pages before any page can say it is the last, so it gets fewer.
+ */
+const val COLLECTION_MIN_CONCURRENCY = 1
+const val BOOKS_TO_SCRAPE_MAX_CONCURRENCY = 10
+const val GUTENBERG_MAX_CONCURRENCY = 3
+const val COLLECTION_MIN_DELAY_MS = 0L
+
 @Serializable
 enum class CollectionTypeDto {
     SCRAPE, API
@@ -68,12 +79,13 @@ data class BooksCollectionRequest(
     }
 
     fun toTarget(initiatedBy: String): CollectionTarget {
-        val defaultConc = concurrency ?: DEFAULT_CONCURRENCY
-        val defaultDelay = delayMs ?: DEFAULT_DELAY_MS
+        val delay = (delayMs ?: DEFAULT_DELAY_MS).withinPace()
         return when (dataSource) {
             DataSourceDto.GOOGLE_BOOKS -> toGoogleBooksTarget(initiatedBy, resolveGoogleBooksConcurrency(), resolveGoogleBooksDelay())
-            DataSourceDto.BOOKS_TO_SCRAPE -> toBooksToScrapeTarget(initiatedBy, defaultConc, defaultDelay)
-            DataSourceDto.GUTENBERG -> toGutenbergTarget(initiatedBy, defaultConc, defaultDelay)
+            DataSourceDto.BOOKS_TO_SCRAPE ->
+                toBooksToScrapeTarget(initiatedBy, (concurrency ?: DEFAULT_CONCURRENCY).withinPace(BOOKS_TO_SCRAPE_MAX_CONCURRENCY), delay)
+            DataSourceDto.GUTENBERG ->
+                toGutenbergTarget(initiatedBy, (concurrency ?: DEFAULT_CONCURRENCY).withinPace(GUTENBERG_MAX_CONCURRENCY), delay)
             DataSourceDto.CROSSREF -> toCrossrefTarget(initiatedBy, crossrefDelay(delayMs))
         }
     }
@@ -143,7 +155,20 @@ data class ResumeSessionRequest(
     /** A resumed Crossref session keeps the pace of its public pool, whatever the request asks (no delay: the stored one). */
     fun forCrossref(): ResumeSessionRequest =
         ResumeSessionRequest(concurrency = CROSSREF_CONCURRENCY, delayMs = delayMs?.let(::crossrefDelay))
+
+    /** A resumed Books to Scrape session stays within its pace limits; what the request does not name keeps the stored value. */
+    fun forBooksToScrape(): ResumeSessionRequest = withinPace(BOOKS_TO_SCRAPE_MAX_CONCURRENCY)
+
+    /** A resumed Gutenberg session stays within its pace limits; what the request does not name keeps the stored value. */
+    fun forGutenberg(): ResumeSessionRequest = withinPace(GUTENBERG_MAX_CONCURRENCY)
+
+    private fun withinPace(maxConcurrency: Int) =
+        ResumeSessionRequest(concurrency = concurrency?.withinPace(maxConcurrency), delayMs = delayMs?.withinPace())
 }
+
+private fun Int.withinPace(maxConcurrency: Int): Int = coerceIn(COLLECTION_MIN_CONCURRENCY, maxConcurrency)
+
+private fun Long.withinPace(): Long = coerceAtLeast(COLLECTION_MIN_DELAY_MS)
 
 /** The requested delay, raised to Crossref's minimum. */
 private fun crossrefDelay(requested: Long?): Long = (requested ?: CROSSREF_MIN_DELAY_MS).coerceAtLeast(CROSSREF_MIN_DELAY_MS)

@@ -17,6 +17,27 @@
     </div>
   </div>
 
+  @if (copiedCoverSources().length > 0) {
+    <div class="cover-copy-notice mb-4" role="note">
+      <i class="pi pi-exclamation-triangle mr-2"></i>
+      <div>
+        <strong>Collected covers are copied into this stack's storage.</strong>
+        This stack's settings (<code>COVER_COPY_SOURCES</code>) switched it on for these sources; whoever runs the stack
+        is responsible for following their terms:
+        <ul class="cover-copy-sources">
+          @for (source of copiedCoverSources(); track source.name) {
+            <li>
+              <span class="cover-copy-host">{{ source.host }}</span>
+              @if (source.termsUrl; as terms) {
+                &middot; <a [href]="terms" target="_blank" rel="noopener noreferrer">terms</a>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    </div>
+  }
+
   @if (currentActiveSession(); as session) {
     <p-card styleClass="cockpit-progress-card mb-4">
       <div class="cockpit-header">
@@ -444,7 +465,7 @@
               name="concurrency"
               type="number"
               min="1"
-              max="10"
+              [max]="maxConcurrency()"
               [(ngModel)]="concurrency"
               placeholder="e.g., 3"
               class="w-full"

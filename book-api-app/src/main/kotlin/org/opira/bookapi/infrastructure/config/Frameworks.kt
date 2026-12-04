@@ -9,12 +9,12 @@ import io.ktor.server.application.install
 fun Application.configureFrameworks(config: AppConfig) {
     install(OpenApi) {
         info {
-            title = "Asphalte API"
-            description = "Asphalte endpoints documentation"
+            title = "Opira Book API"
+            description = "Books, search, users and the book fixer of the Opira platform"
         }
         server {
             url = config.appBaseUrl
-            description = "Asphalte API server"
+            description = "Opira Book API server"
         }
         security {
             defaultSecuritySchemeNames = setOf("JwtBearer")

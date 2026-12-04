@@ -251,6 +251,39 @@ tasks.register<JavaExec>("cleanCollectedBooks") {
     )
 }
 
+// Copy of valid books' covers into the stack's storage, one source at a time (see CopyBookCovers.kt):
+//   ./gradlew :book-api-app:copyBookCovers -Psource=gutenberg -Plimit=50        dry run: counts only, nothing downloaded
+//   ./gradlew :book-api-app:copyBookCovers -Psource=gutenberg -Plimit=50 -Papply changes data (the source must be in COVER_COPY_SOURCES)
+//   ./gradlew :book-api-app:copyBookCovers -Presume=RUN_ID -Papply              continues a stopped run
+//   ./gradlew :book-api-app:copyBookCovers -Pundo=RUN_ID                        puts a run's covers back
+tasks.register<JavaExec>("copyBookCovers") {
+    // Reads the book API's settings, taken from .env when the shell does not set them (never printed).
+    group = "application"
+    description = "Copies the covers of valid books from one source into the stack's storage (dry run unless -Papply)."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("org.opira.bookapi.maintenance.covers.CopyBookCoversKt")
+
+    val envFile = rootProject.layout.projectDirectory.file(".env").asFile
+    val envFileLines = if (envFile.exists()) envFile.readLines().map(String::trim) else emptyList()
+    listOf(
+        "MONGO_ENDPOINT", "SUPABASE_DOMAIN", "SUPABASE_SERVICE_ROLE",
+        "COVER_COPY_SOURCES", "COVER_COPY_CONTACT", "COVER_COPY_TIMEOUT_SECONDS",
+    ).forEach { name ->
+        if (System.getenv(name) == null) {
+            envFileLines.firstOrNull { it.startsWith("$name=") }?.let { line ->
+                environment(name, line.substringAfter("=").trim().removeSurrounding("\"").removeSurrounding("'"))
+            }
+        }
+    }
+    val options = listOf("source", "limit", "resume", "undo", "database")
+    args(
+        buildList {
+            if (providers.gradleProperty("apply").isPresent) add("--apply")
+            options.forEach { name -> providers.gradleProperty(name).orNull?.let { add("--$name=$it") } }
+        }
+    )
+}
+
 // Bulk enrichment of erroneous books from catalogs:
 //   ./gradlew :book-api-app:enrichBooks -Pmissing=description -Ppresent=isbn -Plimit=200   dry run and a review file
 //   ./gradlew :book-api-app:enrichBooks ... -Papply                                         changes the data (back up first)

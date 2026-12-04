@@ -20,6 +20,8 @@ import io.ktor.server.testing.testApplication
 import org.opira.book.application.ports.inbound.book.BooksValidationResult
 import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCase
 import org.opira.book.application.ports.inbound.collection.CollectedBooksIntegrationUseCase
+import org.opira.book.application.ports.outbound.book.ArchivedCoverFinder
+import org.opira.book.application.ports.outbound.book.CoverArchiver
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookSaver
 import org.opira.book.application.ports.outbound.errorFixer.BookErrorsSaver
 import org.opira.book.application.usecase.collection.integrateCollectedBooks
@@ -48,7 +50,10 @@ private fun mockCollectedBooksIntegrationUseCase(): CollectedBooksIntegrationUse
             collectedBookSaver = CollectedBookSaver {},
             booksValidatorSaver = BooksValidationStorageUseCase { _, _, _ -> BooksValidationResult.ValidationSuccess(emptyList()) },
             bookErrorsSaver = BookErrorsSaver {},
+            archiveCover = CoverArchiver { null },
+            findCoverCopies = ArchivedCoverFinder { emptyMap() },
             books = books,
+            copiedCoverSources = emptySet(),
             authorsRequired = authorsRequired
         )
     }

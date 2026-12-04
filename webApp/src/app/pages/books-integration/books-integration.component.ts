@@ -1,7 +1,9 @@
 import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
 import {CommonModule} from '@angular/common';
+import {toSignal} from '@angular/core/rxjs-interop';
 import {FormsModule, NgForm} from '@angular/forms';
 import {RouterLink} from '@angular/router';
+import {BookRegistrationService} from '../../services/book-registration.service';
 import {CollectionService} from '../../services/collection.service';
 import {environment} from '../../../environments/environment';
 import {
@@ -9,6 +11,8 @@ import {
   IntegrationState,
 } from '../../services/collection-progress.service';
 import {BooksCollectionRequest} from '../../services/dtos/scrapper/collection.dto';
+import {maxConcurrencyFor, withinSourcePace} from '../../utils/collection-pace.utils';
+import {toSafeExternalUrl} from '../../utils/security.utils';
 import {InputTextModule} from 'primeng/inputtext';
 import {ButtonModule} from 'primeng/button';
 import {CardModule} from 'primeng/card';
@@ -33,6 +37,17 @@ import {MessageModule} from 'primeng/message';
 export class BooksIntegrationComponent {
   private readonly collectionService = inject(CollectionService);
   private readonly progressService = inject(CollectionProgressService);
+  private readonly bookRegistration = inject(BookRegistrationService);
+
+  /**
+   * The sources whose collected covers this stack copies into its own storage, for the notice shown while any is
+   * switched on (only admins reach this page, and only they may read the list). Each terms link is shown only when it
+   * is an http(s) link.
+   */
+  private readonly copiedCoverSourceList = toSignal(this.bookRegistration.copiedCoverSources(), {initialValue: []});
+  readonly copiedCoverSources = computed(() =>
+    this.copiedCoverSourceList().map((source) => ({...source, termsUrl: toSafeExternalUrl(source.termsUrl)})),
+  );
 
   // Switcher state
   readonly selectedDataSource = signal<'BOOKS_TO_SCRAPE' | 'GUTENBERG' | 'CROSSREF' | 'GOOGLE_BOOKS'>('BOOKS_TO_SCRAPE');
@@ -50,6 +65,8 @@ export class BooksIntegrationComponent {
   // Advanced Web settings
   concurrency = 3;
   delayMs = 0;
+  /** The most requests at once the collection service runs for the selected source. */
+  readonly maxConcurrency = computed(() => maxConcurrencyFor(this.selectedDataSource()));
   readonly showAdvancedSettings = signal<boolean>(false);
 
   // Submission state
@@ -79,7 +96,7 @@ export class BooksIntegrationComponent {
   }
 
   setStartPreset(concurrency: number, delayMs: number): void {
-    this.concurrency = concurrency;
+    this.concurrency = withinSourcePace(this.selectedDataSource(), concurrency);
     this.delayMs = delayMs;
   }
 

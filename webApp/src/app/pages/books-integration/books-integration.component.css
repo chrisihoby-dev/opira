@@ -70,6 +70,30 @@
   align-items: center;
 }
 
+/* Shown to admins while any cover copy switch is on */
+.cover-copy-notice {
+  background-color: var(--warning-bg, rgba(255, 251, 235, 0.92));
+  border: 1px solid var(--warning-border, rgba(253, 230, 138, 0.9));
+  color: #92400e;
+  padding: 1rem 1.25rem;
+  border-radius: 14px;
+  display: flex;
+  align-items: flex-start;
+}
+
+.cover-copy-notice code {
+  font-size: 0.8125rem;
+}
+
+.cover-copy-sources {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.cover-copy-host {
+  font-weight: 600;
+}
+
 /* Form Styles */
 :host ::ng-deep .form-card.p-card {
   background: var(--glass-bg-strong, rgba(255, 255, 255, 0.84));
