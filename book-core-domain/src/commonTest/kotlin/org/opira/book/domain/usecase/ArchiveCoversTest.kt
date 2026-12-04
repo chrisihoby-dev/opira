@@ -6,6 +6,7 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.opira.book.application.ports.outbound.book.ArchivedCoverFinder
 import org.opira.book.application.ports.outbound.book.CoverArchiver
 import org.opira.book.application.usecase.collection.archiveCovers
 import org.opira.book.domain.model.book.model.CoverSource
@@ -23,12 +24,24 @@ private fun storedPath(hashCharacter: Char) = "/storage/v1/object/public/images/
 private val GUTENBERG_COPY = storedPath('a')
 private val OPEN_LIBRARY_COPY = storedPath('b')
 
-/** An archiver that remembers every link it is asked for and answers its copy in [copies], or null when absent. */
+/** No cover was copied before. */
+private val NO_COPIES = ArchivedCoverFinder { emptyMap() }
+
+/**
+ * An archiver that remembers every link it is asked for and answers its copy in [copies], or null when absent; and a
+ * finder that remembers what it is asked and answers the [known] copies.
+ */
 private class RecordingArchiver(
     private val copies: Map<String, String> = mapOf(GUTENBERG_LINK to GUTENBERG_COPY, OPEN_LIBRARY_LINK to OPEN_LIBRARY_COPY),
+    private val known: Map<String, String> = emptyMap(),
 ) {
     private val lock = Mutex()
     val requested = mutableListOf<String>()
+    val lookedUp = mutableListOf<Set<String>>()
+    val finder = ArchivedCoverFinder { links ->
+        lookedUp += links
+        known
+    }
 
     // Covers are copied several at a time, so the list is only touched under the lock.
     val archiver = CoverArchiver { link ->
@@ -49,6 +62,7 @@ class ArchiveCoversTest : BehaviorSpec({
         When("their covers are archived") {
             val archived = archiveCovers(
                 archiveCover = recording.archiver,
+                findCopies = NO_COPIES,
                 books = books,
                 copiedSources = setOf(CoverSource.GUTENBERG, CoverSource.OPEN_LIBRARY),
             )
@@ -71,6 +85,7 @@ class ArchiveCoversTest : BehaviorSpec({
         When("its cover is archived") {
             val archived = archiveCovers(
                 archiveCover = recording.archiver,
+                findCopies = NO_COPIES,
                 books = listOf(book),
                 copiedSources = setOf(CoverSource.GUTENBERG),
             )
@@ -91,10 +106,16 @@ class ArchiveCoversTest : BehaviorSpec({
         )
 
         When("no source is switched on, as by default") {
-            val archived = archiveCovers(archiveCover = recording.archiver, books = books, copiedSources = emptySet())
+            val archived = archiveCovers(
+                archiveCover = recording.archiver,
+                findCopies = recording.finder,
+                books = books,
+                copiedSources = emptySet(),
+            )
 
-            Then("no request is sent and the books are unchanged") {
+            Then("no request is sent, no copy is looked up, and the books are unchanged") {
                 recording.requested.shouldBeEmpty()
+                recording.lookedUp.shouldBeEmpty()
                 archived shouldContainExactly books
             }
         }
@@ -102,6 +123,7 @@ class ArchiveCoversTest : BehaviorSpec({
         When("only another source is switched on") {
             val archived = archiveCovers(
                 archiveCover = recording.archiver,
+                findCopies = NO_COPIES,
                 books = books,
                 copiedSources = setOf(CoverSource.BOOKS_TO_SCRAPE),
             )
@@ -126,6 +148,7 @@ class ArchiveCoversTest : BehaviorSpec({
         When("their covers are archived with every source switched on") {
             val archived = archiveCovers(
                 archiveCover = recording.archiver,
+                findCopies = NO_COPIES,
                 books = books,
                 copiedSources = CoverSource.entries.toSet(),
             )
@@ -162,6 +185,71 @@ class ArchiveCoversTest : BehaviorSpec({
 
             Then("only the source's own host and its subdomains belong to it") {
                 sources shouldBe expected
+            }
+        }
+    }
+
+    Given("a cover that was copied before") {
+        When("its book is collected again") {
+            val recording = RecordingArchiver(known = mapOf(GUTENBERG_LINK to GUTENBERG_COPY))
+            val archived = archiveCovers(
+                archiveCover = recording.archiver,
+                findCopies = recording.finder,
+                books = listOf(ScrapedBookInfo(id = "g", cover = GUTENBERG_LINK)),
+                copiedSources = setOf(CoverSource.GUTENBERG),
+            )
+
+            Then("the copy is reused and no request is sent to the source") {
+                recording.requested.shouldBeEmpty()
+                archived.map { it.cover to it.originalCover } shouldContainExactly listOf(GUTENBERG_COPY to GUTENBERG_LINK)
+            }
+        }
+
+        When("what is found for it is not the path of a stored cover") {
+            val recording = RecordingArchiver(known = mapOf(GUTENBERG_LINK to "https://evil.example/cover.jpg"))
+            val archived = archiveCovers(
+                archiveCover = recording.archiver,
+                findCopies = recording.finder,
+                books = listOf(ScrapedBookInfo(id = "g", cover = GUTENBERG_LINK)),
+                copiedSources = setOf(CoverSource.GUTENBERG),
+            )
+
+            Then("it is not used: the cover is copied") {
+                recording.requested shouldContainExactly listOf(GUTENBERG_LINK)
+                archived.map(BookInfo::cover) shouldContainExactly listOf(GUTENBERG_COPY)
+            }
+        }
+    }
+
+    Given("books of a switched-on source and of another one") {
+        When("their covers are archived") {
+            val recording = RecordingArchiver()
+            archiveCovers(
+                archiveCover = recording.archiver,
+                findCopies = recording.finder,
+                books = listOf(ScrapedBookInfo(id = "g", cover = GUTENBERG_LINK), ApiBookInfo(id = "o", cover = OPEN_LIBRARY_LINK)),
+                copiedSources = setOf(CoverSource.GUTENBERG),
+            )
+
+            Then("copies are looked up once, for the switched-on source's link only") {
+                recording.lookedUp shouldContainExactly listOf(setOf(GUTENBERG_LINK))
+            }
+        }
+    }
+
+    Given("two books with the same cover") {
+        When("their covers are archived") {
+            val recording = RecordingArchiver()
+            val archived = archiveCovers(
+                archiveCover = recording.archiver,
+                findCopies = recording.finder,
+                books = listOf(ScrapedBookInfo(id = "1", cover = GUTENBERG_LINK), ApiBookInfo(id = "2", cover = GUTENBERG_LINK)),
+                copiedSources = setOf(CoverSource.GUTENBERG),
+            )
+
+            Then("the cover is downloaded once, and both books get the copy") {
+                recording.requested shouldContainExactly listOf(GUTENBERG_LINK)
+                archived.map(BookInfo::cover) shouldContainExactly listOf(GUTENBERG_COPY, GUTENBERG_COPY)
             }
         }
     }

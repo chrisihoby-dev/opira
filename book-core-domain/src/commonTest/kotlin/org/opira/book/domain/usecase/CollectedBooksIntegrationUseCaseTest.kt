@@ -8,6 +8,7 @@ import org.opira.book.application.ports.inbound.book.BooksValidationUseCase
 import org.opira.book.application.ports.inbound.collection.CollectedBooksIntegrationUseCase
 import org.opira.book.application.ports.inbound.collection.invoke
 import org.opira.book.application.ports.outbound.book.BookEntitiesSaver
+import org.opira.book.application.ports.outbound.book.ArchivedCoverFinder
 import org.opira.book.application.ports.outbound.book.CoverArchiver
 import org.opira.book.application.ports.outbound.book.ResolvedRecordsPurger
 import org.opira.book.application.ports.outbound.book.ValidBookIsbnLookup
@@ -50,6 +51,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         booksValidatorSaver: BooksValidationStorageUseCase,
         bookErrorsSaver: BookErrorsSaver,
         archiveCover: CoverArchiver = CoverArchiver { null },
+        findCoverCopies: ArchivedCoverFinder = ArchivedCoverFinder { emptyMap() },
         copiedCoverSources: Set<CoverSource> = emptySet()
     ): CollectedBooksIntegrationUseCase = CollectedBooksIntegrationUseCase { books, authorsRequired ->
         integrateCollectedBooks(
@@ -57,6 +59,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
             booksValidatorSaver = booksValidatorSaver,
             bookErrorsSaver = bookErrorsSaver,
             archiveCover = archiveCover,
+            findCoverCopies = findCoverCopies,
             books = books,
             copiedCoverSources = copiedCoverSources,
             authorsRequired = authorsRequired

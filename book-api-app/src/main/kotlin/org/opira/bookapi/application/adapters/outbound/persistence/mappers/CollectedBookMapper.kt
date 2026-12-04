@@ -17,6 +17,7 @@ fun collectedBookInfosToBookCollectionDb(collectedBook: CollectedBook): BookColl
             bookId = collectedBook.bookInfo.id,
             price = collectedBook.bookInfo.price ?: "",
             cover = collectedBook.bookInfo.cover ?: "",
+            originalCover = collectedBook.bookInfo.originalCover,
             category = collectedBook.bookInfo.category ?: "",
             detailUrl = collectedBook.bookInfo.detailUrl ?: "",
             description = collectedBook.bookInfo.description,

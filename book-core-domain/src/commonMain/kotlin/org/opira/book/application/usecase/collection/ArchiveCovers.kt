@@ -1,10 +1,12 @@
 package org.opira.book.application.usecase.collection
 
 import arrow.fx.coroutines.parMap
+import org.opira.book.application.ports.outbound.book.ArchivedCoverFinder
 import org.opira.book.application.ports.outbound.book.CoverArchiver
 import org.opira.book.domain.model.book.entity.isValidHttpUrl
 import org.opira.book.domain.model.book.model.CoverSource
 import org.opira.book.domain.model.book.model.coverSourceOf
+import org.opira.book.domain.model.book.model.isStoredCoverPath
 import org.opira.book.domain.model.book.scraped.BookInfo
 import org.opira.book.domain.model.book.scraped.BookInfo.ApiBookInfo
 import org.opira.book.domain.model.book.scraped.BookInfo.ScrapedBookInfo
@@ -19,26 +21,39 @@ private const val COVERS_COPIED_AT_ONCE = 4
  * Copies the covers of [books] whose source is in [copiedSources] into the stack's storage, and answers the books in
  * the same order.
  *
- * A copied cover's book gets the stored path as its cover and keeps the source's link as its original cover. Any other
- * book is answered unchanged: its cover is not an http(s) link, its source is not switched on (no request is sent to
- * it then), or the copy failed.
+ * - A link already copied (a stored book or collected record keeps it as its original cover) reuses that copy: no
+ *   request is sent to the source.
+ * - Every other link is copied once, however many books share it.
+ * - A book whose cover has a copy gets the copy's path as its cover and keeps the source's link as its original cover.
+ *   Any other book is answered unchanged: its cover is not an http(s) link, its source is not switched on (no request
+ *   is sent to it then), or the copy failed.
+ * - Only a path of the stored-cover shape is used, whoever answered it.
  */
-context(archiveCover: CoverArchiver)
-suspend fun archiveCovers(books: List<BookInfo>, copiedSources: Set<CoverSource>): List<BookInfo> =
-    if (copiedSources.isEmpty()) {
-        books
-    } else {
-        books.parMap(concurrency = COVERS_COPIED_AT_ONCE) { book -> book.withArchivedCover(copiedSources) }
+context(archiveCover: CoverArchiver, findCopies: ArchivedCoverFinder)
+suspend fun archiveCovers(books: List<BookInfo>, copiedSources: Set<CoverSource>): List<BookInfo> {
+    val links = books.mapNotNullTo(mutableSetOf()) { it.copiableLink(copiedSources) }
+    if (links.isEmpty()) return books
+    val known = findCopies(links).filter { (link, path) -> link in links && path.isStoredCoverPath() }
+    val copied = (links - known.keys).toList()
+        .parMap(concurrency = COVERS_COPIED_AT_ONCE) { link -> link to archiveCover(link) }
+        .mapNotNull { (link, path) -> path?.takeIf { it.isStoredCoverPath() }?.let { link to it } }
+        .toMap()
+    val paths = known + copied
+    return books.map { book ->
+        val link = book.copiableLink(copiedSources)
+        val path = link?.let(paths::get)
+        if (link != null && path != null) book.withCopy(path = path, link = link) else book
     }
+}
 
-context(archiveCover: CoverArchiver)
-private suspend fun BookInfo.withArchivedCover(copiedSources: Set<CoverSource>): BookInfo {
-    val link = cover?.trim()?.takeIf { it.isValidHttpUrl() } ?: return this
-    val source = coverSourceOf(link) ?: return this
-    if (source !in copiedSources) return this
-    val path = archiveCover(link) ?: return this
-    return when (this) {
-        is ScrapedBookInfo -> copy(cover = path, originalCover = link)
-        is ApiBookInfo -> copy(cover = path, originalCover = link)
-    }
+/** The cover's link when it is an http(s) link to a switched-on source, or null. */
+private fun BookInfo.copiableLink(copiedSources: Set<CoverSource>): String? {
+    val link = cover?.trim()?.takeIf { it.isValidHttpUrl() } ?: return null
+    val source = coverSourceOf(link) ?: return null
+    return link.takeIf { source in copiedSources }
+}
+
+private fun BookInfo.withCopy(path: String, link: String): BookInfo = when (this) {
+    is ScrapedBookInfo -> copy(cover = path, originalCover = link)
+    is ApiBookInfo -> copy(cover = path, originalCover = link)
 }

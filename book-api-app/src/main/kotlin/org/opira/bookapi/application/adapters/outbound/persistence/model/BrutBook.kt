@@ -8,6 +8,8 @@ data class BrutBook(
     val bookId: String,
     val price: String,
     val cover: String,
+    /** The source's own cover link when [cover] is a copy on the stack's storage; absent otherwise. */
+    val originalCover: String? = null,
     val category: String,
     val detailUrl: String,
     val description: String?,

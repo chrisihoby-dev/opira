@@ -1,10 +1,14 @@
 package org.opira.book.adapters.outbound.persistence
 
+import com.mongodb.client.model.Filters.eq
 import io.kotest.core.extensions.install
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.extensions.testcontainers.TestContainerProjectExtension
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.first
+import org.bson.Document
 import org.opira.book.domain.model.book.entity.BookEntity
+import org.opira.bookapi.application.adapters.outbound.persistence.MongoCoverCopyFinder
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoValidatedBookRepository
 import org.opira.bookapi.infrastructure.config.createMongoClient
 import org.opira.bookapi.infrastructure.config.createMongoDatabase
@@ -316,6 +320,54 @@ class MongoValidatedBookRepositoryTest : BehaviorSpec() {
                     stored.source shouldBe "API"
                     stored.detailUrl shouldBe null
                     stored.downloadLinks shouldBe null
+                }
+            }
+        }
+
+        Given("a book whose cover is a copy on the stack's storage") {
+            val link = "https://www.gutenberg.org/cache/epub/1/pg1.cover.medium.jpg"
+            val copy = "/storage/v1/object/public/images/books-cover/${"c".repeat(64)}.jpg"
+            val copied = BookEntity(
+                source = BookSource.Scrap,
+                isbn = "9780140449136",
+                title = "Copied cover",
+                coverImage = copy,
+                originalCover = link,
+                description = "A description",
+                price = 1f,
+                id = "copy-1",
+                authors = listOf("An Author"),
+            )
+            val books = mongoDatabase.getCollection<Document>("books")
+            suspend fun storedCovers(): Pair<String?, String?> =
+                books.find(eq("isbn", copied.isbn)).first().let { it.getString("cover") to it.getString("originalCover") }
+
+            When("it is saved") {
+                Then("the copy and the source's link are stored, and the link finds the copy") {
+                    repository.saveBooks(listOf(copied))
+
+                    storedCovers() shouldBe (copy to link)
+                    MongoCoverCopyFinder(mongoDatabase).find(setOf(link, "https://covers.openlibrary.org/b/id/1-L.jpg")) shouldBe
+                        mapOf(link to copy)
+                }
+            }
+
+            When("it is saved again by an admin's edit, which sends the copy without the original") {
+                Then("the stored original stays") {
+                    repository.saveBooks(listOf(copied))
+                    repository.saveBooks(listOf(copied.copy(title = "Edited", originalCover = null)))
+
+                    storedCovers() shouldBe (copy to link)
+                }
+            }
+
+            When("it is saved again with the source's link as its cover (copying switched off, or the copy failed)") {
+                Then("the original is removed, and the link no longer finds a copy") {
+                    repository.saveBooks(listOf(copied))
+                    repository.saveBooks(listOf(copied.copy(coverImage = link, originalCover = null)))
+
+                    storedCovers() shouldBe (link to null)
+                    MongoCoverCopyFinder(mongoDatabase).find(setOf(link)) shouldBe emptyMap()
                 }
             }
         }

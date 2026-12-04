@@ -2,6 +2,7 @@ package org.opira.book.application.usecase.collection
 
 import arrow.core.toNonEmptyListOrNone
 import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCase
+import org.opira.book.application.ports.outbound.book.ArchivedCoverFinder
 import org.opira.book.application.ports.outbound.book.CoverArchiver
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookSaver
 import org.opira.book.application.ports.outbound.errorFixer.BookErrorsSaver
@@ -20,14 +21,15 @@ import org.opira.book.domain.model.book.scraped.CollectedBookInfos.AccessRefused
 
 /**
  * Integrates collected books: records the failures, copies the covers of the sources in [copiedCoverSources] into the
- * stack's storage ([archiveCovers]), then saves the collected records and validates and saves the books, both with
+ * stack's storage ([archiveCovers], reusing a copy already made), then saves the collected records and validates and saves the books, both with
  * the copied covers.
  */
 context(
     collectedBookSaver: CollectedBookSaver,
     booksValidatorSaver: BooksValidationStorageUseCase,
     bookErrorsSaver: BookErrorsSaver,
-    archiveCover: CoverArchiver
+    archiveCover: CoverArchiver,
+    findCoverCopies: ArchivedCoverFinder
 )
 suspend fun integrateCollectedBooks(
     books: List<CollectedBookInfos>,

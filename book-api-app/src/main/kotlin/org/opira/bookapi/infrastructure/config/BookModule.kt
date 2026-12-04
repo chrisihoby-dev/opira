@@ -27,6 +27,7 @@ import org.opira.book.application.ports.outbound.errorFixer.FixQuotaGate
 import org.opira.book.application.ports.outbound.errorFixer.MissingFieldsFiller
 import org.opira.book.application.ports.outbound.errorFixer.BookErrorsSaver
 import org.opira.book.application.ports.outbound.errorFixer.ErroneousBookDetailsFetcher
+import org.opira.book.application.ports.outbound.book.ArchivedCoverFinder
 import org.opira.book.application.ports.outbound.book.CoverArchiver
 import org.opira.book.application.usecase.errorFixer.proposeBookFix
 import org.opira.book.application.usecase.errorFixer.proposeBookFixWithinLimits
@@ -51,6 +52,7 @@ import org.opira.bookapi.application.adapters.outbound.persistence.MongoCollecte
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoFixProposalCache
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoFixQuotaGate
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoResolvedRecordsPurger
+import org.opira.bookapi.application.adapters.outbound.persistence.MongoCoverCopyFinder
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoValidatedBookRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.model.BookSource.API
 import org.opira.bookapi.application.adapters.outbound.persistence.model.BookSource.SCRAP
@@ -149,6 +151,7 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
         val booksValidatorSaver = resolve<BooksValidationStorageUseCase>(QUALIFIER_VALIDATE_AND_SAVE_BOOK)
         val bookErrorsSaver = BookErrorsSaver(mongoBookFailureRepository::saveBookErrors.curried()(SCRAP))
         val coverArchiver = CoverArchiver(resolve<HttpCoverArchiver>()::archive)
+        val coverCopyFinder = resolve<ArchivedCoverFinder>()
 
         CollectedBooksIntegrationUseCase { books, authorsRequired ->
             integrateCollectedBooks(
@@ -156,6 +159,7 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
                 booksValidatorSaver = booksValidatorSaver,
                 bookErrorsSaver = bookErrorsSaver,
                 archiveCover = coverArchiver,
+                findCoverCopies = coverCopyFinder,
                 books = books,
                 copiedCoverSources = config.coverCopySources,
                 authorsRequired = authorsRequired
@@ -172,6 +176,7 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
         val booksValidatorSaver = resolve<BooksValidationStorageUseCase>(QUALIFIER_VALIDATE_AND_SAVE_BOOK)
         val bookErrorsSaver = BookErrorsSaver(mongoBookFailureRepository::saveBookErrors.curried()(API))
         val coverArchiver = CoverArchiver(resolve<HttpCoverArchiver>()::archive)
+        val coverCopyFinder = resolve<ArchivedCoverFinder>()
 
         CollectedBooksIntegrationUseCase { books, authorsRequired ->
             integrateCollectedBooks(
@@ -179,6 +184,7 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
                 booksValidatorSaver = booksValidatorSaver,
                 bookErrorsSaver = bookErrorsSaver,
                 archiveCover = coverArchiver,
+                findCoverCopies = coverCopyFinder,
                 books = books,
                 copiedCoverSources = config.coverCopySources,
                 authorsRequired = authorsRequired
@@ -240,6 +246,9 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
 
     // Uploaded covers: stored in the stack's Supabase Storage with the book API's service-role client.
     provide { SupabaseCoverImageSaver(resolve<SupabaseClient>().storage.from(config.storageBucket), config.coverFolder) }
+    // A copy already made is found on a valid book or on a collected record (one that became valid leaves the
+    // collected records), so both are asked.
+    provide<ArchivedCoverFinder> { ArchivedCoverFinder(MongoCoverCopyFinder(resolve())::find) }
     // One archiver for both integrations, so its per-host limits and pauses hold for every collected book.
     provide {
         val timeout = config.coverCopyTimeoutSeconds.seconds

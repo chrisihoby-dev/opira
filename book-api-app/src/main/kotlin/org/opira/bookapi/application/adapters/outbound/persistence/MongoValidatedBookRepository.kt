@@ -23,6 +23,7 @@ import org.bson.Document
 import org.bson.conversions.Bson
 import org.bson.types.ObjectId
 import org.opira.book.domain.model.book.entity.BookEntity
+import org.opira.book.domain.model.book.entity.isValidHttpUrl
 import org.opira.book.domain.model.book.model.FieldOrigin
 import org.opira.book.domain.model.book.model.FieldProvenance
 import org.opira.book.domain.model.book.model.MissingField
@@ -128,7 +129,7 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
                 set("language", bookEntity.language),
                 set("previewLink", bookEntity.previewLink),
                 setOnInsert("createdAt", ofEpochMilli(now().toEpochMilliseconds())),
-            ) + originUpdates(bookEntity) + provenanceUpdates(bookEntity)
+            ) + originUpdates(bookEntity) + originalCoverUpdates(bookEntity) + provenanceUpdates(bookEntity)
         ),
         UpdateOptions().upsert(true)
     )
@@ -159,6 +160,17 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
     }
 
     /**
+     * The source's own cover link, kept next to a copied cover. A save that carries one writes it. A save whose cover
+     * is the source's link again (copying switched off, or the copy failed) removes it: the cover is its own original
+     * then. A save with a copied cover and no original (an admin's edit) keeps the stored one.
+     */
+    private fun originalCoverUpdates(bookEntity: BookEntity): List<Bson> = when {
+        !bookEntity.originalCover.isNullOrBlank() -> listOf(set("originalCover", bookEntity.originalCover))
+        bookEntity.coverImage.isValidHttpUrl() -> listOf(unset("originalCover"))
+        else -> emptyList()
+    }
+
+    /**
      * Where the supplied values came from. A save always replaces the content fields, so it also replaces this: a book
      * saved without provenance (a person's edit, a new scrape) loses the old marks, because the text they described is
      * gone. Sources are stored apart from origins and never leave the server.
@@ -186,6 +198,7 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
         title = bookEntity.title,
         price = bookEntity.price,
         cover = bookEntity.coverImage,
+        originalCover = bookEntity.originalCover,
         categories = bookEntity.categories,
         description = bookEntity.description,
         isbn = bookEntity.isbn,
