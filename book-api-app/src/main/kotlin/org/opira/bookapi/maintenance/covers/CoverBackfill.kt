@@ -62,14 +62,20 @@ internal data class CoverBackfillReport(
     val stopReason: CoverStopReason? = null,
     val counts: Map<String, Long> = emptyMap(),
     val linkedBooks: Long? = null,
+    val undo: Boolean = false,
 ) {
     fun toText(): String = refusal?.let { "Cover copy REFUSED: $it" } ?: buildString {
-        append("Cover copy of ${source?.settingName} (${if (dryRun) "dry run: nothing written, nothing downloaded" else "APPLY"})")
-        runId?.let { append(", run $it") }
-        stopReason?.let { append(", stopped: $it") }
-        linkedBooks?.let { append("\n  books linking their cover to ${source?.host}: $it") }
+        if (undo) {
+            append("Undo of cover copy run $runId (${source?.settingName}): covers put back")
+        } else {
+            append("Cover copy of ${source?.settingName} (${if (dryRun) "dry run: nothing written, nothing downloaded" else "APPLY"})")
+            runId?.let { append(", run $it") }
+            stopReason?.let { append(", stopped: $it") }
+            linkedBooks?.let { append("\n  books linking their cover to ${source?.host}: $it") }
+        }
         counts.forEach { (name, count) -> append("\n  $name: $count") }
-        if (!dryRun && stopReason != null && stopReason != CoverStopReason.QUEUE_EMPTY) {
+        // A stopped copy run (not an undo, not a dry run, which have no stop reason) can be continued or put back.
+        if (!undo && stopReason != null && stopReason != CoverStopReason.QUEUE_EMPTY) {
             append("\n  continue with --resume=$runId --apply; put it back with --undo=$runId")
         }
     }
@@ -237,7 +243,7 @@ internal class CoverBackfillUndo(
         } finally {
             withContext(NonCancellable) { store.releaseLease(runId) }
         }
-        return CoverBackfillReport(dryRun = false, run.source, runId, counts = counts)
+        return CoverBackfillReport(dryRun = false, run.source, runId, counts = counts, undo = true)
     }
 }
 

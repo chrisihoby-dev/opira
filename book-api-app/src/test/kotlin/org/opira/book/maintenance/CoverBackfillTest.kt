@@ -285,6 +285,7 @@ class CoverBackfillTest : BehaviorSpec() {
                     val report = undo().undo(run.runId.shouldNotBeNull())
 
                     report.counts shouldBe mapOf("putBack" to 2L, "changedSince" to 1L)
+                    report.toText() shouldContain "Undo of cover copy run ${run.runId} (gutenberg): covers put back"
                     coversOf(plain) shouldBe (gutenbergLink(1) to null)
                     coversOf(withOriginal) shouldBe (gutenbergLink(2) to "https://www.gutenberg.org/old.jpg")
                     coversOf(edited) shouldBe ("https://admin.example/c.jpg" to gutenbergLink(3))
