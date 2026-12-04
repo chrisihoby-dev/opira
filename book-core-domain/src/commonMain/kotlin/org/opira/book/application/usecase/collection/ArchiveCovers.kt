@@ -33,17 +33,36 @@ context(archiveCover: CoverArchiver, findCopies: ArchivedCoverFinder)
 suspend fun archiveCovers(books: List<BookInfo>, copiedSources: Set<CoverSource>): List<BookInfo> {
     val links = books.mapNotNullTo(mutableSetOf()) { it.copiableLink(copiedSources) }
     if (links.isEmpty()) return books
-    val known = findCopies(links).filter { (link, path) -> link in links && path.isStoredCoverPath() }
-    val copied = (links - known.keys).toList()
-        .parMap(concurrency = COVERS_COPIED_AT_ONCE) { link -> link to archiveCover(link) }
-        .mapNotNull { (link, path) -> path?.takeIf { it.isStoredCoverPath() }?.let { link to it } }
-        .toMap()
-    val paths = known + copied
+    val paths = coverCopiesOf(links).paths
     return books.map { book ->
         val link = book.copiableLink(copiedSources)
         val path = link?.let(paths::get)
         if (link != null && path != null) book.withCopy(path = path, link = link) else book
     }
+}
+
+/**
+ * The copies of some cover [links][CoverCopies.paths], by link: [reused] were found already copied (no request sent),
+ * [copied] were downloaded now. A link whose copy failed is in neither.
+ */
+data class CoverCopies(val reused: Map<String, String>, val copied: Map<String, String>) {
+    val paths: Map<String, String> get() = reused + copied
+}
+
+/**
+ * The copy of each of [links] on the stack's storage. A link already copied (a stored book or collected record keeps it
+ * as its original cover) reuses that copy without any request; every other link is copied once. Only a path of the
+ * stored-cover shape is kept, whoever answered it. The caller chooses the links: nothing here checks the switches.
+ */
+context(archiveCover: CoverArchiver, findCopies: ArchivedCoverFinder)
+suspend fun coverCopiesOf(links: Set<String>): CoverCopies {
+    if (links.isEmpty()) return CoverCopies(emptyMap(), emptyMap())
+    val known = findCopies(links).filter { (link, path) -> link in links && path.isStoredCoverPath() }
+    val copied = (links - known.keys).toList()
+        .parMap(concurrency = COVERS_COPIED_AT_ONCE) { link -> link to archiveCover(link) }
+        .mapNotNull { (link, path) -> path?.takeIf { it.isStoredCoverPath() }?.let { link to it } }
+        .toMap()
+    return CoverCopies(reused = known, copied = copied)
 }
 
 /** The cover's link when it is an http(s) link to a switched-on source, or null. */

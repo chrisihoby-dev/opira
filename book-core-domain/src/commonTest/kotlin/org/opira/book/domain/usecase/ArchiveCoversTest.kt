@@ -3,12 +3,14 @@ package org.opira.book.domain.usecase
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.opira.book.application.ports.outbound.book.ArchivedCoverFinder
 import org.opira.book.application.ports.outbound.book.CoverArchiver
 import org.opira.book.application.usecase.collection.archiveCovers
+import org.opira.book.application.usecase.collection.coverCopiesOf
 import org.opira.book.domain.model.book.model.CoverSource
 import org.opira.book.domain.model.book.model.coverSourceOf
 import org.opira.book.domain.model.book.scraped.BookInfo
@@ -250,6 +252,35 @@ class ArchiveCoversTest : BehaviorSpec({
             Then("the cover is downloaded once, and both books get the copy") {
                 recording.requested shouldContainExactly listOf(GUTENBERG_LINK)
                 archived.map(BookInfo::cover) shouldContainExactly listOf(GUTENBERG_COPY, GUTENBERG_COPY)
+            }
+        }
+    }
+
+    Given("links of which one was copied before, one copies and one fails") {
+        val missing = "https://www.gutenberg.org/cache/epub/2/pg2.cover.medium.jpg"
+        When("their copies are asked for, as the backfill does") {
+            val recording = RecordingArchiver(known = mapOf(OPEN_LIBRARY_LINK to OPEN_LIBRARY_COPY))
+            val copies = coverCopiesOf(
+                archiveCover = recording.archiver,
+                findCopies = recording.finder,
+                links = setOf(GUTENBERG_LINK, OPEN_LIBRARY_LINK, missing),
+            )
+
+            Then("the copy made before is reused without a request, the new one is told apart, the failed one is left out") {
+                copies.reused shouldBe mapOf(OPEN_LIBRARY_LINK to OPEN_LIBRARY_COPY)
+                copies.copied shouldBe mapOf(GUTENBERG_LINK to GUTENBERG_COPY)
+                recording.requested shouldContainExactlyInAnyOrder listOf(GUTENBERG_LINK, missing)
+            }
+        }
+
+        When("no link is given") {
+            val recording = RecordingArchiver()
+            val copies = coverCopiesOf(archiveCover = recording.archiver, findCopies = recording.finder, links = emptySet())
+
+            Then("nothing is looked up or requested") {
+                copies.paths shouldBe emptyMap()
+                recording.lookedUp.shouldBeEmpty()
+                recording.requested.shouldBeEmpty()
             }
         }
     }

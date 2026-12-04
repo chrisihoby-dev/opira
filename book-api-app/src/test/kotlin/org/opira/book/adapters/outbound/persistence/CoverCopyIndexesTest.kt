@@ -1,8 +1,10 @@
 package org.opira.book.adapters.outbound.persistence
 
+import com.mongodb.MongoWriteException
 import com.mongodb.client.MongoClients
 import com.mongodb.client.MongoDatabase
 import com.mongodb.client.model.Filters
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.extensions.install
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.extensions.testcontainers.TestContainerProjectExtension
@@ -13,7 +15,9 @@ import io.kotest.matchers.string.shouldContain
 import org.bson.Document
 import org.opira.bookapi.infrastructure.db.migrations.BOOKS_ORIGINAL_COVER_INDEX
 import org.opira.bookapi.infrastructure.db.migrations.COLLECTED_ORIGINAL_COVER_INDEX
+import org.opira.bookapi.infrastructure.db.migrations.COVER_BACKFILL_LOG_INDEX
 import org.opira.bookapi.infrastructure.db.migrations._0007__CreateCoverCopyIndexes
+import org.opira.bookapi.infrastructure.db.migrations._0008__CreateCoverBackfillLogIndex
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.utility.DockerImageName
 
@@ -62,6 +66,31 @@ class CoverCopyIndexesTest : BehaviorSpec() {
                     database.indexNames("books") shouldNotContain BOOKS_ORIGINAL_COVER_INDEX
                     database.indexNames("collected-books") shouldNotContain COLLECTED_ORIGINAL_COVER_INDEX
                     database.indexNames("books") shouldBe listOf("_id_")
+                }
+            }
+        }
+
+        Given("the cover backfill log migration") {
+            val logMigration = _0008__CreateCoverBackfillLogIndex()
+            val log = database.getCollection("cover-copy-log")
+
+            When("it is applied, twice") {
+                logMigration.apply(database)
+                logMigration.apply(database)
+
+                Then("a run and a book have one entry at most") {
+                    database.indexNames("cover-copy-log") shouldContain COVER_BACKFILL_LOG_INDEX
+                    log.insertOne(Document("runId", "r").append("bookId", "b"))
+                    shouldThrow<MongoWriteException> { log.insertOne(Document("runId", "r").append("bookId", "b")) }
+                }
+            }
+
+            When("it is rolled back, twice") {
+                logMigration.rollback(database)
+                logMigration.rollback(database)
+
+                Then("the index is gone") {
+                    database.indexNames("cover-copy-log") shouldBe listOf("_id_")
                 }
             }
         }

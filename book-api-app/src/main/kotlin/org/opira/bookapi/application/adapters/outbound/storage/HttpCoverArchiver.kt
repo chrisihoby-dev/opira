@@ -181,6 +181,12 @@ class HttpCoverArchiver(
         },
     )
 
+    /**
+     * Whether the host of [link] is paused now: it answered 403, 429 or 503 and its pause has not run out. A bulk job
+     * stops on it rather than walking on through covers that would not be asked for.
+     */
+    fun isPausedFor(link: String): Boolean = hostOf(link)?.let(::isPaused) ?: false
+
     private fun isPaused(host: String): Boolean {
         val until = pausedUntil[host] ?: return false
         if (until.hasPassedNow()) {

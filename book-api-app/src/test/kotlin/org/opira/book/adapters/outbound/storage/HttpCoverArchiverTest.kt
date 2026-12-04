@@ -178,12 +178,15 @@ class HttpCoverArchiverTest : BehaviorSpec({
         val archiver = newArchiver(saver, timeSource = time)
 
         When("it answers 429 with Retry-After: 120") {
+            val pausedBefore = archiver.isPausedFor(source.url("/png"))
             archiver.archive(source.url("/busy")).shouldBeNull()
+            val pausedAfter = archiver.isPausedFor(source.url("/png"))
             val busyHits = source.hitsOn("/busy")
             val pngHitsBefore = source.hitsOn("/png")
             val duringPause = archiver.archive(source.url("/png"))
             val pngHitsDuringPause = source.hitsOn("/png")
             time += 121.seconds
+            val pausedLater = archiver.isPausedFor(source.url("/png"))
             val afterPause = archiver.archive(source.url("/png"))
 
             Then("nothing is sent to that host for 120 seconds, then copying resumes") {
@@ -192,6 +195,11 @@ class HttpCoverArchiverTest : BehaviorSpec({
                 pngHitsDuringPause shouldBe pngHitsBefore
                 afterPause shouldBe STORED
                 source.hitsOn("/png") shouldBe pngHitsBefore + 1
+            }
+
+            Then("the pause can be asked about, for a bulk job to stop on it") {
+                (Triple(pausedBefore, pausedAfter, pausedLater)) shouldBe Triple(false, true, false)
+                archiver.isPausedFor("not a link") shouldBe false
             }
         }
     }
