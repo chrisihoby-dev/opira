@@ -27,6 +27,7 @@ import org.opira.book.application.ports.outbound.errorFixer.FixQuotaGate
 import org.opira.book.application.ports.outbound.errorFixer.MissingFieldsFiller
 import org.opira.book.application.ports.outbound.errorFixer.BookErrorsSaver
 import org.opira.book.application.ports.outbound.errorFixer.ErroneousBookDetailsFetcher
+import org.opira.book.application.ports.outbound.book.CoverArchiver
 import org.opira.book.application.usecase.errorFixer.proposeBookFix
 import org.opira.book.application.usecase.errorFixer.proposeBookFixWithinLimits
 import org.opira.book.application.usecase.collection.integrateCollectedBooks
@@ -151,7 +152,9 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
                 collectedBookSaver = collectedBookSaver,
                 booksValidatorSaver = booksValidatorSaver,
                 bookErrorsSaver = bookErrorsSaver,
+                archiveCover = NO_COVER_COPY,
                 books = books,
+                copiedCoverSources = emptySet(),
                 authorsRequired = authorsRequired
             )
         }
@@ -171,7 +174,9 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
                 collectedBookSaver = collectedBookSaver,
                 booksValidatorSaver = booksValidatorSaver,
                 bookErrorsSaver = bookErrorsSaver,
+                archiveCover = NO_COVER_COPY,
                 books = books,
+                copiedCoverSources = emptySet(),
                 authorsRequired = authorsRequired
             )
         }
@@ -238,3 +243,8 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
     provide { BookCoverService(saveUploadedCover = resolve()) }
 }
 
+/**
+ * Copies no cover: collected covers keep their source's link. Stands in until the downloading archiver exists
+ * (covers roadmap, 2.2), which is also when the per-source switches get their settings.
+ */
+private val NO_COVER_COPY = CoverArchiver { null }
