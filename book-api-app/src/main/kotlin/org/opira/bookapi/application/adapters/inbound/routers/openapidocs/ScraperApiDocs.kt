@@ -28,6 +28,8 @@ import org.opira.common.dtos.BookErrorRequest
 import org.opira.common.dtos.BookInfosRequest
 import org.opira.common.dtos.BookResponse
 import org.opira.common.dtos.CollectedBookDto
+import org.opira.common.dtos.CopiedCoverSource
+import org.opira.common.dtos.CopiedCoverSourcesResponse
 import org.opira.common.dtos.CoverUploadResponse
 import org.opira.common.adapters.outbound.book.dtos.ValidationFailedSummaryDto
 import org.opira.common.adapters.outbound.book.dtos.InfrastructureErrorSummaryDto
@@ -227,6 +229,37 @@ fun RouteConfig.bookRegistrationDoc() {
                     value = BookResponse.Failure(
                         type = EXTERNAL_ERROR,
                         errors = listOf("Upstream service not reachable", "Timeout while fetching metadata")
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Documents: GET `/books/covers/copied-sources` (signed-in admins only).
+ *
+ * Returns 200 OK with a [CopiedCoverSourcesResponse]: the sources whose collected covers this stack copies into its
+ * own storage, empty when copying is off (the default).
+ */
+fun RouteConfig.copiedCoverSourcesDoc() {
+    summary = "Sources whose covers are copied"
+    description = "The sources whose collected covers this stack copies into its own storage (COVER_COPY_SOURCES), " +
+        "each with its host and the link to its terms. Empty when copying is off, as by default. Requires 'admin' role."
+    securitySchemeNames("JwtBearer")
+    response {
+        OK to {
+            description = "The switched-on sources"
+            body<CopiedCoverSourcesResponse> {
+                example("copied cover sources example") {
+                    value = CopiedCoverSourcesResponse(
+                        listOf(
+                            CopiedCoverSource(
+                                name = "gutenberg",
+                                host = "gutenberg.org",
+                                termsUrl = "https://www.gutenberg.org/policy/robot_access.html",
+                            ),
+                        ),
                     )
                 }
             }

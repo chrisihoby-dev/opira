@@ -1,6 +1,7 @@
 package org.opira.bookapi.infrastructure.config
 
 import io.ktor.server.config.ApplicationConfig
+import org.opira.book.domain.model.book.model.CoverSource
 
 private const val DEFAULT_FIREBASE_PATH = "service-account.json"
 private const val EMPTY_STRING = ""
@@ -13,6 +14,7 @@ private const val DEFAULT_FIX_DAILY_CAP = 500
 private const val DEFAULT_FIX_CACHE_TTL_MINUTES = 10L
 private const val DEFAULT_STORAGE_BUCKET = "images"
 private const val DEFAULT_COVER_FOLDER = "books-cover"
+private const val DEFAULT_COVER_COPY_TIMEOUT_SECONDS = 10L
 
 data class AdminBootstrapConfig(
     val email: String = EMPTY_STRING,
@@ -24,9 +26,25 @@ data class AdminBootstrapConfig(
 private fun ApplicationConfig.flag(path: String): Boolean =
     propertyOrNull(path)?.getString()?.toBooleanStrictOrNull() ?: false
 
+/**
+ * The cover sources named in [text], a comma-separated list of [CoverSource.settingName]s (case and spaces ignored);
+ * empty for a blank text. An unknown name stops the start: a misspelt source would otherwise be silently not copied.
+ */
+fun parseCoverSources(text: String): Set<CoverSource> =
+    text.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.mapTo(mutableSetOf()) { name ->
+        requireNotNull(CoverSource.entries.firstOrNull { it.settingName == name }) {
+            "COVER_COPY_SOURCES: unknown source \"$name\"; known: " +
+                CoverSource.entries.joinToString { it.settingName }
+        }
+    }
+
 /** A text setting, or [default] when it is absent. */
 private fun ApplicationConfig.text(path: String, default: String): String =
     propertyOrNull(path)?.getString() ?: default
+
+/** A whole number setting above zero, or [default] when it is absent, not a number, or not above zero. */
+private fun ApplicationConfig.positiveLong(path: String, default: Long): Long =
+    propertyOrNull(path)?.getString()?.toLongOrNull()?.takeIf { it > 0 } ?: default
 
 data class AppConfig(
     val openRouterApiKey: String,
@@ -45,6 +63,13 @@ data class AppConfig(
     /** The public Storage bucket covers are stored in, and the folder inside it. */
     val storageBucket: String = DEFAULT_STORAGE_BUCKET,
     val coverFolder: String = DEFAULT_COVER_FOLDER,
+    /**
+     * The sources whose collected covers are copied into the storage (none by default: the operator switches each one
+     * on and answers for its terms), the contact put in the copy requests' `User-Agent`, and the limit for one copy.
+     */
+    val coverCopySources: Set<CoverSource> = emptySet(),
+    val coverCopyContact: String = EMPTY_STRING,
+    val coverCopyTimeoutSeconds: Long = DEFAULT_COVER_COPY_TIMEOUT_SECONDS,
     val firebaseServiceAccountPath: String,
     val appBaseUrl: String,
     val adminBootstrap: AdminBootstrapConfig = AdminBootstrapConfig(),
@@ -71,6 +96,9 @@ data class AppConfig(
                 supabaseServiceRoleKey = config.propertyOrNull("supabase.auth.serviceRole")?.getString() ?: EMPTY_STRING,
                 storageBucket = config.text("supabase.storage.bucket-name", DEFAULT_STORAGE_BUCKET),
                 coverFolder = config.text("supabase.storage.books-image-folder", DEFAULT_COVER_FOLDER),
+                coverCopySources = parseCoverSources(config.text("cover-copy.sources", EMPTY_STRING)),
+                coverCopyContact = config.text("cover-copy.contact", EMPTY_STRING),
+                coverCopyTimeoutSeconds = config.positiveLong("cover-copy.timeoutSeconds", DEFAULT_COVER_COPY_TIMEOUT_SECONDS),
                 firebaseServiceAccountPath = config.propertyOrNull("firebase.service-account-path")?.getString() ?: DEFAULT_FIREBASE_PATH,
                 appBaseUrl = config.property("api.app-base-url").getString(),
                 adminBootstrap = AdminBootstrapConfig(

@@ -57,7 +57,7 @@ private suspend fun postRegistration(token: String?): Pair<HttpStatusCode, Boole
                     erroneousBookDetailsFetcher = { null },
                 )
             }
-            dependencies.provide { BookCoverService { error("covers are not used by this test") } }
+            dependencies.provide { BookCoverService(saveUploadedCover = { error("covers are not used by this test") }) }
             configureHTTPConf()
             configureAuth()
             configureBookRegistrationRouting()

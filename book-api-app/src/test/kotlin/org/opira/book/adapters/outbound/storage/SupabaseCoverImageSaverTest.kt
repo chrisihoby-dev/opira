@@ -16,12 +16,15 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import org.opira.book.application.ports.outbound.book.CoverImageSaver
 import org.opira.book.application.ports.outbound.book.CoverSaveResult
 import org.opira.book.domain.model.book.model.CoverImage
 import org.opira.book.domain.model.book.model.checkCover
 import org.opira.book.domain.model.book.model.PUBLIC_STORAGE_PATH
 import org.opira.book.domain.model.book.model.isStoredCoverPath
+import org.opira.bookapi.application.adapters.outbound.storage.HttpCoverArchiver
 import org.opira.bookapi.application.adapters.outbound.storage.SupabaseCoverImageSaver
+import org.opira.bookapi.application.adapters.outbound.storage.newCoverHttpClient
 import org.opira.common.utils.sha256Hex
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.containers.Network
@@ -35,6 +38,7 @@ import java.net.http.HttpResponse
 import java.nio.file.Paths
 import java.time.Duration
 import java.util.Date
+import kotlin.time.Duration.Companion.seconds
 
 // The same images and settings as the `supabase-db` and `supabase-storage` services of docker-compose.yml.
 private const val DB_IMAGE = "supabase/postgres:17.6.1.136"
@@ -185,6 +189,31 @@ class SupabaseCoverImageSaverTest : BehaviorSpec() {
                     path shouldNotBe "$PUBLIC_STORAGE_PATH/$BUCKET/$FOLDER/${sha256Hex(png.bytes)}.png"
                     path shouldBe "$PUBLIC_STORAGE_PATH/$BUCKET/$FOLDER/${sha256Hex(jpeg.bytes)}.jpg"
                     serve(path).contentType shouldBe "image/jpeg"
+                }
+            }
+        }
+
+        val coverSource = LocalCoverSource()
+        beforeSpec { coverSource.start() }
+        afterSpec { coverSource.stop() }
+
+        Given("a cover the archiver copies from a source") {
+            When("it is downloaded and stored") {
+                val archiver = HttpCoverArchiver(
+                    client = newCoverHttpClient(contact = "", timeout = 5.seconds),
+                    saveCover = CoverImageSaver(saver::save),
+                    timeout = 5.seconds,
+                    // The test source is on this machine's loopback, which the SSRF check refuses: only it is allowed.
+                    isSafeUrl = { url -> url.startsWith(coverSource.url("/")) },
+                )
+                val path = archiver.archive(coverSource.url("/png"))
+
+                Then("its stored path serves the source's bytes, as image/png") {
+                    path shouldBe "$PUBLIC_STORAGE_PATH/$BUCKET/$FOLDER/${sha256Hex(LOCAL_PNG)}.png"
+                    val served = serve(checkNotNull(path))
+                    served.status shouldBe 200
+                    served.bytes.contentEquals(LOCAL_PNG) shouldBe true
+                    served.contentType shouldBe "image/png"
                 }
             }
         }

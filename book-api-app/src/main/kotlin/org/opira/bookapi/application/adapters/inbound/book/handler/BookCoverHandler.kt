@@ -14,6 +14,7 @@ import org.opira.bookapi.application.adapters.inbound.book.service.BookCoverServ
 import org.opira.bookapi.application.adapters.inbound.book.service.COVER_TOO_LARGE
 import org.opira.bookapi.application.adapters.inbound.book.service.CoverUploadReply
 import org.opira.bookapi.application.adapters.inbound.book.service.VALIDATION_ERROR
+import org.opira.common.routes.BookRegistrationRoutes.CopiedCoverSources
 import org.opira.common.routes.BookRegistrationRoutes.Covers
 import org.opira.common.utils.KtorTypedRequestHandlerFn
 
@@ -27,6 +28,11 @@ fun handleCoverUpload(bookCoverService: BookCoverService): KtorTypedRequestHandl
         is CoverUploadReply.Saved -> call.respond(OK, reply.response)
         is CoverUploadReply.Failed -> call.respond(reply.failure.type.toCoverStatus(), reply.failure)
     }
+}
+
+/** Answers the sources this stack copies covers from (an empty list when copying is off). */
+fun handleCopiedCoverSources(bookCoverService: BookCoverService): KtorTypedRequestHandlerFn<CopiedCoverSources> = {
+    call.respond(OK, bookCoverService.copiedSources())
 }
 
 /** 413 for a file over the limit, 400 for one that is not an image or is empty, 500 when the storage failed. */

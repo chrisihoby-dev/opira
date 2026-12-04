@@ -272,6 +272,11 @@ services:
       # A fresh stack starts with about 35 public-domain books (book-api-app/src/main/resources/seed/catalog.json), saved once
       # per database through the validated save path. Set to false for an empty catalogue.
       SEED_CATALOG: ${SEED_CATALOG:-true}
+      # Copying collected covers into the storage: no source by default; each one named is the operator's choice and
+      # responsibility (.env.example, section 1, "Copying covers").
+      COVER_COPY_SOURCES: ${COVER_COPY_SOURCES:-}
+      COVER_COPY_CONTACT: ${COVER_COPY_CONTACT:-}
+      COVER_COPY_TIMEOUT_SECONDS: ${COVER_COPY_TIMEOUT_SECONDS:-10}
       ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-admin@opira.org}
       ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-Admin123456!}
       ADMIN_BOOTSTRAP_USERNAME: ${ADMIN_BOOTSTRAP_USERNAME:-admin}

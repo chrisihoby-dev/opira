@@ -1,9 +1,12 @@
 package org.opira.bookapi.application.adapters.inbound.book.service
 
 import org.opira.book.application.ports.inbound.book.SaveUploadedCoverUseCase
+import org.opira.book.domain.model.book.model.CoverSource
 import org.opira.book.domain.model.book.model.CoverRejection
 import org.opira.book.domain.model.book.model.CoverUploadResponse
 import org.opira.common.dtos.BookResponse
+import org.opira.common.dtos.CopiedCoverSource
+import org.opira.common.dtos.CopiedCoverSourcesResponse
 import org.opira.common.dtos.CoverUploadResponse as CoverUploadDto
 import org.slf4j.LoggerFactory.getLogger
 
@@ -26,10 +29,18 @@ sealed interface CoverUploadReply {
 /**
  * Inbound service for an admin's cover upload: delegates to [SaveUploadedCoverUseCase] and translates its answer.
  * A storage failure is logged here with its cause and answered with a generic text, so no internal detail reaches
- * the client.
+ * the client. It also answers which [copiedSources] this stack copies covers from (the setting, none by default).
  */
-class BookCoverService(private val saveUploadedCover: SaveUploadedCoverUseCase) {
+class BookCoverService(
+    private val saveUploadedCover: SaveUploadedCoverUseCase,
+    private val copiedSources: Set<CoverSource> = emptySet(),
+) {
     private val logger = getLogger(BookCoverService::class.java)
+
+    /** The switched-on sources, in a fixed order, each with its host and terms. */
+    fun copiedSources(): CopiedCoverSourcesResponse = CopiedCoverSourcesResponse(
+        copiedSources.sortedBy { it.ordinal }.map { CopiedCoverSource(it.settingName, it.host, it.termsUrl) },
+    )
 
     suspend fun upload(bytes: ByteArray): CoverUploadReply = when (val response = saveUploadedCover(bytes)) {
         is CoverUploadResponse.Saved -> CoverUploadReply.Saved(CoverUploadDto(response.path))

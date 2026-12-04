@@ -7,12 +7,17 @@ package org.opira.book.domain.model.book.model
  * stack, and is off for all of them by default.
  *
  * @property host the cover links' host; its subdomains belong to the same source.
+ * @property termsUrl where the source states its terms for using its covers, for whoever switches copying on.
  */
-enum class CoverSource(val host: String) {
-    GUTENBERG("gutenberg.org"),
-    OPEN_LIBRARY("covers.openlibrary.org"),
-    GOOGLE_BOOKS("books.google.com"),
-    BOOKS_TO_SCRAPE("books.toscrape.com"),
+enum class CoverSource(val host: String, val termsUrl: String) {
+    GUTENBERG("gutenberg.org", "https://www.gutenberg.org/policy/robot_access.html"),
+    OPEN_LIBRARY("covers.openlibrary.org", "https://openlibrary.org/dev/docs/api/covers"),
+    GOOGLE_BOOKS("books.google.com", "https://developers.google.com/books/terms"),
+    BOOKS_TO_SCRAPE("books.toscrape.com", "https://toscrape.com/"),
+    ;
+
+    /** The source's name in settings and answers: `gutenberg`, `open-library`, `google-books`, `books-to-scrape`. */
+    val settingName: String get() = name.lowercase().replace('_', '-')
 }
 
 /**

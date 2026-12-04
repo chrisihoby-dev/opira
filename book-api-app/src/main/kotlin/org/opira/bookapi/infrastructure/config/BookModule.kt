@@ -54,7 +54,9 @@ import org.opira.bookapi.application.adapters.outbound.persistence.MongoResolved
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoValidatedBookRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.model.BookSource.API
 import org.opira.bookapi.application.adapters.outbound.persistence.model.BookSource.SCRAP
+import org.opira.bookapi.application.adapters.outbound.storage.HttpCoverArchiver
 import org.opira.bookapi.application.adapters.outbound.storage.SupabaseCoverImageSaver
+import org.opira.bookapi.application.adapters.outbound.storage.newCoverHttpClient
 
 internal const val QUALIFIER_VALIDATE_AND_SAVE_BOOK = "validateAndSaveBook"
 private const val QUALIFIER_SCRAP = "scrap"
@@ -146,15 +148,16 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
 
         val booksValidatorSaver = resolve<BooksValidationStorageUseCase>(QUALIFIER_VALIDATE_AND_SAVE_BOOK)
         val bookErrorsSaver = BookErrorsSaver(mongoBookFailureRepository::saveBookErrors.curried()(SCRAP))
+        val coverArchiver = CoverArchiver(resolve<HttpCoverArchiver>()::archive)
 
         CollectedBooksIntegrationUseCase { books, authorsRequired ->
             integrateCollectedBooks(
                 collectedBookSaver = collectedBookSaver,
                 booksValidatorSaver = booksValidatorSaver,
                 bookErrorsSaver = bookErrorsSaver,
-                archiveCover = NO_COVER_COPY,
+                archiveCover = coverArchiver,
                 books = books,
-                copiedCoverSources = emptySet(),
+                copiedCoverSources = config.coverCopySources,
                 authorsRequired = authorsRequired
             )
         }
@@ -168,15 +171,16 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
         )
         val booksValidatorSaver = resolve<BooksValidationStorageUseCase>(QUALIFIER_VALIDATE_AND_SAVE_BOOK)
         val bookErrorsSaver = BookErrorsSaver(mongoBookFailureRepository::saveBookErrors.curried()(API))
+        val coverArchiver = CoverArchiver(resolve<HttpCoverArchiver>()::archive)
 
         CollectedBooksIntegrationUseCase { books, authorsRequired ->
             integrateCollectedBooks(
                 collectedBookSaver = collectedBookSaver,
                 booksValidatorSaver = booksValidatorSaver,
                 bookErrorsSaver = bookErrorsSaver,
-                archiveCover = NO_COVER_COPY,
+                archiveCover = coverArchiver,
                 books = books,
-                copiedCoverSources = emptySet(),
+                copiedCoverSources = config.coverCopySources,
                 authorsRequired = authorsRequired
             )
         }
@@ -236,15 +240,18 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
 
     // Uploaded covers: stored in the stack's Supabase Storage with the book API's service-role client.
     provide { SupabaseCoverImageSaver(resolve<SupabaseClient>().storage.from(config.storageBucket), config.coverFolder) }
+    // One archiver for both integrations, so its per-host limits and pauses hold for every collected book.
+    provide {
+        val timeout = config.coverCopyTimeoutSeconds.seconds
+        HttpCoverArchiver(
+            client = newCoverHttpClient(contact = config.coverCopyContact, timeout = timeout),
+            saveCover = CoverImageSaver(resolve<SupabaseCoverImageSaver>()::save),
+            timeout = timeout,
+        )
+    }
     provide<SaveUploadedCoverUseCase> {
         val coverSaver = CoverImageSaver(resolve<SupabaseCoverImageSaver>()::save)
         SaveUploadedCoverUseCase { bytes -> saveUploadedCover(saveCoverImage = coverSaver, bytes = bytes) }
     }
-    provide { BookCoverService(saveUploadedCover = resolve()) }
+    provide { BookCoverService(saveUploadedCover = resolve(), copiedSources = config.coverCopySources) }
 }
-
-/**
- * Copies no cover: collected covers keep their source's link. Stands in until the downloading archiver exists
- * (covers roadmap, 2.2), which is also when the per-source switches get their settings.
- */
-private val NO_COVER_COPY = CoverArchiver { null }

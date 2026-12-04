@@ -28,4 +28,13 @@ class BookRegistrationRoutes {
     @Resource("/covers")
     @Suppress("unused")
     class Covers(val parent: BookRegistrationRoutes = BookRegistrationRoutes())
+
+    /**
+     * The sources whose collected covers this stack copies into its own storage, for the notice admins see.
+     *
+     * GET `/books/covers/copied-sources`
+     */
+    @Resource("/covers/copied-sources")
+    @Suppress("unused")
+    class CopiedCoverSources(val parent: BookRegistrationRoutes = BookRegistrationRoutes())
 }
