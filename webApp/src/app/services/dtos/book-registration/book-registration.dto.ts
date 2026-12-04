@@ -40,3 +40,16 @@ export interface CoverUploadResponse {
 
 /** The stored cover, or why it was refused: 400 (not an image), 413 (over 5 MB) or 500 (storage failure). */
 export type CoverUploadResult = CoverUploadResponse | BookRegisterFailureResponse;
+
+/** A source whose collected covers this stack copies into its own storage, with the terms that govern it. */
+export interface CopiedCoverSource {
+  /** The setting name, as written in `COVER_COPY_SOURCES` (for example `gutenberg`). */
+  name: string;
+  host: string;
+  termsUrl: string;
+}
+
+/** GET /books/covers/copied-sources (admins only): empty when copying is off, as by default. */
+export interface CopiedCoverSourcesResponse {
+  sources: CopiedCoverSource[];
+}

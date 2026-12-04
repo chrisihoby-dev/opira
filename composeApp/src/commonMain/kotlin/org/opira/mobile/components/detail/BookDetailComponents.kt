@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,7 +50,7 @@ import compose.icons.feathericons.FileText
 import compose.icons.feathericons.Globe
 import compose.icons.feathericons.Tag
 import org.opira.mobile.components.cards.LocalStackUrl
-import org.opira.mobile.presentation.coverAddress
+import org.opira.mobile.presentation.coverAddresses
 import org.opira.mobile.theme.BookSpineShape
 import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.OpiraBrandColors
@@ -79,8 +80,12 @@ fun BookCoverPoster(
     title: String,
     rawCoverUrl: String?,
     modifier: Modifier = Modifier,
+    originalCover: String? = null,
 ) {
-    val coverUrl = coverAddress(rawCoverUrl, LocalStackUrl.current)
+    // The copy on the stack's storage first, then the source's own link when the copy cannot be loaded.
+    val addresses = coverAddresses(rawCoverUrl, originalCover, LocalStackUrl.current)
+    var attempt by remember(addresses) { mutableIntStateOf(0) }
+    val coverUrl = addresses.getOrNull(attempt)
     val hasCover = coverUrl != null
     var isLoading by remember(coverUrl) { mutableStateOf(hasCover) }
     var isError by remember(coverUrl) { mutableStateOf(!hasCover) }
@@ -137,8 +142,12 @@ fun BookCoverPoster(
                         isError = false
                     },
                     onError = {
-                        isLoading = false
-                        isError = true
+                        if (attempt < addresses.lastIndex) {
+                            attempt++
+                        } else {
+                            isLoading = false
+                            isError = true
+                        }
                     },
                 )
             }

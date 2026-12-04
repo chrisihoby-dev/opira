@@ -1,10 +1,12 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {Observable, of, throwError} from 'rxjs';
-import {catchError} from 'rxjs/operators';
+import {catchError, map} from 'rxjs/operators';
 import {RequestOptions} from './dtos/common/api-response.dto';
 import {
   BookInfosRequest,
+  CopiedCoverSource,
+  CopiedCoverSourcesResponse,
   BookRegisterFailureResponse,
   BookRegisterResponse,
   CoverUploadResponse,
@@ -80,6 +82,18 @@ export class BookRegistrationService {
         }
         return throwError(() => err);
       }),
+    );
+  }
+
+  /**
+   * GET /books/covers/copied-sources (admins only)
+   * The sources whose collected covers this stack copies into its own storage. Emits an empty list when copying is off
+   * or the answer cannot be read, so the notice stays hidden.
+   */
+  copiedCoverSources(): Observable<CopiedCoverSource[]> {
+    return this.http.get<CopiedCoverSourcesResponse>(`${this.baseUrl}/books/covers/copied-sources`).pipe(
+      map((res) => res?.sources ?? []),
+      catchError(() => of([])),
     );
   }
 

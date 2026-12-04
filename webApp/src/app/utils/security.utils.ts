@@ -96,6 +96,23 @@ export function toSafeCoverUrl(rawUrl?: string | null): string | null {
 }
 
 /**
+ * What a cover image loads next when the address it shows ([currentSrc], as the browser resolved it) fails: the
+ * source's own link kept next to a copied cover ([originalCover], only when it is an http(s) link, and only once),
+ * then the [placeholder]. `null` when the placeholder itself failed, so nothing is tried again.
+ */
+export function nextCoverSource(
+  currentSrc: string,
+  originalCover: string | null | undefined,
+  placeholder: string,
+): string | null {
+  if (currentSrc === placeholder) {
+    return null;
+  }
+  const original = toSafeExternalUrl(originalCover);
+  return original && currentSrc !== original ? original : placeholder;
+}
+
+/**
  * Verifies that an outgoing HTTP request URL strictly matches the origin and base path boundary
  * of one of the configured backend API base URLs (preventing prefix-based token leakage).
  */

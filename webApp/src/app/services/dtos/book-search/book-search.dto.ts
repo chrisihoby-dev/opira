@@ -5,6 +5,8 @@ export interface BookSearchItemDto {
   source: string;
   title?: string | null;
   cover?: string | null;
+  /** The source's own cover link when `cover` is a copy on the stack's storage: loaded when the copy fails. */
+  originalCover?: string | null;
   categories: string[];
   isbn?: string | null;
   authors: string[];

@@ -2,6 +2,8 @@ export interface BaseBookDto {
   id: string;
   title: string;
   cover: string;
+  /** The source's own cover link when `cover` is a copy on the stack's storage: loaded when the copy fails. */
+  originalCover?: string | null;
   authors: string[];
   categories: string[];
   description?: string | null;

@@ -62,6 +62,7 @@ fun bookResultToBookSearchResponse(bookResult: SearchResultModel): SearchRespons
                     pageCount = bookItem.pageCount,
                     downloadLinks = bookItem.downloadLinks,
                     language = bookItem.language.toLanguageCodeOrNull(),
+                    originalCover = bookItem.originalCover,
                 )
             },
             currentPage = bookResult.currentPage,
@@ -159,6 +160,7 @@ fun toBookDto(bookItem: BookItem): BookDto = BookDto(
     detailUrl = bookItem.detailUrl,
     previewLink = bookItem.previewLink,
     descriptionAiWritten = bookItem.provenance[MissingField.DESCRIPTION]?.origin == FieldOrigin.AI,
+    originalCover = bookItem.originalCover,
 )
 
 fun toErroneousBookDto(bookItem: ErroneousBookItem): ErroneousBookDto = when (bookItem) {

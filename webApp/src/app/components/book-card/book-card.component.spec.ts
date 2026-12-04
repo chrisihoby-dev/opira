@@ -44,6 +44,25 @@ describe('BookCardComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  it("falls back to the source's own link when a copied cover fails, then to the placeholder", () => {
+    const copy = '/storage/v1/object/public/images/books-cover/a.png';
+    const link = 'https://www.gutenberg.org/cache/epub/345/pg345.cover.medium.jpg';
+    const img = render({...searchItem, cover: copy, originalCover: link}).querySelector('img.cover-image') as HTMLImageElement;
+
+    expect(img.getAttribute('src')).toBe(copy);
+    img.dispatchEvent(new Event('error'));
+    expect(img.src).toBe(link);
+    img.dispatchEvent(new Event('error'));
+    expect(img.src).toContain('data:image/svg+xml');
+  });
+
+  it('shows the placeholder at once when a cover fails and there is no original', () => {
+    const img = render({...searchItem, cover: 'https://img.example/gone.jpg'}).querySelector('img.cover-image') as HTMLImageElement;
+
+    img.dispatchEvent(new Event('error'));
+    expect(img.src).toContain('data:image/svg+xml');
+  });
+
   const erroneous: ErroneousBookSearchItemDto = {
     id: 'bad-1',
     source: 'SCRAP',

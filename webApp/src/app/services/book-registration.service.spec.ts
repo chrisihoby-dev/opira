@@ -62,4 +62,34 @@ describe('BookRegistrationService', () => {
       expect(statuses).toEqual([403, 413]);
     });
   });
+
+  describe('copiedCoverSources', () => {
+    const url = `${environment.apiBaseUrl}/books/covers/copied-sources`;
+    const gutenberg = {
+      name: 'gutenberg',
+      host: 'gutenberg.org',
+      termsUrl: 'https://www.gutenberg.org/policy/robot_access.html',
+    };
+
+    it('GETs the sources this stack copies covers from', () => {
+      let received: unknown;
+
+      service.copiedCoverSources().subscribe((sources) => (received = sources));
+
+      const req = httpMock.expectOne(url);
+      expect(req.request.method).toBe('GET');
+      req.flush({sources: [gutenberg]});
+
+      expect(received).toEqual([gutenberg]);
+    });
+
+    it('emits no source when the answer cannot be read, so the notice stays hidden', () => {
+      const received: unknown[] = [];
+
+      service.copiedCoverSources().subscribe((sources) => received.push(sources));
+      httpMock.expectOne(url).flush('Forbidden', {status: 403, statusText: 'Forbidden'});
+
+      expect(received).toEqual([[]]);
+    });
+  });
 });

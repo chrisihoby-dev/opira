@@ -128,6 +128,11 @@ data class BookSummaryItem(
     val downloadLinks: Map<String, String>? = null,
     /** As stored (`en`, `eng`, `English`...); use [toLanguageCodeOrNull] to show it. */
     val language: String? = null,
+    /**
+     * The source's own link to the cover when [cover] is a copy on the stack's storage: what the clients load when the
+     * copy cannot be loaded. Absent otherwise.
+     */
+    val originalCover: String? = null,
 )
 
 /**
@@ -167,6 +172,11 @@ data class BookItem(
     val detailUrl: String? = null,
     val previewLink: String? = null,
     val provenance: Map<MissingField, FieldProvenance> = emptyMap(),
+    /**
+     * The source's own link to the cover when [cover] is a copy on the stack's storage: what the clients load when the
+     * copy cannot be loaded. Absent otherwise.
+     */
+    val originalCover: String? = null,
 )
 
 /**

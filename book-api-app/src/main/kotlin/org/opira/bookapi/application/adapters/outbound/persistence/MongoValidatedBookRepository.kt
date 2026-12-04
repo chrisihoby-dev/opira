@@ -47,7 +47,7 @@ private const val UNKNOWN_ERROR = "Unknown error"
 
 private val SUMMARY_PROJECTION: Bson = Projections.include(
     "_id", "title", "cover", "categories", "isbn", "authors", "publishedDate", "pageCount", "source", "downloadLinks",
-    "language",
+    "language", "originalCover",
 )
 
 /** One page read from the database, before it is mapped to the domain result. */
@@ -321,6 +321,7 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
             pageCount = book.pageCount,
             downloadLinks = book.downloadLinks,
             language = book.language,
+            originalCover = book.originalCover,
         )
     }
 
@@ -344,6 +345,7 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
             detailUrl = book.detailUrl,
             previewLink = book.previewLink,
             provenance = book.provenance(),
+            originalCover = book.originalCover,
         )
     }
 }

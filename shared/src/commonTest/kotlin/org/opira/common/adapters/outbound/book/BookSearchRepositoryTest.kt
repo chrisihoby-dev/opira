@@ -147,6 +147,24 @@ class BookSearchRepositoryTest : BehaviorSpec({
         }
     }
 
+    Given("books whose cover is a copy on the stack's storage") {
+        val copy = "/storage/v1/object/public/images/books-cover/${"c".repeat(64)}.jpg"
+        val link = "https://www.gutenberg.org/cache/epub/345/pg345.cover.medium.jpg"
+        val listed = ANSWER.replace("\"cover\": null", "\"cover\": \"$copy\", \"originalCover\": \"$link\"")
+        val alone = """
+            {"id": "1", "source": "API", "title": "Dracula", "cover": "$copy", "originalCover": "$link",
+             "categories": [], "description": null, "isbn": null, "createdAt": null, "updatedAt": null, "authors": []}
+        """.trimIndent()
+
+        Then("a listing and a book read alone keep the source's link next to the copy, for the fallback") {
+            val book = repositoryAnswering(listed, mutableListOf()).search(BookSearchQuery("", 0, 50))
+                .shouldBeInstanceOf<BookResult>().books.single()
+            (book.cover to book.originalCover) shouldBe (copy to link)
+            val detail = repositoryAnswering(alone, mutableListOf()).getBookById("1").shouldNotBeNull()
+            (detail.cover to detail.originalCover) shouldBe (copy to link)
+        }
+    }
+
     Given("a result with a cursor") {
         val withCursor = ANSWER.replace("\"nextCursor\": null", "\"nextCursor\": \"abc\"")
 

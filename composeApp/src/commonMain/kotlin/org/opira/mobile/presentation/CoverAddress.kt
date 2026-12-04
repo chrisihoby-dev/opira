@@ -21,3 +21,13 @@ fun coverAddress(cover: String?, stackUrl: String): String? {
         else -> null
     }
 }
+
+/**
+ * Where to load a book's cover from, in order: [cover] as [coverAddress] gives it, then [originalCover] (the source's
+ * own link, kept when [cover] is a copy on the stack's storage), tried when the first cannot be loaded. The original is
+ * used only when it is an http(s) link, and never twice. Empty when there is nothing safe to load.
+ */
+fun coverAddresses(cover: String?, originalCover: String?, stackUrl: String): List<String> {
+    val original = originalCover?.trim()?.takeIf { it.isValidHttpUrl() }
+    return listOfNotNull(coverAddress(cover, stackUrl), original).distinct()
+}

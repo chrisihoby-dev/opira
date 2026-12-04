@@ -3,6 +3,8 @@ import {provideRouter} from '@angular/router';
 import {Signal, signal, WritableSignal} from '@angular/core';
 import {of, throwError} from 'rxjs';
 import {BooksIntegrationComponent} from './books-integration.component';
+import {BookRegistrationService} from '../../services/book-registration.service';
+import {CopiedCoverSource} from '../../services/dtos/book-registration/book-registration.dto';
 import {CollectionService} from '../../services/collection.service';
 import {
   CollectionProgressService,
@@ -19,6 +21,8 @@ describe('BooksIntegrationComponent', () => {
     pauseSession: ReturnType<typeof vi.fn>;
   };
   let activeSessionsSignal: WritableSignal<IntegrationState[]>;
+  /** What the book API answers for the sources whose covers this stack copies; none by default, as copying is off. */
+  let copiedSources: CopiedCoverSource[];
   let mockProgressService: {
     trackSession: ReturnType<typeof vi.fn>;
     cancelSession: ReturnType<typeof vi.fn>;
@@ -27,6 +31,7 @@ describe('BooksIntegrationComponent', () => {
 
   beforeEach(async () => {
     activeSessionsSignal = signal<IntegrationState[]>([]);
+    copiedSources = [];
 
     mockCollectionService = {
       startSession: vi.fn().mockReturnValue(of({sessionId: 'sess-abc-123'})),
@@ -44,6 +49,7 @@ describe('BooksIntegrationComponent', () => {
       providers: [
         {provide: CollectionService, useValue: mockCollectionService},
         {provide: CollectionProgressService, useValue: mockProgressService},
+        {provide: BookRegistrationService, useValue: {copiedCoverSources: vi.fn(() => of(copiedSources))}},
         provideRouter([]),
       ],
     }).compileComponents();
@@ -51,6 +57,36 @@ describe('BooksIntegrationComponent', () => {
     fixture = TestBed.createComponent(BooksIntegrationComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  describe('cover copy notice', () => {
+    /** The notice of a page opened while the book API answers [sources], or null when there is none. */
+    function noticeFor(sources: CopiedCoverSource[]): HTMLElement | null {
+      copiedSources = sources;
+      const page = TestBed.createComponent(BooksIntegrationComponent);
+      page.detectChanges();
+      return (page.nativeElement as HTMLElement).querySelector('.cover-copy-notice');
+    }
+
+    it('is not shown while every copy switch is off, as by default', () => {
+      expect(noticeFor([])).toBeNull();
+    });
+
+    it('names each source copied, with a link to its terms, while any switch is on', () => {
+      const notice = noticeFor([
+        {name: 'gutenberg', host: 'gutenberg.org', termsUrl: 'https://www.gutenberg.org/policy/robot_access.html'},
+        {name: 'open-library', host: 'covers.openlibrary.org', termsUrl: 'javascript:alert(1)'},
+      ]);
+
+      expect(notice).not.toBeNull();
+      expect(notice!.textContent).toContain('COVER_COPY_SOURCES');
+      expect(Array.from(notice!.querySelectorAll('.cover-copy-host')).map((h) => h.textContent?.trim())).toEqual([
+        'gutenberg.org',
+        'covers.openlibrary.org',
+      ]);
+      const links = Array.from(notice!.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+      expect(links).toEqual(['https://www.gutenberg.org/policy/robot_access.html']);
+    });
   });
 
   describe('source switcher', () => {

@@ -56,4 +56,30 @@ class CoverAddressTest : BehaviorSpec({
             ).forEach { cover -> coverAddress(cover, STACK).shouldBeNull() }
         }
     }
+
+    Given("a copied cover and the source's own link") {
+        val link = "https://www.gutenberg.org/cache/epub/345/pg345.cover.medium.jpg"
+
+        Then("the copy is tried first, then the link") {
+            coverAddresses(STORED, link, STACK) shouldBe listOf("$STACK$STORED", link)
+        }
+
+        Then("when the copy cannot be addressed, the link is the only address") {
+            coverAddresses(STORED, link, "") shouldBe listOf(link)
+        }
+
+        Then("a cover that is the link itself is tried once") {
+            coverAddresses(link, link, STACK) shouldBe listOf(link)
+        }
+
+        Then("an original that is not an http(s) link is never loaded, not even a stored path") {
+            listOf("javascript:alert(1)", "data:image/png;base64,iVBORw0KGgo=", STORED, "  ", null).forEach { original ->
+                coverAddresses(STORED, original, STACK) shouldBe listOf("$STACK$STORED")
+            }
+        }
+
+        Then("with no cover and no original there is nothing to load") {
+            coverAddresses(null, null, STACK) shouldBe emptyList()
+        }
+    }
 })

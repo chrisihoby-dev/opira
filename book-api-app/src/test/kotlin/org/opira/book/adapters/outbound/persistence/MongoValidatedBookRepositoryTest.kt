@@ -4,7 +4,9 @@ import com.mongodb.client.model.Filters.eq
 import io.kotest.core.extensions.install
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.extensions.testcontainers.TestContainerProjectExtension
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.first
 import org.bson.Document
 import org.opira.book.domain.model.book.entity.BookEntity
@@ -349,6 +351,21 @@ class MongoValidatedBookRepositoryTest : BehaviorSpec() {
                     storedCovers() shouldBe (copy to link)
                     MongoCoverCopyFinder(mongoDatabase).find(setOf(link, "https://covers.openlibrary.org/b/id/1-L.jpg")) shouldBe
                         mapOf(link to copy)
+                }
+            }
+
+            When("it is read back, in a listing, a text search and alone") {
+                Then("each answer carries the copy and the source's link, for the clients' fallback") {
+                    repository.saveBooks(listOf(copied))
+
+                    listOf(BookSearchQuery("", 0, 50, BookSourceFilter.All), BookSearchQuery("Copied cover", 0, 10))
+                        .forEach { query ->
+                            val listed = repository.findBooksBySearchTerm(query).shouldBeInstanceOf<BookResult>()
+                                .books.single { it.isbn == copied.isbn }
+                            (listed.cover to listed.originalCover) shouldBe (copy to link)
+                        }
+                    val alone = repository.findBookById(copied.isbn).shouldNotBeNull()
+                    (alone.cover to alone.originalCover) shouldBe (copy to link)
                 }
             }
 

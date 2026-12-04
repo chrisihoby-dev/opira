@@ -346,7 +346,8 @@
                           "publishedDate": null,
                           "pageCount": null,
                           "downloadLinks": null,
-                          "language": null
+                          "language": null,
+                          "originalCover": null
                         },
                         {
                           "id": "2",
@@ -367,7 +368,8 @@
                           "publishedDate": null,
                           "pageCount": null,
                           "downloadLinks": null,
-                          "language": null
+                          "language": null,
+                          "originalCover": null
                         }
                       ],
                       "currentPage": 0,
@@ -476,7 +478,8 @@
                       "downloadLinks": null,
                       "detailUrl": null,
                       "previewLink": "https://example.com/preview/clean-code",
-                      "descriptionAiWritten": false
+                      "descriptionAiWritten": false,
+                      "originalCover": null
                     }
                   }
                 }
@@ -2682,6 +2685,48 @@
         ]
       }
     },
+    "/books/covers/copied-sources": {
+      "get": {
+        "tags": [
+          "Book Registration API"
+        ],
+        "summary": "Sources whose covers are copied",
+        "description": "The sources whose collected covers this stack copies into its own storage (COVER_COPY_SOURCES), each with its host and the link to its terms. Empty when copying is off, as by default. Requires 'admin' role.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The switched-on sources",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.dtos.CopiedCoverSourcesResponse"
+                },
+                "examples": {
+                  "copied cover sources example": {
+                    "value": {
+                      "sources": [
+                        {
+                          "name": "gutenberg",
+                          "host": "gutenberg.org",
+                          "termsUrl": "https://www.gutenberg.org/policy/robot_access.html"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
     "/notifications/stream": {
       "get": {
         "tags": [
@@ -3184,6 +3229,13 @@
             ],
             "title": "String"
           },
+          "originalCover": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
           "pageCount": {
             "type": [
               "null",
@@ -3375,6 +3427,13 @@
             "title": "String"
           },
           "language": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "originalCover": {
             "type": [
               "null",
               "string"
@@ -4868,6 +4927,45 @@
           "path"
         ],
         "title": "CoverUploadResponse"
+      },
+      "org.opira.common.dtos.CopiedCoverSource": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "title": "String"
+          },
+          "name": {
+            "type": "string",
+            "title": "String"
+          },
+          "termsUrl": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "host",
+          "name",
+          "termsUrl"
+        ],
+        "title": "CopiedCoverSource"
+      },
+      "org.opira.common.dtos.CopiedCoverSourcesResponse": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.dtos.CopiedCoverSource"
+            },
+            "title": "List<CopiedCoverSource>"
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "title": "CopiedCoverSourcesResponse"
       }
     },
     "examples": {},

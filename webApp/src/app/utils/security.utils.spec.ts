@@ -1,5 +1,6 @@
 import {
   isTrustedApiUrl,
+  nextCoverSource,
   sanitizeOAuthError,
   toSafeCoverUrl,
   toSafeExternalUrl,
@@ -88,6 +89,27 @@ describe('security.utils', () => {
       ]) {
         expect(toSafeCoverUrl(raw)).toBeNull();
       }
+    });
+  });
+
+  describe('nextCoverSource', () => {
+    const placeholder = 'data:image/svg+xml;utf8,%3Csvg%3E';
+    const copy = 'http://localhost/storage/v1/object/public/images/books-cover/a.png';
+    const link = 'https://www.gutenberg.org/cache/epub/345/pg345.cover.medium.jpg';
+
+    it("tries the source's own link after a copy that fails, then the placeholder", () => {
+      expect(nextCoverSource(copy, link, placeholder)).toBe(link);
+      expect(nextCoverSource(link, link, placeholder)).toBe(placeholder);
+    });
+
+    it('goes straight to the placeholder when the book keeps no usable original', () => {
+      for (const original of [null, undefined, '', 'javascript:alert(1)', 'data:image/png;base64,iVBORw0KGgo=', '/x']) {
+        expect(nextCoverSource(copy, original, placeholder)).toBe(placeholder);
+      }
+    });
+
+    it('stops when the placeholder itself fails, so nothing loops', () => {
+      expect(nextCoverSource(placeholder, link, placeholder)).toBeNull();
     });
   });
 

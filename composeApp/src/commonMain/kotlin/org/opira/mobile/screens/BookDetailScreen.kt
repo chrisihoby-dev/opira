@@ -149,6 +149,7 @@ fun BookDetailContent(
                 BookCoverPoster(
                     title = book.title.orEmpty(),
                     rawCoverUrl = book.cover,
+                    originalCover = book.originalCover,
                 )
 
                 Spacer(modifier = Modifier.height(Dimens.md))

@@ -136,6 +136,7 @@ class BookSearchRepository(private val httpClient: HttpClient) {
         } else {
             emptyMap()
         },
+        originalCover = bookDto.originalCover,
     )
 
     /**
@@ -149,6 +150,7 @@ class BookSearchRepository(private val httpClient: HttpClient) {
         publishedDate = bookDto.publishedDate, pageCount = bookDto.pageCount,
         downloadLinks = bookDto.downloadLinks,
         language = bookDto.language,
+        originalCover = bookDto.originalCover,
     )
 
 

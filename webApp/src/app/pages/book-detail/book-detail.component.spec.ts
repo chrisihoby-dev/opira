@@ -92,6 +92,23 @@ describe('BookDetailComponent', () => {
     expect(await coverOf('data:image/png;base64,iVBORw0KGgo=')).toContain('data:image/svg+xml');
   });
 
+  it("falls back to the source's own link when a copied cover fails, then to the placeholder", async () => {
+    const copy =
+      '/storage/v1/object/public/images/books-cover/ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad.png';
+    const link = 'https://www.gutenberg.org/cache/epub/345/pg345.cover.medium.jpg';
+    const fixture = TestBed.createComponent(BookDetailComponent);
+    fixture.componentInstance['bookResource']['set']?.({...mockBook, cover: copy, originalCover: link});
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const img = (fixture.nativeElement as HTMLElement).querySelector('.cover-image') as HTMLImageElement;
+
+    expect(img.getAttribute('src')).toBe(copy);
+    img.dispatchEvent(new Event('error'));
+    expect(img.src).toBe(link);
+    img.dispatchEvent(new Event('error'));
+    expect(img.src).toContain('data:image/svg+xml');
+  });
+
   it('labels a synopsis written by AI, and only that', async () => {
     const aiBook: BookDto = {...mockBook, descriptionAiWritten: true};
     const fixture = TestBed.createComponent(BookDetailComponent);

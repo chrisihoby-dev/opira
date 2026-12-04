@@ -2,6 +2,7 @@ package org.opira.book.adapters.inbound.service
 
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.book.domain.model.book.model.BookItem
 import org.opira.book.domain.model.book.model.BookResult
 import org.opira.book.domain.model.book.model.BookSummaryItem
@@ -68,6 +69,23 @@ class BookDtoMappingTest : BehaviorSpec({
                 unknown.map { toBookDto(book.copy(language = it)).language } shouldBe listOf(null, null, null, null)
                 unknown.map { listedLanguage(it) } shouldBe listOf(null, null, null, null)
             }
+        }
+    }
+
+    Given("a stored book whose cover is a copy on the stack's storage") {
+        val copy = "/storage/v1/object/public/images/books-cover/${"c".repeat(64)}.jpg"
+        val link = "https://www.gutenberg.org/cache/epub/345/pg345.cover.medium.jpg"
+        val summary = BookSummaryItem(
+            id = book.id, source = book.source, title = book.title, cover = copy, categories = emptyList(),
+            isbn = book.isbn, authors = book.authors, publishedDate = null, pageCount = null, originalCover = link,
+        )
+        val result = BookResult(listOf(summary), currentPage = 0, pageSize = 10, totalCount = 1, totalPages = 1, hasNext = false, hasPrevious = false)
+
+        Then("the detail page and a search list both send the source's link next to the copy") {
+            val detail = toBookDto(book.copy(cover = copy, originalCover = link))
+            (detail.cover to detail.originalCover) shouldBe (copy to link)
+            val listed = bookResultToBookSearchResponse(result).shouldBeInstanceOf<BookSearchResponse>().items.single()
+            (listed.cover to listed.originalCover) shouldBe (copy to link)
         }
     }
 

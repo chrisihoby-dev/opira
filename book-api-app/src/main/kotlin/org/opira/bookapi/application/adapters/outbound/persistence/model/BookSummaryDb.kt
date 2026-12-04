@@ -19,4 +19,5 @@ data class BookSummaryDb(
     val source: String,
     val downloadLinks: Map<String, String>? = null,
     val language: String? = null,
+    val originalCover: String? = null,
 )
