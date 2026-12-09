@@ -39,7 +39,7 @@ private val functionalProgrammingPage = File("src/test/resources/crossref/search
 private fun pageWithTotal(total: Int) = functionalProgrammingPage.replace(SAVED_TOTAL, "\"total-results\": $total")
 
 /** Answers every request with [status] (and [body] when it is 200), recording the requests. */
-private class FakeCrossref(private val status: HttpStatusCode = HttpStatusCode.OK, private val body: String = functionalProgrammingPage) {
+private class FakeCrossref(status: HttpStatusCode = HttpStatusCode.OK, body: String = functionalProgrammingPage) {
     val requested = mutableListOf<Url>()
     private val client = HttpClient(MockEngine { request ->
         requested += request.url

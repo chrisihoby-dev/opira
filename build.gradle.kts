@@ -1,6 +1,6 @@
 import com.android.build.api.dsl.ApplicationExtension
-import io.gitlab.arturbosch.detekt.Detekt
-import io.gitlab.arturbosch.detekt.extensions.DetektExtension
+import dev.detekt.gradle.Detekt
+import dev.detekt.gradle.extensions.DetektExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
@@ -12,6 +12,16 @@ import org.w3c.dom.Element
 
 private val defaultJavaVersion = "21"
 private val detektConfigPath = "config/detekt/detekt.yml"
+
+// detekt 2.0 runs a rule that needs type information (LongParameterList, UnusedPrivateProperty, …) only in its tasks
+// per compilation, never in the plain `detekt` task; detekt 1.x ran several of them without it. These are the
+// compilations Opira analyses (JVM, KMP JVM and Android targets, the Android app's debug variant, the Gatling sources);
+// each module's `detekt` task depends on the ones it has, so `./gradlew detekt` still runs every rule.
+private val typeResolvedDetektTasks = setOf(
+    "detektMain", "detektTest", "detektGatling",
+    "detektMainJvm", "detektTestJvm", "detektMainAndroid", "detektHostTestAndroid",
+    "detektDebug", "detektDebugUnitTest",
+)
 private val koverExcludedModules = setOf(":load-tests", ":architecture-check")
 
 // The coverage floor, in one place: the gate (`minBound` below) and the summary table both read it.
@@ -62,11 +72,6 @@ subprojects {
     pluginManager.apply(rootProject.libs.plugins.detekt.get().pluginId)
     pluginManager.apply(rootProject.libs.plugins.kover.get().pluginId)
 
-    // Add formatting rules from version catalog so auto-correction can fix style issues
-    dependencies {
-        add("detektPlugins", rootProject.libs.detekt.formatting)
-    }
-
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
         jvmArgs(commonJvmArgs)
@@ -84,8 +89,13 @@ subprojects {
 
     tasks.withType<Detekt>().configureEach {
         jvmTarget = detektJvmTargetString
+        // Code generated into build/ (Compose resource accessors, …) is not ours to fix.
+        exclude { it.file.invariantSeparatorsPath.contains("/build/generated/") }
         // Only enable Detekt when explicitly invoked (e.g. ./gradlew detekt) to preserve fast build times
         enabled = gradle.startParameter.taskNames.any { it.contains("detekt", ignoreCase = true) }
+    }
+    tasks.named("detekt") {
+        dependsOn(tasks.withType<Detekt>().matching { it.name in typeResolvedDetektTasks })
     }
 
     plugins.withId("org.jetbrains.kotlin.multiplatform") {
@@ -172,6 +182,7 @@ subprojects {
                 "src/test/kotlin",
                 "src/commonTest/kotlin",
                 "src/jvmTest/kotlin",
+                "src/androidHostTest/kotlin",
                 "src/androidTest/kotlin",
                 "src/iosTest/kotlin",
                 "src/gatling/kotlin"

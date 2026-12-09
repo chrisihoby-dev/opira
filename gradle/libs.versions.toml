@@ -34,7 +34,7 @@ common-compress = "1.28.0"
 materialKolor = "5.0.1"
 coil = "3.6.3"
 composeIcons = "1.1.1"
-detekt = "1.23.8"
+detekt = "2.0.0-alpha.7"
 kover = "0.9.11"
 konsist = "0.18.1"
 opentelemetry = "2.34.0"
@@ -190,7 +190,6 @@ exposed-jdbc = { module = "org.jetbrains.exposed:exposed-jdbc", version.ref = "e
 exposed-dao = { module = "org.jetbrains.exposed:exposed-dao", version.ref = "exposed" }
 hikaricp = { module = "com.zaxxer:HikariCP", version.ref = "hikaricp" }
 liquibase-core = { module = "org.liquibase:liquibase-core", version.ref = "liquibase" }
-detekt-formatting = { module = "io.gitlab.arturbosch.detekt:detekt-formatting", version.ref = "detekt" }
 
 [plugins]
 google-services = { id = "com.google.gms.google-services", version.ref = "google-services-plugin" }
@@ -205,7 +204,7 @@ kotlinx-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", vers
 ktor = { id = "io.ktor.plugin", version.ref = "ktor-version" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotest = { id = "io.kotest", version.ref = "kotest-version" }
-detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 gatling = { id = "io.gatling.gradle", version.ref = "gatling-plugin" }
 

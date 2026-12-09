@@ -29,7 +29,7 @@ private const val STORED = "/storage/v1/object/public/images/books-cover/stored.
 private const val CONTACT = "ops@example.org"
 
 /** An in-memory storage: remembers the images it was given and answers [result]. */
-private class RecordingSaver(private val result: CoverSaveResult = CoverSaveResult.Stored(STORED)) {
+private class RecordingSaver(result: CoverSaveResult = CoverSaveResult.Stored(STORED)) {
     private val lock = Mutex()
     val received = mutableListOf<CoverImage>()
     val port = CoverImageSaver { image ->

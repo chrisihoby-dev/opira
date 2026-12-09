@@ -52,7 +52,7 @@ private fun LookupQuery.toGoogleSearch(): String? {
     return when {
         isbn != null -> "isbn:$isbn"
         title != null && firstAuthor != null ->
-            "intitle:\"${title.withoutQuotes()}\" inauthor:\"${firstAuthor.withoutQuotes()}\""
+            """intitle:"${title.withoutQuotes()}" inauthor:"${firstAuthor.withoutQuotes()}""""
         else -> null
     }
 }

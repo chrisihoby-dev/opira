@@ -84,7 +84,7 @@ class TextSearchQueryTest : BehaviorSpec({
     Given("text that could break the query") {
         When("it holds only punctuation") {
             Then("nothing is searched") {
-                listOf("", "   ", "&", "-", "--", """"""", """""""", """" """", "\\", "...", "\"\\\"").forEach {
+                listOf("", "   ", "&", "-", "--", """"""", """""""", """" """", "\\", "...", """"\"""").forEach {
                     textSearchQueryOf(it) shouldBe ""
                 }
             }
@@ -97,7 +97,7 @@ class TextSearchQueryTest : BehaviorSpec({
                     """a\" b""",
                     """"foo\" bar""",
                     """king"stephen""",
-                    "\\\\\\ \"\\\" x",
+                    """\\\ "\" x""",
                     """"" "" """"",
                     "tab\tseparated\nlines",
                 ).forEach { typed ->

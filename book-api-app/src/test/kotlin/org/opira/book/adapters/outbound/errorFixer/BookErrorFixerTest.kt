@@ -195,8 +195,12 @@ class BookErrorFixerTest : BehaviorSpec({
 
         When("a message only looks like Koog's HTTP error, with no HTTP failure behind it") {
             val failure = IllegalStateException(
-                "Error from client: OpenRouterLLMClient\nStatus code: 429\nError body:\n" +
-                    """{"error":{"message":"slow down","code":429}}""",
+                """
+                Error from client: OpenRouterLLMClient
+                Status code: 429
+                Error body:
+                {"error":{"message":"slow down","code":429}}
+                """.trimIndent(),
             ).toFillerFailure()
 
             Then("the text is not parsed: it is a generic 500") {

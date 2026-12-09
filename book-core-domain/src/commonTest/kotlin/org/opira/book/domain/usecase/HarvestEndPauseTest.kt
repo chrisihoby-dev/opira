@@ -39,7 +39,7 @@ private open class QuietObserver : ScrapingEngineObserver {
  * at the moment the harvest reports its end: after the harvester has read the session and before it records the end,
  * the window in which a pause used to be overwritten.
  */
-private class HarvestEndRun(private val pauseAtHarvestEnd: Boolean) {
+private class HarvestEndRun(pauseAtHarvestEnd: Boolean) {
     val repo = FakeCollectionSessionRepository()
 
     private val observer = object : QuietObserver() {
