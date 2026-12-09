@@ -51,8 +51,8 @@ private fun logUsage(usage: ModelUsage) = logger.info(
  * [MissingFieldsFiller] that asks one OpenRouter model for the missing fields of a book.
  *
  * It owns a single executor (one HTTP client with its connection pool) for the whole application, so it must be
- * [close]d on shutdown. Everything Koog-specific stays inside this class. Its answer is unverified: the domain
- * checks every value.
+ * [close]d on shutdown. Everything Koog-specific stays in this adapter package (this class, and the failure mapping
+ * in `BookFixerSupport.kt`). Its answer is unverified: the domain checks every value.
  */
 class KoogBookErrorFixer internal constructor(
     private val executor: PromptExecutor,
