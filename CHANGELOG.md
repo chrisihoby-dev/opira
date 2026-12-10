@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.2](https://github.com/chrisihoby-dev/opira/compare/v2.1.1...v2.1.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* the build prints no warning of ours; the routing test waits for a session by time ([67cd3a6](https://github.com/chrisihoby-dev/opira/commit/67cd3a686780a542bc199fd502fbeb2cefde31d4))
+
 ## [2.1.1](https://github.com/chrisihoby-dev/opira/compare/v2.1.0...v2.1.1) (2026-12-10)
 
 
