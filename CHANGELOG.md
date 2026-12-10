@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.1](https://github.com/chrisihoby-dev/opira/compare/v2.1.0...v2.1.1) (2026-12-10)
+
+
+### Documentation
+
+* the site deploys from main only when site/ changes ([2f66e8e](https://github.com/chrisihoby-dev/opira/commit/2f66e8ec845cd171479587188f07cf42295c7d20))
+* the site deploys from main only when site/ changes ([d8d1780](https://github.com/chrisihoby-dev/opira/commit/d8d1780ef3b70fd9161a3077217ed08bbe6df228))
+
 ## [2.1.0](https://github.com/chrisihoby-dev/opira/compare/v2.0.0...v2.1.0) (2026-12-10)
 
 
