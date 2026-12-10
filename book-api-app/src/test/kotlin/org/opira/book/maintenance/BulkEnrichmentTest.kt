@@ -18,6 +18,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.toList
 import org.bson.Document
+import org.bson.types.ObjectId
 import org.opira.book.application.ports.outbound.errorFixer.BookMetadataLookup
 import org.opira.book.application.ports.outbound.errorFixer.FillerResponse
 import org.opira.book.application.ports.outbound.errorFixer.MissingFieldsFiller
@@ -58,6 +59,9 @@ private const val AI_MODEL = "acme/test-model"
 private const val RATE_LIMITED_CODE = 429
 private const val SAMPLING = 3
 
+/** A fixed failure id for record [n]: sampling hashes the id, so random ids would make the sampled count random. */
+private fun fixedFailureId(n: Long) = ObjectId("%024x".format(n))
+
 private val BOTH = arrayOf(MissingField.COVER, MissingField.DESCRIPTION)
 
 class BulkEnrichmentTest : BehaviorSpec() {
@@ -90,7 +94,7 @@ class BulkEnrichmentTest : BehaviorSpec() {
         fun aiJob(filler: MissingFieldsFiller, breaker: RateLimitBreaker = RateLimitBreaker()) =
             assembleEnrichment(database, aiStage(filler, breaker, AI_MODEL), sampleDirectory, OWNER, fastSettings, Random(SAMPLE_SEED))
 
-        suspend fun seed(bookId: String, isbn: String?, vararg missing: MissingField) {
+        suspend fun seed(bookId: String, isbn: String?, vararg missing: MissingField, failureId: ObjectId? = null) {
             collected.insertOne(
                 Document("source", "API").append(
                     "brut",
@@ -101,7 +105,8 @@ class BulkEnrichmentTest : BehaviorSpec() {
             )
             failures.insertOne(
                 Document("bookId", bookId).append("source", "API").append("createdAt", Date())
-                    .append("errors", missing.map { Document("type", "VALIDATION").append("message", it.validationMessage) }),
+                    .append("errors", missing.map { Document("type", "VALIDATION").append("message", it.validationMessage) })
+                    .apply { failureId?.let { append("_id", it) } },
             )
         }
 
@@ -411,7 +416,8 @@ class BulkEnrichmentTest : BehaviorSpec() {
             val sampled = EnrichmentFilter(every = SAMPLING)
 
             When("it is run, stopped at its limit and resumed") {
-                (1..THIRTY).forEach { seed("rec-$it", ISBN_UNKNOWN, *BOTH) }
+                // Fixed ids: with the driver's random ones, fewer than 3 records were sampled about once in 1,900 runs.
+                (1..THIRTY).forEach { seed("rec-$it", ISBN_UNKNOWN, *BOTH, failureId = fixedFailureId(it)) }
                 val ids = failures.find().toList().map { it.getObjectId("_id").toHexString() }
                 val expected = ids.count(sampled::takes).toLong()
                 val first = job().run(EnrichmentOptions(filter = sampled, apply = true, limit = 2))

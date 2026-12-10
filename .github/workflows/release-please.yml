@@ -7,8 +7,8 @@ name: Release — version, changelog and tag
 # main holds released states, and the site is published from it.
 #
 # Settings: release-please-config.json and .release-please-manifest.json. The repository must allow GitHub Actions to
-# create pull requests (Settings > Actions > General). With the default token, the Release PR and the tag start no
-# other workflow, so CI does not run on the Release PR (it changes only version strings and CHANGELOG.md).
+# create pull requests (Settings > Actions > General). The Release PR is opened by github-actions[bot], so GitHub
+# holds its CI run until a maintainer approves it on the PR; the release tag starts no workflow.
 on:
   push:
     branches:
