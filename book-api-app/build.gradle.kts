@@ -17,7 +17,6 @@ dependencies {
 }
 
 group = "org.prj.opira"
-version = "1.29.0"
 
 // ── Launch Guide ─────────────────────────────────────────────────────────────
 // Gradle (local dev):     ./gradlew :book-api-app:run

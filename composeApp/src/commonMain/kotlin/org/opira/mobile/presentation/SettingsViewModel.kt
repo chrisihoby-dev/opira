@@ -23,6 +23,8 @@ data class SettingsUiState(
     val notificationsEnabled: Boolean = false,
     val isUpdatingNotifications: Boolean = false,
     val isLoggingOut: Boolean = false,
+    /** Opira's version, shown on the screen; blank when the platform did not provide it. */
+    val appVersion: String = "",
 )
 
 sealed interface SettingsIntent {
@@ -41,6 +43,7 @@ class SettingsViewModel(
     private val sessionManager: SessionManager,
     private val pushTokenManager: PushTokenManager,
     private val themeManager: ThemeManager,
+    appVersion: String = "",
 ) : ViewModel() {
 
     val userProfile: StateFlow<User?> = sessionManager.userProfile
@@ -50,6 +53,7 @@ class SettingsViewModel(
             themeMode = themeManager.themeMode.value,
             isDarkMode = themeManager.themeMode.value == ThemeMode.DARK,
             notificationsEnabled = pushTokenManager.isPushEnabled.value,
+            appVersion = appVersion,
         )
     )
 

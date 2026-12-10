@@ -50,26 +50,11 @@ The mobile app has the same Google button. Its build property `GOOGLE_SIGN_IN` (
 defaults to on; set `GOOGLE_SIGN_IN=false` to hide the button when you build it against a stack without Google. The
 mobile callback `opira://login-callback` is already on the auth server's redirect allow-list.
 
-## CI/CD & Versioning
+## Version
 
-This project uses an automated versioning workflow via GitHub Actions.
-
-### Automated Version Bumping
-
-When a Pull Request is merged into the `develop` branch, a GitHub Action automatically bumps the version of the modified modules based on labels attached to the PR.
-
-#### How to use:
-
-1. Create a Pull Request targeting the `develop` branch.
-2. Apply one of the following labels to the PR:
-  - `major` or `semver:major`: Bumps the major version (e.g., `1.2.3` -> `2.0.0`).
-  - `minor` or `semver:minor`: Bumps the minor version (e.g., `1.2.3` -> `1.3.0`).
-  - `patch` or `semver:patch`: Bumps the patch version (e.g., `1.2.3` -> `1.2.4`).
-3. If no version label is found, the workflow defaults to a **patch** bump.
-4. Once the PR is merged, the bot will:
-  - Calculate the new version.
-  - Update `package.json` and `package-lock.json`.
-  - Commit and push the changes back to the `develop` branch.
+The `version` in `package.json` (and `package-lock.json`) is Opira's version, the same for every module. Do not edit it
+by hand: the Release PR that release-please opens on `develop` changes it with the rest of the project (see "Versions
+and releases" in the [main README](../README.md)).
 
 ## Development server
 

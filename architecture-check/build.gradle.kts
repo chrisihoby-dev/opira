@@ -3,8 +3,6 @@ plugins {
 }
 
 group = "org.prj.opira"
-version = "1.4.0"
-
 
 dependencies {
     testImplementation(libs.konsist)

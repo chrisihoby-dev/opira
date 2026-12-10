@@ -7,8 +7,6 @@ plugins {
     alias(libs.plugins.kotlinx.serialization)
 }
 
-version = "1.20.0"
-
 kotlin {
     android {
         namespace = "org.opira.book.user_core_domain"

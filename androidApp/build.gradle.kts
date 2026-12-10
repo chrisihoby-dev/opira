@@ -5,14 +5,27 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 private val defaultApiHost = "10.0.2.2"
 private val defaultApiPort = 8083
 
+// The APK's version is Opira's version (gradle.properties). Android also needs an integer that grows with each release:
+// major × 10000 + minor × 100 + patch, so 2.1.0 gives 20100. It only grows while minor and patch stay under 100.
+private val versionCodeStep = 100
+
+/** The Android version code of a "major.minor.patch" version. */
+private fun versionCodeOf(version: String): Int {
+    val parts = version.split(".").map { it.toIntOrNull() }
+    require(parts.size == 3 && parts.all { it != null && it >= 0 }) { "Opira's version must be major.minor.patch, got $version" }
+    val (major, minor, patch) = parts.filterNotNull()
+    require(minor < versionCodeStep && patch < versionCodeStep) {
+        "Minor and patch must stay under $versionCodeStep for the Android versionCode to keep growing (got $version)"
+    }
+    return (major * versionCodeStep + minor) * versionCodeStep + patch
+}
+
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
 }
-
-version = "1.13.1"
 
 android {
     namespace = "org.opira.book"
@@ -26,8 +39,8 @@ android {
         applicationId = "org.opira.book"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = versionCodeOf(project.version.toString())
+        versionName = project.version.toString()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         val localProperties = Properties()

@@ -5,8 +5,6 @@ plugins {
     alias(libs.plugins.kotest)
 }
 
-version = "1.24.0"
-
 kotlin {
     android {
         namespace = "org.opira.book.book_core_domain"

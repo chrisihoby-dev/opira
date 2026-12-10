@@ -32,7 +32,8 @@ class OpiraApp : Application() {
                 supabaseKey = BuildConfig.SUPABASE_KEY,
                 apiHost = BuildConfig.API_HOST,
                 apiPort = BuildConfig.API_PORT,
-                googleSignInEnabled = BuildConfig.GOOGLE_SIGN_IN
+                googleSignInEnabled = BuildConfig.GOOGLE_SIGN_IN,
+                appVersion = BuildConfig.VERSION_NAME,
             )
         ) {
             androidContext(this@OpiraApp)

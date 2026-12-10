@@ -1,11 +1,14 @@
 name: CI — Continuous Integration Quality Gates
 
+# Pull requests go to develop (the default branch); main holds released states. Both are checked.
 on:
   push:
     branches:
+      - develop
       - main
   pull_request:
     branches:
+      - develop
       - main
 
 # Least privilege: these jobs only read the repository and upload artifacts.

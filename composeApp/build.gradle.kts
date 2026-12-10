@@ -7,8 +7,6 @@ plugins {
     alias(libs.plugins.kotlinx.serialization)
 }
 
-version = "1.23.0"
-
 kotlin {
     android {
         namespace = "org.opira.book.composeapp"

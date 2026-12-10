@@ -5,7 +5,6 @@ plugins {
 }
 
 group = "org.prj.opira"
-version = "1.1.1"
 
 dependencies {
     gatling(projects.shared)
