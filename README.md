@@ -86,7 +86,7 @@ How a release happens:
 3. **The version changes only when a maintainer merges the Release PR.** That merge updates `gradle.properties`,
    `webApp/package.json` and `CHANGELOG.md`, and creates the tag and the GitHub Release. Until then the files keep the
    last released version.
-4. `main` is then brought to that state, which also publishes the site.
+4. `main` is then brought to that state. The site deploys from `main` when files under `site/` change.
 
 Pull requests are merged with a merge commit, so release-please reads every commit inside them (the merge commit
 itself is ignored). A squash merge turns the pull request title into the commit message, which then needs the same

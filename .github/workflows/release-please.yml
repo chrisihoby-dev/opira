@@ -4,7 +4,7 @@ name: Release — version, changelog and tag
 # release-please reads the Conventional Commits since the last release and keeps one Release PR open on develop: it
 # raises the version (feat: minor, fix and other visible types: patch, "!" or BREAKING CHANGE: major) and adds the
 # entry to CHANGELOG.md. Merging that PR makes the tag vX.Y.Z and its GitHub Release. Then bring main to that state:
-# main holds released states, and the site is published from it.
+# main holds released states; the site deploys from it when site/ changes.
 #
 # Settings: release-please-config.json and .release-please-manifest.json. The repository must allow GitHub Actions to
 # create pull requests (Settings > Actions > General). The Release PR is opened by github-actions[bot], so GitHub
