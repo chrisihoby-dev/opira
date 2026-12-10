@@ -128,6 +128,6 @@ class _0001__CreateInitialIndexes {
             database.getCollection(BOOKS_COLLECTION).dropIndexes()
             database.getCollection(COLLECTED_BOOKS_COLLECTION).dropIndexes()
             database.getCollection(BOOK_FAILURES_COLLECTION).dropIndexes()
-        }
+        }.onFailure { logger.warn("Rolling back the initial indexes failed.", it) }
     }
 }

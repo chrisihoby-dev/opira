@@ -30,6 +30,8 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import kotlin.time.Clock.System.now
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -90,16 +92,16 @@ private const val POSTGRES_READY_LOG_REGEX = ".*database system is ready to acce
 private const val HARVEST_COUNT = 3
 private const val SCRAP_SIMULATION_DELAY_MS = 500L
 private const val WAIT_POLL_MS = 50L
-private const val MAX_POLL_ATTEMPTS = 40
+
+// How long a test waits for a session to reach a status. The poll stops as soon as it does; the budget is wide because
+// a busy CI runner once needed 1.2 s for one batch, and the former 40 polls of 50 ms ran out (Release PR #8).
+private const val POLL_BUDGET_SECONDS = 15
 private const val EXPECTED_PAUSED_AND_COMPLETED_UPDATES = 2
 
 // Pace limits for Books to Scrape (session log 2026-12-03, decision DB2), asked through the routes.
 private const val TOO_MANY_REQUESTS_AT_ONCE = 50
 private const val BOOKS_TO_SCRAPE_MOST_REQUESTS_AT_ONCE = 10
 private const val NEGATIVE_DELAY_MS = -500L
-
-// One request at a time after the resume: three simulated pages of 500 ms each need more than the usual 2 s of polling.
-private const val RESUME_MAX_POLL_ATTEMPTS = 120
 
 class CollectionRoutingIntegrationTest : BehaviorSpec() {
 
@@ -236,18 +238,16 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                         sessionId shouldNotBe null
 
                         // Verify that the status can be retrieved and eventually reaches COMPLETED
-                        var currentStatus = "PENDING"
-                        var attempts = 0
-                        while (currentStatus != "COMPLETED" && attempts < MAX_POLL_ATTEMPTS) {
-                            delay(WAIT_POLL_MS.milliseconds)
-                            val statusResponse = clientTest.get(Status(sessionId = sessionId!!)) {
-                                headers { append(Authorization, "Bearer $accessToken") }
-                            }
-                            statusResponse shouldHaveStatus OK
-                            val session = statusResponse.body<CollectionSessionResponse>()
-                            currentStatus = session.status
-                            attempts++
-                        }
+                        val currentStatus = pollUntil(
+                            read = {
+                                val statusResponse = clientTest.get(Status(sessionId = sessionId!!)) {
+                                    headers { append(Authorization, "Bearer $accessToken") }
+                                }
+                                statusResponse shouldHaveStatus OK
+                                statusResponse.body<CollectionSessionResponse>().status
+                            },
+                            done = { it == "COMPLETED" },
+                        )
 
                         currentStatus shouldBe "COMPLETED"
 
@@ -315,18 +315,16 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                         val sessionId = startMap["sessionId"]
                         sessionId shouldNotBe null
 
-                        var currentStatus = "PENDING"
-                        var attempts = 0
-                        while (currentStatus != "COMPLETED" && attempts < MAX_POLL_ATTEMPTS) {
-                            delay(WAIT_POLL_MS.milliseconds)
-                            val statusResponse = clientTest.get(Status(sessionId = sessionId!!)) {
-                                headers { append(Authorization, "Bearer $accessToken") }
-                            }
-                            statusResponse shouldHaveStatus OK
-                            val session = statusResponse.body<CollectionSessionResponse>()
-                            currentStatus = session.status
-                            attempts++
-                        }
+                        val currentStatus = pollUntil(
+                            read = {
+                                val statusResponse = clientTest.get(Status(sessionId = sessionId!!)) {
+                                    headers { append(Authorization, "Bearer $accessToken") }
+                                }
+                                statusResponse shouldHaveStatus OK
+                                statusResponse.body<CollectionSessionResponse>().status
+                            },
+                            done = { it == "COMPLETED" },
+                        )
 
                         currentStatus shouldBe "COMPLETED"
 
@@ -396,18 +394,16 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                         sessionId shouldNotBe null
 
                         // Poll status until the failure handler pauses the session
-                        var currentStatus = "PENDING"
-                        var attempts = 0
-                        while (currentStatus != "PAUSED" && attempts < MAX_POLL_ATTEMPTS) {
-                            delay(WAIT_POLL_MS.milliseconds)
-                            val statusResponse = clientTest.get(Status(sessionId = sessionId!!)) {
-                                headers { append(Authorization, "Bearer $accessToken") }
-                            }
-                            statusResponse shouldHaveStatus OK
-                            val session = statusResponse.body<CollectionSessionResponse>()
-                            currentStatus = session.status
-                            attempts++
-                        }
+                        val currentStatus = pollUntil(
+                            read = {
+                                val statusResponse = clientTest.get(Status(sessionId = sessionId!!)) {
+                                    headers { append(Authorization, "Bearer $accessToken") }
+                                }
+                                statusResponse shouldHaveStatus OK
+                                statusResponse.body<CollectionSessionResponse>().status
+                            },
+                            done = { it == "PAUSED" },
+                        )
 
                         currentStatus shouldBe "PAUSED"
 
@@ -511,20 +507,14 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                         val sessionId = startResponse.body<Map<String, String>>()["sessionId"]!!
 
                         // Wait until session is pausable
-                        var isPausable = false
-                        for (pollAttempt in 1..MAX_POLL_ATTEMPTS) {
-                            val statusRes = clientTest.get(Status(sessionId = sessionId)) {
-                                headers { append(Authorization, "Bearer $accessToken") }
-                            }
-                            val s = statusRes.body<CollectionSessionResponse>()
-                            if (s.canPause) {
-                                isPausable = true
-                                break
-                            }
-                            if (pollAttempt < MAX_POLL_ATTEMPTS) {
-                                delay(WAIT_POLL_MS.milliseconds)
-                            }
-                        }
+                        val isPausable = pollUntil(
+                            read = {
+                                clientTest.get(Status(sessionId = sessionId)) {
+                                    headers { append(Authorization, "Bearer $accessToken") }
+                                }.body<CollectionSessionResponse>().canPause
+                            },
+                            done = { it },
+                        )
                         isPausable shouldBe true
 
                         val pauseResponse = clientTest.post(Pause(sessionId = sessionId)) {
@@ -555,16 +545,14 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                         resumeResponse.body<Map<String, String>>()["status"] shouldBe "resuming"
 
                         // Verify that the status eventually transitions to COMPLETED
-                        var currentSession = session
-                        var attempts = 0
-                        while (currentSession.status != "COMPLETED" && attempts < RESUME_MAX_POLL_ATTEMPTS) {
-                            delay(WAIT_POLL_MS.milliseconds)
-                            val pollResponse = clientTest.get(Status(sessionId = sessionId)) {
-                                headers { append(Authorization, "Bearer $accessToken") }
-                            }
-                            currentSession = pollResponse.body<CollectionSessionResponse>()
-                            attempts++
-                        }
+                        val currentSession = pollUntil(
+                            read = {
+                                clientTest.get(Status(sessionId = sessionId)) {
+                                    headers { append(Authorization, "Bearer $accessToken") }
+                                }.body<CollectionSessionResponse>()
+                            },
+                            done = { it.status == "COMPLETED" },
+                        )
 
                         currentSession.status shouldBe "COMPLETED"
                         // It ran one request at a time with no delay, instead of pausing on its first batch
@@ -980,4 +968,15 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
             }
         }
     }
+}
+
+/** Reads with [read] every [WAIT_POLL_MS] until [done] holds or [POLL_BUDGET_SECONDS] have passed; returns the last read. */
+private suspend fun <T> pollUntil(read: suspend () -> T, done: (T) -> Boolean): T {
+    val deadline = TimeSource.Monotonic.markNow() + POLL_BUDGET_SECONDS.seconds
+    var last = read()
+    while (!done(last) && deadline.hasNotPassedNow()) {
+        delay(WAIT_POLL_MS.milliseconds)
+        last = read()
+    }
+    return last
 }

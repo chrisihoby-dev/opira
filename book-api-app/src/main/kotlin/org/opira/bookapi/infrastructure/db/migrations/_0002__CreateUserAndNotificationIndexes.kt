@@ -110,6 +110,6 @@ class _0002__CreateUserAndNotificationIndexes {
             database.getCollection(NOTIFICATIONS_COLLECTION).dropIndexes()
             database.getCollection(NOTIFICATION_SETTINGS_COLLECTION).dropIndexes()
             database.getCollection(USERS_COLLECTION).dropIndexes()
-        }
+        }.onFailure { logger.warn("Rolling back the user and notification indexes failed.", it) }
     }
 }
