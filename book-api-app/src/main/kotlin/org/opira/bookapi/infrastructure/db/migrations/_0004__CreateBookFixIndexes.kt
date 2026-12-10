@@ -55,6 +55,7 @@ class _0004__CreateBookFixIndexes {
         logger.info("Rolling back book fixer TTL indexes migration...")
         listOf(FIX_USAGE_COLLECTION, FIX_CACHE_COLLECTION).forEach { name ->
             runCatching { database.getCollection(name).dropIndexes() }
+                .onFailure { logger.warn("Rolling back the book fixer TTL indexes of {} failed.", name, it) }
         }
     }
 }

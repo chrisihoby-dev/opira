@@ -50,5 +50,6 @@ class _0005__CreateEnrichmentIndexes {
     fun rollback(database: MongoDatabase) {
         logger.info("Rolling back enrichment log index migration...")
         runCatching { database.getCollection(LOG_COLLECTION).dropIndex(LOG_RUN_BOOK_INDEX) }
+            .onFailure { logger.warn("Rolling back the enrichment log index failed.", it) }
     }
 }

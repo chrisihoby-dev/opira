@@ -102,7 +102,8 @@ fun handleUserRegistration(
         )
     }) { if (it is SignupSuccess) auth.canceler(it.userId) }
     if (signupResponse is SignupSuccess) {
-        saga({
+        // This step only saves the user, or throws to run the compensation above; its value is not needed.
+        val _ = saga({
             when (
                 val result = storage.saver(
                     user.copy(

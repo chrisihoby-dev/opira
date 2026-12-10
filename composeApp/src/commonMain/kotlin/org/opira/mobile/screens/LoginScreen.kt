@@ -38,15 +38,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import compose.icons.FeatherIcons
 import compose.icons.SimpleIcons
 import compose.icons.feathericons.ArrowLeft
-import compose.icons.feathericons.Eye
-import compose.icons.feathericons.EyeOff
 import compose.icons.feathericons.Lock
 import compose.icons.feathericons.Mail
 import compose.icons.simpleicons.Apple
@@ -56,6 +52,7 @@ import opira.composeapp.generated.resources.opira_logo
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.opira.common.getPlatform
+import org.opira.mobile.components.PasswordInputField
 import org.opira.mobile.components.ProfileInputField
 import org.opira.mobile.components.ProfileInputFieldConfig
 import org.opira.mobile.components.cards.AppCard
@@ -158,37 +155,17 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(Dimens.md))
 
-                ProfileInputField(
+                PasswordInputField(
                     value = uiState.password,
                     onValueChange = { loginViewModel.onIntent(LoginIntent.UpdatePassword(it)) },
                     label = "Password",
                     icon = FeatherIcons.Lock,
+                    hidden = uiState.hidePwd,
+                    onToggleHidden = { loginViewModel.onIntent(LoginIntent.TogglePasswordVisibility) },
+                    onDone = { loginViewModel.onIntent(LoginIntent.SubmitLogin) },
                     modifier = Modifier.testTag("login_password"),
-                    config = ProfileInputFieldConfig(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done,
-                        isError = uiState.errorSource == LoginErrorSource.PASSWORD ||
-                            uiState.errorSource == LoginErrorSource.BOTH,
-                        visualTransformation = if (uiState.hidePwd) {
-                            PasswordVisualTransformation()
-                        } else {
-                            VisualTransformation.None
-                        },
-                        trailingIcon = {
-                            IconButton(
-                                onClick = { loginViewModel.onIntent(LoginIntent.TogglePasswordVisibility) },
-                                modifier = Modifier.testTag("toggle_password_visibility"),
-                            ) {
-                                Icon(
-                                    imageVector = if (uiState.hidePwd) FeatherIcons.Eye else FeatherIcons.EyeOff,
-                                    contentDescription = if (uiState.hidePwd) "Show password" else "Hide password",
-                                )
-                            }
-                        },
-                        keyboardActions = KeyboardActions(
-                            onDone = { loginViewModel.onIntent(LoginIntent.SubmitLogin) }
-                        ),
-                    ),
+                    isError = uiState.errorSource == LoginErrorSource.PASSWORD ||
+                        uiState.errorSource == LoginErrorSource.BOTH,
                 )
             }
 

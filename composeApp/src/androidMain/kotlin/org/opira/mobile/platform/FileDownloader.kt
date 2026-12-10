@@ -59,7 +59,8 @@ actual class FileDownloader(private val context: Context) {
             val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
             if (id != downloadId) return
 
-            runCatching { ctx.unregisterReceiver(this) }
+            // Unregistering twice throws; the receiver may already be gone, which is fine.
+            val _ = runCatching { ctx.unregisterReceiver(this) }
             val uri = manager.getUriForDownloadedFile(downloadId) ?: return
             val actualMimeType = manager.getMimeTypeForDownloadedFile(downloadId) ?: mimeType
             openDownloadedFile(ctx, uri, actualMimeType)

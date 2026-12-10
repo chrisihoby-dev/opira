@@ -82,7 +82,9 @@ subprojects {
 
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
-        jvmArgs(commonJvmArgs)
+        // MockK's agent extends the boot class path while tests run, which makes the JVM warn that class data sharing
+        // is limited; test JVMs start without class data sharing instead.
+        jvmArgs(commonJvmArgs + "-Xshare:off")
         val toolchainService = project.extensions.getByType<JavaToolchainService>()
         javaLauncher.set(
             toolchainService.launcherFor {
@@ -141,12 +143,14 @@ subprojects {
     }
 
     tasks.withType<KotlinCompilationTask<*>>().configureEach {
-        // Kotlin 2.5.0 reports CAN_BE_VAL (and CAN_BE_VAL_DELAYED_INITIALIZATION for a var declared without a value)
+        // Kotlin 2.5.0 reports CAN_BE_VAL (CAN_BE_VAL_DELAYED_INITIALIZATION for a var declared without a value,
+        // CAN_BE_VAL_LATEINIT for a lateinit var set in a beforeTest lambda)
         // for a local var declared inside a lambda and reassigned only from a nested lambda or object, which cannot
-        // be a val. All 123 such reports were in tests (Kotest spec bodies), so test compilations (every one has
-        // "Test" in its task name) keep both as warnings; main code keeps the errors.
-        // Raise them back to errors everywhere once a Kotlin release stops reporting those vars.
-        val canBeValLevel = if (name.contains("Test")) "warning" else "error"
+        // be a val. Every such report is in tests (Kotest spec bodies): on 2026-12-10 each of the 114 flagged vars was
+        // made a val, and none compiled. Test compilations (every one has "Test" in its task name) turn these checks
+        // off; Detekt's VarCouldBeVal, which does not make this mistake, still fails the gate on a test var that could
+        // be a val. Main code keeps the errors. Turn the checks back on in tests once a Kotlin release fixes this.
+        val canBeValLevel = if (name.contains("Test")) "disabled" else "error"
         compilerOptions {
             freeCompilerArgs.addAll(
                 "-Xexplicit-context-arguments",
@@ -155,6 +159,7 @@ subprojects {
                 "-Wextra",
                 "-Xwarning-level=CAN_BE_VAL:$canBeValLevel",
                 "-Xwarning-level=CAN_BE_VAL_DELAYED_INITIALIZATION:$canBeValLevel",
+                "-Xwarning-level=CAN_BE_VAL_LATEINIT:$canBeValLevel",
             )
         }
     }

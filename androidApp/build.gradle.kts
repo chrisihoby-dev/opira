@@ -60,7 +60,10 @@ android {
             ?: ""
 
         if (supabaseUrlValue.isEmpty() || supabaseKeyValue.isEmpty()) {
-            logger.warn("Warning: SUPABASE_URL or SUPABASE_KEY is not defined in local.properties or system environment. Database features will be unavailable.")
+            val missingKeys = "SUPABASE_URL or SUPABASE_KEY is not defined in local.properties or system environment. " +
+                "Database features will be unavailable."
+            // CI builds have no Supabase keys by design (CI is set on GitHub Actions), so only a local build warns.
+            if (providers.environmentVariable("CI").isPresent) logger.info(missingKeys) else logger.warn("Warning: $missingKeys")
         }
 
         val apiHostValue = localProperties.getProperty("API_HOST")

@@ -54,6 +54,6 @@ class _0003__CreateRevokedTokenIndexes {
         logger.info("Rolling back revoked token indexes migration...")
         runCatching {
             database.getCollection(REVOKED_TOKENS_COLLECTION).dropIndexes()
-        }
+        }.onFailure { logger.warn("Rolling back the revoked token indexes failed.", it) }
     }
 }

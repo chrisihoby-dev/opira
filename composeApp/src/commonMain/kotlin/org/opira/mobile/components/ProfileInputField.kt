@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.VisualTransformation
 import org.opira.mobile.components.text.FieldErrorMessage
 import org.opira.mobile.theme.Dimens
 
@@ -22,7 +21,6 @@ import org.opira.mobile.theme.Dimens
  *
  * @property keyboardType The type of keyboard to use for the input field.
  * @property imeAction The IME action to be performed when the user presses the action button on the keyboard.
- * @property visualTransformation The visual transformation to be applied to the input field's text (e.g., for passwords).
  * @property trailingIcon An optional composable to display as a trailing icon (e.g., password visibility toggle).
  * @property keyboardActions The keyboard actions to be performed in response to users' interaction with the keyboard.
  * @property isError Whether the input field is in an error state.
@@ -31,7 +29,6 @@ import org.opira.mobile.theme.Dimens
 data class ProfileInputFieldConfig(
     val keyboardType: KeyboardType = KeyboardType.Text,
     val imeAction: ImeAction = ImeAction.Next,
-    val visualTransformation: VisualTransformation = VisualTransformation.None,
     val trailingIcon: @Composable (() -> Unit)? = null,
     val keyboardActions: KeyboardActions = KeyboardActions.Default,
     val isError: Boolean = false,
@@ -63,7 +60,6 @@ fun ProfileInputField(
         singleLine = true,
         textStyle = MaterialTheme.typography.bodyLarge,
         isError = config.isError,
-        visualTransformation = config.visualTransformation
     )
     if (config.errorMessage != null) {
         FieldErrorMessage(config.errorMessage)
