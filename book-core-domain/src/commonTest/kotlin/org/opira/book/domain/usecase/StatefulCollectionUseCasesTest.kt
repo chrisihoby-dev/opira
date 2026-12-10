@@ -494,11 +494,11 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
             )
 
             Then("URLs are marked as FAILED with their respective error messages") {
-                val queuedUrl1 = sessionRepository.queuedItems["1"]!!
+                val queuedUrl1 = sessionRepository.queuedItems.getValue("1")
                 queuedUrl1.status shouldBe QueuedItemStatus.FAILED
                 queuedUrl1.errorMessage shouldBe "Failed to scrape EAN"
 
-                val queuedUrl2 = sessionRepository.queuedItems["2"]!!
+                val queuedUrl2 = sessionRepository.queuedItems.getValue("2")
                 queuedUrl2.status shouldBe QueuedItemStatus.FAILED
                 queuedUrl2.errorMessage shouldBe "Process error EAN"
 
@@ -559,7 +559,7 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
             Then("the exception is caught, pending URLs are reset to PENDING, and session status is PAUSED") {
                 val finalSession = sessionRepository.getSession(session.id)!!
                 finalSession.status shouldBe CollectionSessionStatus.PAUSED
-                sessionRepository.queuedItems["1"]!!.status shouldBe QueuedItemStatus.PENDING
+                sessionRepository.queuedItems.getValue("1").status shouldBe QueuedItemStatus.PENDING
             }
         }
     }

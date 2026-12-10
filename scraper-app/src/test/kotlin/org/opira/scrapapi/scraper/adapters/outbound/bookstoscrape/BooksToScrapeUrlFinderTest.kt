@@ -29,7 +29,7 @@ private const val THIRD_PAGE = 3
 private fun fixture(name: String) = File("src/test/resources/bookstoscrape/$name").readText()
 
 /** Serves the saved pages of the site; anything else answers 404. Records every requested address. */
-private class FakeSite(private val status: HttpStatusCode = HttpStatusCode.OK) {
+private class FakeSite(status: HttpStatusCode = HttpStatusCode.OK) {
     val requested = mutableListOf<String>()
     val client = HttpClient(MockEngine { request ->
         val url = request.url.toString()

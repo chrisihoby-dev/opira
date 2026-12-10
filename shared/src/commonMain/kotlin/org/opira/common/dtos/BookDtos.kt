@@ -4,12 +4,12 @@ import kotlinx.serialization.Serializable
 
 
 @Serializable
-sealed class BookResponse {
+sealed interface BookResponse {
     @Serializable
-    data object Success : BookResponse()
+    data object Success : BookResponse
 
     @Serializable
-    data class Failure(val type: String, val errors: List<String>) : BookResponse()
+    data class Failure(val type: String, val errors: List<String>) : BookResponse
 }
 
 /**

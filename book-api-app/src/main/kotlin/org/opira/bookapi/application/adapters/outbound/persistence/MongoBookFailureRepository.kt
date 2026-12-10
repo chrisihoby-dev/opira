@@ -90,11 +90,11 @@ class MongoBookFailureRepository(database: MongoDatabase) {
         val externalErrors = baseBookDomainErrors.filterNot { it is DomainBaseBookErrorWithId }
 
         if (validationErrors.isNotEmpty()) {
-            val failures = validationErrors.groupBy { it.id }.map { (id, errors) ->
-                BookProcessFailure(
-                    id,
-                    errors.toNonEmptyListOrNull()?.map { DefaultBookError(it.message) }!!
-                )
+            // groupBy never yields an empty group, so mapNotNull drops nothing; it only avoids a `!!`.
+            val failures = validationErrors.groupBy { it.id }.mapNotNull { (id, errors) ->
+                errors.toNonEmptyListOrNull()?.let { grouped ->
+                    BookProcessFailure(id, grouped.map { DefaultBookError(it.message) })
+                }
             }
             logger.debug("Saving ${failures.size} domain validation errors")
             saveFailures(failures, source)

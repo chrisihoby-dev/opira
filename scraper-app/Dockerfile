@@ -4,7 +4,7 @@
 # Pre-requisite on host: ./gradlew :scraper-app:installDist
 # ==============================================================================
 
-FROM eclipse-temurin:21-jre-alpine AS runtime
+FROM eclipse-temurin:25-jre-alpine AS runtime
 
 # Install wget, ca-certificates, and sed for healthchecks and launcher script normalization
 RUN apk add --no-cache wget ca-certificates sed

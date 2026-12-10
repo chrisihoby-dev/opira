@@ -1,5 +1,7 @@
 package org.opira.book.adapters.outbound.errorFixer
 
+import ai.koog.http.client.KoogHttpClientException
+import ai.koog.prompt.executor.clients.LLMClientException
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.ints.shouldBeInRange
@@ -22,8 +24,10 @@ import org.opira.bookapi.application.adapters.outbound.errorFixer.toFillerFailur
 private const val INTERNAL_ERROR = 500
 private const val UNAUTHORIZED = 401
 private const val TOO_MANY_REQUESTS = 429
+private const val BAD_GATEWAY = 502
 private const val GATEWAY_TIMEOUT = 504
 private const val VALID_ISBN = "9780306406157"
+private const val CLIENT_NAME = "OpenRouterLLMClient"
 
 private val book = BookToFix(
     id = "book-1",
@@ -31,6 +35,16 @@ private val book = BookToFix(
     authors = listOf("Original Author"),
     isbn = VALID_ISBN,
 )
+
+/** The HTTP failure Koog's HTTP client throws for a non-2xx answer. */
+private fun httpFailure(statusCode: Int, errorBody: String?) =
+    KoogHttpClientException(clientName = CLIENT_NAME, statusCode = statusCode, errorBody = errorBody)
+
+/** How Koog's OpenAI-style clients surface any failure of a call: wrapped, with the original as the cause. */
+private fun clientFailure(cause: Throwable) = LLMClientException(clientName = CLIENT_NAME, message = cause.message, cause = cause)
+
+/** How Koog's OpenRouter client reports an error OpenRouter put in a 200 answer's body: text only, no cause. */
+private fun bodyError(text: String) = LLMClientException(clientName = CLIENT_NAME, message = "OpenRouter API error: $text")
 
 class BookErrorFixerTest : BehaviorSpec({
 
@@ -149,10 +163,9 @@ class BookErrorFixerTest : BehaviorSpec({
     }
 
     Given("failures coming out of the model client") {
-        When("the message ends with the provider's JSON error body and blank lines") {
-            val failure = IllegalStateException(
-                "Error from client: OpenRouterLLMClient\nStatus code: 401\nError body:\n" +
-                    """{"error":{"message":"User not found.","code":401}}""" + "\n\n"
+        When("the provider answers an HTTP error with its JSON error body") {
+            val failure = clientFailure(
+                httpFailure(UNAUTHORIZED, """{"error":{"message":"User not found.","code":401}}""" + "\n\n"),
             ).toFillerFailure()
 
             Then("code and message come from the provider") {
@@ -161,21 +174,88 @@ class BookErrorFixerTest : BehaviorSpec({
             }
         }
 
-        When("the message carries an HTTP status but no JSON body") {
-            val failure = IllegalStateException("Error from client: OpenRouterLLMClient\nStatus code: 429\nError body:\nslow down").toFillerFailure()
+        When("the provider answers an HTTP error whose body is not JSON") {
+            val failure = clientFailure(httpFailure(TOO_MANY_REQUESTS, "slow down")).toFillerFailure()
 
             Then("the status is kept so a rate limit is not reported as a plain 500") {
                 failure.failureCode shouldBe TOO_MANY_REQUESTS
+                failure.error shouldBe "AI call failed (LLMClientException)"
             }
         }
 
-        When("the last line is not JSON, or the message is missing") {
-            val notJson = IllegalStateException("socket timeout").toFillerFailure()
+        When("the HTTP failure has no body, or sits deeper in the causes") {
+            val noBody = clientFailure(httpFailure(TOO_MANY_REQUESTS, errorBody = null)).toFillerFailure()
+            val nested = IllegalStateException("wrapped", clientFailure(httpFailure(UNAUTHORIZED, "nope"))).toFillerFailure()
+
+            Then("the status still comes from the HTTP failure") {
+                noBody.failureCode shouldBe TOO_MANY_REQUESTS
+                nested.failureCode shouldBe UNAUTHORIZED
+            }
+        }
+
+        When("a message only looks like Koog's HTTP error, with no HTTP failure behind it") {
+            val failure = IllegalStateException(
+                """
+                Error from client: OpenRouterLLMClient
+                Status code: 429
+                Error body:
+                {"error":{"message":"slow down","code":429}}
+                """.trimIndent(),
+            ).toFillerFailure()
+
+            Then("the text is not parsed: it is a generic 500") {
+                failure.failureCode shouldBe INTERNAL_ERROR
+                failure.error shouldBe "AI call failed (IllegalStateException)"
+            }
+        }
+
+        When("OpenRouter put the error in a 200 answer's body, with a type and a code") {
+            val failure = bodyError("Rate limited (type: rate_limit) (code: 429)").toFillerFailure()
+
+            Then("code and message come from that error") {
+                failure.failureCode shouldBe TOO_MANY_REQUESTS
+                failure.error shouldBe "Rate limited"
+            }
+        }
+
+        When("the body error's message has its own parentheses and only a code follows") {
+            val failure = bodyError("Upstream (acme) failed (code: 502)").toFillerFailure()
+
+            Then("the whole message is kept and the code is read") {
+                failure.failureCode shouldBe BAD_GATEWAY
+                failure.error shouldBe "Upstream (acme) failed"
+            }
+        }
+
+        When("the body error has no code, a code that is not a number, or one that is not an HTTP error") {
+            val noCode = bodyError("Provider returned error").toFillerFailure()
+            val notANumber = bodyError("Provider returned error (code: server_error)").toFillerFailure()
+            val notAnError = bodyError("Provider returned error (code: 200)").toFillerFailure()
+
+            Then("the message is kept and the code is a 500") {
+                listOf(noCode, notANumber, notAnError).forEach {
+                    it.failureCode shouldBe INTERNAL_ERROR
+                    it.error shouldBe "Provider returned error"
+                }
+            }
+        }
+
+        When("the same text comes from an exception that is not Koog's client failure") {
+            val failure = IllegalStateException("OpenRouter API error: Rate limited (code: 429)").toFillerFailure()
+
+            Then("it is not read: a generic 500") {
+                failure.failureCode shouldBe INTERNAL_ERROR
+                failure.error shouldBe "AI call failed (IllegalStateException)"
+            }
+        }
+
+        When("there is no HTTP failure, or no message at all") {
+            val dropped = clientFailure(cause = IOException("socket timeout")).toFillerFailure()
             val noMessage = IllegalStateException().toFillerFailure()
 
             Then("it falls back to a generic 500 without throwing") {
-                notJson.failureCode shouldBe INTERNAL_ERROR
-                notJson.error shouldBe "AI call failed (IllegalStateException)"
+                dropped.failureCode shouldBe INTERNAL_ERROR
+                dropped.error shouldBe "AI call failed (LLMClientException)"
                 noMessage.failureCode shouldBe INTERNAL_ERROR
             }
         }

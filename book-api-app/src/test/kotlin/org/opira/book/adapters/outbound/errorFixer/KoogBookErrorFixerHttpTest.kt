@@ -142,6 +142,26 @@ class KoogBookErrorFixerHttpTest : BehaviorSpec({
         }
     }
 
+    Given("a provider behind OpenRouter that fails, reported as 200 with an error object in the body") {
+        script = { call ->
+            call.respondText(
+                """{"error":{"message":"Rate limit exceeded upstream","type":"rate_limit","code":429}}""",
+                ContentType.Application.Json,
+            )
+        }
+
+        When("the book is fixed") {
+            val response = fix()
+
+            Then("the error's code and message are reported, so a rate limit stays a 429") {
+                response.shouldBeInstanceOf<Failure> {
+                    it.failureCode shouldBe TOO_MANY_REQUESTS
+                    it.error shouldBe "Rate limit exceeded upstream"
+                }
+            }
+        }
+    }
+
     Given("a model that answers with text instead of the schema") {
         script = { call -> call.respondText(completion("Sorry, I cannot help with that."), ContentType.Application.Json) }
 

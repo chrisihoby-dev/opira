@@ -130,7 +130,7 @@ class BulkEnrichmentTest : BehaviorSpec() {
 
         // Not beforeEach: that runs before each leaf, i.e. after the When block that seeded the data.
         beforeContainer {
-            listOf(collected, failures, books, runs, leases, log).forEach { it.deleteMany(Filters.empty()) }
+            listOf(collected, failures, books, runs, leases, log).forEach { collection -> collection.deleteMany(Filters.empty()) }
         }
 
         Given("three failing records: a catalog completes one, fills part of another, and knows nothing of the third") {

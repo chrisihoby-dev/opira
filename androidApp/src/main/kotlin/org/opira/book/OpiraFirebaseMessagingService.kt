@@ -41,7 +41,7 @@ class OpiraFirebaseMessagingService : FirebaseMessagingService() {
         // Check if message contains a notification payload.
         remoteMessage.notification?.let {
             val title = it.title ?: "New Notification"
-            val body = it.body ?: ""
+            val body = it.body.orEmpty()
             logger.d { "FCM Notification Payload: $title - $body" }
             sendLocalNotification(title, body, notificationId, route, targetId)
         }

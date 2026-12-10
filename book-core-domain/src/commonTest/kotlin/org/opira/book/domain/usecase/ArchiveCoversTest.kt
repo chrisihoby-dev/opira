@@ -34,8 +34,8 @@ private val NO_COPIES = ArchivedCoverFinder { emptyMap() }
  * finder that remembers what it is asked and answers the [known] copies.
  */
 private class RecordingArchiver(
-    private val copies: Map<String, String> = mapOf(GUTENBERG_LINK to GUTENBERG_COPY, OPEN_LIBRARY_LINK to OPEN_LIBRARY_COPY),
-    private val known: Map<String, String> = emptyMap(),
+    copies: Map<String, String> = mapOf(GUTENBERG_LINK to GUTENBERG_COPY, OPEN_LIBRARY_LINK to OPEN_LIBRARY_COPY),
+    known: Map<String, String> = emptyMap(),
 ) {
     private val lock = Mutex()
     val requested = mutableListOf<String>()

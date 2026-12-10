@@ -1,5 +1,7 @@
 package org.opira.bookapi.application.adapters.outbound.errorFixer
 
+import ai.koog.http.client.KoogHttpClientException
+import ai.koog.prompt.executor.clients.LLMClientException
 import org.opira.book.application.ports.outbound.errorFixer.FillerResponse
 import org.opira.book.domain.model.book.model.BookToFix
 import org.opira.book.domain.model.book.model.MissingField
@@ -10,8 +12,22 @@ import org.opira.common.utils.jsonConfig
 internal const val HTTP_INTERNAL_SERVER_ERROR = 500
 internal const val HTTP_GATEWAY_TIMEOUT = 504
 
+/** How far down an exception's causes the HTTP failure is looked for; a bound, so a cyclic chain cannot loop. */
+private const val MAX_CAUSE_DEPTH = 8
+private const val HTTP_FIRST_ERROR_STATUS = 400
+private const val HTTP_LAST_ERROR_STATUS = 599
+
 private val UNTRUSTED_TAG = Regex("""</?\s*untrusted_metadata\s*>""", RegexOption.IGNORE_CASE)
-private val STATUS_CODE = Regex("""Status code:\s*(\d{3})""")
+
+/**
+ * The line Koog writes when OpenRouter answers 200 with an `error` object in the body (a failure of the provider
+ * behind OpenRouter): `OpenRouter API error: <message> (type: <type>) (code: <code>)`, type and code optional.
+ * Koog keeps that code only in this text (`OpenRouterLLMClient.processProviderChatResponse`, Koog 1.4.0), so it is
+ * read from here. `KoogBookErrorFixerHttpTest` pins the format against the real client, so a change in Koog fails a
+ * test instead of quietly turning a rate limit back into a 500.
+ */
+private val OPENROUTER_BODY_ERROR =
+    Regex("""^OpenRouter API error: (.*?)(?: \(type: [^()]*\))?(?: \(code: ([^()]*)\))?$""", RegexOption.MULTILINE)
 
 /** Builds the model prompt: untrusted book data is fenced, and only the closed set of field keys is named. */
 internal fun buildFixerPrompt(book: BookToFix, missing: Set<MissingField>): String {
@@ -91,18 +107,36 @@ internal fun BookFixProposal.toSuggestion() = FillerResponse.Suggestion(
 /**
  * Maps any failure of the model call to a [FillerResponse.Failure] and never throws.
  *
- * The provider's JSON error body, when present on the last non-blank line of the message, supplies code and text.
- * Otherwise the HTTP status Koog prints ("Status code: 429") is kept so a rate limit is not reported as a plain 500.
+ * Koog reports an HTTP failure as a [KoogHttpClientException], usually as the cause of an `LLMClientException`. Its
+ * error body supplies the provider's code and text when it holds the provider's JSON error. Otherwise its HTTP status
+ * is kept, so a rate limit is reported as a 429 (the bulk enrichment stops on it) and not as a plain 500.
+ *
+ * With no HTTP failure, an error OpenRouter put in a 200 answer's body supplies code and text (see
+ * [OPENROUTER_BODY_ERROR]). Anything else (a dropped connection, an answer that does not fit the schema) is a 500.
  */
 internal fun Throwable.toFillerFailure(): FillerResponse.Failure {
-    val providerError = message
-        ?.lineSequence()
-        ?.lastOrNull { it.isNotBlank() }
-        ?.let { line -> runCatching { jsonConfig.decodeFromString<KoogError>(line) }.getOrNull() }
-        ?.error
-    val statusFromMessage = message?.let(STATUS_CODE::find)?.groupValues?.get(1)?.toIntOrNull()
+    val causes = generateSequence(this) { it.cause }.take(MAX_CAUSE_DEPTH).toList()
+    val httpFailure = causes.filterIsInstance<KoogHttpClientException>().firstOrNull()
+    val providerError = if (httpFailure != null) {
+        httpFailure.errorBody?.let { body -> runCatching { jsonConfig.decodeFromString<KoogError>(body) }.getOrNull() }?.error
+    } else {
+        causes.filterIsInstance<LLMClientException>().firstNotNullOfOrNull { it.openRouterBodyError() }
+    }
     return FillerResponse.Failure(
-        failureCode = providerError?.code?.takeIf { it > 0 } ?: statusFromMessage ?: HTTP_INTERNAL_SERVER_ERROR,
+        failureCode = providerError?.code?.takeIf { it > 0 } ?: httpFailure?.statusCode ?: HTTP_INTERNAL_SERVER_ERROR,
         error = providerError?.message?.takeIf { it.isNotBlank() } ?: "AI call failed (${this::class.simpleName})",
     )
 }
+
+/**
+ * The error OpenRouter returned in a 200 answer's body, read from Koog's text; `null` when this is another failure.
+ * A code that is not an HTTP error status (OpenRouter documents numbers, the field is free text) is dropped.
+ */
+private fun LLMClientException.openRouterBodyError(): KoogError.Error? =
+    message?.let(OPENROUTER_BODY_ERROR::find)?.let { match ->
+        val (text, code) = match.destructured
+        KoogError.Error(
+            code = code.trim().toIntOrNull()?.takeIf { it in HTTP_FIRST_ERROR_STATUS..HTTP_LAST_ERROR_STATUS } ?: 0,
+            message = text.trim(),
+        )
+    }

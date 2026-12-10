@@ -9,7 +9,7 @@ private const val ISBN_13 = "ISBN_13"
 private const val ISBN_10 = "ISBN_10"
 
 fun volumeToCollectedBookInfos(volume: Volume): CollectedBook {
-    val industryIdentifiers = volume.volumeInfo?.industryIdentifiers ?: listOf()
+    val industryIdentifiers = volume.volumeInfo?.industryIdentifiers.orEmpty()
     return CollectedBook(BookInfo.ApiBookInfo(
         title = volume.volumeInfo?.title,
         price = volume.saleInfo?.retailPrice?.amount?.toString(),

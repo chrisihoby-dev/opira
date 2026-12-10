@@ -150,7 +150,7 @@ data class UserEntity(
                 username = command.username,
                 email = command.email.orEmpty(),
                 userId = command.userId,
-                roles = command.roles ?: emptyList(),
+                roles = command.roles.orEmpty(),
                 lastName = command.lastName,
                 firstName = command.firstName,
                 phoneNumber = command.phoneNumber,

@@ -68,7 +68,7 @@ class BookSearchServiceTest : BehaviorSpec({
         booksPaginatedSearcher = BooksPaginatedSearcher { _ -> bookResult }
         findErroneousBooksFn = BooksPaginatedSearcher { _ ->
             ErroneousBookResult(
-                erroneousBooks = listOf(),
+                erroneousBooks = emptyList(),
                 currentPage = page,
                 pageSize = pageSize,
                 totalCount = 0,
@@ -116,7 +116,7 @@ class BookSearchServiceTest : BehaviorSpec({
             booksPaginatedSearcher = BooksPaginatedSearcher { _ -> GenericExternalError("Infra error", "Connection timeout") }
             findErroneousBooksFn = BooksPaginatedSearcher { _ ->
                 ErroneousBookResult(
-                    erroneousBooks = listOf(),
+                    erroneousBooks = emptyList(),
                     currentPage = page,
                     pageSize = pageSize,
                     totalCount = 0,
@@ -194,7 +194,7 @@ class BookSearchServiceTest : BehaviorSpec({
         When("findIncorrectBooks is called and returns a successful result with no erroneous books") {
             findErroneousBooksFn = BooksPaginatedSearcher { _ ->
                 ErroneousBookResult(
-                    erroneousBooks = listOf(),
+                    erroneousBooks = emptyList(),
                     currentPage = page,
                     pageSize = pageSize,
                     totalCount = 0,

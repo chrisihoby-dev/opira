@@ -191,7 +191,12 @@ dependencies {
     implementation(libs.supabase.auth.jvm)
     implementation(libs.supabase.kt.jvm)
 
-    implementation(libs.koog.prompt.executor.llms.all)
+    // Koog, stable artifacts only: the OpenRouter client, the executor with structured output, and @LLMDescription.
+    // The clients find their HTTP client at run time (ServiceLoader), so the Ktor one is needed on the runtime path.
+    implementation(libs.koog.prompt.executor.openrouter.client)
+    implementation(libs.koog.prompt.executor.model)
+    implementation(libs.koog.agents.tools)
+    runtimeOnly(libs.koog.http.client.ktor)
 
 
 

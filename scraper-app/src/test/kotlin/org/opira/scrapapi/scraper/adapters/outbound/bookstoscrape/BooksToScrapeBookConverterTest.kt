@@ -24,7 +24,7 @@ private const val RETRIES = 2L
 private val bookPage = File("src/test/resources/bookstoscrape/book-sharp-objects.html").readText()
 
 /** Answers every request with [status] (and the saved book page when it is 200), counting the calls. */
-private class FakeBookSite(private val status: HttpStatusCode) {
+private class FakeBookSite(status: HttpStatusCode) {
     var calls = 0
         private set
     val client = HttpClient(MockEngine {

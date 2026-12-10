@@ -52,7 +52,8 @@ tests fail the build when a domain module imports a framework. The site covers
 
 ## For developers
 
-JDK 21 for the Kotlin modules, Node.js 26 for `webApp`. The quality gate:
+JDK 25 for the Kotlin modules (the Android code still targets Java 21), Node.js 26 for `webApp`. Gradle itself runs on
+the JetBrains Runtime 25: it uses one it finds or downloads it. The quality gate:
 
     ./gradlew detekt check
     npm --prefix webApp run lint && npm --prefix webApp run test:ci && npm --prefix webApp run build

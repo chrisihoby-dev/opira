@@ -83,12 +83,12 @@ class EditProfileViewModel(
                 user?.let { nonNullUser ->
                     uiState.update { state ->
                         state.copy(
-                            firstName = nonNullUser.firstName ?: "",
-                            lastName = nonNullUser.name ?: "",
-                            email = nonNullUser.email ?: "",
-                            username = nonNullUser.username ?: "",
-                            phoneNumber = nonNullUser.phoneNumber ?: "",
-                            address = nonNullUser.address ?: "",
+                            firstName = nonNullUser.firstName.orEmpty(),
+                            lastName = nonNullUser.name.orEmpty(),
+                            email = nonNullUser.email.orEmpty(),
+                            username = nonNullUser.username.orEmpty(),
+                            phoneNumber = nonNullUser.phoneNumber.orEmpty(),
+                            address = nonNullUser.address.orEmpty(),
                         )
                     }
                 }

@@ -23,14 +23,14 @@ object HttpProtocols {
 
     fun authenticatedAdminHttpProtocol(
         url: String = LoadTestConfig.baseUrl,
-        token: String = System.getProperty(PROP_ADMIN_TOKEN) ?: accessToken ?: ""
+        token: String = System.getProperty(PROP_ADMIN_TOKEN) ?: accessToken.orEmpty()
     ): HttpProtocolBuilder =
         defaultHttpProtocol(url)
             .authorizationHeader("$BEARER_PREFIX$token")
 
     fun expiredAdminHttpProtocol(
         url: String = LoadTestConfig.baseUrl,
-        token: String = expiredAccessToken ?: ""
+        token: String = expiredAccessToken.orEmpty()
     ): HttpProtocolBuilder =
         defaultHttpProtocol(url)
             .authorizationHeader("$BEARER_PREFIX$token")

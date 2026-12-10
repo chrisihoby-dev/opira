@@ -123,6 +123,9 @@ private fun FixProposal.toStored() = StoredProposal(
     warnings = warnings,
 )
 
+// Used by decodeOrNull. detekt cannot see that call: its receiver comes from `StoredResponse.serializer()`, which the
+// serialization compiler plugin generates and detekt's analysis does not run.
+@Suppress("UnusedPrivateFunction")
 private fun StoredResponse.toDomain(): BookFixResponse? = when {
     proposal != null -> BookFixResponse.Success(proposal.toDomain())
     noProposal != null -> BookFixResponse.NoProposal(

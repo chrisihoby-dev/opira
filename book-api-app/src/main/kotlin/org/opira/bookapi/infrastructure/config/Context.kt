@@ -2,7 +2,6 @@ package org.opira.bookapi.infrastructure.config
 
 import io.ktor.server.application.Application
 import io.ktor.server.plugins.di.dependencies
-import io.ktor.server.plugins.di.resolve
 import kotlinx.coroutines.launch
 import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCase
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoCatalogSeedMarker

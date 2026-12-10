@@ -1,6 +1,6 @@
 import com.android.build.api.dsl.ApplicationExtension
-import io.gitlab.arturbosch.detekt.Detekt
-import io.gitlab.arturbosch.detekt.extensions.DetektExtension
+import dev.detekt.gradle.Detekt
+import dev.detekt.gradle.extensions.DetektExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
@@ -10,8 +10,20 @@ import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 
-private val defaultJavaVersion = "21"
+// Fallbacks for the `javaVersion` and `androidJavaVersion` properties (gradle.properties explains the two).
+private val defaultJavaVersion = "25"
+private val defaultAndroidJavaVersion = "21"
 private val detektConfigPath = "config/detekt/detekt.yml"
+
+// detekt 2.0 runs a rule that needs type information (LongParameterList, UnusedPrivateProperty, …) only in its tasks
+// per compilation, never in the plain `detekt` task; detekt 1.x ran several of them without it. These are the
+// compilations Opira analyses (JVM, KMP JVM and Android targets, the Android app's debug variant, the Gatling sources);
+// each module's `detekt` task depends on the ones it has, so `./gradlew detekt` still runs every rule.
+private val typeResolvedDetektTasks = setOf(
+    "detektMain", "detektTest", "detektGatling",
+    "detektMainJvm", "detektTestJvm", "detektMainAndroid", "detektHostTestAndroid",
+    "detektDebug", "detektDebugUnitTest",
+)
 private val koverExcludedModules = setOf(":load-tests", ":architecture-check")
 
 // The coverage floor, in one place: the gate (`minBound` below) and the summary table both read it.
@@ -55,17 +67,17 @@ plugins {
 subprojects {
     val globalJavaVersion = providers.gradleProperty("javaVersion").getOrElse(defaultJavaVersion)
     val javaVersionInt = globalJavaVersion.toIntOrNull() ?: defaultJavaVersion.toInt()
-    val javaVersionEnum = JavaVersion.toVersion(javaVersionInt)
-    val detektJvmTargetString = providers.gradleProperty("detekt.jvm.target").getOrElse(globalJavaVersion)
+    val androidJavaVersion = providers.gradleProperty("androidJavaVersion").getOrElse(defaultAndroidJavaVersion)
+    val androidJavaVersionEnum = JavaVersion.toVersion(androidJavaVersion.toInt())
+
+    // A task that compiles or analyses Android code: any in the Android app, and the KMP Android target's (their names
+    // say "Android": compileAndroidMain, detektMainAndroid, …). Everything else is JVM code.
+    fun Task.targetsAndroid() = project.pluginManager.hasPlugin("com.android.application") || name.contains("Android")
+    fun Task.jvmTargetVersion() = if (targetsAndroid()) androidJavaVersion else globalJavaVersion
 
     // Apply plugins to all subprojects via pluginManager
     pluginManager.apply(rootProject.libs.plugins.detekt.get().pluginId)
     pluginManager.apply(rootProject.libs.plugins.kover.get().pluginId)
-
-    // Add formatting rules from version catalog so auto-correction can fix style issues
-    dependencies {
-        add("detektPlugins", rootProject.libs.detekt.formatting)
-    }
 
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
@@ -83,13 +95,21 @@ subprojects {
     }
 
     tasks.withType<Detekt>().configureEach {
-        jvmTarget = detektJvmTargetString
+        jvmTarget = jvmTargetVersion()
+        // Code generated into build/ (Compose resource accessors, …) is not ours to fix.
+        exclude { it.file.invariantSeparatorsPath.contains("/build/generated/") }
         // Only enable Detekt when explicitly invoked (e.g. ./gradlew detekt) to preserve fast build times
         enabled = gradle.startParameter.taskNames.any { it.contains("detekt", ignoreCase = true) }
+    }
+    tasks.named("detekt") {
+        dependsOn(tasks.withType<Detekt>().matching { it.name in typeResolvedDetektTasks })
     }
 
     plugins.withId("org.jetbrains.kotlin.multiplatform") {
         configure<KotlinMultiplatformExtension> {
+            // Without it the jvm() code compiles against the Gradle daemon's JDK, whatever its target; the JVM
+            // modules get the same toolchain from the java plugin below.
+            jvmToolchain(javaVersionInt)
             compilerOptions {
                 freeCompilerArgs.addAll(
                     "-Xexplicit-context-arguments"
@@ -118,8 +138,8 @@ subprojects {
         compilerOptions {
             freeCompilerArgs.addAll(
                 "-Xexplicit-context-arguments",
-                // "val over var": a var that could be a val fails the build. Detekt's
-                // VarCouldBeVal cannot do this because it needs type resolution, which the gate does not use.
+                // "val over var": a var that could be a val fails the build. Detekt's VarCouldBeVal checks the same,
+                // but only when `./gradlew detekt` runs; the compiler reports it on every build and in the IDE.
                 "-Wextra",
                 "-Xwarning-level=CAN_BE_VAL:$canBeValLevel",
                 "-Xwarning-level=CAN_BE_VAL_DELAYED_INITIALIZATION:$canBeValLevel",
@@ -129,7 +149,7 @@ subprojects {
 
     tasks.withType<KotlinCompile>().configureEach {
         compilerOptions {
-            jvmTarget.set(JvmTarget.fromTarget(globalJavaVersion))
+            jvmTarget.set(JvmTarget.fromTarget(jvmTargetVersion()))
         }
     }
 
@@ -150,8 +170,8 @@ subprojects {
     plugins.withId("com.android.application") {
         extensions.configure<ApplicationExtension> {
             compileOptions {
-                sourceCompatibility = javaVersionEnum
-                targetCompatibility = javaVersionEnum
+                sourceCompatibility = androidJavaVersionEnum
+                targetCompatibility = androidJavaVersionEnum
             }
         }
     }
@@ -160,7 +180,8 @@ subprojects {
     extensions.configure<DetektExtension> {
         config.setFrom(rootProject.layout.projectDirectory.file(detektConfigPath))
         buildUponDefaultConfig = true
-        autoCorrect = true
+        // Report only: the gate must never rewrite sources (Detekt 2.0 lets every correctable rule fix its findings).
+        autoCorrect = false
         parallel = true
         source.setFrom(
             files(
@@ -172,6 +193,7 @@ subprojects {
                 "src/test/kotlin",
                 "src/commonTest/kotlin",
                 "src/jvmTest/kotlin",
+                "src/androidHostTest/kotlin",
                 "src/androidTest/kotlin",
                 "src/iosTest/kotlin",
                 "src/gatling/kotlin"

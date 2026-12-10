@@ -12,7 +12,7 @@ import org.opira.user.domain.core.UserEntity
  * to decide among [UserDto], [ApiError], or [ApiSuccess].
  */
 @Serializable(with = ApiSingleResponseSerializer::class)
-sealed class ApiSingleResponse
+sealed interface ApiSingleResponse
 
 /**
  * Payload used to register a new user.
@@ -51,7 +51,7 @@ data class UserDto(
     val roles: List<String> = emptyList(),
     val phoneNumber: String? = null,
     val address: String? = null,
-) : ApiSingleResponse()
+) : ApiSingleResponse
 
 /**
  * Returns a public profile view of the user, omitting sensitive PII.
@@ -127,7 +127,7 @@ data class AdminUpdateUserPayload(
  * Error payload carrying an HTTP-like code and a list of messages.
  */
 @Serializable
-data class ApiError(val code: Int, val errorMessages: List<String>) : ApiSingleResponse()
+data class ApiError(val code: Int, val errorMessages: List<String>) : ApiSingleResponse
 
 /**
  * Error payload carrying an HTTP-like code, a list of messages and field-specific errors.
@@ -137,10 +137,10 @@ data class ApiFieldError(
     val code: Int,
     val errorMessages: List<String>,
     val fieldErrors: Map<String, List<String>> = emptyMap()
-) : ApiSingleResponse()
+) : ApiSingleResponse
 
 /**
  * Success payload containing a human-readable message.
  */
 @Serializable
-data class ApiSuccess(val successMessage: String) : ApiSingleResponse()
+data class ApiSuccess(val successMessage: String) : ApiSingleResponse

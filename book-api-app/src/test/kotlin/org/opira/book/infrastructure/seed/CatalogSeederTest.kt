@@ -43,7 +43,7 @@ private fun book(id: Int, title: String = "Title $id") = SeedBook(
 private val catalog = SeedCatalog(source = "a test", books = listOf(book(FIRST_BOOK), book(SECOND_BOOK)))
 
 /** What the fake storage saw, and what it was told to answer. */
-private class FakeSave(private val answer: (List<BookInfo>) -> BooksValidationResult = { BooksValidationResult.ValidationSuccess(emptyList()) }) {
+private class FakeSave(answer: (List<BookInfo>) -> BooksValidationResult = { BooksValidationResult.ValidationSuccess(emptyList()) }) {
     var calls = 0
     var infos: List<BookInfo> = emptyList()
     var authorsRequired: Boolean? = null

@@ -22,7 +22,7 @@ data class AppConfig(
     companion object {
         fun load(config: ApplicationConfig): AppConfig {
             return AppConfig(
-                appBaseUrl = config.propertyOrNull("api.app-base-url")?.getString() ?: "",
+                appBaseUrl = config.propertyOrNull("api.app-base-url")?.getString().orEmpty(),
                 supabaseUrl = config.property("supabase.domain").getString(),
                 supabaseKey = config.property("supabase.auth.serviceRole").getString(),
                 scraperMail = config.property("supabase.scraper.mail").getString(),
@@ -32,11 +32,11 @@ data class AppConfig(
                 postgresPassword = config.propertyOrNull("postgres.password")?.getString() ?: "postgres",
                 webApiHost = config.property("webApi.host").getString(),
                 webApiPort = config.property("webApi.port").getString(),
-                googleBookApiUrl = config.propertyOrNull("api.google-books")?.getString() ?: "",
-                googleBookApiKey = config.propertyOrNull("api.google-books-key")?.getString() ?: "",
-                gutendexApiUrl = config.propertyOrNull("api.gutendex")?.getString() ?: "",
-                crossrefApiUrl = config.propertyOrNull("api.crossref")?.getString() ?: "",
-                booksToScrapeUrl = config.propertyOrNull("api.books-to-scrape")?.getString() ?: ""
+                googleBookApiUrl = config.propertyOrNull("api.google-books")?.getString().orEmpty(),
+                googleBookApiKey = config.propertyOrNull("api.google-books-key")?.getString().orEmpty(),
+                gutendexApiUrl = config.propertyOrNull("api.gutendex")?.getString().orEmpty(),
+                crossrefApiUrl = config.propertyOrNull("api.crossref")?.getString().orEmpty(),
+                booksToScrapeUrl = config.propertyOrNull("api.books-to-scrape")?.getString().orEmpty()
             )
         }
     }

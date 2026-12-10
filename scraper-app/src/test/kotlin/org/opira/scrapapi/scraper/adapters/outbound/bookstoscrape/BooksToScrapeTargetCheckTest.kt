@@ -18,7 +18,7 @@ import org.opira.book.domain.model.book.scraped.DataSource
 private const val SITE = "https://books.toscrape.com"
 
 /** Serves the saved home page (with the category menu), or answers [status]; records the requests. */
-private class FakeHome(private val status: HttpStatusCode = HttpStatusCode.OK) {
+private class FakeHome(status: HttpStatusCode = HttpStatusCode.OK) {
     val requested = mutableListOf<String>()
     private val client = HttpClient(MockEngine { request ->
         requested += request.url.toString()

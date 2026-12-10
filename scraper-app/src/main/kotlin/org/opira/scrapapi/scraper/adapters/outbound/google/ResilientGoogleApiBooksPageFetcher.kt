@@ -140,7 +140,7 @@ class ResilientGoogleApiBooksPageFetcher(
     private suspend fun handleHttpResponse(response: HttpResponse, pageIndex: Int): ApiFetchResult {
         val status = response.status
         if (status == OK) {
-            val books = response.body<GoogleBooksResponse>().items ?: listOf()
+            val books = response.body<GoogleBooksResponse>().items.orEmpty()
             logger.debug("Received ${books.size} books from Google API for page index $pageIndex")
             return ApiFetchResult.Success(books.map(::volumeToCollectedBookInfos))
         }

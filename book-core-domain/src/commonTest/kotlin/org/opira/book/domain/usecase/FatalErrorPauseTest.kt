@@ -57,8 +57,8 @@ private class FailingClaimRepository : FakeCollectionSessionRepository() {
  */
 private class FatalErrorRun(
     private val harvestComplete: Boolean,
-    private val claimFails: Boolean = false,
-    private val onAttemptStart: suspend (attemptNumber: Int, run: FatalErrorRun) -> Unit = { _, _ -> },
+    claimFails: Boolean = false,
+    onAttemptStart: suspend (attemptNumber: Int, run: FatalErrorRun) -> Unit = { _, _ -> },
 ) {
     val repo: FakeCollectionSessionRepository =
         if (claimFails) FailingClaimRepository() else FakeCollectionSessionRepository()

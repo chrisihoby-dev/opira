@@ -36,7 +36,7 @@ private const val NEXT_PAGE_LINK = """"next":"https://gutendex.com/books/?page=2
 private val austenPage = File("src/test/resources/gutendex/search-austen-page-1.json").readText()
 
 /** Answers every request with [status] (and the saved Gutendex page when it is 200), recording the requests. */
-private class FakeGutendex(private val status: HttpStatusCode = HttpStatusCode.OK, private val body: String = austenPage) {
+private class FakeGutendex(status: HttpStatusCode = HttpStatusCode.OK, body: String = austenPage) {
     val requested = mutableListOf<String>()
     private val client = HttpClient(MockEngine { request ->
         requested += request.url.toString()
