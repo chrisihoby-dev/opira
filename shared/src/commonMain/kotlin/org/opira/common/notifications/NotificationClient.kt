@@ -7,8 +7,9 @@ import io.ktor.http.HttpMethod
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers.Default
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +22,9 @@ import org.opira.common.notifier.GlobalMessage
 class NotificationClient(
     private val httpClient: HttpClient,
     private val notificationRepository: NotificationRepository,
-    private val appScope: CoroutineScope
+    private val appScope: CoroutineScope,
+    // The app scope runs on Main; the WebSocket loop runs here instead. A test can pass its own.
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     private val logger = Logger.withTag("NotificationClient")
     private var job: Job? = null
@@ -45,7 +48,7 @@ class NotificationClient(
 
         logger.i { "Initiating WebSocket connection process..." }
 
-        job = appScope.launch(Default) {
+        job = appScope.launch(dispatcher) {
             var retryDelay = INITIAL_RETRY_DELAY_MS
             while (isActive) {
                 runCatching {

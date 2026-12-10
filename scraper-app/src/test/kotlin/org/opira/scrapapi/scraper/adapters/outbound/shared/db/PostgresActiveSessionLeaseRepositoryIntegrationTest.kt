@@ -8,6 +8,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.time.Clock.System.now
+import kotlinx.coroutines.delay
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -146,7 +147,7 @@ class PostgresActiveSessionLeaseRepositoryIntegrationTest : BehaviorSpec() {
                         leaseDurationMs = SHORT_LEASE_DURATION_MS
                     )
 
-                    Thread.sleep(SLEEP_AFTER_EXPIRY_MS)
+                    delay(SLEEP_AFTER_EXPIRY_MS)
 
                     val stolen = leaseRepository.acquireLease(
                         sessionId = sessionId,

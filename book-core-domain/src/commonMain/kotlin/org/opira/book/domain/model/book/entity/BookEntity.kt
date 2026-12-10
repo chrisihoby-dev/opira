@@ -141,7 +141,7 @@ private fun createBookEntity(
     coverImage = bookInfo.cover.orEmpty(),
     description = bookInfo.description.orEmpty(),
     categories = bookInfo.category?.split(",")
-        ?.map { it.trim() } ?: emptyList(),
+        ?.map { it.trim() }.orEmpty(),
     price = convertedPrice.getOrNull() ?: 0.0f,
     id = bookInfo.id,
     authors = bookInfo.authors.orEmpty(),

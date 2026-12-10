@@ -18,6 +18,11 @@ complexity:
     allowedFunctionsPerEnum: 14
     ignoreOverridden: true
 
+coroutines:
+  InjectDispatcher:
+    # Tests are where dispatchers are chosen: Opira's concurrency tests run on real threads on purpose.
+    excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/jsTest/**', '**/iosTest/**', '**/androidHostTest/**']
+
 empty-blocks:
   EmptyFunctionBlock:
     ignoreOverridden: true
@@ -25,13 +30,6 @@ empty-blocks:
 exceptions:
   TooGenericExceptionCaught:
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/jsTest/**', '**/iosTest/**', '**/adapters/outbound/**']
-  # Type-resolved rules Opira did not run before detekt 2.0: off until each one is triaged.
-  ErrorUsageWithThrowable:
-    active: false
-  ObjectExtendsThrowable:
-    active: false
-  ReturnFromFinally:
-    active: false
 
 naming:
   FunctionNaming:
@@ -40,40 +38,17 @@ naming:
     active: false
   MatchingDeclarationName:
     active: false
-  # Type-resolved rules Opira did not run before detekt 2.0: off until each one is triaged.
-  NoNameShadowing:
-    active: false
 
 potential-bugs:
   ImplicitDefaultLocale:
-    active: false
-  # Type-resolved rules Opira did not run before detekt 2.0: off until each one is triaged.
-  AvoidReferentialEquality:
-    active: false
-  HasPlatformType:
-    active: false
-  IgnoredReturnValue:
-    active: false
-  MissingSuperCall:
-    active: false
-  UnnecessaryNotNullOperator:
-    active: false
-  UnnecessarySafeCall:
-    active: false
-  UnreachableCatchBlock:
-    active: false
-  UnreachableCode:
-    active: false
-  UnsafeCallOnNullableType:
-    active: false
-  UnsafeCast:
-    active: false
-  UnusedUnaryOperator:
     active: false
 
 style:
   ForbiddenComment:
     active: false
+  ForbiddenVoid:
+    # `Void?` in a type argument is Java interop, such as Android's `ActivityResultLauncher<Void?>`.
+    ignoreUsageInGenerics: true
   MagicNumber:
     excludes: ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/jsTest/**', '**/iosTest/**', '**/*.kts', '**/composeApp/**', '**/screens/**', '**/components/**', '**/ui/**']
     ignoreNumbers: ['-1', '0', '1', '2', '100']
@@ -90,62 +65,3 @@ style:
   ThrowsCount:
     max: 3
     excludeGuardClauses: true
-  # Type-resolved rules Opira did not run before detekt 2.0: off until each one is triaged.
-  AbstractClassCanBeConcreteClass:
-    active: false
-  AbstractClassCanBeInterface:
-    active: false
-  ExplicitCollectionElementAccessMethod:
-    active: false
-  ForbiddenVoid:
-    active: false
-  ObjectLiteralToLambda:
-    active: false
-  UnnecessaryBracesAroundTrailingLambda:
-    active: false
-  UnusedImport:
-    active: false
-  UnusedVariable:
-    active: false
-  VarCouldBeVal:
-    active: false
-
-coroutines:
-  # Type-resolved rules Opira did not run before detekt 2.0: off until each one is triaged.
-  InjectDispatcher:
-    active: false
-  RedundantSuspendModifier:
-    active: false
-  SleepInsteadOfDelay:
-    active: false
-  SuspendFunWithFlowReturnType:
-    active: false
-
-standard-library:
-  # Type-resolved rules Opira did not run before detekt 2.0: off until each one is triaged.
-  ArrayPrimitive:
-    active: false
-  CharArrayToStringCall:
-    active: false
-  DoubleMutabilityForCollection:
-    active: false
-  RedundantHigherOrderMapUsage:
-    active: false
-  UnnecessaryApply:
-    active: false
-  UnnecessaryFilter:
-    active: false
-  UseAnyOrNoneInsteadOfFind:
-    active: false
-  UseCheckNotNull:
-    active: false
-  UseEmptyCounterpart:
-    active: false
-  UseIsNullOrEmpty:
-    active: false
-  UseOrEmpty:
-    active: false
-  UseRequireNotNull:
-    active: false
-  UselessCallOnNotNull:
-    active: false

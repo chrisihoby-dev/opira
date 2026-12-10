@@ -149,7 +149,9 @@ class MainActivity : ComponentActivity() {
                     return@addOnCompleteListener
                 }
 
-                // Delegate to the shared multiplatform manager on a background dispatcher
+                // Delegate to the shared multiplatform manager on a background dispatcher. The activity is the
+                // app's entry point, where dependencies are chosen, so the dispatcher is chosen here too.
+                @Suppress("InjectDispatcher")
                 lifecycleScope.launch(Dispatchers.Default) {
                     val pushTokenManager = getKoin().get<PushTokenManager>()
                     pushTokenManager.registerToken(token, "android")

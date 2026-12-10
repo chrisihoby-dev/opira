@@ -270,7 +270,7 @@ class MongoCollectedBookRepository(database: MongoDatabase) {
                 type = errDoc.getString("type") ?: GENERIC_EXTERNAL_TYPE,
                 message = errDoc.getString("message").orEmpty()
             )
-        } ?: emptyList()
+        }.orEmpty()
 
         return if (bookId != null) {
             createBookDocSummaryItem(bookId, doc, sourceStr, errorsList)
@@ -416,7 +416,7 @@ class MongoCollectedBookRepository(database: MongoDatabase) {
                 categories = brut.category.split(",").filter { it.isNotBlank() },
                 description = brut.description,
                 isbn = brut.isbn,
-                authors = brut.authors ?: emptyList(),
+                authors = brut.authors.orEmpty(),
                 publishedDate = brut.publishedDate,
                 pageCount = brut.pageCount,
                 language = brut.language,
@@ -435,7 +435,7 @@ class MongoCollectedBookRepository(database: MongoDatabase) {
             categories = brut.category.split(",").filter { it.isNotBlank() },
             description = brut.description,
             isbn = brut.isbn,
-            authors = brut.authors ?: emptyList(),
+            authors = brut.authors.orEmpty(),
             publishedDate = brut.publishedDate,
             pageCount = brut.pageCount,
             language = brut.language,

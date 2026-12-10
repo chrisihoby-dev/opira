@@ -51,8 +51,8 @@ fun Application.configureObservability() {
             proceed()
         } finally {
             if (span.isRecording) {
-                call.response.status()?.value?.toLong()?.let {
-                    span.setAttribute("http.response.status_code", it)
+                call.response.status()?.value?.toLong()?.let { statusCode ->
+                    span.setAttribute("http.response.status_code", statusCode)
                 }
             }
         }

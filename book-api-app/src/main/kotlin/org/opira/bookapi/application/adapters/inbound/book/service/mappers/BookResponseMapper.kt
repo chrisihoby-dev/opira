@@ -54,7 +54,7 @@ fun mapBookErrorsToResponse(): (NonEmptyList<BaseBookDomainError>) -> BookProces
         when (val firstError = errors.head) {
             is EncounteredExternalError -> ExternalProcessError(
                 error = firstError.message,
-                cause = firstError.cause ?: ""
+                cause = firstError.cause.orEmpty()
             )
             is DefaultDomainBaseBookError -> ExternalProcessError(
                 error = firstError.message,

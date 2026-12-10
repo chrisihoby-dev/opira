@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 data class GoogleBooksResponse(
     val kind: String?,
     val totalItems: Int?,
-    val items: List<Volume>? = listOf(),
+    val items: List<Volume>? = emptyList(),
 )
 
 @Serializable

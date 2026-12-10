@@ -20,8 +20,8 @@ fun createSignupHandler(userRepository: UserRepository) = SignupHandler { email,
                 )
             )
     ) {
-        is UserRegistration -> SignupSuccess(userId = signupResponse.userId ?: "", email = signupResponse.email)
-        is UserEntity -> SignupSuccess(userId = signupResponse.userId ?: "", email = signupResponse.email)
+        is UserRegistration -> SignupSuccess(userId = signupResponse.userId.orEmpty(), email = signupResponse.email)
+        is UserEntity -> SignupSuccess(userId = signupResponse.userId.orEmpty(), email = signupResponse.email)
         is RegistrationError -> SignupError(
             messageErrors = signupResponse.messageErrors,
             fieldErrors = signupResponse.fieldErrors

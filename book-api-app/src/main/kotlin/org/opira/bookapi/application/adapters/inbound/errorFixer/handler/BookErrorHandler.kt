@@ -35,7 +35,7 @@ fun proposeBookFixHandler(bookErrorFixService: BookErrorFixService): KtorTypedRe
         when (val response = bookErrorFixService.proposeFix(request, adminId)) {
             is AiFixSuccessResponse -> call.respond(OK, response)
             is AiFixFailureResponse -> {
-                response.retryAfterSeconds?.let { call.response.header(HttpHeaders.RetryAfter, it.toString()) }
+                response.retryAfterSeconds?.let { seconds -> call.response.header(HttpHeaders.RetryAfter, seconds.toString()) }
                 call.respond(response.toHttpStatus(), response)
             }
         }

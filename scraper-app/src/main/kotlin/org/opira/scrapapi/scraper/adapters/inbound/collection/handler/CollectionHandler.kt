@@ -188,7 +188,7 @@ class CollectionHandler(
                 message = mapOf("error" to "Blocked unsafe or internal URL(s): $unsafeUrls")
             )
         } else {
-            val dtos = collectionService.getCollectedItems(request.urls).map { it.toDto() }
+            val dtos = collectionService.getCollectedItems(request.urls).map { item -> item.toDto() }
             call.respond(status = OK, message = dtos)
         }
     }

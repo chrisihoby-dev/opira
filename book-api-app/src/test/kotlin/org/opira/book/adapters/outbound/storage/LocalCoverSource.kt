@@ -43,7 +43,7 @@ class LocalCoverSource {
         embeddedServer(Netty, port = 0, host = "127.0.0.1") {
             intercept(ApplicationCallPipeline.Plugins) {
                 hits.computeIfAbsent(context.request.path()) { AtomicInteger() }.incrementAndGet()
-                context.request.header(HttpHeaders.UserAgent)?.let { userAgents += it }
+                context.request.header(HttpHeaders.UserAgent)?.let { userAgent -> userAgents += userAgent }
             }
             routing {
                 get("/png") { call.respondBytes(LOCAL_PNG, ContentType.Image.PNG) }

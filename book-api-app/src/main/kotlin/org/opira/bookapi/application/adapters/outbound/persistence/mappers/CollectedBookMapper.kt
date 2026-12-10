@@ -13,13 +13,13 @@ fun collectedBookInfosToBookCollectionDb(collectedBook: CollectedBook): BookColl
             is BookInfo.ApiBookInfo -> BookSource.API
         },
         brut = BrutBook(
-            title = collectedBook.bookInfo.title ?: "",
+            title = collectedBook.bookInfo.title.orEmpty(),
             bookId = collectedBook.bookInfo.id,
-            price = collectedBook.bookInfo.price ?: "",
-            cover = collectedBook.bookInfo.cover ?: "",
+            price = collectedBook.bookInfo.price.orEmpty(),
+            cover = collectedBook.bookInfo.cover.orEmpty(),
             originalCover = collectedBook.bookInfo.originalCover,
-            category = collectedBook.bookInfo.category ?: "",
-            detailUrl = collectedBook.bookInfo.detailUrl ?: "",
+            category = collectedBook.bookInfo.category.orEmpty(),
+            detailUrl = collectedBook.bookInfo.detailUrl.orEmpty(),
             description = collectedBook.bookInfo.description,
             isbn = collectedBook.bookInfo.isbn,
             authors = collectedBook.bookInfo.authors,

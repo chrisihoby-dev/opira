@@ -2,7 +2,6 @@ package org.opira.bookapi.maintenance
 
 import com.mongodb.client.model.Filters
 import com.mongodb.client.model.Projections
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.toList
 import org.bson.Document
 import org.bson.types.ObjectId

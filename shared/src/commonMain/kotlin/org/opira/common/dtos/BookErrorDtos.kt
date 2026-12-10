@@ -35,7 +35,7 @@ data class AiFixedBook(
 enum class AiFixFieldOrigin { LOOKUP, AI }
 
 @Serializable
-sealed class AiFixResponse {
+sealed interface AiFixResponse {
     /**
      * A reviewable proposal (nothing is stored). The new fields are optional, so an older client keeps working.
      *
@@ -55,7 +55,7 @@ sealed class AiFixResponse {
         val fieldSources: Map<String, String> = emptyMap(),
         val stillMissing: List<String> = emptyList(),
         val warnings: List<String> = emptyList(),
-    ) : AiFixResponse()
+    ) : AiFixResponse
 
     @Serializable
     @SerialName("AiFixFailureResponse")
@@ -63,5 +63,5 @@ sealed class AiFixResponse {
         val failureType: String,
         val error: String,
         val retryAfterSeconds: Long? = null,
-    ) : AiFixResponse()
+    ) : AiFixResponse
 }

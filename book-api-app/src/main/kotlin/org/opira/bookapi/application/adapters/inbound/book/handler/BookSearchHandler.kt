@@ -64,7 +64,7 @@ fun handleBookSearchError(bookSearchService: BookSearchService): KtorTypedReques
             else -> BookSourceFilter.All
         }
         val query = BookSearchQuery(
-            searchTerm = it.searchTerm ?: "",
+            searchTerm = it.searchTerm.orEmpty(),
             page = it.page,
             pageSize = it.pageSize,
             sourceFilter = filter,

@@ -3,7 +3,6 @@ package org.opira.bookapi.maintenance
 import com.mongodb.client.model.Filters
 import com.mongodb.client.model.Projections
 import com.mongodb.kotlin.client.coroutine.MongoDatabase
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.toList
 import org.bson.BsonType
 import org.bson.Document

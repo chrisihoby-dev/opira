@@ -9,14 +9,16 @@ import org.opira.book.domain.model.book.scraped.RouteInfos
  * It is the source-specific half of catalog harvesting: each source's `SearchCatalogHarvester` adapter decides whether a
  * session concerns it and how to resume, then delegates the source mechanics to an implementation of this port
  * (HTTP paging for Gutenberg).
+ *
+ * Unlike other ports, `invoke` is not `suspend`: it returns a cold [Flow], whose work runs when it is collected.
  */
 fun interface BookUrlFinder {
     /**
      * @param startIndex 1-based position to resume from. A source that cannot resume ignores it.
      */
-    suspend operator fun invoke(rootUrl: String, searchText: String, startIndex: Int): Flow<List<RouteInfos>>
+    operator fun invoke(rootUrl: String, searchText: String, startIndex: Int): Flow<List<RouteInfos>>
 
-    suspend operator fun invoke(rootUrl: String, searchText: String): Flow<List<RouteInfos>> {
+    operator fun invoke(rootUrl: String, searchText: String): Flow<List<RouteInfos>> {
         return invoke(rootUrl, searchText, 1)
     }
 }
