@@ -10,13 +10,13 @@
 #   docker build -f docker/backend.Dockerfile --target scraper-app -t opira-scraper-app .
 # ==============================================================================
 
-# ── Stage 1: JDK 21 + Android SDK ─────────────────────────────────────────────
+# ── Stage 1: JDK 25 + Android SDK ─────────────────────────────────────────────
 # Both backends depend on `:shared`, a Kotlin Multiplatform module that also has an
 # Android target, so Gradle needs an Android SDK to configure the build even though
 # no Android code is compiled here. This layer only changes when the pinned
 # versions below change, so it is downloaded once and then served from the cache.
 # Debian-based (glibc), not Alpine: the Android build tools do not run on musl.
-FROM eclipse-temurin:21-jdk AS sdk
+FROM eclipse-temurin:25-jdk AS sdk
 
 ARG CMDLINE_TOOLS_VERSION=16111833
 ARG CMDLINE_TOOLS_SHA1=e025545c62a8e64c7559119566a569fb1dec5f60
@@ -58,7 +58,7 @@ RUN --mount=type=cache,target=/root/.gradle \
         "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8"
 
 # ── Shared runtime base: slim JRE, non-root ───────────────────────────────────
-FROM eclipse-temurin:21-jre-alpine AS runtime-base
+FROM eclipse-temurin:25-jre-alpine AS runtime-base
 
 # wget for the container healthchecks, ca-certificates for outbound TLS
 RUN apk add --no-cache wget ca-certificates \
