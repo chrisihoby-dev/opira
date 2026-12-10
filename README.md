@@ -60,6 +60,42 @@ the JetBrains Runtime 25: it uses one it finds or downloads it. The quality gate
 
 To run the backends on the host instead of in Docker, see section 4 of [`.env.example`](.env.example).
 
+### Versions and releases
+
+Opira has one version, kept in [`gradle.properties`](gradle.properties): every module, the Android app (`versionName`,
+and a `versionCode` computed from it), the web app's `package.json` and both API descriptions use it. Its history is in
+[`CHANGELOG.md`](CHANGELOG.md); each release has a tag (`v2.1.0`) and a GitHub Release.
+
+Pull requests go to `develop`; `main` holds released states. There are no version labels: the type at the start of
+each commit message decides the next version, so messages follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+| Commit message | Next version |
+| :-- | :-- |
+| `feat!: …`, `fix!: …` (the `!`), or a `BREAKING CHANGE: …` footer | major (`2.1.0` → `3.0.0`) |
+| `feat: …`, `feat(scope): …` | minor (`2.1.0` → `2.2.0`) |
+| `fix:`, `perf:`, `refactor:`, `build:`, `ci:`, `docs:` | patch (`2.1.0` → `2.1.1`) |
+| `test:`, `style:`, `chore:` | no release |
+
+How a release happens:
+
+1. Merging a pull request into `develop` changes no version.
+2. After each push to `develop`, [release-please](https://github.com/googleapis/release-please) updates one open
+   Release PR: it reads every commit since the last release, proposes the next version (the biggest change wins: one
+   `feat` among ten `fix` gives a minor version) and writes the changelog entry. This step is automatic.
+3. **The version changes only when a maintainer merges the Release PR.** That merge updates `gradle.properties`,
+   `webApp/package.json` and `CHANGELOG.md`, and creates the tag and the GitHub Release. Until then the files keep the
+   last released version.
+4. `main` is then brought to that state, which also publishes the site.
+
+Pull requests are merged with a merge commit, so release-please reads every commit inside them (the merge commit
+itself is ignored). A squash merge turns the pull request title into the commit message, which then needs the same
+`type: …` form.
+
+To release a different version than the commits imply, push a commit with `Release-As: 3.0.0` in its body (for
+example `git commit --allow-empty -m "chore: release 3.0.0" -m "Release-As: 3.0.0"`), or set `"release-as": "3.0.0"` in [`release-please-config.json`](release-please-config.json)
+and remove it after the release. Editing the version inside the Release PR does not last: release-please rewrites the
+PR at the next push.
+
 ## Licence
 
 [MIT](LICENSE), for the code. Not covered by it:

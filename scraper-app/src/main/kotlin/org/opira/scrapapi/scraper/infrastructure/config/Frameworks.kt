@@ -6,11 +6,18 @@ import io.github.smiley4.ktoropenapi.config.AuthType.HTTP
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 
+/**
+ * Opira's version, from this module's jar manifest (the root build writes it from gradle.properties), or "development"
+ * when the code runs from class folders (`./gradlew run`, tests).
+ */
+private val apiVersion: String = AppConfig::class.java.`package`?.implementationVersion ?: "development"
+
 fun Application.configureFrameworks(config: AppConfig) {
 
     install(OpenApi) {
         info {
             title = "Scraper API"
+            version = apiVersion
             description = "Scraper endpoints documentation"
         }
         server {

@@ -5,7 +5,6 @@ plugins {
 }
 
 group = "org.prj.opira"
-version = "1.13.0"
 
 dependencies {
     implementation(projects.shared)

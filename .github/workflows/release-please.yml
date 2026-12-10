@@ -1,0 +1,41 @@
+name: Release — version, changelog and tag
+
+# Opira has one version (gradle.properties, also written to webApp/package.json). After each push to develop,
+# release-please reads the Conventional Commits since the last release and keeps one Release PR open on develop: it
+# raises the version (feat: minor, fix and other visible types: patch, "!" or BREAKING CHANGE: major) and adds the
+# entry to CHANGELOG.md. Merging that PR makes the tag vX.Y.Z and its GitHub Release. Then bring main to that state:
+# main holds released states, and the site is published from it.
+#
+# Settings: release-please-config.json and .release-please-manifest.json. The repository must allow GitHub Actions to
+# create pull requests (Settings > Actions > General). With the default token, the Release PR and the tag start no
+# other workflow, so CI does not run on the Release PR (it changes only version strings and CHANGELOG.md).
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time: two runs could both update the Release PR.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: "Update the Release PR, or tag the release"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Run release-please
+        uses: googleapis/release-please-action@v5
+        with:
+          target-branch: develop
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

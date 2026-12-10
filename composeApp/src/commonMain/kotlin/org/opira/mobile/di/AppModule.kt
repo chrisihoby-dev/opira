@@ -41,7 +41,14 @@ val appModule = module {
 
     viewModelOf(::HomeViewModel)
     viewModelOf(::NotificationsViewModel)
-    viewModelOf(::SettingsViewModel)
+    viewModel {
+        SettingsViewModel(
+            sessionManager = get(),
+            pushTokenManager = get(),
+            themeManager = get(),
+            appVersion = get<AppConfig>().appVersion,
+        )
+    }
     viewModelOf(::AccountViewModel)
     viewModelOf(::EditProfileViewModel)
     viewModel { LoginViewModel(googleSignInEnabled = get<AppConfig>().googleSignInEnabled, loginUseCase = get()) }

@@ -6,6 +6,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import org.gradle.jvm.tasks.Jar
 import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
@@ -92,6 +93,17 @@ subprojects {
 
     tasks.withType<JavaExec>().configureEach {
         jvmArgs(commonJvmArgs)
+    }
+
+    // Every jar names its module and Opira's version (gradle.properties). The backends read the version from their
+    // jar to show it in their API description.
+    tasks.withType<Jar>().configureEach {
+        manifest.attributes(
+            mapOf(
+                "Implementation-Title" to project.name,
+                "Implementation-Version" to project.version.toString(),
+            )
+        )
     }
 
     tasks.withType<Detekt>().configureEach {

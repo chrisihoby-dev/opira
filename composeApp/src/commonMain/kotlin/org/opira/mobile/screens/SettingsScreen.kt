@@ -67,7 +67,6 @@ import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.ThemeMode
 import org.opira.user.domain.core.User
 
-private const val APP_VERSION = "1.22.0"
 private const val APP_ENGINE = "Compose Multiplatform MVI"
 private const val PROGRESS_STROKE_WIDTH_DP = 2
 private const val LOGOUT_BORDER_WIDTH_DP = 1
@@ -312,7 +311,9 @@ fun SettingsContent(
 
             // About Opira Section
             InfoSection(title = "About Opira") {
-                InfoRow(icon = FeatherIcons.Info, label = "Version", value = APP_VERSION)
+                if (uiState.appVersion.isNotBlank()) {
+                    InfoRow(icon = FeatherIcons.Info, label = "Version", value = uiState.appVersion)
+                }
                 InfoRow(icon = FeatherIcons.Smartphone, label = "Architecture", value = APP_ENGINE)
             }
 

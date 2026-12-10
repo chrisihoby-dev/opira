@@ -59,6 +59,29 @@ class SettingsViewModelTest : BehaviorSpec({
             vm.uiState.value.themeMode.shouldBe(ThemeMode.SYSTEM)
             vm.uiState.value.isDarkMode.shouldBeFalse()
         }
+
+        And("no version is shown when the platform gave none") {
+            vm.uiState.value.appVersion shouldBe ""
+        }
+    }
+
+    Given("A SettingsViewModel built with the app's version") {
+        val mockSessionManager = mockk<SessionManager>()
+        val mockPushTokenManager = mockk<PushTokenManager>(relaxed = true)
+
+        every { mockSessionManager.userProfile } returns MutableStateFlow(null)
+        every { mockPushTokenManager.isPushEnabled } returns MutableStateFlow(false)
+
+        val vm = SettingsViewModel(
+            sessionManager = mockSessionManager,
+            pushTokenManager = mockPushTokenManager,
+            themeManager = ThemeManager(InMemoryPreferenceStorage()),
+            appVersion = "2.1.0",
+        )
+
+        Then("the state carries that version for the About section") {
+            vm.uiState.value.appVersion shouldBe "2.1.0"
+        }
     }
 
     Given("Changing theme preferences via MVI intents") {
