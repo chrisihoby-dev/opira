@@ -81,7 +81,8 @@ How a release happens:
 1. Merging a pull request into `develop` changes no version.
 2. After each push to `develop`, [release-please](https://github.com/googleapis/release-please) updates one open
    Release PR: it reads every commit since the last release, proposes the next version (the biggest change wins: one
-   `feat` among ten `fix` gives a minor version) and writes the changelog entry. This step is automatic.
+   `feat` among ten `fix` gives a minor version) and writes the changelog entry. This step is automatic. The Release
+   PR is opened by a bot, so GitHub runs CI on it only once a maintainer approves the run on the PR.
 3. **The version changes only when a maintainer merges the Release PR.** That merge updates `gradle.properties`,
    `webApp/package.json` and `CHANGELOG.md`, and creates the tag and the GitHub Release. Until then the files keep the
    last released version.
