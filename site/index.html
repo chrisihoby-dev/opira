@@ -21,6 +21,7 @@
           <li><a href="idea.html">The idea</a></li>
           <li><a href="concepts.html">Concepts</a></li>
           <li><a href="evidence.html">Evidence</a></li>
+          <li><a href="worth-it.html">Is it worth it?</a></li>
           <li><a href="try-it.html">Try it</a></li>
         </ul>
       </nav>
@@ -68,7 +69,7 @@
       </figure>
     </section>
 
-    <p>Opira is organised around one idea: the business rules sit in the centre, and the databases, web servers, book sources and auth server plug in through small ports. This site explains that idea and shows what it did, and did not, buy us here.</p>
+    <p>Opira is organised around one idea: the business rules sit in the centre, and the databases, web servers, book sources and auth server plug in through small ports. This site explains that idea and shows what it did, and did not, buy us here. Most of those advantages have a price, and in a company the price shows first. <a href="worth-it.html">Is it worth it?</a> weighs the two, and says why the style fits working with an LLM coding assistant.</p>
 
     <h2 id="run-it">Run it</h2>
     <pre class="cmd"><code>docker compose up</code></pre>
@@ -90,11 +91,11 @@
         <ul>
           <li>the application is simple CRUD: there is little to swap or to test on its own, so it buys little. In Opira the cost per capability is small (a single-method port and a binding line), but the concepts still have to be learned. Opira&rsquo;s own user profile and notification settings are such parts;</li>
           <li>the project is short-lived or a prototype;</li>
-          <li>the team&rsquo;s standards mandate a coding style. The approach does not need a particular framework (the same domain is wired with Ktor&rsquo;s and Koin&rsquo;s dependency injection), but it does bring a style: single-method ports, context parameters, typed errors. Departing from an agreed style costs onboarding, hiring, tooling and review, and that can outweigh the benefit.</li>
+          <li>the team&rsquo;s standards mandate a coding style. The approach does not need a particular framework (the same domain is wired with Ktor&rsquo;s and Koin&rsquo;s dependency injection), but it does bring a style: single-method ports, context parameters, typed errors. Departing from an agreed style costs onboarding, hiring, tooling and review, and that can outweigh the benefit. This is the cost a company feels first; <a href="worth-it.html">Is it worth it?</a> says why we still think it is worth paying.</li>
         </ul>
       </section>
     </div>
-    <div class="note">
+    <div class="note" id="pieces">
       <p><strong>If you can&rsquo;t adopt all of it.</strong> These pieces work alone in an ordinary Kotlin project:</p>
       <ul>
         <li>a rule that fails the build when your domain imports a framework (<a href="try-it.html#break">exercise 3</a> shows it at work);</li>
@@ -126,13 +127,14 @@
     </div>
 
     <h2 id="claims">What this site does not claim</h2>
-    <p>That the approach is popular, that it is faster to write, or that it scales better than another. Opira is one code base by one author, and nothing here was compared with a version built another way. The pages that follow show what we saw, including what it cost.</p>
+    <p>That the approach is popular, that it is faster to write, that it scales better than another, or that a coding assistant writes better code in this style. Opira is one code base by one author, and nothing here was compared with a version built another way. The pages that follow show what we saw, including what it cost.</p>
 
     <h2 id="next">Where to go next</h2>
     <ul class="next">
       <li><a href="idea.html">The idea<small>Layers and one flow</small></a></li>
       <li><a href="concepts.html">Concepts<small>Ports, context, errors</small></a></li>
       <li><a href="evidence.html">Evidence<small>What it bought and cost</small></a></li>
+      <li><a href="worth-it.html">Is it worth it?<small>Costs, companies and LLMs</small></a></li>
       <li><a href="try-it.html">Try it<small>Exercises</small></a></li>
     </ul>
   </main>

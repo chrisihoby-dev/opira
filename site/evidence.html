@@ -21,6 +21,7 @@
           <li><a href="idea.html">The idea</a></li>
           <li><a href="concepts.html">Concepts</a></li>
           <li><a href="evidence.html" aria-current="page">Evidence</a></li>
+          <li><a href="worth-it.html">Is it worth it?</a></li>
           <li><a href="try-it.html">Try it</a></li>
         </ul>
       </nav>
@@ -98,6 +99,30 @@
       </table>
     </div>
     <p>So this fix did change a port in the domain. Since then, adding an API source needs an adapter, one entry in that map and a value in the <code>DataSource</code> enum, as for a scraping source. Sections 1 and 2 held for what was done, but not for every source we could have added.</p>
+
+    <h2 id="unchecked">5. A boundary nobody checked</h2>
+    <p>The project&rsquo;s guidelines said that a route never calls a database adapter directly: it goes through a use case, so the rules in it cannot be bypassed. A review found 16 imports of outbound adapters in 8 inbound files of the book API. Nothing checked the rule, so nothing had failed.</p>
+    <p>Some of the imports were files in the wrong place; others were real gaps. The notification history and the presence updates had no port at all, so the routes called the MongoDB repositories directly.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Change</th><th scope="col" class="num">Imports</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Files moved to the side that uses them</td><td class="num">7</td></tr>
+          <tr><td>A start-up task moved to where the application is assembled</td><td class="num">3</td></tr>
+          <tr class="key"><td><span class="tag port">Ports</span>New ports, for the notification history and the presence updates</td><td class="num">6</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Since then, a Konsist rule, &ldquo;book-api-app - inbound and outbound adapters do not depend on each other&rdquo;, fails the build on the next one (<a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a>).</p>
+    <p><strong>The lesson.</strong> A rule that is only written down drifts, whoever changes the code.</p>
+
+    <h2 id="green-test">6. A test that passed while the code was wrong</h2>
+    <p>The book API saves collected books, and the reasons a book failed validation, with upserts. A test runs 24 workers saving the same 30 pages at once, to show that concurrent saves never fail. It passed for five weeks; then, after a dependency update, it failed once, with a duplicate-key error on the failures collection.</p>
+    <p>The cause was in the code. The failures upsert looked a row up by the book&rsquo;s id alone, while the unique index covers the source and the id. MongoDB settles two conflicting upserts itself only when the filter is an equality match on exactly the fields of the unique index (<a href="https://www.mongodb.com/docs/manual/reference/method/db.collection.update/">the MongoDB manual</a>, &ldquo;Upsert with Duplicate Values&rdquo;), so the conflict reached the code, whose single retry could lose it again. The books upsert named both fields, and never failed.</p>
+    <p><strong>How we know.</strong> With the code&rsquo;s own retry removed and the race repeated 20 times in one run, the fixed filter passed all 20 rounds, and the old filter failed in the third. The fix names both fields (<a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/application/adapters/outbound/persistence/MongoBookFailureRepository.kt"><code>MongoBookFailureRepository.kt</code></a>).</p>
+    <p><strong>The lesson.</strong> The test was right, but most of the time it passed whether the code was right or not. Only making it fail on purpose showed what it checks.</p>
 
     <h2 id="bought-cost">What it bought, what it cost</h2>
     <div class="cards two">
