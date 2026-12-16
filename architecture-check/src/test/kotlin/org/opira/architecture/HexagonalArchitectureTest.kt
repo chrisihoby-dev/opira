@@ -270,4 +270,65 @@ class HexagonalArchitectureTest {
                 it.packagee?.name?.contains("org.opira.mobile.adapters") == true
             }
     }
+
+    // ------------------------------------------------------------------
+    // All modules: the ports a function takes cannot be swapped
+    // ------------------------------------------------------------------
+
+    @Test
+    fun `no function takes two context parameters of the same type`() {
+        // Two context parameters of one type can be swapped where the function is called, and the code still
+        // compiles. The profile update once took the MongoDB store and the auth push as two UserSaver ports;
+        // swapping them in the wiring passed every test. Give each role its own port type instead. Konsist 0.18
+        // has no model for context parameters, so the rule reads them from the declaration's text.
+        Konsist
+            .scopeFromProduction()
+            .functions()
+            .assertFalse { function ->
+                val types = contextParameterTypes(function.text)
+                types.size != types.toSet().size
+            }
+    }
+}
+
+private const val CONTEXT_OPENING = "context("
+private const val OPENING_BRACKETS = "(<["
+private const val CLOSING_BRACKETS = ")>]"
+
+/** The types in a declaration's `context(...)` list, without spaces; empty when it has none. Its KDoc is skipped. */
+private fun contextParameterTypes(declaration: String): List<String> {
+    val header = declaration.trimStart()
+        .let { if (it.startsWith("/**")) it.substringAfter("*/") else it }
+        .substringBefore("fun ")
+    val start = header.indexOf(CONTEXT_OPENING)
+    return if (start < 0) {
+        emptyList()
+    } else {
+        topLevelArguments(header.substring(start + CONTEXT_OPENING.length))
+            .map { argument -> argument.substringAfter(':').filterNot(Char::isWhitespace) }
+    }
+}
+
+/** The comma-separated arguments up to the bracket that closes the list; brackets, generics and `->` nest correctly. */
+private fun topLevelArguments(afterOpening: String): List<String> {
+    val arguments = mutableListOf<String>()
+    val current = StringBuilder()
+    var depth = 0
+    for ((index, char) in afterOpening.withIndex()) {
+        val isArrowHead = char == '>' && afterOpening.getOrNull(index - 1) == '-'
+        val closes = char in CLOSING_BRACKETS && !isArrowHead
+        if (closes && depth == 0) break
+        when {
+            char in OPENING_BRACKETS -> depth++
+            closes -> depth--
+        }
+        if (char == ',' && depth == 0) {
+            arguments += current.toString()
+            current.clear()
+        } else {
+            current.append(char)
+        }
+    }
+    arguments += current.toString()
+    return arguments.map(String::trim).filter(String::isNotEmpty)
 }

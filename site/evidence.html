@@ -124,6 +124,11 @@
     <p><strong>How we know.</strong> With the code&rsquo;s own retry removed and the race repeated 20 times in one run, the fixed filter passed all 20 rounds, and the old filter failed in the third. The fix names both fields (<a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/application/adapters/outbound/persistence/MongoBookFailureRepository.kt"><code>MongoBookFailureRepository.kt</code></a>).</p>
     <p><strong>The lesson.</strong> The test was right, but most of the time it passed whether the code was right or not. Only making it fail on purpose showed what it checks.</p>
 
+    <h2 id="swapped">7. Two ports that could be swapped</h2>
+    <p>The profile update saves the user to MongoDB, then pushes the profile to the auth server, and stores the old user again if the push fails. Both steps were ports of one type, <code>UserSaver</code>. Swapped where they are wired, the code still compiled, and all 17 tests of the user routes passed, the two update tests among them. The success test still reached MongoDB, through the slot meant for the auth server. The failure test failed at the auth server before MongoDB was touched.</p>
+    <p>The fix gave the push a type of its own, <code>UserAuthSyncer</code> (<a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/ports/outbound/auth/UserPorts.kt"><code>UserPorts.kt</code></a>), and the compiler now refuses the swap in both directions. A Konsist rule, &ldquo;no function takes two context parameters of the same type&rdquo;, fails the build on the next one (<a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a>).</p>
+    <p><strong>The lesson.</strong> A <code>fun interface</code> keeps two ports apart only when their types differ. The style gives you the means; giving each role its own type is still a choice someone has to make.</p>
+
     <h2 id="bought-cost">What it bought, what it cost</h2>
     <div class="cards two">
       <section class="card fits" aria-labelledby="bought">
