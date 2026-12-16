@@ -101,7 +101,7 @@
     <p>So this fix did change a port in the domain. Since then, adding an API source needs an adapter, one entry in that map and a value in the <code>DataSource</code> enum, as for a scraping source. Sections 1 and 2 held for what was done, but not for every source we could have added.</p>
 
     <h2 id="unchecked">5. A boundary nobody checked</h2>
-    <p>The project&rsquo;s guidelines said that a route never calls a database adapter directly: it goes through a use case, so the rules in it cannot be bypassed. A review found 16 imports of outbound adapters in 8 inbound files of the book API. Nothing checked the rule, so nothing had failed.</p>
+    <p>Opira&rsquo;s rule was that a route never calls a database adapter directly: it goes through a use case, so the rules in it cannot be bypassed. A review found 16 imports of outbound adapters in 8 inbound files of the book API. Nothing checked the rule, so nothing had failed.</p>
     <p>Some of the imports were files in the wrong place; others were real gaps. The notification history and the presence updates had no port at all, so the routes called the MongoDB repositories directly.</p>
     <div class="table-wrap">
       <table>
@@ -137,7 +137,7 @@
           <li><strong>Adding a source stays local:</strong> new adapter files, wiring, and at most one line in the domain (sections 1 and 2), for API sources too since the fix in section 4.</li>
           <li><strong>The domain does not depend on a container:</strong> the same module is wired with Ktor&rsquo;s dependency injection on the server and with Koin on Android.</li>
           <li><strong>Fast rule tests:</strong> the domain tests run in memory, with no containers.</li>
-          <li><strong>Enforced boundaries:</strong> 16 Konsist tests fail the build when, for example, a domain module imports a framework.</li>
+          <li><strong>Enforced boundaries:</strong> 17 Konsist tests fail the build when, for example, a domain module imports a framework.</li>
           <li><strong>Failures are kept:</strong> books that fail validation go to a triage list with their reasons. All 19 Books to Scrape books land there, because the site gives no author or ISBN.</li>
         </ul>
       </section>

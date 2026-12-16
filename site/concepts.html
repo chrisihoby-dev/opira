@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Concepts | Opira</title>
-  <meta name="description" content="The seven ideas Opira's code relies on, each with its advantages, its drawbacks and a snippet from the real code.">
+  <meta name="description" content="The eight ideas Opira's code relies on, each with its advantages, its drawbacks and a snippet from the real code.">
   <link rel="icon" type="image/svg+xml" href="img/opira-mark.svg">
   <link rel="stylesheet" href="css/site.css">
 </head>
@@ -30,7 +30,7 @@
 
   <main id="content">
     <p class="eyebrow">Concepts</p>
-    <h1>Seven ideas the code relies on</h1>
+    <h1>Eight ideas the code relies on</h1>
     <p class="lead">Each one says what it is, what it gives, what it costs, and where to see it in Opira. The snippets are copied from the code.</p>
 
     <nav class="toc" aria-labelledby="toc-title">
@@ -43,6 +43,7 @@
         <li><a href="#inside-out">Inside-out order and in-memory tests</a></li>
         <li><a href="#when-port">When a port is needed, and when it isn&rsquo;t</a></li>
         <li><a href="#leases">Leases and atomic updates</a></li>
+        <li><a href="#rules">Rules that fail the build</a></li>
       </ol>
     </nav>
 
@@ -185,6 +186,7 @@ ensureOrAccumulate(
           <h3>Drawbacks</h3>
           <ul>
             <li>The accumulation API used here is marked experimental: the file opts in to <code>ExperimentalRaiseAccumulateApi</code>.</li>
+            <li>A function that reports errors with <code>Raise</code> can still throw, and nothing in its type says so.</li>
           </ul>
         </section>
       </div>
@@ -256,6 +258,45 @@ ensureOrAccumulate(
         </section>
       </div>
       <p>This is a design, not a measured result: the load tests were not run for the showcase.</p>
+    </section>
+
+    <section class="concept" aria-labelledby="rules">
+      <h2 id="rules">8. Rules that fail the build</h2>
+      <p>A convention helps only if a change can&rsquo;t ignore it. Opira turns the ones that matter into tests: 17 Konsist rules check the architecture as part of the build, and Detekt checks the code itself.</p>
+      <pre><code>val forbiddenPrefixes = listOf(
+    "io.ktor",
+    "com.mongodb",
+    "org.bson",
+    "io.github.jan.supabase",
+    "com.google.firebase",
+    "androidx",
+)
+...
+domainScope
+    .files
+    .assertFalse { file -&gt; file.hasImport { import -&gt; forbiddenPrefixes.any { import.name.startsWith(it) } } }</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a> (shortened; <a href="try-it.html#break">exercise 3</a> shows it at work)</p>
+      <ul>
+        <li><strong>Konsist</strong> checks that layers point inward, that the domain modules import no framework or SDK, that inbound and outbound adapters never import each other, that the scraper&rsquo;s ports are <code>fun interface</code>s, that no import is unused, and that no function takes two context parameters of one type.</li>
+        <li><strong>Detekt</strong> runs its default rules with Opira&rsquo;s changes (<a href="https://github.com/chrisihoby-dev/opira/blob/main/config/detekt/detekt.yml"><code>config/detekt/detekt.yml</code></a>), on production and test code; any finding fails the build.</li>
+      </ul>
+      <div class="cards two">
+        <section class="card fits" aria-label="Advantages">
+          <h3>Advantages</h3>
+          <ul>
+            <li>A rule can&rsquo;t be missed: the build fails, naming the rule and the file (<a href="try-it.html#break">exercise 3</a>).</li>
+            <li>Rules come from real gaps: the adapter boundary after 16 imports nobody caught (<a href="evidence.html#unchecked">Evidence 5</a>), and the same-typed ports after a swap passed every test (<a href="evidence.html#swapped">Evidence 7</a>).</li>
+          </ul>
+        </section>
+        <section class="card neutral" aria-label="Drawbacks">
+          <h3>Drawbacks</h3>
+          <ul>
+            <li>A rule checks only what someone thought of. Both rules above were written after the mistake.</li>
+            <li>Konsist reads source text, not compiled code. It has no model for context parameters, so the newest rule reads them from the declaration&rsquo;s text. And Gradle must be told which sources it reads, or the rules don&rsquo;t run again after a change.</li>
+            <li>Detekt can&rsquo;t check imports used only by context parameters, so a Konsist rule does it (<a href="#context">concept 2</a>).</li>
+          </ul>
+        </section>
+      </div>
     </section>
 
     <section class="concept" aria-labelledby="related">

@@ -55,7 +55,7 @@
     <h2 id="still-worth">2. Why we think it is still worth paying</h2>
     <ul>
       <li><strong>The idea is older than the style.</strong> Keeping business rules apart from databases and devices is Cockburn&rsquo;s ports and adapters (2005); deciding in pure functions and doing the I/O at the edge is Bernhardt&rsquo;s functional core, imperative shell (2012) (<a href="concepts.html#related">related work</a>). The style on this site is one way to write them in Kotlin today; the separation outlives any one way of writing it.</li>
-      <li><strong>It can be adopted in pieces.</strong> The <a href="index.html#pieces">three pieces on Home</a> work alone in an ordinary project. The cheapest is a test that fails the build when the domain imports a framework.</li>
+      <li><strong>It can be adopted in pieces.</strong> The <a href="index.html#pieces">four pieces on Home</a> work alone in an ordinary project. The cheapest are sealed commands and responses, which need no library, and a test that fails the build when the domain imports a framework.</li>
       <li><strong>The ceremony is the cheap part to write.</strong> Ports, adapters and binding lines follow a model: adding a source is the same few files each time (<a href="try-it.html#add-source">exercise 5</a>). Code that repetitive is what a coding assistant writes well from an existing example. That moves most of the style&rsquo;s cost from writing the code to reviewing it.</li>
     </ul>
 

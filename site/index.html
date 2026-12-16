@@ -96,14 +96,15 @@
       </section>
     </div>
     <div class="note" id="pieces">
-      <p><strong>If you can&rsquo;t adopt all of it.</strong> These pieces work alone in an ordinary Kotlin project:</p>
+      <p><strong>If you can&rsquo;t adopt all of it.</strong> These pieces work alone in an ordinary Kotlin project, cheapest first:</p>
       <ul>
+        <li>sealed commands and responses, handled with exhaustive <code>when</code>: no library, and the compiler lists what a new case must change (<a href="concepts.html#commands">Concepts 3</a>);</li>
         <li>a rule that fails the build when your domain imports a framework (<a href="try-it.html#break">exercise 3</a> shows it at work);</li>
         <li>typed errors for validation (<a href="concepts.html#errors">Concepts 4</a>);</li>
         <li>a single-method port for the integration that hurts most (<a href="concepts.html#ports">Concepts 1</a>).</li>
       </ul>
     </div>
-    <p>Ports and adapters itself is widely taught and used. What is unusual here is the functional variant. It takes from functional programming what Kotlin supports directly: functions as ports, typed errors, sealed types. It keeps from object-oriented practice what most teams already know: interfaces, a dependency injection container, ordinary classes in the adapters. There is no monad in the domain&rsquo;s signatures: Arrow&rsquo;s <code>Raise</code> carries the errors as a context parameter, beside the ports. To some readers this will look too functional, to others not functional enough; the pages that follow show what each choice bought here.</p>
+    <p>Ports and adapters itself is not new: Alistair Cockburn described it in 2005, and it is much written about. What is unusual here is the functional variant. It takes from functional programming what Kotlin supports directly: functions as ports, typed errors, sealed types. It keeps the tools of object-oriented practice: interfaces, a dependency injection container, ordinary classes in the adapters. There is no monad in the domain&rsquo;s signatures: Arrow&rsquo;s <code>Raise</code> carries the errors as a context parameter, beside the ports. To some readers this will look too functional, to others not functional enough; the pages that follow show what each choice bought here.</p>
 
     <h2 id="checked">What we checked, and what we didn&rsquo;t</h2>
     <div class="cards two">
@@ -127,7 +128,7 @@
     </div>
 
     <h2 id="claims">What this site does not claim</h2>
-    <p>That the approach is popular, that it is faster to write, that it scales better than another, or that a coding assistant writes better code in this style. Opira is one code base by one author, and nothing here was compared with a version built another way. The pages that follow show what we saw, including what it cost.</p>
+    <p>That the approach is popular, that it is faster to write, that it scales better than another, or how many mistakes it catches. A change that breaks a type or a rule fails the build, whoever wrote it, a developer or an assistant, so that mistake never runs: that is why we think the style suits working with an assistant (see <a href="worth-it.html#llm">Why it fits working with an LLM</a>, and <a href="worth-it.html#limits">what it does not do for you</a>). Opira is one code base by one author, and nothing here was compared with a version built another way. The pages that follow show what we saw, including what it cost.</p>
 
     <h2 id="next">Where to go next</h2>
     <ul class="next">
