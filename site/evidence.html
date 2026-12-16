@@ -146,7 +146,7 @@
         <ul>
           <li><strong>Pieces per capability:</strong> every capability goes through a port, an adapter and a wiring line, and usually a use case, including the plain CRUD ones (user profile, notification settings).</li>
           <li><strong>Concepts to learn:</strong> single-method ports bound with <code>::</code>, context parameters, Arrow&rsquo;s typed errors (part of its API is still experimental).</li>
-          <li><strong>Tooling gaps:</strong> Detekt cannot check imports used only by context parameters; a Konsist rule had to replace that check.</li>
+          <li><strong>Tooling gaps:</strong> Konsist has no model for context parameters, so the rule against two ports of one type reads them from the declaration&rsquo;s text.</li>
         </ul>
       </section>
     </div>

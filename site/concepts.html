@@ -117,9 +117,7 @@ suspend fun standardSignUp(
         <section class="card neutral" aria-label="Drawbacks">
           <h3>Drawbacks</h3>
           <ul>
-            <li>The price of that transparency: when a function deep in a flow needs a new port, every function above it in the domain adds it to its <code>context(...)</code> list. Before Opira grouped its ports, the API flow repeated the same five ports in each of its functions, and grouping them touched 11 files. Now adding a port to a group changes no function signature (see <a href="idea.html#pragmatic">Pragmatic choices</a>).</li>
-            <li>Some tools lag behind: Detekt cannot check imports used only by context parameters, so Opira replaces that check with a Konsist rule (<code>no unused imports</code>, see <a href="try-it.html#break">exercise 3</a>).</li>
-          </ul>
+            <li>The price of that transparency: when a function deep in a flow needs a new port, every function above it in the domain adds it to its <code>context(...)</code> list. Before Opira grouped its ports, the API flow repeated the same five ports in each of its functions, and grouping them touched 11 files. Now adding a port to a group changes no function signature (see <a href="idea.html#pragmatic">Pragmatic choices</a>).</li>          </ul>
         </section>
       </div>
     </section>
@@ -292,9 +290,7 @@ domainScope
           <h3>Drawbacks</h3>
           <ul>
             <li>A rule checks only what someone thought of. Both rules above were written after the mistake.</li>
-            <li>Konsist reads source text, not compiled code. It has no model for context parameters, so the newest rule reads them from the declaration&rsquo;s text. And Gradle must be told which sources it reads, or the rules don&rsquo;t run again after a change.</li>
-            <li>Detekt can&rsquo;t check imports used only by context parameters, so a Konsist rule does it (<a href="#context">concept 2</a>).</li>
-          </ul>
+            <li>Konsist reads source text, not compiled code. It has no model for context parameters, so the newest rule reads them from the declaration&rsquo;s text. And Gradle must be told which sources it reads, or the rules don&rsquo;t run again after a change.</li>          </ul>
         </section>
       </div>
     </section>
