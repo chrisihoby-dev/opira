@@ -2,6 +2,7 @@ package org.opira.bookapi.application.adapters.outbound.persistence
 
 import arrow.core.NonEmptyList
 import arrow.core.toNonEmptyListOrNull
+import com.mongodb.client.model.Filters.and
 import com.mongodb.client.model.Filters.eq
 import com.mongodb.client.model.UpdateOneModel
 import com.mongodb.client.model.UpdateOptions
@@ -47,7 +48,9 @@ class MongoBookFailureRepository(database: MongoDatabase) {
         val failuresUpsert = failures.map { bookProcessFailureToBookFailure(it, source) }
             .map { bookFailure ->
                 UpdateOneModel<BookFailure>(
-                    eq("bookId", bookFailure.bookId),
+                    // The filter names every field of the unique (source, bookId) index, so when two workers upsert
+                    // the same row at once MongoDB retries the losing insert itself instead of failing it.
+                    and(eq("source", bookFailure.source), eq("bookId", bookFailure.bookId)),
                     Updates.combine(
                         Updates.setOnInsert("bookId", bookFailure.bookId),
                         Updates.setOnInsert("source", bookFailure.source),
