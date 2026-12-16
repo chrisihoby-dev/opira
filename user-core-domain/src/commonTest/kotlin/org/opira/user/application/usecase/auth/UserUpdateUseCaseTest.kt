@@ -4,6 +4,7 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
+import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
 import org.opira.user.application.ports.outbound.search.UserFinder
 import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
@@ -43,7 +44,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
     suspend fun executeUpdate(
         userFinder: UserFinder,
         persistUser: UserSaver,
-        syncUserAuth: UserSaver,
+        syncUserAuth: UserAuthSyncer,
         command: StandardUpdateUserCommand,
     ) = updateUser(
         userFinder = userFinder,
@@ -74,7 +75,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 persistedUser = newUser
                 newUser
             }
-            val syncUserAuth = UserSaver { newUser ->
+            val syncUserAuth = UserAuthSyncer { newUser ->
                 syncedUser = newUser
                 newUser
             }
@@ -98,7 +99,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 lastPersistedUser = newUser
                 newUser
             }
-            val syncUserAuth = UserSaver { _ ->
+            val syncUserAuth = UserAuthSyncer { _ ->
                 RegistrationError(listOf("secondary storage error"))
             }
 
@@ -124,7 +125,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
             val persistUser = UserSaver { _ ->
                 RegistrationError(listOf("primary storage error"))
             }
-            val syncUserAuth = UserSaver { user ->
+            val syncUserAuth = UserAuthSyncer { user ->
                 syncAuthCalled = true
                 user
             }
@@ -154,7 +155,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 persistedUser = newUser
                 newUser
             }
-            val syncUserAuth = UserSaver { newUser -> newUser }
+            val syncUserAuth = UserAuthSyncer { newUser -> newUser }
 
             Then("it should return UserUpdateSuccess with fallback values applied") {
                 val result = executeUpdate(userFinder, persistUser, syncUserAuth, invalidData)

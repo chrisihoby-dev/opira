@@ -38,6 +38,14 @@ fun interface UserSaver {
     suspend operator fun invoke(user: UserEntity): RegistrationResponse
 }
 
+/**
+ * Pushes an updated profile to the auth server. It has the same shape as [UserSaver] but is a type of its own,
+ * so the compiler refuses the store where the auth push is expected, and the other way round.
+ */
+fun interface UserAuthSyncer {
+    suspend operator fun invoke(user: UserEntity): RegistrationResponse
+}
+
 fun interface SignupCanceler {
     suspend operator fun invoke(id: String)
 }

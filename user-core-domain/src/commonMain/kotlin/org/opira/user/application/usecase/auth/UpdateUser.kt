@@ -12,6 +12,7 @@ import arrow.core.raise.fold
 import arrow.resilience.saga
 import arrow.resilience.transact
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
+import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
 import org.opira.user.application.ports.outbound.search.UserFinder
 import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
@@ -32,7 +33,7 @@ import org.opira.user.domain.core.toUserEntity
 context(
     userFinder: UserFinder,
     persistUser: UserSaver,
-    syncUserAuth: UserSaver,
+    syncUserAuth: UserAuthSyncer,
     emailUniquenessChecker: EmailUniquenessChecker,
     usernameUniquenessChecker: UsernameUniquenessChecker
 )
@@ -94,7 +95,7 @@ suspend fun standardUpdateUser(
 context(
     userFinder: UserFinder,
     persistUser: UserSaver,
-    syncUserAuth: UserSaver,
+    syncUserAuth: UserAuthSyncer,
     emailUniquenessChecker: EmailUniquenessChecker,
     usernameUniquenessChecker: UsernameUniquenessChecker
 )

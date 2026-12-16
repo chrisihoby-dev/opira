@@ -37,6 +37,7 @@ import org.opira.user.application.ports.outbound.auth.AuthRegistrationPorts
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
 import org.opira.user.application.ports.outbound.auth.SignupCanceler
 import org.opira.user.application.ports.outbound.auth.SignupHandler
+import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
 import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UserStoragePorts
 import org.opira.user.application.ports.outbound.auth.UserUniquenessPorts
@@ -194,7 +195,7 @@ fun DependencyRegistry.userModule(
         val mongoUserCommandRepository = resolve<MongoUserCommandRepository>()
         val supabaseAuthRepository = resolve<SupabaseAuthRepository>()
 
-        val authSyncSaver = UserSaver { user ->
+        val authSyncer = UserAuthSyncer { user ->
             if (user.email.endsWith(TEST_EMAIL_SUFFIX)) {
                 user
             } else {
@@ -207,7 +208,7 @@ fun DependencyRegistry.userModule(
                 is StandardUpdateUserCommand -> standardUpdateUser(
                     userFinder = userFinder,
                     persistUser = UserSaver(mongoUserCommandRepository::saveUser),
-                    syncUserAuth = authSyncSaver,
+                    syncUserAuth = authSyncer,
                     emailUniquenessChecker = mongoBackedEmailChecker(userFinder),
                     usernameUniquenessChecker = mongoBackedUsernameChecker(userFinder),
                     command = command
