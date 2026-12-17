@@ -36,7 +36,7 @@ coil = "3.7.0"
 composeIcons = "1.1.1"
 detekt = "2.0.0-alpha.7"
 kover = "0.9.11"
-konsist = "0.18.1"
+konsist = "1.0.0-beta.1"
 opentelemetry = "2.34.0"
 opentelemetry-api = "1.68.0"
 

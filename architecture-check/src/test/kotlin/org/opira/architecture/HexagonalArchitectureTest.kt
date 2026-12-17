@@ -64,12 +64,19 @@ class HexagonalArchitectureTest {
             val applicationPorts = Layer("Application Ports", "org.opira.book.application..")
             val adapters = Layer("Adapters", "org.opira.bookapi.application.adapters..")
             val infrastructure = Layer("Infrastructure", "org.opira.bookapi.infrastructure..")
+            // The maintenance tools (cleanup, cover backfill, enrichment) run from the command line on the same
+            // stores. Nothing in the server depends on them.
+            val maintenance = Layer("Maintenance", "org.opira.bookapi.maintenance..")
+            // The server's main(): this package only, not the ones below it.
+            val entryPoint = Layer("Entry point", "org.opira.bookapi")
 
             domain.dependsOnNothing()
             applicationPorts.dependsOn(domain)
             adapters.dependsOn(applicationPorts, domain)
             // Infrastructure is the wiring layer (Context.kt); it legitimately depends on adapters and domain.
             infrastructure.dependsOn(adapters, applicationPorts, domain)
+            maintenance.dependsOn(adapters, applicationPorts, domain, infrastructure)
+            entryPoint.dependsOn(adapters, infrastructure)
         }
     }
 
@@ -124,13 +131,17 @@ class HexagonalArchitectureTest {
             val scraperApplication = Layer("Scraper Application", "org.opira.scrapapi.scraper.application..")
             val adapters = Layer("Adapters", "org.opira.scrapapi.scraper.adapters..")
             val infrastructure = Layer("Infrastructure", "org.opira.scrapapi.scraper.infrastructure..")
+            // The service's main(): this package only, not the ones below it.
+            val entryPoint = Layer("Entry point", "org.opira.scrapapi.scraper")
 
             domain.dependsOnNothing()
             application.dependsOn(domain)
-            scraperApplication.dependsOn(domain)
+            // A scraper port may use the book core's inbound types: CollectionTargetCheck checks a CollectionTarget.
+            scraperApplication.dependsOn(application, domain)
             adapters.dependsOn(application, scraperApplication, domain)
             // Infrastructure is the wiring layer (Context.kt); it legitimately depends on adapters and application.
             infrastructure.dependsOn(adapters, application, scraperApplication, domain)
+            entryPoint.dependsOn(adapters, application, infrastructure)
         }
     }
 
@@ -279,56 +290,13 @@ class HexagonalArchitectureTest {
     fun `no function takes two context parameters of the same type`() {
         // Two context parameters of one type can be swapped where the function is called, and the code still
         // compiles. The profile update once took the MongoDB store and the auth push as two UserSaver ports;
-        // swapping them in the wiring passed every test. Give each role its own port type instead. Konsist 0.18
-        // has no model for context parameters, so the rule reads them from the declaration's text.
+        // swapping them in the wiring passed every test. Give each role its own port type instead.
         Konsist
             .scopeFromProduction()
             .functions()
             .assertFalse { function ->
-                val types = contextParameterTypes(function.text)
+                val types = function.contextParameters.map { it.type.text.filterNot(Char::isWhitespace) }
                 types.size != types.toSet().size
             }
     }
-}
-
-private const val CONTEXT_OPENING = "context("
-private const val OPENING_BRACKETS = "(<["
-private const val CLOSING_BRACKETS = ")>]"
-
-/** The types in a declaration's `context(...)` list, without spaces; empty when it has none. Its KDoc is skipped. */
-private fun contextParameterTypes(declaration: String): List<String> {
-    val header = declaration.trimStart()
-        .let { if (it.startsWith("/**")) it.substringAfter("*/") else it }
-        .substringBefore("fun ")
-    val start = header.indexOf(CONTEXT_OPENING)
-    return if (start < 0) {
-        emptyList()
-    } else {
-        topLevelArguments(header.substring(start + CONTEXT_OPENING.length))
-            .map { argument -> argument.substringAfter(':').filterNot(Char::isWhitespace) }
-    }
-}
-
-/** The comma-separated arguments up to the bracket that closes the list; brackets, generics and `->` nest correctly. */
-private fun topLevelArguments(afterOpening: String): List<String> {
-    val arguments = mutableListOf<String>()
-    val current = StringBuilder()
-    var depth = 0
-    for ((index, char) in afterOpening.withIndex()) {
-        val isArrowHead = char == '>' && afterOpening.getOrNull(index - 1) == '-'
-        val closes = char in CLOSING_BRACKETS && !isArrowHead
-        if (closes && depth == 0) break
-        when {
-            char in OPENING_BRACKETS -> depth++
-            closes -> depth--
-        }
-        if (char == ',' && depth == 0) {
-            arguments += current.toString()
-            current.clear()
-        } else {
-            current.append(char)
-        }
-    }
-    arguments += current.toString()
-    return arguments.map(String::trim).filter(String::isNotEmpty)
 }
