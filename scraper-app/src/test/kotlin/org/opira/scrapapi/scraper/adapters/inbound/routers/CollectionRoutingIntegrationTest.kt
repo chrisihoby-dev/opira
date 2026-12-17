@@ -21,6 +21,7 @@ import io.ktor.http.HttpStatusCode.Companion.BadRequest
 import io.ktor.http.HttpStatusCode.Companion.Conflict
 import io.ktor.http.HttpStatusCode.Companion.NotFound
 import io.ktor.http.HttpStatusCode.Companion.OK
+import io.ktor.http.HttpStatusCode.Companion.Unauthorized
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.plugins.di.dependencies
@@ -80,6 +81,7 @@ import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.Resum
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.UrlsToCollectRequest
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionSessionsTable
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionQueueItemsTable
+import org.opira.scrapapi.scraper.application.ports.outbound.auth.TokenRevocationChecker
 import org.opira.scrapapi.scraper.infrastructure.config.configureContext
 import org.opira.scrapapi.scraper.infrastructure.config.createPostgresDatabase
 import org.testcontainers.containers.GenericContainer
@@ -211,6 +213,7 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
 
                         application {
                             dependencies.provide<Database> { database }
+                            dependencies.provide<TokenRevocationChecker> { TokenRevocationChecker { false } }
                             dependencies.provide<SearchCatalogHarvester>("books-to-scrape") { mockBookUrlHarvester }
                             dependencies.provide<ScopedUrlToScrapedItemConverter>("books-to-scrape") { mockScopedConverter }
                             dependencies.provide<CollectedBookStorer>("scrap") { mockCollectedBookStorer }
@@ -287,6 +290,7 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
 
                         application {
                             dependencies.provide<Database> { database }
+                            dependencies.provide<TokenRevocationChecker> { TokenRevocationChecker { false } }
                             dependencies.provide<SearchCatalogHarvester>("books-to-scrape") { mockBookUrlHarvester }
                             dependencies.provide<ScopedUrlToScrapedItemConverter>("books-to-scrape") { mockScopedConverter }
                             dependencies.provide<CollectedBookStorer>("scrap") { mockCollectedBookStorer }
@@ -367,6 +371,7 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
 
                         application {
                             dependencies.provide<Database> { database }
+                            dependencies.provide<TokenRevocationChecker> { TokenRevocationChecker { false } }
                             dependencies.provide<SearchCatalogHarvester>("books-to-scrape") { failingHarvester }
                             dependencies.provide<ScopedUrlToScrapedItemConverter>("books-to-scrape") { mockScopedConverter }
                             dependencies.provide<CollectedBookStorer>("scrap") { mockCollectedBookStorer }
@@ -441,6 +446,7 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
 
                         application {
                             dependencies.provide<Database> { database }
+                            dependencies.provide<TokenRevocationChecker> { TokenRevocationChecker { false } }
                             dependencies.provide<SearchCatalogHarvester>("books-to-scrape") { mockBookUrlHarvester }
                             dependencies.provide<ScopedUrlToScrapedItemConverter>("books-to-scrape") { mockScopedConverter }
                             dependencies.provide<CollectedBookStorer>("scrap") { mockCollectedBookStorer }
@@ -455,6 +461,46 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                         }
 
                         response shouldHaveStatus NotFound
+                    }
+                }
+            }
+
+            When("an admin's token is one the auth server no longer accepts, after a logout") {
+                Then("the request is refused with 401 Unauthorized") {
+                    testApplication {
+                        val clientTest = createClient {
+                            install(ContentNegotiation) { json(apiJsonConfig) }
+                            install(Resources)
+                        }
+
+                        environment {
+                            config = createTestConfig(
+                                serviceRole = supabaseServiceRole,
+                                signingSecret = supabaseSigningSecret
+                            ).apply {
+                                put("postgres.url", postgresUrl)
+                                put("postgres.user", "postgres")
+                                put("postgres.password", "postgres")
+                            }
+                        }
+
+                        application {
+                            dependencies.provide<Database> { database }
+                            dependencies.provide<TokenRevocationChecker> { TokenRevocationChecker { true } }
+                            dependencies.provide<SearchCatalogHarvester>("books-to-scrape") { mockBookUrlHarvester }
+                            dependencies.provide<ScopedUrlToScrapedItemConverter>("books-to-scrape") { mockScopedConverter }
+                            dependencies.provide<CollectedBookStorer>("scrap") { mockCollectedBookStorer }
+                            dependencies.provide<CollectedBookStorer>("api") { mockCollectedBookStorer }
+
+                            configureContext()
+                            configureScraperRouting()
+                        }
+
+                        val response = clientTest.get(Sessions(page = 0, pageSize = 10)) {
+                            headers { append(Authorization, "Bearer $accessToken") }
+                        }
+
+                        response shouldHaveStatus Unauthorized
                     }
                 }
             }
@@ -480,6 +526,7 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
 
                         application {
                             dependencies.provide<Database> { database }
+                            dependencies.provide<TokenRevocationChecker> { TokenRevocationChecker { false } }
                             dependencies.provide<SearchCatalogHarvester>("books-to-scrape") { mockBookUrlHarvester }
                             dependencies.provide<ScopedUrlToScrapedItemConverter>("books-to-scrape") { mockScopedConverter }
                             dependencies.provide<CollectedBookStorer>("scrap") { mockCollectedBookStorer }
@@ -584,6 +631,7 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
 
                         application {
                             dependencies.provide<Database> { database }
+                            dependencies.provide<TokenRevocationChecker> { TokenRevocationChecker { false } }
                             dependencies.provide<SearchCatalogHarvester>("books-to-scrape") { mockBookUrlHarvester }
                             dependencies.provide<ScopedUrlToScrapedItemConverter>("books-to-scrape") { mockScopedConverter }
                             dependencies.provide<CollectedBookStorer>("scrap") { mockCollectedBookStorer }
@@ -679,6 +727,7 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
 
                         application {
                             dependencies.provide<Database> { database }
+                            dependencies.provide<TokenRevocationChecker> { TokenRevocationChecker { false } }
                             dependencies.provide<SearchCatalogHarvester>("books-to-scrape") { mockBookUrlHarvester }
                             dependencies.provide<ScopedUrlToScrapedItemConverter>("books-to-scrape") { mockScopedConverter }
                             dependencies.provide<CollectedBookStorer>("scrap") { mockCollectedBookStorer }
@@ -777,6 +826,7 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
 
                         application {
                             dependencies.provide<Database> { database }
+                            dependencies.provide<TokenRevocationChecker> { TokenRevocationChecker { false } }
                             dependencies.provide<SearchCatalogHarvester>("books-to-scrape") { mockBookUrlHarvester }
                             dependencies.provide<ScopedUrlToScrapedItemConverter>("books-to-scrape") { mockScopedConverter }
                             dependencies.provide<CollectedBookStorer>("scrap") { mockCollectedBookStorer }
@@ -923,6 +973,7 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
 
                         application {
                             dependencies.provide<Database> { database }
+                            dependencies.provide<TokenRevocationChecker> { TokenRevocationChecker { false } }
                             dependencies.provide<SearchCatalogHarvester>("books-to-scrape") { mockBookUrlHarvester }
                             dependencies.provide<ScopedUrlToScrapedItemConverter>("books-to-scrape") { mockScopedConverter }
                             dependencies.provide<CollectedBookStorer>("scrap") { mockCollectedBookStorer }
