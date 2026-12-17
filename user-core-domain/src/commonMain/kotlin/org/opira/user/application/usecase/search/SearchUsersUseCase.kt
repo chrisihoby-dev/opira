@@ -1,6 +1,6 @@
 package org.opira.user.application.usecase.search
 
-import kotlin.coroutines.cancellation.CancellationException
+import arrow.core.raise.catch
 import org.opira.user.application.ports.outbound.search.UserSearcher
 import org.opira.user.domain.core.UserSearchError
 import org.opira.user.domain.core.UserSearchResultModel
@@ -11,10 +11,9 @@ class SearchUsersUseCase(private val userSearcher: UserSearcher) {
         page: Int = 0,
         pageSize: Int = 10
     ): UserSearchResultModel =
-        runCatching {
+        catch({
             userSearcher(searchTerm, page, pageSize)
-        }.getOrElse {
-            if (it is CancellationException) throw it
+        }) {
             UserSearchError(
                 message = "An unexpected error occurred while searching for users",
                 cause = it.message

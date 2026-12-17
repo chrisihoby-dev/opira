@@ -2,6 +2,7 @@ package org.opira.bookapi.application.adapters.outbound.errorFixer
 
 import ai.koog.http.client.KoogHttpClientException
 import ai.koog.prompt.executor.clients.LLMClientException
+import arrow.core.raise.catch
 import org.opira.book.application.ports.outbound.errorFixer.FillerResponse
 import org.opira.book.domain.model.book.model.BookToFix
 import org.opira.book.domain.model.book.model.MissingField
@@ -118,7 +119,7 @@ internal fun Throwable.toFillerFailure(): FillerResponse.Failure {
     val causes = generateSequence(this) { it.cause }.take(MAX_CAUSE_DEPTH).toList()
     val httpFailure = causes.filterIsInstance<KoogHttpClientException>().firstOrNull()
     val providerError = if (httpFailure != null) {
-        httpFailure.errorBody?.let { body -> runCatching { jsonConfig.decodeFromString<KoogError>(body) }.getOrNull() }?.error
+        httpFailure.errorBody?.let { body -> catch({ jsonConfig.decodeFromString<KoogError>(body) }) { null } }?.error
     } else {
         causes.filterIsInstance<LLMClientException>().firstNotNullOfOrNull { it.openRouterBodyError() }
     }

@@ -18,7 +18,6 @@ import io.ktor.http.HttpStatusCode.Companion.TooManyRequests
 import io.ktor.http.HttpStatusCode.Companion.Unauthorized
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchQuery
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
@@ -102,14 +101,10 @@ class ResilientGoogleApiBooksPageFetcher(
         }
         logger.debug("Fetching books from Google API: searchLabel=${query.searchLabel}, searchValue=${query.searchValue}, pageIndex=$pageIndex")
 
-        return runCatching {
-            circuitBreaker.protectOrThrow {
-                executeRequestWithRetry(query)
-            }
-        }.fold(
-            onSuccess = { response -> handleHttpResponse(response, pageIndex) },
-            onFailure = { error -> handleFailure(error, pageIndex) }
-        )
+        val response = catch({ circuitBreaker.protectOrThrow { executeRequestWithRetry(query) } }) { error ->
+            return handleFailure(error, pageIndex)
+        }
+        return handleHttpResponse(response, pageIndex)
     }
 
     private suspend fun executeRequestWithRetry(query: ApiFetchQuery.LabelValueIndexedQuery): HttpResponse = retrySchedule.retry {
@@ -150,12 +145,10 @@ class ResilientGoogleApiBooksPageFetcher(
 
     private suspend fun handleFailedHttpResponse(response: HttpResponse, pageIndex: Int): ApiFetchResult {
         val status = response.status
-        val errorText = runCatching { response.bodyAsText() }
-            .onFailure { err -> if (err is CancellationException) throw err }
-            .getOrDefault("No body content")
-        val parsedError = runCatching {
+        val errorText = catch({ response.bodyAsText() }) { "No body content" }
+        val parsedError = catch({
             jsonConfig.decodeFromString<GoogleResponseError>(errorText)
-        }.getOrNull()
+        }) { null }
 
         val apiMessage = parsedError?.error?.message
         val msg = apiMessage ?: "Status: ${status.value}, Raw: ${errorText.take(TEXT_DEFAULT_SIZE)}"
@@ -184,8 +177,6 @@ class ResilientGoogleApiBooksPageFetcher(
     }
 
     private fun handleFailure(error: Throwable, pageIndex: Int): ApiFetchResult {
-        if (error is CancellationException) throw error
-
         if (error is ExecutionRejected) {
             val rejectionMsg = "Google Books API Circuit Breaker is OPEN. Fail-fast active."
             logger.warn("Request rejected by Circuit Breaker at page index $pageIndex: $rejectionMsg")

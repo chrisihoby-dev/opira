@@ -1,5 +1,6 @@
 package org.opira.scrapapi.scraper.adapters.outbound.gutendex
 
+import arrow.core.raise.catch
 import arrow.resilience.CircuitBreaker
 import arrow.resilience.CircuitBreaker.ExecutionRejected
 import arrow.resilience.CircuitBreaker.OpeningStrategy
@@ -15,7 +16,6 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchQuery
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
@@ -86,12 +86,10 @@ class ResilientGutendexApiBooksPageFetcher(
 
     override suspend fun invoke(query: ApiFetchQuery): ApiFetchResult {
         require(query is ApiFetchQuery.SimpleIndexedQuery) { "Gutendex is searched with a SimpleIndexedQuery" }
-        return runCatching {
-            circuitBreaker.protectOrThrow { requestWithRetry(query) }
-        }.fold(
-            onSuccess = { response -> resultOf(response, query.pageIndex) },
-            onFailure = { error -> failureOf(error, query.pageIndex) },
-        )
+        val response = catch({ circuitBreaker.protectOrThrow { requestWithRetry(query) } }) { error ->
+            return failureOf(error, query.pageIndex)
+        }
+        return resultOf(response, query.pageIndex)
     }
 
     private suspend fun requestWithRetry(query: ApiFetchQuery.SimpleIndexedQuery): HttpResponse = retrySchedule.retry {
@@ -123,7 +121,6 @@ class ResilientGutendexApiBooksPageFetcher(
     }
 
     private fun failureOf(error: Throwable, pageIndex: Int): ApiFetchResult {
-        if (error is CancellationException) throw error
         return when (error) {
             is ExecutionRejected -> RateLimitExceeded("Gutendex requests are on hold after repeated failures (circuit breaker open)")
             is TransientGutendexException ->

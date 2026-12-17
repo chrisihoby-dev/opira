@@ -23,6 +23,8 @@ dependencies {
     implementation(libs.ktor.logging.client)
 
     implementation(libs.kotlinx.serialization.json)
+    // Arrow's `catch`: Opira catches failures with it, never with `runCatching` (Detekt ForbiddenMethodCall).
+    implementation(libs.arrow.core)
     implementation(libs.ktor.server.test)
 
     // Observability dependencies for shared APM logic

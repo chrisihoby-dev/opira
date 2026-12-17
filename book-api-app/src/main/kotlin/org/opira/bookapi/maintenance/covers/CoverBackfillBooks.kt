@@ -1,5 +1,6 @@
 package org.opira.bookapi.maintenance.covers
 
+import arrow.core.raise.catch
 import com.mongodb.client.model.Filters
 import com.mongodb.client.model.Projections
 import com.mongodb.client.model.Sorts
@@ -37,7 +38,7 @@ internal class CoverBackfillBooks(database: MongoDatabase) {
 
     /** Up to [size] books after [afterId] whose cover links to [source]. */
     suspend fun nextBatch(source: CoverSource, afterId: String?, size: Int): CoverBatch {
-        val after = afterId?.let { runCatching { ObjectId(it) }.getOrNull() }
+        val after = afterId?.let { catch({ ObjectId(it) }) { null } }
         val read = books.find(if (after == null) linkFilter(source) else Filters.and(linkFilter(source), Filters.gt("_id", after)))
             .projection(Projections.include("_id", "cover", "originalCover"))
             .sort(Sorts.ascending("_id"))

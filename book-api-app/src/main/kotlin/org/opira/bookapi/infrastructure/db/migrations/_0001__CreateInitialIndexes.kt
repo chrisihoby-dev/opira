@@ -1,5 +1,6 @@
 package org.opira.bookapi.infrastructure.db.migrations
 
+import arrow.core.raise.catch
 import com.mongodb.client.MongoDatabase
 import com.mongodb.client.model.IndexModel
 import com.mongodb.client.model.IndexOptions
@@ -124,10 +125,10 @@ class _0001__CreateInitialIndexes {
     @Suppress("unused")
     fun rollback(database: MongoDatabase) {
         logger.info("Rolling back initial indexes migration...")
-        runCatching {
+        catch({
             database.getCollection(BOOKS_COLLECTION).dropIndexes()
             database.getCollection(COLLECTED_BOOKS_COLLECTION).dropIndexes()
             database.getCollection(BOOK_FAILURES_COLLECTION).dropIndexes()
-        }.onFailure { logger.warn("Rolling back the initial indexes failed.", it) }
+        }) { logger.warn("Rolling back the initial indexes failed.", it) }
     }
 }

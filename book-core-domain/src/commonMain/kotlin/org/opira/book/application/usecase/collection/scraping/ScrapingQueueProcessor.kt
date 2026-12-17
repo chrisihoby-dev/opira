@@ -1,5 +1,6 @@
 package org.opira.book.application.usecase.collection.scraping
 
+import arrow.core.raise.catch
 import arrow.fx.coroutines.parMap
 import co.touchlab.kermit.Logger
 import kotlin.random.Random
@@ -64,10 +65,9 @@ suspend fun processScrapingQueue(sessionId: String) {
     logger.i { "Starting queue processing for session $sessionId" }
 
     while (true) {
-        val shouldContinue = runCatching {
+        val shouldContinue = catch({
             processNextBatch(sessionId)
-        }.getOrElse { error ->
-            if (error is CancellationException) throw error
+        }) { error ->
             logger.e(error) { "Fatal error processing session $sessionId." }
             pauseAndStop(sessionId, "Fatal error: ${error.message ?: error::class.simpleName}")
         }
@@ -154,19 +154,18 @@ private suspend fun handleBatchScraping(session: WebScrape, pending: List<Scrape
 
     logger.i { "Processing batch of ${pending.size} URLs for session ${session.id}" }
 
-    return runCatching {
-        executeScrapingAndIntegration(session, pending)
-    }.onFailure { error ->
-        if (error is CancellationException) {
-            // Paused or shut down mid-batch: hand the unfinished items back so a resume does not skip them.
-            withContext(NonCancellable) { statePorts.queueRepository.revertProcessingItems(session.id) }
-            throw error
+    return try {
+        catch({ executeScrapingAndIntegration(session, pending) }) { error ->
+            val pauseMessage = error.toPauseMessage("Fatal error during scraping batch")
+            logger.e(error) { "Fatal error processing batch in session ${session.id}. Resetting batch. Reason: $pauseMessage" }
+            pending.forEach { statePorts.queueRepository.updateItemStatus(it.id, PENDING, null) }
+            pauseAndStop(session.id, pauseMessage)
         }
-        val pauseMessage = error.toPauseMessage("Fatal error during scraping batch")
-        logger.e(error) { "Fatal error processing batch in session ${session.id}. Resetting batch. Reason: $pauseMessage" }
-        pending.forEach { statePorts.queueRepository.updateItemStatus(it.id, PENDING, null) }
-        return pauseAndStop(session.id, pauseMessage)
-    }.getOrDefault(false)
+    } catch (cancelled: CancellationException) {
+        // Paused or shut down mid-batch: hand the unfinished items back so a resume does not skip them.
+        withContext(NonCancellable) { statePorts.queueRepository.revertProcessingItems(session.id) }
+        throw cancelled
+    }
 }
 
 /**
@@ -273,9 +272,8 @@ private suspend fun scrapeSingleUrl(
         BookInfosRoute(ean, queuedUrl.url)
     } ?: UrlInfosRoute(queuedUrl.url)
 
-    val result = runCatching { converter(route) }.getOrElse { err ->
-        // Cancellation (pause / shutdown) must propagate, not be recorded as a failed URL.
-        if (err is CancellationException) throw err
+    val result = catch({ converter(route) }) { err ->
+        // `catch` lets a cancellation (pause / shutdown) through, so it is never recorded as a failed URL.
         BookPageError(err.message ?: "Unknown error", queuedUrl.url)
     }
 

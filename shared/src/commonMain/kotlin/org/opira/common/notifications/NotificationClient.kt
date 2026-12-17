@@ -65,7 +65,7 @@ class NotificationClient(
                         for (frame in incoming) {
                             if (frame is Frame.Text) {
                                 val text = frame.readText()
-                                runCatching {
+                                catch({
                                     val globalMessage = json.decodeFromString<GlobalMessage>(text)
                                     val notification = Notification(
                                         id = globalMessage.id.toString(),
@@ -74,7 +74,7 @@ class NotificationClient(
                                     )
                                     notificationRepository.addNotification(notification)
                                     logger.d { "Received and stored notification: ${notification.id}" }
-                                }.onFailure { e ->
+                                }) { e ->
                                     logger.e(e) { "Failed to parse incoming notification: $text" }
                                 }
                             }

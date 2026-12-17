@@ -1,11 +1,11 @@
 package org.opira.book.application.usecase.collection.api
 
+import arrow.core.raise.catch
 import arrow.fx.coroutines.parMap
 import co.touchlab.kermit.Logger
 import kotlin.random.Random
 import kotlin.time.Clock.System.now
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchQuery
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
@@ -54,13 +54,13 @@ suspend fun processApiIntegrationQueue(sessionId: String) {
     logger.i { "Starting API queue processing for session $sessionId" }
 
     while (true) {
-        val shouldContinue = runCatching {
+        val shouldContinue = catch({
             processNextApiBatch(sessionId)
-        }.onFailure { error ->
-            if (error is CancellationException) throw error
+        }) { error ->
             logger.e(error) { "Queue processor unhandled error for session $sessionId. Pausing." }
             pauseIfStillPausable(sessionId, "Queue processor crashed: ${error.message}")
-        }.getOrDefault(false)
+            false
+        }
 
         if (!shouldContinue) break
     }
@@ -99,16 +99,14 @@ private suspend fun processNextApiBatch(sessionId: String): Boolean {
     } else {
         logger.i { "Processing batch of ${pending.size} API pages for session $sessionId" }
 
-        val result = runCatching {
+        catch({
             executeApiBatchIntegration(session, pending)
-        }.onFailure { error ->
-            if (error is CancellationException) throw error
+        }) { error ->
             logger.e(error) { "Fatal error processing batch in session $sessionId. Resetting batch and pausing." }
             pending.forEach { statePorts.queueRepository.updateItemStatus(it.id, QueuedItemStatus.PENDING, null) }
             pauseIfStillPausable(sessionId, "Fatal error during API batch: ${error.message ?: error::class.simpleName}")
+            false
         }
-
-        result.getOrDefault(false)
     }
 }
 
@@ -263,7 +261,7 @@ private suspend fun fetchSinglePage(
 
     val pageIndex = queuedPage.page
 
-    return runCatching {
+    return catch({
         val query = when (session) {
             is ApiCollection.LabelValueIndexedQuery -> {
                 ApiFetchQuery.LabelValueIndexedQuery(
@@ -282,8 +280,7 @@ private suspend fun fetchSinglePage(
             }
         }
         executionPorts.fetcher(query)
-    }.getOrElse { err ->
-        if (err is CancellationException) throw err
+    }) { err ->
         ApiFetchResult.FatalError.GenericError(err.message ?: "Unknown API network error")
     }
 }

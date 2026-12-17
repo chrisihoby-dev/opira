@@ -1,5 +1,6 @@
 package org.opira.scrapapi.scraper.adapters.outbound.bookstoscrape
 
+import arrow.core.raise.catch
 import arrow.resilience.CircuitBreaker
 import arrow.resilience.CircuitBreaker.ExecutionRejected
 import arrow.resilience.CircuitBreaker.OpeningStrategy
@@ -13,7 +14,6 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
 import org.opira.book.application.ports.outbound.collection.scraping.UrlToScrapedItemConverter
 import org.opira.book.domain.model.book.scraped.BookInfo
@@ -85,7 +85,7 @@ fun createBooksToScrapeScopedUrlConverter(
             return@UrlToScrapedItemConverter BookPageError("Blocked unsafe or internal URL: $url", url)
         }
 
-        runCatching {
+        catch({
             circuitBreaker.protectOrThrow {
                 retryScheduleFactory(url).retry {
                     val response = httpClient.get(url)
@@ -100,8 +100,7 @@ fun createBooksToScrapeScopedUrlConverter(
                     }
                 }
             }
-        }.getOrElse { exception ->
-            if (exception is CancellationException) throw exception
+        }) { exception ->
             failureOf(exception, url)
         }
     }

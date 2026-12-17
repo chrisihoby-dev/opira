@@ -280,7 +280,7 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
      * One book more than the page is read to know whether there is a next page.
      */
     private suspend fun browsePage(filter: Bson, query: BookSearchQuery): BookPage {
-        val after = query.afterId?.let { runCatching { ObjectId(it) }.getOrNull() }
+        val after = query.afterId?.let { catch({ ObjectId(it) }) { null } }
         val skip = if (after == null) query.page * query.pageSize else 0
         val read = bookCollection.withDocumentClass<BookSummaryDb>()
             .find(if (after == null) filter else and(filter, gt("_id", after)))
@@ -300,7 +300,7 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
     }
 
     suspend fun findBookById(id: String): BookItem? {
-        val objectId = runCatching { ObjectId(id) }.getOrNull()
+        val objectId = catch({ ObjectId(id) }) { null }
         val filter = if (objectId != null) {
             or(eq("_id", objectId), eq("isbn", id))
         } else {

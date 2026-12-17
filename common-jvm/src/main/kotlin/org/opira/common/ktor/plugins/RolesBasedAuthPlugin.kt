@@ -1,5 +1,6 @@
 package org.opira.common.ktor.plugins
 
+import arrow.core.raise.catch
 import io.ktor.http.HttpStatusCode.Companion.Forbidden
 import io.ktor.http.HttpStatusCode.Companion.Unauthorized
 import io.ktor.server.application.createRouteScopedPlugin
@@ -90,13 +91,13 @@ private const val ADMIN_ROLE = "admin"
  * Resolves user roles from either direct JWT claims or Supabase `app_metadata`.
  */
 fun JWTPrincipal.getUserRoles(): List<String> {
-    val directRoles = runCatching { payload.getClaim("roles")?.asList(String::class.java) }.getOrNull()
+    val directRoles = catch({ payload.getClaim("roles")?.asList(String::class.java) }) { null }
     if (!directRoles.isNullOrEmpty()) return directRoles
 
     val appMetaDataClaim = payload.getClaim("app_metadata")
     if (appMetaDataClaim == null || appMetaDataClaim.isNull) return emptyList()
     val appMetaDataString = appMetaDataClaim.toString()
-    val appMetadata = runCatching { jsonConfig.decodeFromString<AppMetaData>(appMetaDataString) }.getOrNull()
+    val appMetadata = catch({ jsonConfig.decodeFromString<AppMetaData>(appMetaDataString) }) { null }
     return appMetadata?.roles?.filterNotNull().orEmpty()
 }
 

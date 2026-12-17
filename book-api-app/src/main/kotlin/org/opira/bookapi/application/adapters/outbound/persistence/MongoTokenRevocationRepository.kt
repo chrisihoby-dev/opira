@@ -1,10 +1,10 @@
 package org.opira.bookapi.application.adapters.outbound.persistence
 
+import arrow.core.raise.catch
 import com.mongodb.client.model.Filters.empty
 import com.mongodb.client.model.Filters.eq
 import com.mongodb.kotlin.client.coroutine.MongoDatabase
 import kotlin.time.Instant
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.firstOrNull
 import org.opira.bookapi.application.adapters.outbound.persistence.model.MongoRevokedToken
 import org.opira.user.application.ports.outbound.auth.TokenRevocationChecker
@@ -28,7 +28,7 @@ class MongoTokenRevocationRepository(
         userId: String,
         expiresAtEpochSeconds: Long
     ) {
-        runCatching {
+        catch({
             val record = MongoRevokedToken(
                 tokenHash = tokenHash,
                 userId = userId,
@@ -36,8 +36,7 @@ class MongoTokenRevocationRepository(
             )
             collection.insertOne(record)
             logger.debug("Persisted revoked token for user {}", userId)
-        }.getOrElse { e ->
-            if (e is CancellationException) throw e
+        }) { e ->
             logger.error("Failed to persist revoked token for user $userId", e)
             throw e
         }
@@ -46,22 +45,20 @@ class MongoTokenRevocationRepository(
     /** Whether [tokenHash] is revoked; `null` when the database cannot answer, so the caller never mistakes an
      * outage for "not revoked". */
     override suspend fun invoke(tokenHash: String): Boolean? {
-        return runCatching {
+        return catch({
             val found = collection.find(eq(MongoRevokedToken::tokenHash.name, tokenHash)).firstOrNull()
             found != null
-        }.getOrElse { e ->
-            if (e is CancellationException) throw e
+        }) { e ->
             logger.error("Failed to check token revocation status", e)
             null
         }
     }
 
     suspend fun deleteAll(): Boolean {
-        return runCatching {
+        return catch({
             collection.deleteMany(empty())
             true
-        }.getOrElse { e ->
-            if (e is CancellationException) throw e
+        }) {
             false
         }
     }

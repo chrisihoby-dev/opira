@@ -1,5 +1,6 @@
 package org.opira.bookapi.application.adapters.outbound.persistence
 
+import arrow.core.raise.catch
 import com.mongodb.client.model.Filters
 import com.mongodb.client.model.Filters.eq
 import com.mongodb.client.model.Filters.exists
@@ -78,7 +79,7 @@ internal val PUBLISHED_YEAR_EXPRESSION: Document = Document(
 internal fun searchTermFilter(term: String): Bson? {
     if (term.isEmpty()) return null
     val textMatch = text(textSearchQueryOf(term))
-    val objectId = runCatching { ObjectId(term) }.getOrNull()
+    val objectId = catch({ ObjectId(term) }) { null }
     return if (objectId != null) {
         or(textMatch, eq("isbn", term), eq("_id", objectId))
     } else {

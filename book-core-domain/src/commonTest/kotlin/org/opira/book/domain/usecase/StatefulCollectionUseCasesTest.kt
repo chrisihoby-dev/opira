@@ -331,6 +331,70 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         }
     }
 
+    Given("A scraping session whose start is cancelled while it harvests") {
+        val sessionRepository = FakeCollectionSessionRepository()
+        val session = sessionRepository.createSession(
+            CollectionTarget.WebScrape.SearchSession(
+                initiatedBy = "admin-123",
+                searchQuery = "kotlin",
+                dataSource = DataSource.BOOKS_TO_SCRAPE
+            )
+        ) as SearchSession
+        val leases = ReleaseRecordingLeases()
+        val urlHarvester = SearchCatalogHarvester { _, _ -> throw CancellationException("Cancelled by user scope") }
+
+        When("startStatefulScraping is executed") {
+            shouldThrow<CancellationException> {
+                startStatefulScraping(
+                    session,
+                    statePorts = createStatePorts(sessionRepository, leases),
+                    executionPorts = createExecutionPorts(
+                        urlHarvester,
+                        mockScopedConverter,
+                        CollectedBookStorer { ProcessReportModel() },
+                        createDefaultFailureHandler(sessionRepository)
+                    ),
+                    engineObserver = scrapingEngineObserver
+                )
+            }
+
+            Then("its lease is released before the cancellation goes on, so another pod can take the session") {
+                leases.released shouldBe listOf(session.id)
+            }
+        }
+    }
+
+    Given("An API session whose start is cancelled while it fetches a page") {
+        val sessionRepository = FakeCollectionSessionRepository()
+        val session = sessionRepository.createSession(
+            CollectionTarget.ApiCollection.LabelValueIndexedQuery(
+                initiatedBy = "admin-123",
+                searchLabel = "intitle",
+                searchValue = "kotlin",
+                dataSource = DataSource.GOOGLE_BOOKS,
+                concurrency = 1,
+                delayMs = 0L
+            )
+        ) as LabelValueIndexedQuery
+        val leases = ReleaseRecordingLeases()
+        val apiBooksPageFetcher = ApiBooksPageFetcher { _ -> throw CancellationException("Cancelled by user scope") }
+
+        When("startStatefulApiIntegration is executed") {
+            shouldThrow<CancellationException> {
+                startStatefulApiIntegration(
+                    session,
+                    statePorts = createApiStatePorts(sessionRepository, leases),
+                    executionPorts = createApiExecutionPorts(apiBooksPageFetcher, CollectedBookStorer { ProcessReportModel() }),
+                    engineObserver = apiIntegrationEngineObserver
+                )
+            }
+
+            Then("its lease is released before the cancellation goes on, so another pod can take the session") {
+                leases.released shouldBe listOf(session.id)
+            }
+        }
+    }
+
     Given("A url harvester that throws an exception after harvesting some books, with a failure handler that finishes the harvest") {
         val sessionRepository = FakeCollectionSessionRepository()
         val target = CollectionTarget.WebScrape.SearchSession(
@@ -1333,5 +1397,14 @@ private fun createApiExecutionPorts(
     override val storer = storerRef
 }
 
+/** A lease repository that grants every lease and records each session whose lease is released. */
+private class ReleaseRecordingLeases : ActiveSessionLeaseRepository {
+    val released = mutableListOf<String>()
+    override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
+    override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
+    override suspend fun releaseLease(sessionId: String, workerId: String) {
+        released += sessionId
+    }
 
-
+    override suspend fun revokeLease(sessionId: String) {}
+}

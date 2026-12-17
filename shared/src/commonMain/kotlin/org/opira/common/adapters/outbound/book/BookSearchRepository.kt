@@ -99,16 +99,16 @@ class BookSearchRepository(private val httpClient: HttpClient) {
      * Fetches a detailed book by its ID.
      */
     suspend fun getBookById(id: String): BookItem? {
-        return runCatching {
+        return catch({
             val bookDto = httpClient.get(BookDetail(id)).body<BookDto>()
             bookDtoToBookItem(bookDto)
-        }.recoverCatching {
-            if (it is ClientRequestException && it.response.status == HttpStatusCode.NotFound) {
+        }) { failure ->
+            if (failure is ClientRequestException && failure.response.status == HttpStatusCode.NotFound) {
                 null
             } else {
-                throw it
+                throw failure
             }
-        }.getOrThrow()
+        }
     }
 
     /**
@@ -122,8 +122,8 @@ class BookSearchRepository(private val httpClient: HttpClient) {
         categories = bookDto.categories,
         description = bookDto.description,
         isbn = bookDto.isbn,
-        createdAt = bookDto.createdAt?.let { runCatching { Instant.parse(it) }.getOrNull() },
-        updatedAt = bookDto.updatedAt?.let { runCatching { Instant.parse(it) }.getOrNull() },
+        createdAt = bookDto.createdAt?.let { catch({ Instant.parse(it) }) { null } },
+        updatedAt = bookDto.updatedAt?.let { catch({ Instant.parse(it) }) { null } },
         authors = bookDto.authors,
         publishedDate = bookDto.publishedDate,
         pageCount = bookDto.pageCount,

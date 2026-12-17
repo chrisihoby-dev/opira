@@ -1,5 +1,6 @@
 package org.opira.common.security
 
+import arrow.core.raise.catch
 import java.net.InetAddress
 import java.net.URI
 
@@ -48,7 +49,7 @@ private val BLOCKED_HOST_NAMES = setOf(
  * site-local (private RFC 1918 / RFC 4193), carrier-grade NAT, and unresolved hostnames.
  */
 fun isSafePublicUrl(urlString: String): Boolean {
-    val uri = runCatching { URI(urlString.trim()) }.getOrNull() ?: return false
+    val uri = catch({ URI(urlString.trim()) }) { null } ?: return false
     val scheme = uri.scheme?.lowercase() ?: return false
     if (scheme != "http" && scheme != "https") {
         return false
@@ -59,7 +60,7 @@ fun isSafePublicUrl(urlString: String): Boolean {
         return false
     }
 
-    val addresses = runCatching { InetAddress.getAllByName(host) }.getOrNull() ?: return false
+    val addresses = catch({ InetAddress.getAllByName(host) }) { null } ?: return false
     if (addresses.isEmpty()) {
         return false
     }

@@ -1,5 +1,6 @@
 package org.opira.bookapi.infrastructure.db.migrations
 
+import arrow.core.raise.catch
 import com.mongodb.client.MongoDatabase
 import com.mongodb.client.model.IndexModel
 import com.mongodb.client.model.IndexOptions
@@ -105,11 +106,11 @@ class _0002__CreateUserAndNotificationIndexes {
     @Suppress("unused")
     fun rollback(database: MongoDatabase) {
         logger.info("Rolling back user and notification indexes migration...")
-        runCatching {
+        catch({
             database.getCollection(USER_PRESENCE_COLLECTION).dropIndexes()
             database.getCollection(NOTIFICATIONS_COLLECTION).dropIndexes()
             database.getCollection(NOTIFICATION_SETTINGS_COLLECTION).dropIndexes()
             database.getCollection(USERS_COLLECTION).dropIndexes()
-        }.onFailure { logger.warn("Rolling back the user and notification indexes failed.", it) }
+        }) { logger.warn("Rolling back the user and notification indexes failed.", it) }
     }
 }

@@ -1,5 +1,6 @@
 package org.opira.scrapapi.scraper.adapters.outbound.bookstoscrape
 
+import arrow.core.raise.catch
 import com.fleeksoft.ksoup.Ksoup
 import com.fleeksoft.ksoup.nodes.Document
 import io.ktor.client.HttpClient
@@ -7,7 +8,6 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.channelFlow
 import org.opira.book.domain.model.book.scraped.RouteInfos
@@ -105,8 +105,7 @@ internal fun pageUrlOf(firstPageUrl: String, page: Int): String =
 
 context(httpClient: HttpClient)
 private suspend fun fetchDocument(url: String): Document {
-    val response = runCatching { httpClient.get(url) }.getOrElse { error ->
-        if (error is CancellationException) throw error
+    val response = catch({ httpClient.get(url) }) { error ->
         throw SourceUnavailableException("Network error fetching books.toscrape.com page $url: ${error.message}", error)
     }
     statusFailure(response.status, url)?.let { throw it }

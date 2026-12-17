@@ -1,5 +1,6 @@
 package org.opira.scrapapi.scraper.adapters.outbound.shared.db
 
+import arrow.core.raise.catch
 import java.util.UUID
 import kotlin.math.ceil
 import kotlin.time.Clock.System.now
@@ -468,15 +469,15 @@ class PostgresCollectionSessionRepository(private val database: Database) : Coll
     }
 
     private fun parseDateToEpochMillis(dateStr: String, startOfDay: Boolean): Long {
-        runCatching { Instant.parse(dateStr).toEpochMilliseconds() }.getOrNull()?.let { return it }
-        return runCatching {
+        catch({ Instant.parse(dateStr).toEpochMilliseconds() }) { null }?.let { return it }
+        return catch({
             val date = LocalDate.parse(dateStr)
             if (startOfDay) {
                 date.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
             } else {
                 date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() - 1
             }
-        }.getOrElse {
+        }) {
             throw IllegalArgumentException("Invalid date format: $dateStr. Expected YYYY-MM-DD or ISO-8601.")
         }
     }

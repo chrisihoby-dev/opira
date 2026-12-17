@@ -1,5 +1,6 @@
 package org.opira.bookapi.infrastructure.db.migrations
 
+import arrow.core.raise.catch
 import com.mongodb.client.MongoDatabase
 import com.mongodb.client.model.IndexModel
 import com.mongodb.client.model.IndexOptions
@@ -49,7 +50,6 @@ class _0005__CreateEnrichmentIndexes {
     @Suppress("unused")
     fun rollback(database: MongoDatabase) {
         logger.info("Rolling back enrichment log index migration...")
-        runCatching { database.getCollection(LOG_COLLECTION).dropIndex(LOG_RUN_BOOK_INDEX) }
-            .onFailure { logger.warn("Rolling back the enrichment log index failed.", it) }
+        catch({ database.getCollection(LOG_COLLECTION).dropIndex(LOG_RUN_BOOK_INDEX) }) { logger.warn("Rolling back the enrichment log index failed.", it) }
     }
 }

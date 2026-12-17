@@ -1,5 +1,6 @@
 package org.opira.book.application.usecase.collection.api
 
+import arrow.core.raise.catch
 import co.touchlab.kermit.Logger
 import kotlin.math.absoluteValue
 import kotlin.random.Random
@@ -56,39 +57,39 @@ suspend fun startStatefulApiIntegration(session: ApiCollection) {
     logger.i { "Starting stateful API integration session: ${session.id} on $workerId" }
     engineObserver.onSessionStarted(session.id, session::class.simpleName ?: "Unknown")
 
-    runCatching {
-        statePorts.sessionRepository.updateSessionStatus(session.id, IN_PROGRESS)
+    val failure = try {
+        catch({
+            statePorts.sessionRepository.updateSessionStatus(session.id, IN_PROGRESS)
 
-        // Seed pages based on concurrency to establish the sliding window
-        val concurrency = session.concurrency.coerceAtLeast(MIN_CONCURRENCY)
-        val initialPages = (0 until concurrency).map { pageIndex ->
-            ApiPage(
-                id = "${session.id}_page_$pageIndex",
-                sessionId = session.id,
-                page = pageIndex,
-                status = QueuedItemStatus.PENDING,
-                errorMessage = null
-            )
-        }
-        statePorts.queueRepository.insertQueuedItems(initialPages)
-
-        coroutineScope {
-            val watchdogJob = launchWatchdog(session.id, workerId, statePorts)
-            launch { recordRuntimeSafely(session.id, statePorts.runtimeRecorder) }
-            try {
-                processApiIntegrationQueue(session.id)
-            } finally {
-                watchdogJob.cancel()
+            // Seed pages based on concurrency to establish the sliding window
+            val concurrency = session.concurrency.coerceAtLeast(MIN_CONCURRENCY)
+            val initialPages = (0 until concurrency).map { pageIndex ->
+                ApiPage(
+                    id = "${session.id}_page_$pageIndex",
+                    sessionId = session.id,
+                    page = pageIndex,
+                    status = QueuedItemStatus.PENDING,
+                    errorMessage = null
+                )
             }
-        }
-    }.onSuccess {
+            statePorts.queueRepository.insertQueuedItems(initialPages)
+
+            coroutineScope {
+                val watchdogJob = launchWatchdog(session.id, workerId, statePorts)
+                launch { recordRuntimeSafely(session.id, statePorts.runtimeRecorder) }
+                try {
+                    processApiIntegrationQueue(session.id)
+                } finally {
+                    watchdogJob.cancel()
+                }
+            }
+            null
+        }) { cause -> cause }
+    } finally {
+        // Released on every way out, a cancellation included: `catch` lets the cancellation through.
         statePorts.leaseManager.releaseLease(session.id, workerId)
-        logCompletion(startInstant, "api-collection/${session.id}", cause = null)
-    }.onFailure { cause ->
-        statePorts.leaseManager.releaseLease(session.id, workerId)
-        if (cause is CancellationException) throw cause
-        logCompletion(startInstant, "api-collection/${session.id}", cause = cause)
     }
+    logCompletion(startInstant, "api-collection/${session.id}", cause = failure)
 }
 
 /**
@@ -124,24 +125,24 @@ suspend fun resumeStatefulApiIntegration(sessionId: String) {
         return
     }
 
-    runCatching {
-        // In-flight pages left by a stopped worker are never re-claimed unless returned to PENDING first.
-        val reverted = statePorts.queueRepository.revertProcessingItems(sessionId)
-        if (reverted > 0) logger.i { "Returned $reverted in-flight page(s) to PENDING for resumed API session $sessionId" }
-        coroutineScope {
-            val watchdogJob = launchWatchdog(sessionId, workerId, statePorts)
-            launch { recordRuntimeSafely(sessionId, statePorts.runtimeRecorder) }
-            try {
-                processApiIntegrationQueue(sessionId)
-            } finally {
-                watchdogJob.cancel()
+    try {
+        catch({
+            // In-flight pages left by a stopped worker are never re-claimed unless returned to PENDING first.
+            val reverted = statePorts.queueRepository.revertProcessingItems(sessionId)
+            if (reverted > 0) logger.i { "Returned $reverted in-flight page(s) to PENDING for resumed API session $sessionId" }
+            coroutineScope {
+                val watchdogJob = launchWatchdog(sessionId, workerId, statePorts)
+                launch { recordRuntimeSafely(sessionId, statePorts.runtimeRecorder) }
+                try {
+                    processApiIntegrationQueue(sessionId)
+                } finally {
+                    watchdogJob.cancel()
+                }
             }
-        }
-    }.onSuccess {
+        }) { }
+    } finally {
+        // Released on every way out, a cancellation included: `catch` lets the cancellation through.
         statePorts.leaseManager.releaseLease(sessionId, workerId)
-    }.onFailure { cause ->
-        statePorts.leaseManager.releaseLease(sessionId, workerId)
-        if (cause is CancellationException) throw cause
     }
 }
 

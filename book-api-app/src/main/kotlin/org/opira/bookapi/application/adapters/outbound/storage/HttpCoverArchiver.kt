@@ -1,6 +1,7 @@
 package org.opira.bookapi.application.adapters.outbound.storage
 
 import arrow.core.NonEmptyList
+import arrow.core.raise.catch
 import arrow.core.raise.fold
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
@@ -207,7 +208,7 @@ class HttpCoverArchiver(
     }
 
     private fun hostOf(url: String): String? =
-        runCatching { Url(url).host.lowercase() }.getOrNull()?.takeIf { it.isNotBlank() }
+        catch({ Url(url).host.lowercase() }) { null }?.takeIf { it.isNotBlank() }
 }
 
 /**

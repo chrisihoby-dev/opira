@@ -1,6 +1,7 @@
 package org.opira.book.application.usecase.book
 
 import arrow.core.NonEmptyList
+import arrow.core.raise.catch
 import arrow.core.toNonEmptyListOrNull
 import org.opira.book.application.ports.inbound.book.BooksValidationResult
 import org.opira.book.application.ports.inbound.book.BooksValidationResult.PartialValidationSuccess
@@ -18,7 +19,6 @@ import org.opira.book.domain.model.book.model.GenericExternalError
 import org.opira.book.domain.model.book.model.isbnSpellings
 import org.opira.book.domain.model.book.response.BooksOperationResponse
 import org.opira.book.domain.model.book.scraped.BookInfo
-import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Validates [bookInfos], saves the valid ones, and settles the stored records of every book it decides about:
@@ -86,9 +86,7 @@ private suspend fun idsAlreadyValid(errors: List<BaseBookDomainError>, bookInfos
 
 /** Runs [block]; any error except cancellation gives [fallback]. For clean-up steps that must never fail a batch. */
 private suspend fun <T> bestEffort(fallback: T, block: suspend () -> T): T =
-    runCatching { block() }
-        .onFailure { if (it is CancellationException) throw it }
-        .getOrDefault(fallback)
+    catch({ block() }) { fallback }
 
 private fun BooksValidationResult.getValidEntities(): List<BookEntity> = when (this) {
     is ValidationSuccess -> books

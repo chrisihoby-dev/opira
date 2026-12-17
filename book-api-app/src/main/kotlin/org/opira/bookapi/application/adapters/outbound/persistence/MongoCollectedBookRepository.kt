@@ -1,5 +1,6 @@
 package org.opira.bookapi.application.adapters.outbound.persistence
 
+import arrow.core.raise.catch
 import com.mongodb.client.model.Aggregates
 import com.mongodb.client.model.Filters
 import com.mongodb.client.model.Projections
@@ -246,7 +247,7 @@ class MongoCollectedBookRepository(database: MongoDatabase) {
      */
     private suspend fun cursorFilter(afterId: String?): Bson? {
         if (afterId.isNullOrBlank()) return null
-        val objectId = runCatching { ObjectId(afterId) }.getOrNull()
+        val objectId = catch({ ObjectId(afterId) }) { null }
         val failureFilter = if (objectId != null) {
             Filters.or(Filters.eq("_id", objectId), Filters.eq("bookId", afterId))
         } else {
@@ -359,7 +360,7 @@ class MongoCollectedBookRepository(database: MongoDatabase) {
     }
 
     suspend fun getErroneousBookById(id: String): ErroneousBookItem? {
-        val objectId = runCatching { ObjectId(id) }.getOrNull()
+        val objectId = catch({ ObjectId(id) }) { null }
         val failureFilter = if (objectId != null) {
             Filters.or(Filters.eq("_id", objectId), Filters.eq("bookId", id))
         } else {
