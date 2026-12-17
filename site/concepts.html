@@ -117,7 +117,8 @@ suspend fun standardSignUp(
         <section class="card neutral" aria-label="Drawbacks">
           <h3>Drawbacks</h3>
           <ul>
-            <li>The price of that transparency: when a function deep in a flow needs a new port, every function above it in the domain adds it to its <code>context(...)</code> list. Before Opira grouped its ports, the API flow repeated the same five ports in each of its functions, and grouping them touched 11 files. Now adding a port to a group changes no function signature (see <a href="idea.html#pragmatic">Pragmatic choices</a>).</li>          </ul>
+            <li>The price of that transparency: when a function deep in a flow needs a new port, every function above it in the domain adds it to its <code>context(...)</code> list. Before Opira grouped its ports, the API flow repeated the same five ports in each of its functions, and grouping them touched 11 files. Now adding a port to a group changes no function signature (see <a href="idea.html#pragmatic">Pragmatic choices</a>).</li>
+          </ul>
         </section>
       </div>
     </section>
@@ -275,7 +276,7 @@ domainScope
     .assertFalse { file -&gt; file.hasImport { import -&gt; forbiddenPrefixes.any { import.name.startsWith(it) } } }</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a> (shortened; <a href="try-it.html#break">exercise 3</a> shows it at work)</p>
       <ul>
-        <li><strong>Konsist</strong> checks that layers point inward, that the domain modules import no framework or SDK, that inbound and outbound adapters never import each other, that the scraper&rsquo;s ports are <code>fun interface</code>s, that no import is unused, and that no function takes two context parameters of one type.</li>
+        <li><strong>Konsist</strong> checks that layers point inward, with every file of the two services in a layer, that the domain modules import no framework or SDK, that inbound and outbound adapters never import each other, that the scraper&rsquo;s ports are <code>fun interface</code>s, that no import is unused, and that no function takes two context parameters of one type.</li>
         <li><strong>Detekt</strong> runs its default rules with Opira&rsquo;s changes (<a href="https://github.com/chrisihoby-dev/opira/blob/main/config/detekt/detekt.yml"><code>config/detekt/detekt.yml</code></a>), on production and test code; any finding fails the build.</li>
       </ul>
       <div class="cards two">
@@ -290,7 +291,8 @@ domainScope
           <h3>Drawbacks</h3>
           <ul>
             <li>A rule checks only what someone thought of. Both rules above were written after the mistake.</li>
-            <li>Konsist reads source text, not compiled code. It has no model for context parameters, so the newest rule reads them from the declaration&rsquo;s text. And Gradle must be told which sources it reads, or the rules don&rsquo;t run again after a change.</li>          </ul>
+            <li>Konsist reads source files, not compiled code, so Gradle must be told which sources it reads, or the rules don&rsquo;t run again after a change. And a rule can stop working without failing: until Konsist 1.0, Opira&rsquo;s layer rules did not enforce which layers each may use, and still passed (<a href="evidence.html#could-not-fail">Evidence 8</a>).</li>
+          </ul>
         </section>
       </div>
     </section>

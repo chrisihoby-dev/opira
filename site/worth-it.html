@@ -48,7 +48,7 @@
     <ul>
       <li><strong>A style to learn.</strong> Single-method ports, context parameters and typed errors are not what most Kotlin teams write. Every reviewer and every new hire has to learn them, and a company that has agreed on a coding style pays for each departure from it: onboarding, hiring, tooling and review.</li>
       <li><strong>The cost comes first, the benefit later.</strong> Every capability goes through a port, an adapter and a wiring line, plain CRUD included (<a href="evidence.html#cost">what it cost</a>). The benefit shows when something changes, such as a source added or replaced (<a href="evidence.html#bought">what it bought</a>). A team judged on features delivered sees the cost long before the benefit.</li>
-      <li><strong>Recent tools.</strong> Context parameters are a recent Kotlin feature, and passing them by name in the wiring uses a compiler option that is not yet stable (<code>-Xexplicit-context-arguments</code>). Part of Arrow&rsquo;s accumulation API is experimental, and Detekt could not check imports used only by context parameters, so a Konsist rule does it.</li>
+      <li><strong>Recent tools.</strong> Context parameters are a recent Kotlin feature, and passing them by name in the wiring uses a compiler option that is not yet stable (<code>-Xexplicit-context-arguments</code>). Part of Arrow&rsquo;s accumulation API is experimental, and the first Konsist version that reads context parameters is a beta.</li>
     </ul>
     <p>Not every advantage costs something: sealed commands and responses, and building from the domain outward, showed no drawback in Opira&rsquo;s code (<a href="concepts.html#commands">Concepts 3</a> and <a href="concepts.html#inside-out">5</a>).</p>
 
@@ -88,7 +88,7 @@ suspend fun ssoSignUp(
     <h2 id="limits">4. What it does not do for you</h2>
     <ul>
       <li><strong>It does not write the rules.</strong> The build enforces only what someone turned into a test. A rule that lives only in a document is a wish. Opira had no rule against two ports of one type until swapping two of them passed every test (<a href="evidence.html#swapped">Evidence 7</a>).</li>
-      <li><strong>It does not make a passing test meaningful.</strong> One of Opira&rsquo;s tests passed for five weeks while the code it covered was wrong (<a href="evidence.html#green-test">a test that passed while the code was wrong</a>). A passing test says what it checks, and only making it fail on purpose shows that.</li>
+      <li><strong>It does not make a passing test meaningful.</strong> One of Opira&rsquo;s tests passed for five weeks while the code it covered was wrong (<a href="evidence.html#green-test">a test that passed while the code was wrong</a>). A passing test says what it checks, and only making it fail on purpose shows that. The same holds for a rule (<a href="evidence.html#could-not-fail">Evidence 8</a>).</li>
       <li><strong>It does not review the code.</strong> A small change that the rules have checked is easier to review, but someone still has to read it.</li>
     </ul>
 

@@ -129,6 +129,11 @@
     <p>The fix gave the push a type of its own, <code>UserAuthSyncer</code> (<a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/ports/outbound/auth/UserPorts.kt"><code>UserPorts.kt</code></a>), and the compiler now refuses the swap in both directions. A Konsist rule, &ldquo;no function takes two context parameters of the same type&rdquo;, fails the build on the next one (<a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a>).</p>
     <p><strong>The lesson.</strong> A <code>fun interface</code> keeps two ports apart only when their types differ. The style gives you the means; giving each role its own type is still a choice someone has to make.</p>
 
+    <h2 id="could-not-fail">8. A layer rule that could not fail</h2>
+    <p>The scraper&rsquo;s rule, &ldquo;scraper-app - application layer does not depend on adapters or infrastructure&rdquo;, lists for each layer the layers it may use. With Konsist 0.18.1 those lists were not enforced: an adapter import planted in one of the scraper&rsquo;s ports left the rule green. Another rule, &ldquo;application ports carry no SDK, adapter or infrastructure types&rdquo;, failed on the same import, and the scraper&rsquo;s application layer holds only ports, so nothing could have slipped through.</p>
+    <p>Konsist 1.0.0-beta.1 enforces the lists, and requires every file it checks to sit in a layer. Its first run found a scraper port using a type from the book core that the rule had never listed, and 23 files in no layer: the two services&rsquo; entry points and the book API&rsquo;s maintenance tools. The rules now declare them (<a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a>), and the same planted import fails the build.</p>
+    <p><strong>The lesson.</strong> A rule that has never failed may not be able to. Planting the mistake it forbids is how to find out, for a rule as for a test (<a href="#green-test">section 6</a>).</p>
+
     <h2 id="bought-cost">What it bought, what it cost</h2>
     <div class="cards two">
       <section class="card fits" aria-labelledby="bought">
@@ -146,7 +151,7 @@
         <ul>
           <li><strong>Pieces per capability:</strong> every capability goes through a port, an adapter and a wiring line, and usually a use case, including the plain CRUD ones (user profile, notification settings).</li>
           <li><strong>Concepts to learn:</strong> single-method ports bound with <code>::</code>, context parameters, Arrow&rsquo;s typed errors (part of its API is still experimental).</li>
-          <li><strong>Tooling gaps:</strong> Konsist has no model for context parameters, so the rule against two ports of one type reads them from the declaration&rsquo;s text.</li>
+          <li><strong>Tooling gaps:</strong> tools are still catching up with context parameters: the rule against two ports of one type needs Konsist 1.0.0-beta.1, the first version that reads them.</li>
         </ul>
       </section>
     </div>
