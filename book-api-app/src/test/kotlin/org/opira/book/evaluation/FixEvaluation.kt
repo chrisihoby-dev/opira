@@ -1,5 +1,6 @@
 package org.opira.book.evaluation
 
+import arrow.core.raise.catch
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpRedirect
@@ -147,10 +148,10 @@ private data class ListedModel(val id: String, val pricing: ListedPricing)
 @Serializable
 private data class ListedPricing(val prompt: String, val completion: String)
 
-private suspend fun fetchPrices(client: HttpClient): Map<String, Price> = runCatching {
+private suspend fun fetchPrices(client: HttpClient): Map<String, Price> = catch({
     val listing = evaluationJson.decodeFromString(ModelsListing.serializer(), client.get(OPENROUTER_MODELS_URL).bodyAsText())
     listing.data.associate { it.id to Price(it.pricing.prompt.toDouble() * 1e6, it.pricing.completion.toDouble() * 1e6) }
-}.getOrElse { emptyMap() }
+}) { emptyMap() }
 
 /** Checks that a proposed cover URL serves an image. Cached, because the same URL recurs across passes. */
 private class CoverChecker(private val client: HttpClient) {
@@ -158,10 +159,10 @@ private class CoverChecker(private val client: HttpClient) {
 
     suspend fun serves(url: String): Boolean = cache[url] ?: probe(url).also { cache[url] = it }
 
-    private suspend fun probe(url: String): Boolean = runCatching {
+    private suspend fun probe(url: String): Boolean = catch({
         val response = client.head(url)
         response.status.value in 200..299 && response.headers[HttpHeaders.ContentType].orEmpty().startsWith("image/")
-    }.getOrDefault(false)
+    }) { false }
 }
 
 @Serializable

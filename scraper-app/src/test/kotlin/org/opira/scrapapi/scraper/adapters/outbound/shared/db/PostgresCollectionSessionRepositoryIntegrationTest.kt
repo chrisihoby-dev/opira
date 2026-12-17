@@ -1,5 +1,6 @@
 package org.opira.scrapapi.scraper.adapters.outbound.shared.db
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.extensions.install
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.extensions.testcontainers.TestContainerProjectExtension
@@ -653,7 +654,7 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
                 val timestampRange = repository.getSessions(
                     query(startDate = "2026-03-11T12:00:00Z", endDate = "2026-03-12T11:59:59Z", type = CollectionType.SCRAPE)
                 ).items.map { it.id }
-                val malformed = runCatching { repository.getSessions(query(startDate = "11/03/2026")) }.exceptionOrNull()
+                val malformed = shouldThrow<IllegalArgumentException> { repository.getSessions(query(startDate = "11/03/2026")) }
 
                 Then("they are listed newest first when no filter is given") {
                     unfiltered shouldContainExactly listOf(apiId, "s-new", "s-mid", "s-old")
@@ -686,7 +687,6 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
                 }
 
                 Then("a malformed date is rejected with a clear message") {
-                    malformed.shouldBeInstanceOf<IllegalArgumentException>()
                     malformed.message shouldBe "Invalid date format: 11/03/2026. Expected YYYY-MM-DD or ISO-8601."
                 }
             }

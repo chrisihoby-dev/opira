@@ -1,6 +1,7 @@
 package org.opira.book.maintenance
 
 import arrow.core.Either
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.ints.shouldBeInRange
@@ -81,10 +82,10 @@ class EnrichmentToolTest : BehaviorSpec({
 
         When("the source answers 429") {
             val watched = BookMetadataLookup { throw LookupHttpException(TOO_MANY_REQUESTS) }.watchedBy("Test source", breaker)
-            val failure = runCatching { watched(QUERY) }.exceptionOrNull()
+            // The answer still reaches the caller.
+            shouldThrow<LookupHttpException> { watched(QUERY) }
 
             Then("the answer still reaches the caller, and the breaker remembers which source it was, once") {
-                failure.shouldBeInstanceOf<LookupHttpException>()
                 breaker.takeTrip() shouldBe "Test source"
                 breaker.takeTrip().shouldBeNull()
             }
@@ -92,7 +93,7 @@ class EnrichmentToolTest : BehaviorSpec({
 
         When("the source answers another error") {
             val watched = BookMetadataLookup { throw LookupHttpException(SERVER_ERROR) }.watchedBy("Test source", breaker)
-            runCatching { watched(QUERY) }
+            shouldThrow<LookupHttpException> { watched(QUERY) }
 
             Then("the breaker is not tripped") {
                 breaker.takeTrip().shouldBeNull()

@@ -202,26 +202,26 @@ class ResilientGoogleFailureHandlingTest : BehaviorSpec({
     Given("the default Google resilience building blocks") {
         When("the default retry schedule is allowed two retries with a one millisecond delay") {
             val attempts = AtomicInteger(0)
-            val failure = runCatching {
+            val failure = shouldThrow<IllegalStateException> {
                 createDefaultGoogleRetrySchedule(maxAttempts = 2, initialDelayMs = 1).retry {
                     attempts.incrementAndGet()
                     error("still failing")
                 }
-            }.exceptionOrNull()
+            }
 
             Then("the first try plus two retries run before the failure is rethrown") {
                 attempts.get() shouldBe 3
-                failure?.message shouldBe "still failing"
+                failure.message shouldBe "still failing"
             }
         }
 
         When("the default breaker is built to open after one failure") {
             val breaker = createDefaultGoogleCircuitBreaker(maxFailures = 1)
-            repeat(2) { runCatching { breaker.protectOrThrow { error("down") } } }
-            val result = runCatching { breaker.protectOrThrow { "never runs" } }
+            // Count(1) opens once the failures exceed one, so both calls still run and fail.
+            repeat(2) { shouldThrow<IllegalStateException> { breaker.protectOrThrow { error("down") } } }
 
             Then("it rejects the next call") {
-                result.exceptionOrNull().shouldBeInstanceOf<ExecutionRejected>()
+                shouldThrow<ExecutionRejected> { breaker.protectOrThrow { "never runs" } }
             }
         }
     }
