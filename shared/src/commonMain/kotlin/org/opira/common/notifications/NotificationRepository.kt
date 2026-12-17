@@ -1,5 +1,6 @@
 package org.opira.common.notifications
 
+import arrow.core.raise.catch
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.resources.get
@@ -33,11 +34,11 @@ class NotificationRepository(
     }
 
     suspend fun fetchHistory() {
-        runCatching {
+        catch({
             val list = httpClient.get(GetNotifications()).body<List<Notification>>()
             notifications.value = list
             unreadCount.value = list.count { !it.isRead }
-        }.onFailure {
+        }) {
             co.touchlab.kermit.Logger.withTag("NotificationRepo").e(it) { "Failed to fetch notification history" }
         }
     }
@@ -60,9 +61,9 @@ class NotificationRepository(
             unreadCount.update { (it - 1).coerceAtLeast(0) }
         }
 
-        runCatching {
+        catch<Unit>({
             httpClient.put(MarkNotificationAsRead(notificationId = notificationId))
-        }.onFailure {
+        }) {
             co.touchlab.kermit.Logger.withTag("NotificationRepo").e(it) {
                 "Failed to mark notification $notificationId as read on backend"
             }
@@ -75,9 +76,9 @@ class NotificationRepository(
         }
         unreadCount.value = 0
 
-        runCatching {
+        catch<Unit>({
             httpClient.put(MarkAllNotificationsAsRead())
-        }.onFailure {
+        }) {
             co.touchlab.kermit.Logger.withTag("NotificationRepo").e(it) { "Failed to mark all notifications as read on backend" }
         }
     }

@@ -1,5 +1,6 @@
 package org.opira.scrapapi.scraper.adapters.outbound.google
 
+import arrow.core.raise.catch
 import arrow.resilience.CircuitBreaker
 import arrow.resilience.CircuitBreaker.ExecutionRejected
 import arrow.resilience.CircuitBreaker.OpeningStrategy
@@ -128,7 +129,7 @@ class ResilientGoogleApiBooksPageFetcher(
 
         val status = response.status
         if (status.value >= SERVER_ERROR_STATUS) {
-            val errorBody = runCatching { response.bodyAsText().take(TEXT_DEFAULT_SIZE) }.getOrDefault("")
+            val errorBody = catch({ response.bodyAsText().take(TEXT_DEFAULT_SIZE) }) { "" }
             throw TransientGoogleApiException(
                 status.value,
                 "Google API returned transient status: ${status.value}. Body: $errorBody"

@@ -1,5 +1,6 @@
 package org.opira.common.adapters.outbound.user
 
+import arrow.core.raise.catch
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.resources.get
@@ -7,6 +8,7 @@ import io.ktor.client.plugins.resources.post
 import io.ktor.client.plugins.resources.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType.Application.Json
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import org.opira.common.adapters.outbound.user.dtos.ApiError
@@ -68,24 +70,22 @@ class UserRepository(
     /**
      * Verifies whether the provided [email] is already registered.
      */
-    suspend fun doesEmailExist(email: String): UniquenessCheckResponse =
-        runCatching {
-            publicHttpClient.get(MailCheck(email = email)).body<ApiSingleResponse>()
-        }.fold(
-            onSuccess = { UniquenessCheckResult(exists = it !is ApiError) },
-            onFailure = { UniquenessCheckError(it.message ?: "Network error while checking email") }
-        )
+    suspend fun doesEmailExist(email: String): UniquenessCheckResponse {
+        val response = catch({ publicHttpClient.get(MailCheck(email = email)).body<ApiSingleResponse>() }) {
+            return UniquenessCheckError(it.message ?: "Network error while checking email")
+        }
+        return UniquenessCheckResult(exists = response !is ApiError)
+    }
 
     /**
      * Verifies whether the provided [username] is already taken.
      */
-    suspend fun doesUsernameExist(username: String): UniquenessCheckResponse =
-        runCatching {
-            publicHttpClient.get(UsernameCheck(username = username)).body<ApiSingleResponse>()
-        }.fold(
-            onSuccess = { UniquenessCheckResult(exists = it !is ApiError) },
-            onFailure = { UniquenessCheckError(it.message ?: "Network error while checking username") }
-        )
+    suspend fun doesUsernameExist(username: String): UniquenessCheckResponse {
+        val response = catch({ publicHttpClient.get(UsernameCheck(username = username)).body<ApiSingleResponse>() }) {
+            return UniquenessCheckError(it.message ?: "Network error while checking username")
+        }
+        return UniquenessCheckResult(exists = response !is ApiError)
+    }
 
     /**
      * Creates a new user.
@@ -94,7 +94,7 @@ class UserRepository(
      * returns [RegistrationError] containing backend error messages.
      */
     suspend fun signUpUser(user: UserRegistration): RegistrationResponse {
-        return runCatching {
+        val response = catch({
             securedHttpClient.post(UserSignup()) {
                 contentType(Json)
                 setBody(
@@ -106,78 +106,66 @@ class UserRepository(
                     )
                 )
             }.body<ApiSingleResponse>()
-        }.fold(
-            onSuccess = { response ->
-                when (response) {
-                    is ApiError -> RegistrationError(response.errorMessages)
-                    is ApiFieldError -> RegistrationError(
-                        messageErrors = response.errorMessages,
-                        fieldErrors = response.fieldErrors.mapKeys { (key, _) -> mapFieldErrorKey(key) }
-                    )
+        }) { return RegistrationError(listOf(it.message ?: "Network error during signup")) }
+        return when (response) {
+            is ApiError -> RegistrationError(response.errorMessages)
+            is ApiFieldError -> RegistrationError(
+                messageErrors = response.errorMessages,
+                fieldErrors = response.fieldErrors.mapKeys { (key, _) -> mapFieldErrorKey(key) }
+            )
 
-                    else -> user
-                }
-            },
-            onFailure = { RegistrationError(listOf(it.message ?: "Network error during signup")) }
-        )
+            else -> user
+        }
     }
 
     /**
      * Retrieves a user by unique identifier.
      */
     suspend fun getUserById(userId: String): SearchResponse {
-        return runCatching {
-            securedHttpClient.get(GetUserById(userId = userId)).body<ApiSingleResponse>()
-        }.fold(
-            onSuccess = { response ->
-                when (response) {
-                    is UserDto -> response.toUser()
-                    is ApiError -> if (response.code == 404) {
-                        IdNotFound
-                    } else {
-                        SearchInfraError(response.errorMessages.joinToString())
-                    }
+        val response = catch({ securedHttpClient.get(GetUserById(userId = userId)).body<ApiSingleResponse>() }) {
+            return SearchInfraError(it.message ?: "Network error during user fetch")
+        }
+        return when (response) {
+            is UserDto -> response.toUser()
+            is ApiError -> if (response.code == HttpStatusCode.NotFound.value) {
+                IdNotFound
+            } else {
+                SearchInfraError(response.errorMessages.joinToString())
+            }
 
-                    else -> SearchInfraError("Unexpected response type from backend")
-                }
-            },
-            onFailure = { SearchInfraError(it.message ?: "Network error during user fetch") }
-        )
+            else -> SearchInfraError("Unexpected response type from backend")
+        }
     }
 
     /**
      * Updates the authenticated user's profile.
      */
     suspend fun updateUser(payload: UpdateProfilePayload): UserUpdateResponse {
-        return runCatching {
+        val response = catch({
             securedHttpClient.put(UpdateUser()) {
                 contentType(Json)
                 setBody(payload)
             }.body<ApiSingleResponse>()
-        }.fold(
-            onSuccess = ::mapToUpdateResponse,
-            onFailure = { UserUpdateError(listOf(it.message ?: "Network error during profile update")) }
-        )
+        }) { return UserUpdateError(listOf(it.message ?: "Network error during profile update")) }
+        return mapToUpdateResponse(response)
     }
 
     /**
      * Updates the authenticated user's notification settings (FCM token, push enabled).
      */
     suspend fun updateNotificationSettings(payload: UpdateNotificationSettingsPayload): NotificationSettingsResponse {
-        return runCatching {
+        val settings = catch({
             securedHttpClient.put(UpdateNotificationSettings()) {
                 contentType(Json)
                 setBody(payload)
             }.body<UserNotificationSettingsDto>()
-        }.fold(
-            onSuccess = { NotificationSettingsSuccess(it.toDomain()) },
-            onFailure = {
-                NotificationSettingsError(
-                    it.message ?: "Network error during settings update",
-                    NotificationErrorSource.GENERIC
-                )
-            }
-        )
+        }) {
+            return NotificationSettingsError(
+                it.message ?: "Network error during settings update",
+                NotificationErrorSource.GENERIC
+            )
+        }
+        return NotificationSettingsSuccess(settings.toDomain())
     }
 
     /**
@@ -186,9 +174,7 @@ class UserRepository(
      * @return true if the revocation was acknowledged, false otherwise.
      */
     suspend fun logout(): Boolean =
-        runCatching {
-            securedHttpClient.post(Logout()).status.isSuccess()
-        }.getOrDefault(false)
+        catch({ securedHttpClient.post(Logout()).status.isSuccess() }) { false }
 
     private fun mapToUpdateResponse(response: ApiSingleResponse): UserUpdateResponse =
         when (response) {

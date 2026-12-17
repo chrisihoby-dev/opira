@@ -1,5 +1,6 @@
 package org.opira.scrapapi.scraper.adapters.inbound.collection.handler
 
+import arrow.core.raise.catch
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.server.auth.jwt.JWTPrincipal
@@ -110,7 +111,7 @@ class CollectionHandler(
             if (!session.canResume) {
                 call.respond(status = HttpStatusCode.BadRequest, message = mapOf("error" to "Session cannot be resumed in its current state"))
             } else {
-                val request = runCatching { call.receive<ResumeSessionRequest>() }.getOrNull()
+                val request: ResumeSessionRequest? = catch({ call.receive<ResumeSessionRequest>() }) { null }
                 val sanitized = when (session.dataSource) {
                     // Exhaustive on purpose: a new source has to choose its pace limits here.
                     DataSource.GOOGLE_BOOKS -> request?.forGoogleBooks()

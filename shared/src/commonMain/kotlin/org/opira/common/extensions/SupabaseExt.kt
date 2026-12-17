@@ -1,5 +1,6 @@
 package org.opira.common.extensions
 
+import arrow.core.raise.catch
 import co.touchlab.kermit.Logger
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -43,11 +44,14 @@ suspend fun SupabaseClient.loginAndGetBearerToken(
         }
     }
 
-    return runCatching {
+    return catch({
         this.auth.signInWith(Email) {
             email = mail
             password = pass
         }
         getCurrentBearerToken()
-    }.onFailure { kLogger.w { "Supabase login failed for $mail" } }.getOrNull()
+    }) {
+        kLogger.w { "Supabase login failed for $mail" }
+        null
+    }
 }

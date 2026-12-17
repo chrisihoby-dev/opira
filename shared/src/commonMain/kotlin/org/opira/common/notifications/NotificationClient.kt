@@ -1,5 +1,6 @@
 package org.opira.common.notifications
 
+import arrow.core.raise.catch
 import co.touchlab.kermit.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.webSocket
@@ -51,7 +52,7 @@ class NotificationClient(
         job = appScope.launch(dispatcher) {
             var retryDelay = INITIAL_RETRY_DELAY_MS
             while (isActive) {
-                runCatching {
+                catch({
                     // Use the default host/port from httpClient but change protocol to ws
                     httpClient.webSocket(
                         method = HttpMethod.Get,
@@ -79,7 +80,7 @@ class NotificationClient(
                             }
                         }
                     }
-                }.onFailure { e ->
+                }) { e ->
                     logger.w(e) { "WebSocket connection dropped or failed. Retrying in ${retryDelay}ms..." }
                 }
 

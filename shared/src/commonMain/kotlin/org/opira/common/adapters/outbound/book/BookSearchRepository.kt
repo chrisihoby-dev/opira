@@ -1,6 +1,7 @@
 package org.opira.common.adapters.outbound.book
 
 
+import arrow.core.raise.catch
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ClientRequestException
@@ -65,7 +66,7 @@ class BookSearchRepository(private val httpClient: HttpClient) {
     suspend fun search(
         query: BookSearchQuery
     ): SearchResultModel {
-        val searchResult = runCatching {
+        val searchResult = catch({
             val sourceParam = when (query.sourceFilter) {
                 is BookSourceFilter.All -> null
                 is BookSourceFilter.ScrapedOnly -> "SCRAP"
@@ -87,7 +88,7 @@ class BookSearchRepository(private val httpClient: HttpClient) {
                     facets = query.page == FIRST_PAGE,
                 )
             ).body<SearchResponse>()
-        }.getOrElse {
+        }) {
             BookSearchErrorDto(error = "Backend issue occurred. Try again later.", cause = it.message.orEmpty())
         }
 

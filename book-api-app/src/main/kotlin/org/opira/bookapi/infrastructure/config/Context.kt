@@ -1,5 +1,6 @@
 package org.opira.bookapi.infrastructure.config
 
+import arrow.core.raise.catch
 import io.ktor.server.application.Application
 import io.ktor.server.plugins.di.dependencies
 import kotlinx.coroutines.launch
@@ -54,7 +55,7 @@ fun Application.configureContext(
 
     configureAuth(
         isTokenRevoked = { rawToken ->
-            val tokenChecker = runCatching { dependencies.resolve<TokenRevocationChecker>() }.getOrNull()
+            val tokenChecker = catch({ dependencies.resolve<TokenRevocationChecker>() }) { null }
             tokenChecker?.invoke(sha256Hex(rawToken)) == true
         }
     )

@@ -107,9 +107,9 @@ class SupabaseAuthRepository(private val supabase: SupabaseClient) {
         }
 
     suspend fun deleteUserById(id: String) {
-        runCatching {
+        catch({
             supabase.auth.admin.deleteUser(id)
-        }.onFailure {
+        }) {
             logger.error(it.message ?: "Error occurs when deleting user id : $id")
         }
     }
