@@ -28,7 +28,9 @@ private const val DEFAULT_TIMEOUT_REASON = "Session aborted: Worker heartbeat lo
  *    pause is atomic: a session that left its pausable status since it was fetched keeps its new status and is not
  *    counted as paused.
  * 3. If the session cannot be resumed (e.g. it never started from PENDING),
- *    transitions it to [CollectionSessionStatus.FAILED] with a diagnostic error message and records [endedAt].
+ *    transitions it to [CollectionSessionStatus.FAILED] with a diagnostic error message and records [endedAt]. The
+ *    failure is atomic too: a session whose status changed since it was fetched (a worker started it) keeps it and is
+ *    not counted as failed.
  *
  * @param currentInstant The timestamp to record for failed sessions (defaults to current system time).
  * @param pauseReason Explanatory message recorded for paused sessions.
@@ -63,12 +65,14 @@ suspend fun reconcileOrphanedSessions(
             }
         } else {
             val failureReason = resolveFailureReason(session, isHeartbeatTimeout = isHeartbeatTimeout)
-            recordFailure(
+            // Atomic: a worker may have started the session since it was fetched; that status is kept.
+            val failed = recordFailure(
                 sessionId = session.id,
+                expected = session.status,
                 error = failureReason,
                 endedAt = currentInstant
             )
-            failedCount++
+            if (failed) failedCount++
         }
     }
 

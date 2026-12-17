@@ -21,6 +21,7 @@ import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
+import org.opira.book.application.usecase.collection.session.reconcileOrphanedSessions
 import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.CollectionSessionQuery
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus
@@ -314,8 +315,9 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
                     startedAtMs = nowMs - NEWER_SESSION_OFFSET_MS
                 )
 
-                repository.recordSessionFailure(
+                val failed = repository.recordSessionFailure(
                     sessionId = sessionId,
+                    expected = CollectionSessionStatus.IN_PROGRESS,
                     error = failureReason,
                     endedAt = endedAt
                 )
@@ -323,9 +325,40 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
                 val failedSession = repository.getSession(sessionId)
 
                 Then("it marks the session as FAILED with error and endedAt") {
+                    failed.shouldBeTrue()
                     failedSession?.status shouldBe CollectionSessionStatus.FAILED
                     failedSession?.harvestError shouldBe failureReason
                     failedSession?.endedAt shouldNotBe null
+                }
+            }
+
+            When("recovery fails a session it read as abandoned in PENDING, which a worker starts in the meantime") {
+                val sessionId = "session-started-during-recovery"
+                insertSessionRecord(
+                    database = database,
+                    id = sessionId,
+                    status = CollectionSessionStatus.PENDING,
+                    startedAtMs = now().toEpochMilliseconds() - AGED_PENDING_OFFSET_MS
+                )
+
+                // Wired as the application wires recovery; the worker's start lands between recovery's read and its write.
+                val summary = reconcileOrphanedSessions(
+                    fetchActiveSessions = {
+                        repository.getActiveSessions().also {
+                            repository.updateSessionStatus(sessionId, CollectionSessionStatus.HARVESTING)
+                        }
+                    },
+                    pauser = repository,
+                    recordFailure = repository::recordSessionFailure,
+                    leaseRevoker = PostgresActiveSessionLeaseRepository(database),
+                )
+                val session = repository.getSession(sessionId)
+
+                Then("the started session keeps its status and is not counted as failed") {
+                    session?.status shouldBe CollectionSessionStatus.HARVESTING
+                    session?.harvestError shouldBe null
+                    session?.endedAt shouldBe null
+                    summary.failedCount shouldBe 0
                 }
             }
 

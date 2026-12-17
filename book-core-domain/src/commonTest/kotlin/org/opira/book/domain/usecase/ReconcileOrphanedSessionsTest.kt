@@ -87,7 +87,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             pausedSessions.add(id to reason)
             true
         }
-        val failureRecorder = CollectionSessionFailureRecorder { id, error, endedAt ->
+        val failureRecorder = CollectionSessionFailureRecorder { id, _, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
         }
         val leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
@@ -126,7 +126,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             pausedSessions.add(id to reason)
             true
         }
-        val failureRecorder = CollectionSessionFailureRecorder { id, error, endedAt ->
+        val failureRecorder = CollectionSessionFailureRecorder { id, _, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
         }
         val leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
@@ -168,7 +168,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             pausedSessions.add(id to reason)
             true
         }
-        val failureRecorder = CollectionSessionFailureRecorder { id, error, endedAt ->
+        val failureRecorder = CollectionSessionFailureRecorder { id, _, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
         }
         val leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
@@ -208,7 +208,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             pausedSessions.add(id to reason)
             true
         }
-        val failureRecorder = CollectionSessionFailureRecorder { id, error, endedAt ->
+        val failureRecorder = CollectionSessionFailureRecorder { id, _, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
         }
         val leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
@@ -249,7 +249,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             pausedSessions.add(id to reason)
             true
         }
-        val failureRecorder = CollectionSessionFailureRecorder { id, error, endedAt ->
+        val failureRecorder = CollectionSessionFailureRecorder { id, _, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
         }
         val leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
@@ -303,7 +303,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             pausedSessions.add(id to reason)
             true
         }
-        val failureRecorder = CollectionSessionFailureRecorder { id, error, endedAt ->
+        val failureRecorder = CollectionSessionFailureRecorder { id, _, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
         }
         val leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
@@ -348,7 +348,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             pausedSessions.add(id to reason)
             true
         }
-        val failureRecorder = CollectionSessionFailureRecorder { id, error, endedAt ->
+        val failureRecorder = CollectionSessionFailureRecorder { id, _, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
         }
         val leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
@@ -395,7 +395,7 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
                     pauseAttempts += expectedAnyOf
                     false
                 },
-                recordFailure = CollectionSessionFailureRecorder { id, _, _ -> failedSessions += id },
+                recordFailure = CollectionSessionFailureRecorder { id, _, _, _ -> failedSessions.add(id) },
                 leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
             )
 
@@ -404,6 +404,34 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
                 summary shouldBe ReconciliationSummary(totalReconciled = 1, pausedCount = 0, failedCount = 0)
                 failedSessions shouldBe emptyList()
                 revokedLeases shouldContainExactly listOf("finished-meanwhile")
+            }
+        }
+    }
+
+    Given("a pending session that a worker started after the reconciler fetched it as abandoned") {
+        val session = createGutenbergSearchSession(
+            id = "started-meanwhile",
+            status = CollectionSessionStatus.PENDING,
+            isHarvestingComplete = false
+        )
+        val failureAttempts = mutableListOf<CollectionSessionStatus>()
+
+        When("reconcileOrphanedSessions is invoked") {
+            val summary = reconcileOrphanedSessions(
+                currentInstant = fixedInstant,
+                fetchActiveSessions = ActiveCollectionSessionsFetcher { listOf(session) },
+                pauser = CollectionSessionPauseCasUpdater { _, _, _ -> true },
+                // The store now holds HARVESTING, so the conditional failure finds nothing to fail.
+                recordFailure = CollectionSessionFailureRecorder { _, expected, _, _ ->
+                    failureAttempts.add(expected)
+                    false
+                },
+                leaseRevoker = SessionLeaseRevoker { }
+            )
+
+            Then("it asks to fail it only from the status it read, and counts it as neither paused nor failed") {
+                failureAttempts shouldContainExactly listOf(CollectionSessionStatus.PENDING)
+                summary shouldBe ReconciliationSummary(totalReconciled = 1, pausedCount = 0, failedCount = 0)
             }
         }
     }

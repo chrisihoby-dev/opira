@@ -308,14 +308,21 @@ class PostgresCollectionSessionRepository(private val database: Database) : Coll
             .map { rowToSession(it) }
     }
 
-    suspend fun recordSessionFailure(sessionId: String, error: String, endedAt: Instant) {
-        database.dbQuery {
-            CollectionSessionsTable.update({ CollectionSessionsTable.id eq sessionId }) {
-                it[CollectionSessionsTable.status] = CollectionSessionStatus.FAILED
-                it[CollectionSessionsTable.harvestError] = error
-                it[CollectionSessionsTable.endedAt] = endedAt.toEpochMilliseconds()
-            }
+    /** One conditional UPDATE: the session is failed only if its status is still [expected]. */
+    suspend fun recordSessionFailure(
+        sessionId: String,
+        expected: CollectionSessionStatus,
+        error: String,
+        endedAt: Instant,
+    ): Boolean = database.dbQuery {
+        val updatedRows = CollectionSessionsTable.update({
+            (CollectionSessionsTable.id eq sessionId) and (CollectionSessionsTable.status eq expected)
+        }) {
+            it[CollectionSessionsTable.status] = CollectionSessionStatus.FAILED
+            it[CollectionSessionsTable.harvestError] = error
+            it[CollectionSessionsTable.endedAt] = endedAt.toEpochMilliseconds()
         }
+        updatedRows > 0
     }
 
     /**
