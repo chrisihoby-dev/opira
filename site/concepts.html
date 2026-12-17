@@ -117,7 +117,7 @@ suspend fun standardSignUp(
         <section class="card neutral" aria-label="Drawbacks">
           <h3>Drawbacks</h3>
           <ul>
-            <li>The price of that transparency: when a function deep in a flow needs a new port, every function above it in the domain adds it to its <code>context(...)</code> list. Before Opira grouped its ports, five of the six functions in the API flow repeated the same five ports, and the change that grouped the ports of both collection flows touched 11 files. Now adding a port to a group changes no function signature (see <a href="idea.html#pragmatic">Pragmatic choices</a>).</li>
+            <li>The price of that transparency: when a function deep in a flow needs a new port, every function above it in the domain adds it to its <code>context(...)</code> list, even one that only passes it on. When Opira added an observer to the API flow, five functions declared it and two of them only passed it on. Grouping the ports ended that: adding a port to a group changes no function signature (see <a href="idea.html#pragmatic">Pragmatic choices</a>).</li>
           </ul>
         </section>
       </div>
@@ -215,7 +215,6 @@ ensureOrAccumulate(
           <h3>Drawbacks</h3>
           <ul>
             <li>The accumulation API used here is marked experimental: the file opts in to <code>ExperimentalRaiseAccumulateApi</code>.</li>
-            <li>A function that reports errors with <code>Raise</code> can still throw, and nothing in its type says so.</li>
           </ul>
         </section>
       </div>
