@@ -5,6 +5,7 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.extensions.testcontainers.TestContainerProjectExtension
 import io.kotest.matchers.shouldBe
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoTokenRevocationRepository
+import org.opira.bookapi.infrastructure.config.createMongoClient
 import org.opira.bookapi.infrastructure.config.createMongoDatabase
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.utility.DockerImageName
@@ -70,6 +71,18 @@ class MongoTokenRevocationRepositoryTest : BehaviorSpec({
             Then("it should return true and the token should no longer be revoked") {
                 deleteResult shouldBe true
                 revocationRepository.invoke(TEST_TOKEN_HASH) shouldBe false
+            }
+        }
+
+        When("the database cannot be reached") {
+            // A database whose client is already closed: every operation on it raises.
+            val unreachable = createMongoClient(mongoConnectionString).let { client ->
+                client.getDatabase(TEST_DB_NAME).also { client.close() }
+            }
+            val isRevoked = MongoTokenRevocationRepository(unreachable).invoke(TEST_TOKEN_HASH)
+
+            Then("it cannot tell, and says so instead of answering not revoked") {
+                isRevoked shouldBe null
             }
         }
     }

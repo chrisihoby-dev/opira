@@ -1,6 +1,5 @@
 package org.opira.bookapi.infrastructure.config
 
-import arrow.core.raise.catch
 import io.ktor.server.application.Application
 import io.ktor.server.plugins.di.dependencies
 import kotlinx.coroutines.launch
@@ -54,11 +53,13 @@ fun Application.configureContext(
     }
 
     configureAuth(
-        isTokenRevoked = { rawToken ->
-            val tokenChecker = catch({ dependencies.resolve<TokenRevocationChecker>() }) { null }
-            tokenChecker?.invoke(sha256Hex(rawToken)) == true
-        }
+        isTokenRevoked = { rawToken -> dependencies.resolve<TokenRevocationChecker>().refuses(rawToken) }
     )
     configureFrameworks(config)
 }
 
+/**
+ * Whether [rawToken] must be refused as revoked. Only a definite "not revoked" lets it through: when the check cannot
+ * tell, the token is refused, so an unreachable store never re-opens a logged-out session.
+ */
+internal suspend fun TokenRevocationChecker.refuses(rawToken: String): Boolean = this(sha256Hex(rawToken)) != false

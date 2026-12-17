@@ -43,14 +43,16 @@ class MongoTokenRevocationRepository(
         }
     }
 
-    override suspend fun invoke(tokenHash: String): Boolean {
+    /** Whether [tokenHash] is revoked; `null` when the database cannot answer, so the caller never mistakes an
+     * outage for "not revoked". */
+    override suspend fun invoke(tokenHash: String): Boolean? {
         return runCatching {
             val found = collection.find(eq(MongoRevokedToken::tokenHash.name, tokenHash)).firstOrNull()
             found != null
         }.getOrElse { e ->
             if (e is CancellationException) throw e
             logger.error("Failed to check token revocation status", e)
-            false
+            null
         }
     }
 
