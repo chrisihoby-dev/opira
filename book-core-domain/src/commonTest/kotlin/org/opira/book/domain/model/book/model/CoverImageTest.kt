@@ -1,5 +1,8 @@
 package org.opira.book.domain.model.book.model
 
+import arrow.core.Either
+import arrow.core.NonEmptyList
+import arrow.core.raise.either
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.BehaviorSpec
@@ -7,6 +10,9 @@ import io.kotest.matchers.shouldBe
 
 /** [signature] followed by zero bytes up to [size] (a real header is all a format check reads). */
 private fun file(signature: ByteArray, size: Int = 64): ByteArray = signature.copyOf(maxOf(size, signature.size))
+
+/** Runs [checkCover] and returns what it raised, or the checked image. */
+private fun checkedCover(bytes: ByteArray): Either<NonEmptyList<CoverRejection>, CoverImage> = either { checkCover(bytes) }
 
 private fun bytesOf(vararg values: Int): ByteArray = ByteArray(values.size) { values[it].toByte() }
 
@@ -53,13 +59,13 @@ class CoverImageTest : BehaviorSpec({
     Given("the checks an uploaded cover goes through") {
         When("the file is empty") {
             Then("it is rejected as empty, and nothing else is reported") {
-                checkCover(ByteArray(0)).shouldBeLeft().toList() shouldBe listOf(CoverRejection.EMPTY)
+                checkedCover(ByteArray(0)).shouldBeLeft().toList() shouldBe listOf(CoverRejection.EMPTY)
             }
         }
 
         When("the file is a JPEG of exactly the size limit") {
             Then("it is accepted, with its format read from the bytes") {
-                val image = checkCover(file(jpeg, MAX_COVER_BYTES)).shouldBeRight()
+                val image = checkedCover(file(jpeg, MAX_COVER_BYTES)).shouldBeRight()
                 image.format shouldBe CoverImageFormat.JPEG
                 image.bytes.size shouldBe MAX_COVER_BYTES
             }
@@ -67,20 +73,20 @@ class CoverImageTest : BehaviorSpec({
 
         When("the file is a JPEG one byte over the limit") {
             Then("it is rejected as too large") {
-                checkCover(file(jpeg, MAX_COVER_BYTES + 1)).shouldBeLeft().toList() shouldBe listOf(CoverRejection.TOO_LARGE)
+                checkedCover(file(jpeg, MAX_COVER_BYTES + 1)).shouldBeLeft().toList() shouldBe listOf(CoverRejection.TOO_LARGE)
             }
         }
 
         When("the file is a small text file") {
             Then("it is rejected as an unsupported format") {
-                checkCover("not an image".encodeToByteArray()).shouldBeLeft().toList() shouldBe
+                checkedCover("not an image".encodeToByteArray()).shouldBeLeft().toList() shouldBe
                     listOf(CoverRejection.UNSUPPORTED_FORMAT)
             }
         }
 
         When("the file is both too large and not an image") {
             Then("both problems are reported at once") {
-                checkCover(ByteArray(MAX_COVER_BYTES + 1) { 'a'.code.toByte() }).shouldBeLeft().toList() shouldBe
+                checkedCover(ByteArray(MAX_COVER_BYTES + 1) { 'a'.code.toByte() }).shouldBeLeft().toList() shouldBe
                     listOf(CoverRejection.TOO_LARGE, CoverRejection.UNSUPPORTED_FORMAT)
             }
         }
@@ -88,7 +94,7 @@ class CoverImageTest : BehaviorSpec({
         When("the file is a small PNG") {
             Then("it is accepted and keeps its bytes") {
                 val bytes = file(png)
-                val image = checkCover(bytes).shouldBeRight()
+                val image = checkedCover(bytes).shouldBeRight()
                 image.format shouldBe CoverImageFormat.PNG
                 image.bytes.contentEquals(bytes) shouldBe true
             }

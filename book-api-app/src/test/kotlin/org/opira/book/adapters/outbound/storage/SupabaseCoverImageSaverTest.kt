@@ -1,6 +1,7 @@
 package org.opira.book.adapters.outbound.storage
 
 import arrow.core.getOrElse
+import arrow.core.raise.either
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
 import io.github.jan.supabase.SupabaseClient
@@ -68,7 +69,7 @@ private fun storageClient(url: String): SupabaseClient =
         }
     }
 
-private fun checked(bytes: ByteArray): CoverImage = checkCover(bytes).getOrElse { error("test image rejected: $it") }
+private fun checked(bytes: ByteArray): CoverImage = either { checkCover(bytes) }.getOrElse { error("test image rejected: $it") }
 
 private val png = checked(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A).copyOf(48))
 private val jpeg = checked(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()).copyOf(48))
