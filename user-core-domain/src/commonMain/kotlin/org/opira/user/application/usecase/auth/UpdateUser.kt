@@ -11,6 +11,7 @@ import arrow.core.raise.context.raise
 import arrow.core.raise.fold
 import arrow.resilience.saga
 import arrow.resilience.transact
+import co.touchlab.kermit.Logger
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
 import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
 import org.opira.user.application.ports.outbound.search.UserFinder
@@ -18,7 +19,6 @@ import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
 import org.opira.user.domain.core.DomainError
 import org.opira.user.domain.core.RegistrationError
-import org.opira.user.domain.core.RegistrationException
 import org.opira.user.domain.core.RegistrationResponse
 import org.opira.user.domain.core.UserEntity
 import org.opira.user.domain.core.UserEntity.Companion.validate
@@ -59,29 +59,26 @@ suspend fun standardUpdateUser(
             val userEntity = validateUser(mergedData, oldUser)
 
             catch({
-                saga {
-                    saga({
-                        persistUser(userEntity).handleResult()
-                    }) {
-                        persistUser(oldUser)
-                    }
+                fold(
+                    block = {
+                        saga {
+                            saga({
+                                persistUser(userEntity).orRaise()
+                            }) {
+                                putBack(oldUser)
+                            }
 
-                    saga({
-                        syncUserAuth(userEntity).handleResult()
-                    }) { }
-                }.transact()
+                            saga({
+                                syncUserAuth(userEntity).orRaise()
+                            }) { }
+                        }.transact()
 
-                UserUpdateSuccess(userEntity)
-            }) {
-                when (it) {
-                    is RegistrationException -> UserUpdateError(
-                        messageErrors = it.registrationError.messageErrors,
-                        fieldErrors = it.registrationError.fieldErrors
-                    )
-
-                    else -> UserUpdateError(listOf(it.message.orEmpty()))
-                }
-            }
+                        UserUpdateSuccess(userEntity)
+                    },
+                    recover = { error: RegistrationError -> error.toUserUpdateError() },
+                    transform = { it },
+                )
+            }) { failure -> UserUpdateError(listOf(failure.message.orEmpty())) }
         },
         recover = { domainErrors ->
             UserUpdateError(
@@ -134,19 +131,11 @@ suspend fun ssoUpdateUser(
             )
 
             catch({
-                val result = persistUser(mergedUser)
-                result.handleResult()
-                UserUpdateSuccess(mergedUser)
-            }) {
-                when (it) {
-                    is RegistrationException -> UserUpdateError(
-                        messageErrors = it.registrationError.messageErrors,
-                        fieldErrors = it.registrationError.fieldErrors
-                    )
-
-                    else -> UserUpdateError(listOf(it.message.orEmpty()))
+                when (val result = persistUser(mergedUser)) {
+                    is RegistrationError -> result.toUserUpdateError()
+                    else -> UserUpdateSuccess(mergedUser)
                 }
-            }
+            }) { failure -> UserUpdateError(listOf(failure.message.orEmpty())) }
         },
         recover = { domainErrors ->
             UserUpdateError(
@@ -194,8 +183,24 @@ private suspend fun fetchOldUser(userId: String?): UserEntity {
         ?: raise(NonEmptyList(DomainError("User with id $userId not found", UserFieldErrorSource.GENERIC), emptyList()))
 }
 
-private fun RegistrationResponse.handleResult() {
-    if (this is RegistrationError) {
-        throw RegistrationException(this)
+/** Raises a refused save, so the saga runs the undo actions of the steps already done. */
+context(_: Raise<RegistrationError>)
+private fun RegistrationResponse.orRaise() {
+    if (this is RegistrationError) raise(this)
+}
+
+/**
+ * The undo of the stored update: puts [oldUser] back. A failed undo leaves the stored profile ahead of the auth server
+ * and cannot be retried here, so it is logged for an operator rather than dropped.
+ */
+context(persistUser: UserSaver)
+private suspend fun putBack(oldUser: UserEntity) {
+    val restored = catch({ persistUser(oldUser) }) { failure -> RegistrationError(listOf(failure.message.orEmpty())) }
+    if (restored is RegistrationError) {
+        logger.e { "Could not put back user ${oldUser.userId} after a failed update: ${restored.messageErrors}" }
     }
 }
+
+private fun RegistrationError.toUserUpdateError() = UserUpdateError(messageErrors = messageErrors, fieldErrors = fieldErrors)
+
+private val logger = Logger.withTag("UpdateUser")

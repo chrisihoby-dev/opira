@@ -174,11 +174,12 @@ ensureOrAccumulate(
     buildErrorWithId(bookInfo.id, ValidationMessages.TITLE_MISSING)
 )</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/domain/model/book/entity/BookEntity.kt"><code>BookEntity.kt</code></a></p>
-      <p><strong>Steps that are undone together.</strong> A signup creates the account on the auth server, then stores the user. If storing fails, the account must not stay behind. Arrow&rsquo;s <code>saga</code> keeps each step next to the action that undoes it, and <code>transact</code> runs the undo actions of the steps already done when a later one fails. The profile update works the same way: if the push to the auth server fails, the stored user is put back.</p>
-      <pre><code>fun handleUserRegistration(
+      <p><strong>Steps that are undone together.</strong> A signup creates the account on the auth server, then stores the user. If storing fails, the account must not stay behind. Arrow&rsquo;s <code>saga</code> keeps each step next to the action that undoes it, and <code>transact</code> runs the undo actions of the steps already done when a later one fails. A refused save is raised, like a validation error, not thrown: the raise runs the undo actions on its way to the caller. The profile update works the same way: if the push to the auth server fails, the stored user is put back.</p>
+      <pre><code>context(_: Raise&lt;RegistrationError&gt;, storage: UserStoragePorts, auth: AuthRegistrationPorts)
+suspend fun handleUserRegistration(
     user: UserEntity,
     password: String?,
-): Saga&lt;SignupBaseResponse&gt; = saga {
+): SignupBaseResponse = saga {
     val signupResponse: SignupBaseResponse = saga({
         auth.handler(
             email = user.email,
@@ -186,21 +187,16 @@ ensureOrAccumulate(
         )
     }) { if (it is SignupSuccess) auth.canceler(it.userId) }
     if (signupResponse is SignupSuccess) {
-        val _ = saga({
-            when (
-                val result = storage.saver(
-                    user.copy(...)
-                )
-            ) {
-                is UserEntity -&gt; signupResponse
-                is RegistrationError -&gt; throw RegistrationException(result)
-                else -&gt; signupResponse
-            }
+        saga({
+            val result = storage.saver(
+                user.copy(...)
+            )
+            if (result is RegistrationError) raise(result)
         }) { }
     }
 
     signupResponse
-}</code></pre>
+}.transact()</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>SignUpUser.kt</code></a> (shortened)</p>
       <div class="cards two">
         <section class="card fits" aria-label="Advantages">
