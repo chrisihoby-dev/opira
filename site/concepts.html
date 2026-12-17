@@ -39,7 +39,7 @@
         <li><a href="#ports">Single-method ports, bound with <code>::</code></a></li>
         <li><a href="#context">Context parameters</a></li>
         <li><a href="#commands">Commands and responses as sealed types</a></li>
-        <li><a href="#errors">Typed errors with Arrow</a></li>
+        <li><a href="#errors">Typed errors and sagas with Arrow</a></li>
         <li><a href="#inside-out">Inside-out order and in-memory tests</a></li>
         <li><a href="#when-port">When a port is needed, and when it isn&rsquo;t</a></li>
         <li><a href="#leases">Leases and atomic updates</a></li>
@@ -117,7 +117,7 @@ suspend fun standardSignUp(
         <section class="card neutral" aria-label="Drawbacks">
           <h3>Drawbacks</h3>
           <ul>
-            <li>The price of that transparency: when a function deep in a flow needs a new port, every function above it in the domain adds it to its <code>context(...)</code> list. Before Opira grouped its ports, the API flow repeated the same five ports in each of its functions, and grouping them touched 11 files. Now adding a port to a group changes no function signature (see <a href="idea.html#pragmatic">Pragmatic choices</a>).</li>
+            <li>The price of that transparency: when a function deep in a flow needs a new port, every function above it in the domain adds it to its <code>context(...)</code> list. Before Opira grouped its ports, five of the six functions in the API flow repeated the same five ports, and the change that grouped the ports of both collection flows touched 11 files. Now adding a port to a group changes no function signature (see <a href="idea.html#pragmatic">Pragmatic choices</a>).</li>
           </ul>
         </section>
       </div>
@@ -152,6 +152,7 @@ data class SsoSignupCommand(...) : SignupCommand</code></pre>
           <h3>Advantages</h3>
           <ul>
             <li>The <code>when</code> is exhaustive: adding a new kind of command fails to compile until it is handled.</li>
+            <li>Responses too: add an outcome to the profile update&rsquo;s <code>UserUpdateResponse</code>, and the compiler stops at the two places that answer it, the book API route and the mobile app&rsquo;s edit-profile screen.</li>
           </ul>
         </section>
         <section class="card neutral" aria-label="Drawbacks">
@@ -162,7 +163,7 @@ data class SsoSignupCommand(...) : SignupCommand</code></pre>
     </section>
 
     <section class="concept" aria-labelledby="errors">
-      <h2 id="errors">4. Typed errors with Arrow</h2>
+      <h2 id="errors">4. Typed errors and sagas with Arrow</h2>
       <p>Validation does not throw, and the domain&rsquo;s signatures hold no <code>Either</code>. Arrow&rsquo;s <code>Raise</code> is a context parameter declared beside the ports, as in <code>context(_: Raise&lt;Nel&lt;DomainError&gt;&gt;, uniqueness: UserUniquenessPorts)</code> (<a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>SignUpUser.kt</code></a>). Every problem is accumulated and returned as values. At the edge of the signup use case, <code>fold</code> turns the errors into <code>SignupError</code>, one of the sealed responses of <a href="#commands">concept 3</a>, so its callers see no Arrow type.</p>
       <pre><code>ensureOrAccumulate(
     isTextFilled(bookInfo.isbn),
@@ -173,12 +174,41 @@ ensureOrAccumulate(
     buildErrorWithId(bookInfo.id, ValidationMessages.TITLE_MISSING)
 )</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/domain/model/book/entity/BookEntity.kt"><code>BookEntity.kt</code></a></p>
+      <p><strong>Steps that are undone together.</strong> A signup creates the account on the auth server, then stores the user. If storing fails, the account must not stay behind. Arrow&rsquo;s <code>saga</code> keeps each step next to the action that undoes it, and <code>transact</code> runs the undo actions of the steps already done when a later one fails. The profile update works the same way: if the push to the auth server fails, the stored user is put back.</p>
+      <pre><code>fun handleUserRegistration(
+    user: UserEntity,
+    password: String?,
+): Saga&lt;SignupBaseResponse&gt; = saga {
+    val signupResponse: SignupBaseResponse = saga({
+        auth.handler(
+            email = user.email,
+            ...
+        )
+    }) { if (it is SignupSuccess) auth.canceler(it.userId) }
+    if (signupResponse is SignupSuccess) {
+        val _ = saga({
+            when (
+                val result = storage.saver(
+                    user.copy(...)
+                )
+            ) {
+                is UserEntity -&gt; signupResponse
+                is RegistrationError -&gt; throw RegistrationException(result)
+                else -&gt; signupResponse
+            }
+        }) { }
+    }
+
+    signupResponse
+}</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>SignUpUser.kt</code></a> (shortened)</p>
       <div class="cards two">
         <section class="card fits" aria-label="Advantages">
           <h3>Advantages</h3>
           <ul>
             <li>A book with three problems reports all three, not just the first.</li>
             <li>Because the errors are values, the book goes to the triage list with its reasons instead of being lost. The Books to Scrape books land there with &ldquo;Isbn should be provided&rdquo; and &ldquo;Authors should be provided and not empty&rdquo;.</li>
+            <li>If storing a new user fails, the account just created on the auth server is deleted, and an in-memory test checks it.</li>
           </ul>
         </section>
         <section class="card neutral" aria-label="Drawbacks">
@@ -291,7 +321,8 @@ domainScope
           <h3>Drawbacks</h3>
           <ul>
             <li>A rule checks only what someone thought of. Both rules above were written after the mistake.</li>
-            <li>Konsist reads source files, not compiled code, so Gradle must be told which sources it reads, or the rules don&rsquo;t run again after a change. And a rule can stop working without failing: until Konsist 1.0, Opira&rsquo;s layer rules did not enforce which layers each may use, and still passed (<a href="evidence.html#could-not-fail">Evidence 8</a>).</li>
+            <li>Konsist reads source files, not compiled code, so Gradle must be told which sources it reads, or the rules don&rsquo;t run again after a change.</li>
+            <li>A rule can stop working without failing: until Konsist 1.0, Opira&rsquo;s layer rules did not enforce which layers each may use, and still passed (<a href="evidence.html#could-not-fail">Evidence 8</a>).</li>
           </ul>
         </section>
       </div>
@@ -302,7 +333,7 @@ domainScope
       <ul>
         <li><strong>Ports and adapters, or hexagonal architecture.</strong> <a href="https://alistair.cockburn.us/hexagonal-architecture/">Alistair Cockburn&rsquo;s pattern</a>, published in 2005: an application driven by users, programs, tests or scripts alike, developed and tested apart from its databases and devices.</li>
         <li><strong>Functional core, imperative shell.</strong> Gary Bernhardt&rsquo;s idea, from the <a href="https://www.destroyallsoftware.com/talks/boundaries"><em>Boundaries</em> talk</a> and a <a href="https://www.destroyallsoftware.com/screencasts/catalog/functional-core-imperative-shell">Destroy All Software screencast</a> (2012): decisions in pure functions, side effects in a thin shell. Opira&rsquo;s single-function ports and in-memory tests point the same way, without a strict split.</li>
-        <li><strong><a href="https://arrow-kt.io/">Arrow</a>.</strong> The Kotlin library behind Opira&rsquo;s typed errors.</li>
+        <li><strong><a href="https://arrow-kt.io/">Arrow</a>.</strong> The Kotlin library behind Opira&rsquo;s typed errors, and its retries, circuit breakers and sagas.</li>
         <li><strong><a href="https://docs.konsist.lemonappdev.com/">Konsist</a>.</strong> The Kotlin library behind Opira&rsquo;s architecture tests. For Java code, <a href="https://www.archunit.org/">ArchUnit</a> does a similar job.</li>
         <li><strong><a href="https://kotlinlang.org/docs/context-parameters.html">Kotlin context parameters</a>.</strong> The official documentation; how Opira uses them is in <a href="#context">concept 2</a>.</li>
       </ul>
