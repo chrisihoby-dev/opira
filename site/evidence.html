@@ -34,7 +34,7 @@
     <p class="lead">These numbers come from this code base&rsquo;s own history. They are an illustration, not proof: one code base, one author, and no version built another way to compare with.</p>
 
     <div class="note">
-      <p><strong>About the history.</strong> The changes below were measured on the project&rsquo;s history before publication. The public repository starts without that history, so these commits cannot be opened here. A <a href="#demo">demonstration change</a>, the first one made after publication, lets you check one swap yourself.</p>
+      <p><strong>About the history.</strong> Sections 1 to 5 were measured on the project&rsquo;s history before publication. The public repository starts without that history, so those commits cannot be opened here. Sections 6 to 9 come from later changes, made in this repository. A <a href="#demo">demonstration change</a>, the first one made after publication, lets you check one swap yourself.</p>
     </div>
 
     <h2 id="adding">1. Adding a source: Books to Scrape</h2>
@@ -133,6 +133,12 @@
     <p>The scraper&rsquo;s rule, &ldquo;scraper-app - application layer does not depend on adapters or infrastructure&rdquo;, lists for each layer the layers it may use. With Konsist 0.18.1 those lists were not enforced: an adapter import planted in one of the scraper&rsquo;s ports left the rule green. Another rule, &ldquo;application ports carry no SDK, adapter or infrastructure types&rdquo;, failed on the same import, and the scraper&rsquo;s application layer holds only ports, so nothing could have slipped through.</p>
     <p>Konsist 1.0.0-beta.1 enforces the lists, and requires every file it checks to sit in a layer. Its first run found a scraper port using a type from the book core that the rule had never listed, and 23 files in no layer: the two services&rsquo; entry points and the book API&rsquo;s maintenance tools. The rules now declare them (<a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a>), and the same planted import fails the build.</p>
     <p><strong>The lesson.</strong> A rule that has never failed may not be able to. Planting the mistake it forbids is how to find out, for a rule as for a test (<a href="#green-test">section 6</a>).</p>
+
+    <h2 id="unconditioned">9. Two status changes without a condition</h2>
+    <p>Sessions are shared between instances, so their status changes are conditional updates (<a href="concepts.html#leases">Concepts 7</a>). Two were not. Recovery fails a session it reads as abandoned in <code>PENDING</code>. If a worker started that session between the read and the write, the failure could land on the running session. The running harvest would then find the session <code>FAILED</code> and stop, and its failure handler paused it, unconditionally. A session recovery had failed could come back as one to resume.</p>
+    <p>Both races need a session left pending for over a minute to start while recovery runs, and no run showed them. We found them by reading, while checking two sentences of this site.</p>
+    <p><strong>How we know.</strong> A test now plays each race against a real Postgres database, and each failed on the old code: the started session ended <code>FAILED</code> instead of <code>HARVESTING</code>, and the failed one ended <code>PAUSED</code> instead of <code>FAILED</code>. Both changes are now conditional, like the others (<a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/outbound/shared/db/PostgresCollectionSessionRepository.kt"><code>PostgresCollectionSessionRepository.kt</code></a>, <a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/infrastructure/config/ScrapingCollectionModule.kt"><code>ScrapingCollectionModule.kt</code></a>).</p>
+    <p><strong>The lesson.</strong> The atomic updates are a design followed by hand. Nothing in the build checks that a status change carries its condition, so these two compiled and passed every test until someone read them against the design.</p>
 
     <h2 id="bought-cost">What it bought, what it cost</h2>
     <div class="cards two">
