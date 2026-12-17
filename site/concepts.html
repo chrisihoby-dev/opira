@@ -259,7 +259,7 @@ suspend fun handleUserRegistration(
       <p>The collection services are designed to run as several instances at once.</p>
       <ul>
         <li><strong>Leases.</strong> A worker takes a lease on a session before running it. The lease lasts 30 seconds and a watchdog renews it every 10. A worker that loses its lease stops (<a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/StatefulApiIntegrationEngine.kt"><code>StatefulApiIntegrationEngine.kt</code></a>).</li>
-        <li><strong>Atomic updates.</strong> State changes are conditional updates, so two instances cannot both resume the same session: only one update matches, and the other sees <code>false</code> and stops.</li>
+        <li><strong>Atomic updates.</strong> Once a session has started, its status changes are conditional updates, so two instances cannot both resume the same session: only one update matches, and the other sees <code>false</code> and stops. Starting needs no condition: the instance that starts a session already holds its lease.</li>
       </ul>
       <pre><code>CollectionSessionsTable.update({
     (CollectionSessionsTable.id eq sessionId) and (CollectionSessionsTable.status eq expected)
