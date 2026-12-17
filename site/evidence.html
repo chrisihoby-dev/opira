@@ -143,7 +143,7 @@
           <li><strong>The domain does not depend on a container:</strong> the same module is wired with Ktor&rsquo;s dependency injection on the server and with Koin on Android.</li>
           <li><strong>Fast rule tests:</strong> the domain tests run in memory, with no containers.</li>
           <li><strong>Enforced boundaries:</strong> 17 Konsist tests fail the build when, for example, a domain module imports a framework.</li>
-          <li><strong>Failures are kept:</strong> books that fail validation go to a triage list with their reasons. All 19 Books to Scrape books land there, because the site gives no author or ISBN.</li>
+          <li><strong>Failures are kept:</strong> books that fail validation go to a triage list with their reasons. All 19 books of a Books to Scrape run (its Poetry category) land there, because the site gives no author or ISBN.</li>
         </ul>
       </section>
       <section class="card neutral" aria-labelledby="cost">
@@ -170,7 +170,7 @@
     </div>
 
     <h2 id="demo">A demonstration you can check</h2>
-    <p>The first change after publication adds a collection source, Crossref (open metadata about books and articles, from publishers): <a href="https://github.com/chrisihoby-dev/opira/commit/6e40c2d7620179cb7a558cbebc5375834e2880c7">its diff</a>. In the domain it adds one line, the value <code>CROSSREF</code>; no use case and no port changes. The rest is the adapter and its tests, the wiring, the request and response DTOs, reading the session back from the database, the web app&rsquo;s form, live view and history, and two lines of the README.</p>
+    <p>The first change after publication adds a collection source, Crossref (open metadata about books and articles, from publishers): <a href="https://github.com/chrisihoby-dev/opira/commit/6e40c2d7620179cb7a558cbebc5375834e2880c7">its diff</a>. In the domain it adds one value, <code>CROSSREF</code>; no use case and no port changes. The rest is the adapter and its tests, the wiring and the source&rsquo;s URL in the configuration, the request and response DTOs and the limits applied on resume, reading the session back from the database, the web app&rsquo;s form, live view and history, and two sentences of the README.</p>
     <p>One outcome we did not plan: Crossref has no covers or summaries, and the catalogue accepts only books with both. Every Crossref book therefore goes to the triage list. The rule applied unchanged to a source it had never seen.</p>
 
     <h2 id="next">Where to go next</h2>
