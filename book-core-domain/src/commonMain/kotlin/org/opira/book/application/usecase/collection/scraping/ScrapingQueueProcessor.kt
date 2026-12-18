@@ -162,7 +162,8 @@ private suspend fun handleBatchScraping(session: WebScrape, pending: List<Scrape
             pauseAndStop(session.id, pauseMessage)
         }
     } catch (cancelled: CancellationException) {
-        // Paused or shut down mid-batch: hand the unfinished items back so a resume does not skip them.
+        // Paused or shut down mid-batch: hand back every item not yet stored, scraped or not, so a resume does not
+        // skip it.
         withContext(NonCancellable) { statePorts.queueRepository.revertProcessingItems(session.id) }
         throw cancelled
     }
@@ -216,6 +217,15 @@ private suspend fun executeScrapingAndIntegration(
         executionPorts.bookStorer(scrapedResults)
     } else {
         ProcessReportModel()
+    }
+
+    // A book is done only once stored. Until this line it stays PROCESSING, so a stop or a crash mid-batch hands it
+    // back to the queue instead of losing it; a crash right after the store collects it again, which the storer
+    // accepts.
+    pending.zip(scrapedResults).forEach { (queuedUrl, result) ->
+        if (result is CollectedBook) {
+            statePorts.queueRepository.updateItemStatus(queuedUrl.id, QueuedItemStatus.COMPLETED, null)
+        }
     }
 
     statePorts.sessionRepository.incrementSessionCounts(
@@ -289,9 +299,8 @@ private suspend fun scrapeSingleUrl(
     }
 
     when (mappedResult) {
-        is CollectedBook -> {
-            statePorts.queueRepository.updateItemStatus(queuedUrl.id, QueuedItemStatus.COMPLETED, null)
-        }
+        // Stays PROCESSING: marked COMPLETED once the batch is stored (executeScrapingAndIntegration).
+        is CollectedBook -> Unit
         is AccessRefusedError -> {
             val errorMsg = mappedResult.error
             logger.e { "Access refused: $errorMsg" }

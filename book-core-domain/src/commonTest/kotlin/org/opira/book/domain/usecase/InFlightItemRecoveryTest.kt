@@ -57,15 +57,20 @@ private fun scrapingStatePorts(repo: FakeCollectionSessionRepository): ScrapingS
     override val leaseManager = ALWAYS_LEASED
 }
 
-private fun scrapingExecutionPorts(converter: ScopedUrlToScrapedItemConverter): ScrapingExecutionPorts =
+private fun scrapingExecutionPorts(
+    converter: ScopedUrlToScrapedItemConverter,
+    bookStorer: CollectedBookStorer = CollectedBookStorer { books ->
+        ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size)
+    },
+): ScrapingExecutionPorts =
     object : ScrapingExecutionPorts {
         override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
         override val converter = converter
-        override val bookStorer = CollectedBookStorer { books ->
-            ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size)
-        }
+        override val bookStorer = bookStorer
         override val failureHandler = HarvestingFailureHandler { _, _ -> }
     }
+
+private fun collectedBook(url: String) = CollectedBook(BookInfo.ScrapedBookInfo(id = url, title = "Book"))
 
 private fun searchTarget() = CollectionTarget.WebScrape.SearchSession(
     initiatedBy = "admin-123",
@@ -159,6 +164,64 @@ class InFlightItemRecoveryTest : BehaviorSpec({
 
             Then("every claimed item is returned to PENDING, none is left PROCESSING") {
                 repo.queuedItems.values.map { it.status }.toSet() shouldBe setOf(PENDING)
+            }
+        }
+    }
+
+    Given("an active search session whose batch stops after two of its three books were scraped, before any is stored") {
+        val repo = FakeCollectionSessionRepository()
+        val session = repo.createSession(searchTarget())
+        repo.markHarvestingComplete(session.id, null)
+        repo.updateSessionStatus(session.id, CollectionSessionStatus.IN_PROGRESS)
+        repo.insertQueuedItems(listOf("a", "b", "c").map { scrapeUrl(it, session.id, PENDING) })
+        val stored = mutableListOf<String>()
+        val recordingStorer = CollectedBookStorer { books ->
+            stored += books.filterIsInstance<CollectedBook>().map { it.bookInfo.id.substringAfterLast("/") }
+            ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size)
+        }
+        var statusesWhileScrapingThird = emptyMap<String, QueuedItemStatus>()
+        val stoppingConverter = ScopedUrlToScrapedItemConverter { scrape ->
+            scrape { route ->
+                if (route.url.endsWith("/c")) {
+                    statusesWhileScrapingThird = listOf("a", "b").associateWith { repo.statusOf(it) }
+                    throw CancellationException("session paused")
+                }
+                collectedBook(route.url)
+            }
+        }
+        val workingConverter = ScopedUrlToScrapedItemConverter { scrape -> scrape { route -> collectedBook(route.url) } }
+
+        When("the worker is stopped while scraping the third, and the session is then resumed") {
+            shouldThrow<CancellationException> {
+                processScrapingQueue(
+                    sessionId = session.id,
+                    statePorts = scrapingStatePorts(repo),
+                    executionPorts = scrapingExecutionPorts(stoppingConverter, recordingStorer),
+                    engineObserver = NO_OP_OBSERVER,
+                )
+            }
+            val storedBeforeResume = stored.toList()
+            val statusesAfterStop = repo.queuedItems.values.map { it.status }.toSet()
+            repo.updateSessionStatus(session.id, CollectionSessionStatus.PAUSED)
+            resumeStatefulScraping(
+                session.id,
+                statePorts = scrapingStatePorts(repo),
+                executionPorts = scrapingExecutionPorts(workingConverter, recordingStorer),
+                engineObserver = NO_OP_OBSERVER,
+            )
+
+            Then("the two scraped books are not marked done before they are stored, so a crash then loses neither") {
+                statusesWhileScrapingThird shouldBe mapOf("a" to PROCESSING, "b" to PROCESSING)
+            }
+
+            Then("the stop stores nothing and hands all three back to the queue") {
+                storedBeforeResume shouldBe emptyList()
+                statusesAfterStop shouldBe setOf(PENDING)
+            }
+
+            Then("the resumed session stores every book of the batch") {
+                stored shouldContainExactlyInAnyOrder listOf("a", "b", "c")
+                repo.queuedItems.values.map { it.status }.toSet() shouldBe setOf(COMPLETED)
             }
         }
     }
