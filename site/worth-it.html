@@ -60,7 +60,7 @@
     </ul>
 
     <h2 id="llm">3. Why it fits working with an LLM</h2>
-    <p>An assistant changing code needs to know what to read, what it must not do, and, quickly, whether its change works. Each concept on this site gives one of those.</p>
+    <p>Of the <a href="index.html#before-code">three things on Home</a>, the first, knowing what the code must do, has to come from people. The other two, once in place, are what an assistant works within. An assistant changing code needs to know what to read, what it must not do, and, quickly, whether its change works. Each concept on this site gives one of those.</p>
     <ol>
       <li><strong>What to read is in the signature.</strong> A use case declares every port it uses in <code>context(...)</code>, and one that needs less declares less (<a href="concepts.html#context">Concepts 2</a>). Opira&rsquo;s SSO signup declares only the storage ports, so it cannot reach the auth server; an assistant asked to change it has the whole of what it depends on in front of it, without opening the classes behind it.
         <pre><code>context(

@@ -69,7 +69,14 @@
       </figure>
     </section>
 
-    <p>Opira is organised around one idea: the business rules sit in the centre, and the databases, web servers, book sources and auth server plug in through small ports. This site explains that idea and shows what it did, and did not, buy us here. Most of those advantages have a price, and in a company the price shows first. <a href="worth-it.html">Is it worth it?</a> weighs the two, and says why the style fits working with an LLM coding assistant.</p>
+    <h2 id="before-code">What comes before the code</h2>
+    <p>Coding assistants make it easy to get working code without reading it, and some projects need nothing more. Code that has to last needs three things no assistant can supply on its own: someone who knows what it must do, a place for every part, and build rules that stop the mistakes that matter before they run. Opira is a worked example of those three, and of what they cost.</p>
+    <ul>
+      <li><strong>Know the business first.</strong> Opira&rsquo;s business rules (a collection session can pause and be resumed by another instance; an incomplete book goes to a triage list instead of being lost) sit at the centre, apart from any framework, and <a href="concepts.html#commands">as types</a> wherever possible. When a new source was added, every one of its books went to the triage list: the catalogue&rsquo;s rule applied, unchanged, to <a href="evidence.html#demo">a source it had never seen</a>.</li>
+      <li><strong>Give every change its place.</strong> Book sources, databases, web servers and the auth server plug into those rules through <a href="concepts.html#ports">small ports</a>. Adding a source has meant new adapters and wiring, and <a href="evidence.html#bought">one line in the domain</a>.</li>
+      <li><strong>Make the build enforce what matters.</strong> Some <a href="concepts.html#rules">build rules</a> are strict on purpose: a change that breaks one fails the build, whoever wrote it, a developer or an assistant. What no rule checks is still read by people: <a href="evidence.html#unconditioned">two of Opira&rsquo;s races</a> compiled and passed every test until someone read them against the design.</li>
+    </ul>
+    <p>The functional variant of ports and adapters is how Opira does the first two in Kotlin: business rules as types, and single-function ports that each use case lists <a href="concepts.html#context">in its signature</a>. <a href="worth-it.html">Is it worth it?</a> weighs the price, and says <a href="worth-it.html#llm">why the style fits working with an assistant</a>.</p>
 
     <h2 id="run-it">Run it</h2>
     <pre class="cmd"><code>docker compose up</code></pre>
@@ -80,9 +87,12 @@
       <section class="card fits" aria-labelledby="fit-yes">
         <h3 id="fit-yes">We expect it to pay when</h3>
         <ul>
-          <li>the rules are complex (here: collection sessions designed to pause, resume and be shared between instances; validation that keeps failures instead of losing them);</li>
+          <li>the business rules are complex, as Opira&rsquo;s are (see <a href="#before-code">What comes before the code</a>);</li>
+          <li>a wrong business rule is costly, as with payments, insurance or health records, so it pays when the compiler lists every case a change must handle and each rule can be tested on its own;</li>
+          <li>the rules must be shown to an auditor or a regulator, and they are easier to trace when they sit in one place, apart from the code that talks to databases and networks;</li>
           <li>the code is long-lived, so enforced boundaries matter more than speed on day one;</li>
-          <li>several integrations change independently (Opira has three collection sources and works with a hosted or a self-hosted auth server);</li>
+          <li>many people change the code, with or without an assistant, and few of them know all of it, so boundaries that fail the build are worth more than ones each person has to remember;</li>
+          <li>several integrations change independently, or one may have to be replaced, such as a vendor or a database (Opira has four collection sources and works with a hosted or a self-hosted auth server);</li>
           <li>several clients share one domain (two backends, a web app and an Android app).</li>
         </ul>
       </section>
@@ -128,7 +138,7 @@
     </div>
 
     <h2 id="claims">What this site does not claim</h2>
-    <p>That the approach is popular, that it is faster to write, that it scales better than another, or how many mistakes it catches. A change that breaks a type or a rule fails the build, whoever wrote it, a developer or an assistant, so that mistake never runs: that is why we think the style suits working with an assistant (see <a href="worth-it.html#llm">Why it fits working with an LLM</a>, and <a href="worth-it.html#limits">what it does not do for you</a>). Opira is one code base by one author, and nothing here was compared with a version built another way. The pages that follow show what we saw, including what it cost.</p>
+    <p>That the approach is popular, that it is faster to write, that it scales better than another, or how many mistakes it catches (see <a href="worth-it.html#limits">what it does not do for you</a>). Opira is one code base by one author, and nothing here was compared with a version built another way. The pages that follow show what we saw, including what it cost.</p>
 
     <h2 id="next">Where to go next</h2>
     <ul class="next">
