@@ -122,17 +122,18 @@
         <h3 id="checked-yes">Checked</h3>
         <ul>
           <li>The Docker stack, started from a clean export and used through the web app.</li>
-          <li>A Books to Scrape collection, run end to end.</li>
+          <li>A Books to Scrape and a Crossref collection, each run end to end.</li>
+          <li>Two scraper instances sharing one database. One was killed mid-collection; the other paused the session within a minute, and once resumed it stored every book. Of two resumes sent at once, one ran.</li>
+          <li>Book search with 50 new users a second, on one machine: 5,825 requests in 70 seconds, none failed.</li>
           <li>The Android app, on one Android 17 emulator.</li>
         </ul>
       </section>
       <section class="card todo" aria-labelledby="checked-no">
         <h3 id="checked-no">Not checked</h3>
         <ul>
-          <li>A Gutenberg collection end to end (its source was failing the day we tried).</li>
+          <li>A Gutenberg collection end to end (its source, Gutendex, was failing or too slow on the days we tried).</li>
           <li>A real Google sign-in.</li>
-          <li>A physical phone.</li>
-          <li>Behaviour under load. The multi-instance design (leases and atomic updates) is a design, not a measured result.</li>
+          <li>Scale: more than two scraper instances, or more traffic than one machine sends to itself.</li>
         </ul>
       </section>
     </div>
