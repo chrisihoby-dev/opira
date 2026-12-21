@@ -9,6 +9,8 @@ group = "org.prj.opira"
 dependencies {
     gatling(projects.shared)
     gatling(projects.commonJvm)
+    // Fallback tokens for the scenarios (accessToken, expiredAccessToken).
+    gatling(testFixtures(projects.commonJvm))
     gatling(libs.kotlinx.serialization.json)
     gatling(libs.mongodb.driver.sync)
 }

@@ -21,7 +21,7 @@ private val detektConfigPath = "config/detekt/detekt.yml"
 // compilations Opira analyses (JVM, KMP JVM and Android targets, the Android app's debug variant, the Gatling sources);
 // each module's `detekt` task depends on the ones it has, so `./gradlew detekt` still runs every rule.
 private val typeResolvedDetektTasks = setOf(
-    "detektMain", "detektTest", "detektGatling",
+    "detektMain", "detektTest", "detektGatling", "detektTestFixtures",
     "detektMainJvm", "detektTestJvm", "detektMainAndroid", "detektHostTestAndroid",
     "detektDebug", "detektDebugUnitTest",
 )
@@ -208,6 +208,7 @@ subprojects {
                 "src/iosMain/kotlin",
                 "src/main/kotlin",
                 "src/test/kotlin",
+                "src/testFixtures/kotlin",
                 "src/commonTest/kotlin",
                 "src/jvmTest/kotlin",
                 "src/androidHostTest/kotlin",

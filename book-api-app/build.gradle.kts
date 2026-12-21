@@ -200,6 +200,7 @@ dependencies {
 
 
     testImplementation(libs.ktor.server.test)
+    testImplementation(testFixtures(projects.commonJvm))
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.kotlin.test.junit5)
     testImplementation(libs.kotest.framework.engine)

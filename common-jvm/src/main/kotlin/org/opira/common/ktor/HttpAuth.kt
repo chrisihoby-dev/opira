@@ -22,7 +22,7 @@ import org.opira.common.adapters.outbound.user.dtos.ApiError
  *
  * Required configuration keys:
  * - `supabase.domain` (a bare host for a hosted project, or a URL with its scheme for a self-hosted stack, see [supabaseIssuer])
- * - `supabase.auth.signingSecret`
+ * - `supabase.auth.signingSecret` (no default: the app does not start without it, see [requiredSecret])
  * - `supabase.auth.standardApiAudience`
  */
 
@@ -46,7 +46,7 @@ fun Application.configureAuth(
     isTokenRevoked: (suspend (String) -> Boolean)? = null
 ) {
     val domain = environment.config.property("supabase.domain").getString()
-    val signingSecret = environment.config.property("supabase.auth.signingSecret").getString()
+    val signingSecret = environment.config.requiredSecret("supabase.auth.signingSecret", "SUPABASE_SIGNING_SECRET")
     val m2mAudience = environment.config.property("supabase.auth.standardApiAudience").getString()
     install(Authentication) {
         jwt("auth-jwt") {
