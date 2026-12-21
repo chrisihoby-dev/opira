@@ -65,17 +65,14 @@ load-tests/
 
 ## 3. How to Launch Load Tests
 
-### Isolating External Services (Mock Supabase Mode)
+### The Book API to Test
 
-When running write-heavy load tests (such as `Admin User Update`), start the backend server with **`MOCK_SUPABASE=true`** to prevent third-party rate limiting (HTTP 429) or data pollution:
+The simulations call a running book API at `baseUrl` (default `http://localhost:8083`, see section 5):
 
-```powershell
-# Windows (PowerShell)
-$env:MOCK_SUPABASE="true"; .\gradlew.bat :book-api-app:run
+* **The Docker stack** is the simplest: `docker compose up` (see the [main README](../README.md)) publishes the book API there, with its secrets and a demo administrator set.
+* **On the host** (`./gradlew :book-api-app:run`), set the variables of section 4 of [`.env.example`](../.env.example) first: the API does not start without `SUPABASE_SIGNING_SECRET` and `SUPABASE_WEBHOOK_SECRET`.
 
-# macOS / Linux
-MOCK_SUPABASE=true ./gradlew :book-api-app:run
-```
+The book search simulations send no token. The erroneous book and admin user update simulations send an administrator's token: pass one issued by the API's auth server with `-DadminToken=...`. Without it they send `accessToken` from `common-jvm`'s test fixtures, made for the module tests: its issuer is `https://test.supabase.co/auth/v1`, so the Docker stack, or any book API using a real auth server, answers `401`.
 
 ### Method A: Automated All-in-One Scripts (Recommended)
 
@@ -116,7 +113,7 @@ Run a full domain suite (`search`, `erroneous`, `admin`, `all`) or a single fast
 
 ### Method B: Direct Gradle Execution
 
-If you already have `book-api-app` running (`./gradlew :book-api-app:run`), you can trigger simulations directly via Gradle:
+With the book API running (see above), you can trigger simulations directly via Gradle:
 
 * **Public Book Search Simulations**:
   ```powershell
@@ -166,7 +163,7 @@ All simulation parameters can be customized dynamically using Java system proper
 | System Property | Description | Default Value | Example Usage |
 | :--- | :--- | :--- | :--- |
 | `baseUrl` | Target API base URL | `http://localhost:8083` | `-DbaseUrl=https://staging.opira.com` |
-| `adminToken` | Custom JWT Bearer token for secured routes | Pre-signed `accessToken` | `-DadminToken=eyJhbGciOi...` |
+| `adminToken` | Custom JWT Bearer token for secured routes | Pre-signed `accessToken` (refused by a real auth server, see section 3) | `-DadminToken=eyJhbGciOi...` |
 | `smokeUsers` | Virtual users for smoke test | `1` | `-DsmokeUsers=5` |
 | `loadUsers` | Public API concurrent users/sec for load test | `50` | `-DloadUsers=100` |
 | `stressUsers` | Public API peak concurrent users/sec for stress test | `200` | `-DstressUsers=500` |
