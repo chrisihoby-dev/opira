@@ -21,9 +21,6 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(libs.kotlin.test.core)
-            implementation(libs.kotlinx.coroutines.test)
-
             implementation(libs.kermit.logger)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.arrow.core)
