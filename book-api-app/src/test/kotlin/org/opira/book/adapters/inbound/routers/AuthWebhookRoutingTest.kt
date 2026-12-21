@@ -1,11 +1,13 @@
 package org.opira.book.adapters.inbound.routers
 
 import io.kotest.assertions.ktor.client.shouldHaveStatus
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.extensions.install
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.extensions.testcontainers.TestContainerProjectExtension
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -15,6 +17,7 @@ import io.ktor.http.HttpStatusCode.Companion.BadRequest
 import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.http.HttpStatusCode.Companion.Unauthorized
 import io.ktor.http.contentType
+import io.ktor.server.config.ApplicationConfigurationException
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.JsonPrimitive
@@ -25,6 +28,7 @@ import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserComm
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserFinder
 import org.opira.bookapi.infrastructure.config.configureContext
 import org.opira.bookapi.infrastructure.config.createMongoDatabase
+import org.opira.common.utils.TEST_WEBHOOK_SECRET
 import org.opira.common.utils.createHttpClientForTesting
 import org.opira.common.utils.createTestConfig
 import org.opira.user.application.ports.outbound.search.UserFinder
@@ -36,7 +40,7 @@ private const val MONGO_PORT = 27017
 private const val DB_NAME = "books-db"
 private const val WEBHOOK_PATH = "/api/v1/webhooks/auth-sync"
 private const val SECRET_HEADER = "X-Webhook-Secret"
-private const val VALID_SECRET = "dev-secret"
+private const val VALID_SECRET = TEST_WEBHOOK_SECRET
 private const val INVALID_SECRET = "wrong-secret"
 private const val TEST_AUTH_ID = "99887766-5544-3322-1100-aabbccddeeff"
 private const val TEST_EMAIL = "sso.user@example.com"
@@ -311,6 +315,34 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
                         }
 
                         response shouldHaveStatus BadRequest
+                    }
+                }
+            }
+        }
+
+        Given("an API started without a usable SUPABASE_WEBHOOK_SECRET") {
+            listOf("not set" to null, "blank" to " ").forEach { (case, secret) ->
+                When("the secret is $case") {
+                    Then("the API refuses to start and names the variable to set") {
+                        val error = shouldThrow<ApplicationConfigurationException> {
+                            testApplication {
+                                environment {
+                                    config = createTestConfig(
+                                        mongoConnectionString, "dummy-role", "dummy-secret", webhookSecret = secret
+                                    )
+                                }
+                                application {
+                                    dependencies.provide { mongoDatabase }
+                                    dependencies.provide { mongoUserCommandRepository }
+                                    dependencies.provide<UserFinder> { userFinder }
+
+                                    configureContext()
+                                    configureUserApiRouting()
+                                }
+                                startApplication()
+                            }
+                        }
+                        error.message shouldContain "SUPABASE_WEBHOOK_SECRET"
                     }
                 }
             }

@@ -22,11 +22,16 @@ fun ApplicationTestBuilder.createHttpClientForTesting(): HttpClient = createClie
     install(Resources)
 }
 
+/** The webhook secret [createTestConfig] sets unless told otherwise; webhook requests in tests send it. */
+const val TEST_WEBHOOK_SECRET = "test-webhook-secret"
+
 fun createTestConfig(
     mongoConnectionString: String = "null",
     serviceRole: String,
     signingSecret: String,
-    supabaseDomain: String = "test.supabase.co"
+    supabaseDomain: String = "test.supabase.co",
+    // null leaves it unset, as in an app started without SUPABASE_WEBHOOK_SECRET.
+    webhookSecret: String? = TEST_WEBHOOK_SECRET,
 ): MapApplicationConfig =
     MapApplicationConfig(
         "database.endpoint" to mongoConnectionString,
@@ -43,7 +48,7 @@ fun createTestConfig(
         "webApi.host" to "localhost",
         "webApi.port" to "8080",
         "api.app-base-url" to "http://localhost:8081",
-        )
+        ).apply { webhookSecret?.let { put("supabase.webhookSecret", it) } }
 
 val appMetadataObject = AppMetaData(
     provider = "someone", providers = listOf("someone"), roles = listOf("admin")

@@ -26,6 +26,7 @@ import org.opira.bookapi.application.adapters.inbound.user.router.userRouting
 import org.opira.bookapi.application.adapters.inbound.user.service.UserService
 import org.opira.bookapi.application.adapters.websocket.NotificationSessionRegisterer
 import org.opira.bookapi.application.adapters.websocket.NotificationSessionUnregisterer
+import org.opira.common.ktor.requiredSecret
 import org.opira.user.application.ports.outbound.notification.UserPresenceTracker
 import org.opira.user.application.usecase.notification.SaveNotificationSettingsUseCase
 import org.opira.user.application.usecase.search.UserSearchUseCase
@@ -80,7 +81,7 @@ fun Application.configureUserApiRouting() {
     val notificationHistoryService: NotificationHistoryService by dependencies
     val userSearchUseCase: UserSearchUseCase by dependencies
     val authenticationService: AuthenticationService by dependencies
-    val webhookSecret = environment.config.propertyOrNull("supabase.webhookSecret")?.getString()?.takeIf { it.isNotBlank() } ?: "dev-secret"
+    val webhookSecret = environment.config.requiredSecret("supabase.webhookSecret", "SUPABASE_WEBHOOK_SECRET")
 
     routing {
         route({
