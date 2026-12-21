@@ -1,5 +1,59 @@
 # Changelog
 
+## [2.1.3](https://github.com/chrisihoby-dev/opira/compare/v2.1.2...v2.1.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **book-api,user-core:** refuse a token when its revocation cannot be checked ([2467968](https://github.com/chrisihoby-dev/opira/commit/246796818d9248f6533fc54a3ac351557f8bd713))
+* **book-api:** name the source in the failure upsert so MongoDB retries concurrent inserts ([ab21d86](https://github.com/chrisihoby-dev/opira/commit/ab21d860d69a4cc7ae8e70961332a9bf3bc23f99))
+* **scraper:** keep a session's status when a harvest fails after another worker changed it ([9dca107](https://github.com/chrisihoby-dev/opira/commit/9dca107eaf756f05eeed8fdbeb68abc658c43a55))
+* **scraper:** keep a session's status when recovery fails it after a worker started it ([d62d24b](https://github.com/chrisihoby-dev/opira/commit/d62d24bce014c3f0812e45099d0b60cdd8b3f602))
+* **scraper:** mark a scraped book done only once it is stored, so a pause or a crash mid-batch no longer loses it ([dcb0ff4](https://github.com/chrisihoby-dev/opira/commit/dcb0ff481f56e3fb037e3dfc5b055fcbf8e478a3))
+* **scraper:** name every source in a session's response, so a new source stops the compile there ([03b2ad3](https://github.com/chrisihoby-dev/opira/commit/03b2ad3fad52c945abc75ad2775a971d391496a1))
+* **scraper:** refuse a token whose auth session has ended ([b98221b](https://github.com/chrisihoby-dev/opira/commit/b98221b91434197cc8be2c8027c60c4deb68e791))
+* stop swallowing CancellationException in 25 runCatching blocks by using Arrow's catch ([599642e](https://github.com/chrisihoby-dev/opira/commit/599642e6975e6ea3abc4dacefa514893daf2c793))
+
+
+### Refactoring
+
+* **book-core,book-api:** checkCover raises its rejections instead of returning Either ([f49099f](https://github.com/chrisihoby-dev/opira/commit/f49099f318dd9f1898ed7ac56da3b679eb6c1f99))
+* **book-core:** check each book into a named result and drop the Ior helper ([09c50b2](https://github.com/chrisihoby-dev/opira/commit/09c50b2b91ddd19fe9f8baf6366dd3dae2627ae5))
+* catch failures with Arrow's catch and forbid runCatching ([713809e](https://github.com/chrisihoby-dev/opira/commit/713809eadcbbb1748fd2d0c9276c4559aa383f75))
+* **user-core:** saga steps raise their errors instead of throwing ([dcadfa5](https://github.com/chrisihoby-dev/opira/commit/dcadfa5957cbebd570b51b73f15aa45cd73f67d1))
+* **user:** give the auth push its own port type so it cannot be swapped with the store ([85838fc](https://github.com/chrisihoby-dev/opira/commit/85838fc7c95b279e7bf5b59b754e63b148d787c0))
+
+
+### Build
+
+* **book-core-domain:** drop two test libraries from the domain's main dependencies ([e7d90cf](https://github.com/chrisihoby-dev/opira/commit/e7d90cf44f33b75574a35905b166f5c5f3306b2f))
+* **deps:** update Arrow to 2.4.0, which jitters every retry delay ([cd5c4bc](https://github.com/chrisihoby-dev/opira/commit/cd5c4bc69aa21ffbe6be38fb309c666ab2de59a0))
+* **deps:** update Konsist to 1.0.0-beta.1 and put every production file in a checked layer ([b3fd474](https://github.com/chrisihoby-dev/opira/commit/b3fd4740b56e4143aba9a8be2d04a67cb1b1ce6e))
+* **deps:** update Mongo driver, Coil, Firebase BoM, Liquibase, Kermit and Gradle ([4614c15](https://github.com/chrisihoby-dev/opira/commit/4614c15951f550d77c276c73287f65bcf007fe65))
+
+
+### Documentation
+
+* **architecture-check:** give today's reason for keeping the unused-import rule beside Detekt's ([cd23afd](https://github.com/chrisihoby-dev/opira/commit/cd23afd6682046d9f5432d189db9a4df30e17f9c))
+* **site:** drop the Detekt gap that Detekt 2.0 closed ([7e8a17e](https://github.com/chrisihoby-dev/opira/commit/7e8a17eace56c05ebed3bbd2032b53dc1195a0a5))
+* **site:** give each Concepts drawback its evidence, and drop one that was not a cost ([d4e4767](https://github.com/chrisihoby-dev/opira/commit/d4e47670472b4a918d54d18078ca1bfbda3c351c))
+* **site:** list what the compiler stops at when a source is added, and what it does not ([a4c106f](https://github.com/chrisihoby-dev/opira/commit/a4c106f234d97a8f31f7098f9d8d9ad2f73dbc9b))
+* **site:** make exercise 2 compile on today's code, and date the exercise times ([54ea6e1](https://github.com/chrisihoby-dev/opira/commit/54ea6e192fc5fa44792e476086a662c3c8472a93))
+* **site:** make the Crossref demonstration and the triage example exact ([e878a43](https://github.com/chrisihoby-dev/opira/commit/e878a43ce1e7b8c8e05adb08567976be61956833))
+* **site:** name all three principles' concepts in the Concepts link caption ([20999df](https://github.com/chrisihoby-dev/opira/commit/20999dfa8d5d52ffe654a57ecffb4d96eb19024a))
+* **site:** open Home with what comes before the code: the business, its place and the build rules ([20a66f8](https://github.com/chrisihoby-dev/opira/commit/20a66f8f40500c9c81a6b9e5bcb3ea0829e2364f))
+* **site:** say how long each experimental feature has been so and what its maintainers plan ([29c318d](https://github.com/chrisihoby-dev/opira/commit/29c318d9d7942849be2b0d6ea34b34d26e60f84e))
+* **site:** say that a session's start is guarded by its lease, not by a conditional update ([38317ac](https://github.com/chrisihoby-dev/opira/commit/38317ac2fa85092783dc0aa7c1e17b25e8f6679a))
+* **site:** say that Opira collects errors where a check can find several, not everywhere ([ed85750](https://github.com/chrisihoby-dev/opira/commit/ed85750818dc4ee28591790797f8a752d58c62c2))
+* **site:** say which libraries the domain depends on, and why Arrow rather than Kotlin's Result ([3cb99d8](https://github.com/chrisihoby-dev/opira/commit/3cb99d81e8a7da4f69afdb57d553fef9f6f70663))
+* **site:** show Arrow's sagas in Concepts 4 and make the context-parameter claims exact ([4fd9c5a](https://github.com/chrisihoby-dev/opira/commit/4fd9c5a5a00d9dd59ad265fe71d4bfc6fff1d930))
+* **site:** show that two ports of one type could be swapped, and check it ([8501ae1](https://github.com/chrisihoby-dev/opira/commit/8501ae17adc23f968c43f1f9b2069879d4b15bac))
+* **site:** show the layer rule that could not fail, and the Konsist beta it needs ([71d16fa](https://github.com/chrisihoby-dev/opira/commit/71d16fab9eb6aaef601c8b900edb00f73dc234d6))
+* **site:** show two status changes that lacked their condition, and say which Evidence sections predate publication ([17524ee](https://github.com/chrisihoby-dev/opira/commit/17524eebb408fc8d6fe520597562596db65c4d1f))
+* **site:** show what each part of the style buys, and claim only what the code shows ([727123d](https://github.com/chrisihoby-dev/opira/commit/727123d4f65736d89aadca3066b7eb88580c40a2))
+* **site:** show what two scraper instances and a load run checked, and what stays unchecked ([abcf85e](https://github.com/chrisihoby-dev/opira/commit/abcf85e4739ca7933926d8b9c3b8d319e5365463))
+* **site:** weigh the style's costs against its benefits, and why it fits LLM-assisted work ([135c02b](https://github.com/chrisihoby-dev/opira/commit/135c02bcd9c02c16365d82ecbbb0dc269556d6cc))
+
 ## [2.1.2](https://github.com/chrisihoby-dev/opira/compare/v2.1.1...v2.1.2) (2026-12-10)
 
 
