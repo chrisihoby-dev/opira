@@ -4,6 +4,7 @@ package org.opira.book.domain.model.book.entity
 
 import arrow.core.raise.ExperimentalRaiseAccumulateApi
 import arrow.core.raise.RaiseAccumulate
+import arrow.core.raise.catch
 import arrow.core.raise.context.ensureOrAccumulate
 import org.opira.book.domain.model.book.model.BaseBookDomainError
 import org.opira.book.domain.model.book.model.BookSource
@@ -66,7 +67,8 @@ internal fun createBookEntityFromCollectedBook(
     bookInfo: BookInfo,
     requiresAuthors: Boolean = false,
 ): BookEntity {
-    val convertedPrice = runCatching { bookInfo.price?.removePrefix("£")?.toFloat() }
+    // A price that does not parse counts as no price, as a missing one does.
+    val convertedPrice = catch({ bookInfo.price?.removePrefix("£")?.toFloat() }) { null }
     ensureOrAccumulate(
         isTextFilled(bookInfo.isbn),
         buildErrorWithId(bookInfo.id, ValidationMessages.ISBN_MISSING)
@@ -107,14 +109,12 @@ internal fun createBookEntityFromCollectedBook(
             buildErrorWithId(bookInfo.id, "Download link for $name must use http or https scheme")
         )
     }
-    if (convertedPrice.isSuccess) {
-        convertedPrice.getOrNull()?.let {
-            ensureOrAccumulate(it > 0) {
-                DomainBaseBookErrorWithId(
-                    id = bookInfo.id,
-                    "Price should be positive (${bookInfo.price})"
-                )
-            }
+    convertedPrice?.let {
+        ensureOrAccumulate(it > 0) {
+            DomainBaseBookErrorWithId(
+                id = bookInfo.id,
+                "Price should be positive (${bookInfo.price})"
+            )
         }
     }
     if (requiresAuthors) {
@@ -134,7 +134,7 @@ internal fun createBookEntityFromCollectedBook(
  */
 private fun createBookEntity(
     bookInfo: BookInfo,
-    convertedPrice: Result<Float?>,
+    convertedPrice: Float?,
 ): BookEntity = BookEntity(
     isbn = bookInfo.isbn.orEmpty(),
     title = bookInfo.title.orEmpty(),
@@ -142,7 +142,7 @@ private fun createBookEntity(
     description = bookInfo.description.orEmpty(),
     categories = bookInfo.category?.split(",")
         ?.map { it.trim() }.orEmpty(),
-    price = convertedPrice.getOrNull() ?: 0.0f,
+    price = convertedPrice ?: 0.0f,
     id = bookInfo.id,
     authors = bookInfo.authors.orEmpty(),
     publishedDate = bookInfo.publishedDate,

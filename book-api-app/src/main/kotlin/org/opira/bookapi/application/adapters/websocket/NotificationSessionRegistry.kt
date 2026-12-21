@@ -1,8 +1,8 @@
 package org.opira.bookapi.application.adapters.websocket
 
+import arrow.core.raise.catch
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.websocket.send
-import kotlinx.coroutines.CancellationException
 import org.opira.common.config.apiJsonConfig
 import org.opira.common.notifier.GlobalMessage
 import org.slf4j.LoggerFactory
@@ -46,11 +46,10 @@ class NotificationSessionRegistry :
         var deliveredAny = false
 
         for (session in activeUserSessions) {
-            val sent = runCatching {
+            val sent = catch({
                 session.send(json)
                 true
-            }.getOrElse { e ->
-                if (e is CancellationException) throw e
+            }) { e ->
                 logger.warn("Failed to send WebSocket frame to user $userId on an active session", e)
                 false
             }

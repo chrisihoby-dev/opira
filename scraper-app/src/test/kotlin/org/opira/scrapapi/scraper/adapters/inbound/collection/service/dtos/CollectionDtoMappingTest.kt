@@ -1,6 +1,5 @@
 package org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos
 
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -101,12 +100,27 @@ class CollectionDtoMappingTest : BehaviorSpec({
             }
         }
 
-        When("a search session carries a data source that scraping does not support") {
-            Then("mapping fails with the offending data source in the message") {
-                val failure = shouldThrow<IllegalStateException> {
-                    searchSession(dataSource = DataSource.GOOGLE_BOOKS).toResponse()
-                }
-                failure.message shouldBe "Invalid data source for search session: GOOGLE_BOOKS"
+        When("each domain source is mapped to the API and back") {
+            val roundTrips = DataSource.entries.associateWith { it.toDto().toDomain() }
+
+            Then("every source has an API value of its own and comes back unchanged") {
+                roundTrips.forEach { (source, back) -> back shouldBe source }
+            }
+        }
+
+        When("a Crossref query session is mapped") {
+            val response = CollectionSession.ApiCollection.SimpleIndexedQuery(
+                id = "c1", initiatedBy = "dana", query = "functional programming", dataSource = DataSource.CROSSREF,
+                concurrency = 1, delayMs = 1200L, status = CollectionSessionStatus.IN_PROGRESS,
+                startedAt = STARTED, endedAt = null, totalHarvested = 0, totalScraped = 0, totalSuccess = 0,
+                totalFailure = 0, externalErrors = 0, isHarvestingComplete = false,
+                pauseReason = null, harvestError = null,
+            ).toResponse()
+
+            Then("it names Crossref as its source") {
+                response.type shouldBe CollectionTypeDto.API
+                response.dataSource shouldBe DataSourceDto.CROSSREF
+                response.searchText shouldBe "functional programming"
             }
         }
 

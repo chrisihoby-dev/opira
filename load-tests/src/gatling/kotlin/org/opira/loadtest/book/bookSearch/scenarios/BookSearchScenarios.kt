@@ -27,7 +27,7 @@ object BookSearchScenarios {
                 .queryParam("pageSize", "#{pageSize}")
                 .queryParam("source", "#{source}")
                 .check(status().`is`(HTTP_STATUS_OK))
-                .check(jsonPath("$.books[0].id").optional().saveAs("firstBookId"))
+                .check(jsonPath("$.items[0].id").optional().saveAs("firstBookId"))
         )
 
     private val getBookDetailChain: ChainBuilder =

@@ -21,6 +21,7 @@
           <li><a href="idea.html">The idea</a></li>
           <li><a href="concepts.html">Concepts</a></li>
           <li><a href="evidence.html" aria-current="page">Evidence</a></li>
+          <li><a href="worth-it.html">Is it worth it?</a></li>
           <li><a href="try-it.html">Try it</a></li>
         </ul>
       </nav>
@@ -33,7 +34,7 @@
     <p class="lead">These numbers come from this code base&rsquo;s own history. They are an illustration, not proof: one code base, one author, and no version built another way to compare with.</p>
 
     <div class="note">
-      <p><strong>About the history.</strong> The changes below were measured on the project&rsquo;s history before publication. The public repository starts without that history, so these commits cannot be opened here. A <a href="#demo">demonstration change</a>, the first one made after publication, lets you check one swap yourself.</p>
+      <p><strong>About the history.</strong> Sections 1 to 5 were measured on the project&rsquo;s history before publication. The public repository starts without that history, so those commits cannot be opened here. Sections 6 to 9 come from later changes, made in this repository. A <a href="#demo">demonstration change</a>, the first one made after publication, lets you check one swap yourself.</p>
     </div>
 
     <h2 id="adding">1. Adding a source: Books to Scrape</h2>
@@ -99,6 +100,46 @@
     </div>
     <p>So this fix did change a port in the domain. Since then, adding an API source needs an adapter, one entry in that map and a value in the <code>DataSource</code> enum, as for a scraping source. Sections 1 and 2 held for what was done, but not for every source we could have added.</p>
 
+    <h2 id="unchecked">5. A boundary nobody checked</h2>
+    <p>Opira&rsquo;s rule was that a route never calls a database adapter directly: it goes through a use case, so the rules in it cannot be bypassed. A review found 16 imports of outbound adapters in 8 inbound files of the book API. Nothing checked the rule, so nothing had failed.</p>
+    <p>Some of the imports were files in the wrong place; others were real gaps. The notification history and the presence updates had no port at all, so the routes called the MongoDB repositories directly.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Change</th><th scope="col" class="num">Imports</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Files moved to the side that uses them</td><td class="num">7</td></tr>
+          <tr><td>A start-up task moved to where the application is assembled</td><td class="num">3</td></tr>
+          <tr class="key"><td><span class="tag port">Ports</span>New ports, for the notification history and the presence updates</td><td class="num">6</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Since then, a Konsist rule, &ldquo;book-api-app - inbound and outbound adapters do not depend on each other&rdquo;, fails the build on the next one (<a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a>).</p>
+    <p><strong>The lesson.</strong> A rule that is only written down drifts, whoever changes the code.</p>
+
+    <h2 id="green-test">6. A test that passed while the code was wrong</h2>
+    <p>The book API saves collected books, and the reasons a book failed validation, with upserts. A test runs 24 workers saving the same 30 pages at once, to show that concurrent saves never fail. It passed for five weeks; then, after a dependency update, it failed once, with a duplicate-key error on the failures collection.</p>
+    <p>The cause was in the code. The failures upsert looked a row up by the book&rsquo;s id alone, while the unique index covers the source and the id. MongoDB settles two conflicting upserts itself only when the filter is an equality match on exactly the fields of the unique index (<a href="https://www.mongodb.com/docs/manual/reference/method/db.collection.update/">the MongoDB manual</a>, &ldquo;Upsert with Duplicate Values&rdquo;), so the conflict reached the code, whose single retry could lose it again. The books upsert named both fields, and never failed.</p>
+    <p><strong>How we know.</strong> With the code&rsquo;s own retry removed and the race repeated 20 times in one run, the fixed filter passed all 20 rounds, and the old filter failed in the third. The fix names both fields (<a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/application/adapters/outbound/persistence/MongoBookFailureRepository.kt"><code>MongoBookFailureRepository.kt</code></a>).</p>
+    <p><strong>The lesson.</strong> The test was right, but most of the time it passed whether the code was right or not. Only making it fail on purpose showed what it checks.</p>
+
+    <h2 id="swapped">7. Two ports that could be swapped</h2>
+    <p>The profile update saves the user to MongoDB, then pushes the profile to the auth server, and stores the old user again if the push fails. Both steps were ports of one type, <code>UserSaver</code>. Swapped where they are wired, the code still compiled, and all 17 tests of the user routes passed, the two update tests among them. The success test still reached MongoDB, through the slot meant for the auth server. The failure test failed at the auth server before MongoDB was touched.</p>
+    <p>The fix gave the push a type of its own, <code>UserAuthSyncer</code> (<a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/ports/outbound/auth/UserPorts.kt"><code>UserPorts.kt</code></a>), and the compiler now refuses the swap in both directions. A Konsist rule, &ldquo;no function takes two context parameters of the same type&rdquo;, fails the build on the next one (<a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a>).</p>
+    <p><strong>The lesson.</strong> A <code>fun interface</code> keeps two ports apart only when their types differ. The style gives you the means; giving each role its own type is still a choice someone has to make.</p>
+
+    <h2 id="could-not-fail">8. A layer rule that could not fail</h2>
+    <p>The scraper&rsquo;s rule, &ldquo;scraper-app - application layer does not depend on adapters or infrastructure&rdquo;, lists for each layer the layers it may use. With Konsist 0.18.1 those lists were not enforced: an adapter import planted in one of the scraper&rsquo;s ports left the rule green. Another rule, &ldquo;application ports carry no SDK, adapter or infrastructure types&rdquo;, failed on the same import, and the scraper&rsquo;s application layer holds only ports, so nothing could have slipped through.</p>
+    <p>Konsist 1.0.0-beta.1 enforces the lists, and requires every file it checks to sit in a layer. Its first run found a scraper port using a type from the book core that the rule had never listed, and 23 files in no layer: the two services&rsquo; entry points and the book API&rsquo;s maintenance tools. The rules now declare them (<a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a>), and the same planted import fails the build.</p>
+    <p><strong>The lesson.</strong> A rule that has never failed may not be able to. Planting the mistake it forbids is how to find out, for a rule as for a test (<a href="#green-test">section 6</a>).</p>
+
+    <h2 id="unconditioned">9. Two status changes without a condition</h2>
+    <p>Sessions are shared between instances, so their status changes are conditional updates (<a href="concepts.html#leases">Concepts 7</a>). Two were not. Recovery fails a session it reads as abandoned in <code>PENDING</code>. If a worker started that session between the read and the write, the failure could land on the running session. The running harvest would then find the session <code>FAILED</code> and stop, and its failure handler paused it, unconditionally. A session recovery had failed could come back as one to resume.</p>
+    <p>Both races need a session left pending for over a minute to start while recovery runs, and no run showed them. We found them by reading, while checking two sentences of this site.</p>
+    <p><strong>How we know.</strong> A test now plays each race against a real Postgres database, and each failed on the old code: the started session ended <code>FAILED</code> instead of <code>HARVESTING</code>, and the failed one ended <code>PAUSED</code> instead of <code>FAILED</code>. Both changes are now conditional, like the others (<a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/outbound/shared/db/PostgresCollectionSessionRepository.kt"><code>PostgresCollectionSessionRepository.kt</code></a>, <a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/infrastructure/config/ScrapingCollectionModule.kt"><code>ScrapingCollectionModule.kt</code></a>).</p>
+    <p><strong>The lesson.</strong> The atomic updates are a design followed by hand. Nothing in the build checks that a status change carries its condition, so these two compiled and passed every test until someone read them against the design.</p>
+
     <h2 id="bought-cost">What it bought, what it cost</h2>
     <div class="cards two">
       <section class="card fits" aria-labelledby="bought">
@@ -107,8 +148,8 @@
           <li><strong>Adding a source stays local:</strong> new adapter files, wiring, and at most one line in the domain (sections 1 and 2), for API sources too since the fix in section 4.</li>
           <li><strong>The domain does not depend on a container:</strong> the same module is wired with Ktor&rsquo;s dependency injection on the server and with Koin on Android.</li>
           <li><strong>Fast rule tests:</strong> the domain tests run in memory, with no containers.</li>
-          <li><strong>Enforced boundaries:</strong> 16 Konsist tests fail the build when, for example, a domain module imports a framework.</li>
-          <li><strong>Failures are kept:</strong> books that fail validation go to a triage list with their reasons. All 19 Books to Scrape books land there, because the site gives no author or ISBN.</li>
+          <li><strong>Enforced boundaries:</strong> 17 Konsist tests fail the build when, for example, a domain module imports a framework.</li>
+          <li><strong>Failures are kept:</strong> books that fail validation go to a triage list with their reasons. All 19 books of a Books to Scrape run (its Poetry category) land there, because the site gives no author or ISBN.</li>
         </ul>
       </section>
       <section class="card neutral" aria-labelledby="cost">
@@ -116,7 +157,7 @@
         <ul>
           <li><strong>Pieces per capability:</strong> every capability goes through a port, an adapter and a wiring line, and usually a use case, including the plain CRUD ones (user profile, notification settings).</li>
           <li><strong>Concepts to learn:</strong> single-method ports bound with <code>::</code>, context parameters, Arrow&rsquo;s typed errors (part of its API is still experimental).</li>
-          <li><strong>Tooling gaps:</strong> Detekt cannot check imports used only by context parameters; a Konsist rule had to replace that check.</li>
+          <li><strong>Tooling gaps:</strong> tools are still catching up with context parameters: the rule against two ports of one type needs Konsist 1.0.0-beta.1, the first version that reads them.</li>
         </ul>
       </section>
     </div>
@@ -125,8 +166,8 @@
     <div class="cards">
       <section class="card todo" aria-label="Not measured">
         <ul>
-          <li>Runtime performance.</li>
-          <li>Behaviour under load: the multi-instance design was not load-tested.</li>
+          <li>Runtime performance, beyond one load run of book search on one machine (<a href="index.html#checked">what we checked</a>).</li>
+          <li>Behaviour under load: the multi-instance design was checked with two instances for correctness, not load-tested.</li>
           <li>Development speed, with or without the architecture.</li>
           <li>How much of the build time the architecture adds, as opposed to Kotlin Multiplatform. The full quality gate takes about 2 minutes on a warm cache on our machine, and a cold Docker build of both backends about 10 minutes.</li>
           <li>Any comparison with another architecture.</li>
@@ -135,13 +176,13 @@
     </div>
 
     <h2 id="demo">A demonstration you can check</h2>
-    <p>The first change after publication adds a collection source, Crossref (open metadata about books and articles, from publishers): <a href="https://github.com/chrisihoby-dev/opira/commit/6e40c2d7620179cb7a558cbebc5375834e2880c7">its diff</a>. In the domain it adds one line, the value <code>CROSSREF</code>; no use case and no port changes. The rest is the adapter and its tests, the wiring, the request and response DTOs, reading the session back from the database, the web app&rsquo;s form, live view and history, and two lines of the README.</p>
+    <p>The first change after publication adds a collection source, Crossref (open metadata about books and articles, from publishers): <a href="https://github.com/chrisihoby-dev/opira/commit/6e40c2d7620179cb7a558cbebc5375834e2880c7">its diff</a>. In the domain it adds one value, <code>CROSSREF</code>; no use case and no port changes. The rest is the adapter and its tests, the wiring and the source&rsquo;s URL in the configuration, the request and response DTOs and the limits applied on resume, reading the session back from the database, the web app&rsquo;s form, live view and history, and two sentences of the README.</p>
     <p>One outcome we did not plan: Crossref has no covers or summaries, and the catalogue accepts only books with both. Every Crossref book therefore goes to the triage list. The rule applied unchanged to a source it had never seen.</p>
 
     <h2 id="next">Where to go next</h2>
     <ul class="next">
       <li><a href="try-it.html">Try it<small>Exercises</small></a></li>
-      <li><a href="concepts.html">Concepts<small>Ports, context, errors</small></a></li>
+      <li><a href="concepts.html">Concepts<small>Ports, context, types, errors, build rules</small></a></li>
     </ul>
   </main>
 

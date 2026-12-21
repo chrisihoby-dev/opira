@@ -1,6 +1,6 @@
 package org.opira.user.application.usecase.search
 
-import kotlin.coroutines.cancellation.CancellationException
+import arrow.core.raise.catch
 import org.opira.user.application.ports.outbound.search.UserFinder
 import org.opira.user.domain.core.EmailFound
 import org.opira.user.domain.core.EmailNotFound
@@ -12,50 +12,45 @@ import org.opira.user.domain.core.UsernameNotFound
 
 class UserSearchUseCase(private val userFinder: UserFinder) {
     suspend fun findUserById(id: String): SearchResponse =
-        runCatching {
+        catch({
             userFinder.findUserById(id) ?: IdNotFound
-        }.getOrElse {
-            if (it is CancellationException) throw it
+        }) {
             return SearchInfraError(it.message.orEmpty())
         }
 
     suspend fun findUserByEmail(email: String): SearchResponse =
-        runCatching {
+        catch({
             userFinder.findUserByEmail(email) ?: EmailNotFound
-        }.getOrElse {
-            if (it is CancellationException) throw it
+        }) {
             return SearchInfraError(it.message.orEmpty())
         }
 
     suspend fun findUserByUsername(username: String): SearchResponse =
-        runCatching {
+        catch({
             userFinder.findUserByUsername(username) ?: UsernameNotFound
-        }.getOrElse {
-            if (it is CancellationException) throw it
+        }) {
             return SearchInfraError(it.message.orEmpty())
         }
 
     suspend fun doesUsernameExist(username: String): SearchResponse =
-        runCatching {
+        catch({
             if (userFinder.doesUsernameExist(username)) {
                 UsernameFound
             } else {
                 UsernameNotFound
             }
-        }.getOrElse {
-            if (it is CancellationException) throw it
+        }) {
             return SearchInfraError(it.message.orEmpty())
         }
 
     suspend fun doesEmailExist(email: String): SearchResponse =
-        runCatching {
+        catch({
             if (userFinder.doesEmailExist(email)) {
                 EmailFound
             } else {
                 EmailNotFound
             }
-        }.getOrElse {
-            if (it is CancellationException) throw it
+        }) {
             return SearchInfraError(it.message.orEmpty())
         }
 }

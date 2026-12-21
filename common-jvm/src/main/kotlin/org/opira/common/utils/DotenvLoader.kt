@@ -1,5 +1,6 @@
 package org.opira.common.utils
 
+import arrow.core.raise.catch
 import java.io.File
 
 private const val OTLP_PORT = 4318
@@ -47,12 +48,12 @@ private fun autoDetectOtlpCollector() {
 
     if (isExplicitlyDisabled) return
 
-    val isCollectorReachable = runCatching {
+    val isCollectorReachable = catch({
         java.net.Socket().use { socket ->
             socket.connect(java.net.InetSocketAddress(OTLP_HOST, OTLP_PORT), OTLP_PROBE_TIMEOUT_MS)
             true
         }
-    }.getOrDefault(false)
+    }) { false }
 
     if (!isCollectorReachable) {
         if (System.getProperty("otel.traces.exporter") == null && System.getenv("OTEL_TRACES_EXPORTER") == null) {

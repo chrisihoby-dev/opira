@@ -1,5 +1,6 @@
 package org.opira.bookapi.infrastructure.config
 
+import arrow.core.raise.catch
 import com.google.auth.oauth2.GoogleCredentials
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
@@ -12,7 +13,7 @@ object FirebaseInitializer {
     private val logger = LoggerFactory.getLogger(javaClass)
 
     fun initialize(serviceAccountPath: String = "service-account.json") {
-        runCatching {
+        catch({
             // Check if already initialized
             if (FirebaseApp.getApps().isNotEmpty()) return
 
@@ -46,7 +47,7 @@ object FirebaseInitializer {
 
             FirebaseApp.initializeApp(options)
             logger.info("Firebase Admin initialized successfully.")
-        }.onFailure { e ->
+        }) { e ->
             logger.error("Failed to initialize Firebase Admin SDK. Push notifications will not work.", e)
         }
     }

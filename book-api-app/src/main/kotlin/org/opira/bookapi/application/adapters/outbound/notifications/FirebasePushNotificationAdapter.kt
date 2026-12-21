@@ -1,11 +1,11 @@
 package org.opira.bookapi.application.adapters.outbound.notifications
 
+import arrow.core.raise.catch
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.AndroidConfig
 import com.google.firebase.messaging.AndroidNotification
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.Message
-import kotlinx.coroutines.CancellationException
 import org.opira.user.application.ports.outbound.notification.PushNotificationPort
 import org.opira.user.domain.core.UserNotification
 import org.opira.user.domain.core.UserNotificationSettings
@@ -40,7 +40,7 @@ class FirebasePushNotificationAdapter(
             return false
         }
 
-        return runCatching {
+        return catch({
             val fcmMessage = Message.builder()
                 .setToken(token)
                 .setNotification(
@@ -68,8 +68,7 @@ class FirebasePushNotificationAdapter(
             val response = firebaseMessagingSender(fcmMessage)
             logger.info("Successfully sent FCM message for notification {}: {}", notification.id, response)
             true
-        }.getOrElse { e ->
-            if (e is CancellationException) throw e
+        }) { e ->
             logger.error("Failed to send FCM push notification to user $userId", e)
             false
         }

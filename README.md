@@ -37,7 +37,8 @@ book sources and the auth server plug in through single-method ports; use cases 
 those ports as Kotlin context parameters, and Arrow's `Raise` carries their typed errors. Konsist
 tests fail the build when a domain module imports a framework. The site covers
 [the idea](https://chrisihoby-dev.github.io/opira/idea.html), [the concepts](https://chrisihoby-dev.github.io/opira/concepts.html),
-[the evidence](https://chrisihoby-dev.github.io/opira/evidence.html) and [exercises](https://chrisihoby-dev.github.io/opira/try-it.html).
+[the evidence](https://chrisihoby-dev.github.io/opira/evidence.html),
+[whether it is worth its cost](https://chrisihoby-dev.github.io/opira/worth-it.html) and [exercises](https://chrisihoby-dev.github.io/opira/try-it.html).
 
 | Module | What it holds |
 |---|---|

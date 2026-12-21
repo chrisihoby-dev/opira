@@ -1,5 +1,6 @@
 package org.opira.scrapapi.scraper.adapters.outbound.shared.db
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.extensions.install
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.extensions.testcontainers.TestContainerProjectExtension
@@ -20,6 +21,7 @@ import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
+import org.opira.book.application.usecase.collection.session.reconcileOrphanedSessions
 import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.CollectionSessionQuery
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus
@@ -313,8 +315,9 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
                     startedAtMs = nowMs - NEWER_SESSION_OFFSET_MS
                 )
 
-                repository.recordSessionFailure(
+                val failed = repository.recordSessionFailure(
                     sessionId = sessionId,
+                    expected = CollectionSessionStatus.IN_PROGRESS,
                     error = failureReason,
                     endedAt = endedAt
                 )
@@ -322,9 +325,40 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
                 val failedSession = repository.getSession(sessionId)
 
                 Then("it marks the session as FAILED with error and endedAt") {
+                    failed.shouldBeTrue()
                     failedSession?.status shouldBe CollectionSessionStatus.FAILED
                     failedSession?.harvestError shouldBe failureReason
                     failedSession?.endedAt shouldNotBe null
+                }
+            }
+
+            When("recovery fails a session it read as abandoned in PENDING, which a worker starts in the meantime") {
+                val sessionId = "session-started-during-recovery"
+                insertSessionRecord(
+                    database = database,
+                    id = sessionId,
+                    status = CollectionSessionStatus.PENDING,
+                    startedAtMs = now().toEpochMilliseconds() - AGED_PENDING_OFFSET_MS
+                )
+
+                // Wired as the application wires recovery; the worker's start lands between recovery's read and its write.
+                val summary = reconcileOrphanedSessions(
+                    fetchActiveSessions = {
+                        repository.getActiveSessions().also {
+                            repository.updateSessionStatus(sessionId, CollectionSessionStatus.HARVESTING)
+                        }
+                    },
+                    pauser = repository,
+                    recordFailure = repository::recordSessionFailure,
+                    leaseRevoker = PostgresActiveSessionLeaseRepository(database),
+                )
+                val session = repository.getSession(sessionId)
+
+                Then("the started session keeps its status and is not counted as failed") {
+                    session?.status shouldBe CollectionSessionStatus.HARVESTING
+                    session?.harvestError shouldBe null
+                    session?.endedAt shouldBe null
+                    summary.failedCount shouldBe 0
                 }
             }
 
@@ -653,7 +687,7 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
                 val timestampRange = repository.getSessions(
                     query(startDate = "2026-03-11T12:00:00Z", endDate = "2026-03-12T11:59:59Z", type = CollectionType.SCRAPE)
                 ).items.map { it.id }
-                val malformed = runCatching { repository.getSessions(query(startDate = "11/03/2026")) }.exceptionOrNull()
+                val malformed = shouldThrow<IllegalArgumentException> { repository.getSessions(query(startDate = "11/03/2026")) }
 
                 Then("they are listed newest first when no filter is given") {
                     unfiltered shouldContainExactly listOf(apiId, "s-new", "s-mid", "s-old")
@@ -686,7 +720,6 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
                 }
 
                 Then("a malformed date is rejected with a clear message") {
-                    malformed.shouldBeInstanceOf<IllegalArgumentException>()
                     malformed.message shouldBe "Invalid date format: 11/03/2026. Expected YYYY-MM-DD or ISO-8601."
                 }
             }

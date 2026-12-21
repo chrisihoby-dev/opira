@@ -1,5 +1,8 @@
 package org.opira.bookapi.application.adapters.outbound.storage
 
+import arrow.core.NonEmptyList
+import arrow.core.raise.catch
+import arrow.core.raise.fold
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
@@ -22,6 +25,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.readByteArray
 import org.opira.book.application.ports.outbound.book.CoverImageSaver
 import org.opira.book.application.ports.outbound.book.CoverSaveResult
+import org.opira.book.domain.model.book.model.CoverRejection
 import org.opira.book.domain.model.book.model.MAX_COVER_BYTES
 import org.opira.book.domain.model.book.model.checkCover
 import org.opira.common.security.isSafePublicUrl
@@ -165,12 +169,13 @@ class HttpCoverArchiver(
         }
     }
 
-    private suspend fun store(host: String, bytes: ByteArray): String? = checkCover(bytes).fold(
-        ifLeft = { reasons ->
+    private suspend fun store(host: String, bytes: ByteArray): String? = fold(
+        block = { checkCover(bytes) },
+        recover = { reasons: NonEmptyList<CoverRejection> ->
             logger.info("No cover copied from {}: {}", host, reasons.joinToString())
             null
         },
-        ifRight = { image ->
+        transform = { image ->
             when (val result = saveCover(image)) {
                 is CoverSaveResult.Stored -> result.path
                 is CoverSaveResult.Failed -> {
@@ -203,7 +208,7 @@ class HttpCoverArchiver(
     }
 
     private fun hostOf(url: String): String? =
-        runCatching { Url(url).host.lowercase() }.getOrNull()?.takeIf { it.isNotBlank() }
+        catch({ Url(url).host.lowercase() }) { null }?.takeIf { it.isNotBlank() }
 }
 
 /**

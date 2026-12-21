@@ -1,5 +1,6 @@
 package org.opira.bookapi.application.adapters.outbound.persistence
 
+import arrow.core.raise.catch
 import com.mongodb.client.model.Filters.and
 import com.mongodb.client.model.Filters.eq
 import com.mongodb.client.model.Filters.ne
@@ -25,7 +26,7 @@ class MongoNotificationSettingsRepository(database: MongoDatabase) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
     suspend fun saveSettings(settings: UserNotificationSettings): NotificationSettingsResponse {
-        return runCatching {
+        return catch({
             // 1. Enforce uniqueness: clear this fcmToken from other users if it is active and not being cleared
             if (settings.fcmToken != null && !settings.clearToken) {
                 collection.updateMany(
@@ -55,7 +56,7 @@ class MongoNotificationSettingsRepository(database: MongoDatabase) {
                 options = ReplaceOptions().upsert(true)
             )
             NotificationSettingsSuccess(toSave.toDomain())
-        }.getOrElse { e ->
+        }) { e ->
             logger.error("Failed to save notification settings for user ${settings.userId}", e)
             NotificationSettingsError(
                 message = "Database error occurred while saving settings.",
@@ -65,9 +66,9 @@ class MongoNotificationSettingsRepository(database: MongoDatabase) {
     }
 
     suspend fun getSettings(userId: String): UserNotificationSettings? {
-        return runCatching {
+        return catch({
             collection.find(eq("userId", userId)).firstOrNull()?.toDomain()
-        }.getOrElse { e ->
+        }) { e ->
             logger.error("Failed to fetch notification settings for user $userId", e)
             null
         }

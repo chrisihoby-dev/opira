@@ -1,5 +1,6 @@
 package org.opira.common.utils
 
+import arrow.core.raise.catch
 import java.net.URI
 import java.util.UUID
 
@@ -21,7 +22,7 @@ fun scrapedBookId(detailUrl: String): String =
  */
 fun normalizedPageKey(detailUrl: String): String {
     val trimmed = detailUrl.trim()
-    val uri = runCatching { URI(trimmed) }.getOrNull()?.takeIf { it.host != null }
+    val uri = catch({ URI(trimmed) }) { null }?.takeIf { it.host != null }
     return if (uri != null) {
         uri.host.lowercase() + uri.rawPath.orEmpty().trimEnd('/')
     } else {

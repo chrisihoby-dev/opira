@@ -1,5 +1,6 @@
 package org.opira.bookapi.infrastructure.db.migrations
 
+import arrow.core.raise.catch
 import com.mongodb.client.MongoDatabase
 import com.mongodb.client.model.IndexModel
 import com.mongodb.client.model.IndexOptions
@@ -54,8 +55,7 @@ class _0004__CreateBookFixIndexes {
     fun rollback(database: MongoDatabase) {
         logger.info("Rolling back book fixer TTL indexes migration...")
         listOf(FIX_USAGE_COLLECTION, FIX_CACHE_COLLECTION).forEach { name ->
-            runCatching { database.getCollection(name).dropIndexes() }
-                .onFailure { logger.warn("Rolling back the book fixer TTL indexes of {} failed.", name, it) }
+            catch({ database.getCollection(name).dropIndexes() }) { logger.warn("Rolling back the book fixer TTL indexes of {} failed.", name, it) }
         }
     }
 }

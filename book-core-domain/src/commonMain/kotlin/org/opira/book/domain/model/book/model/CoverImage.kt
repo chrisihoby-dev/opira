@@ -1,12 +1,11 @@
 package org.opira.book.domain.model.book.model
 
-import arrow.core.Either
 import arrow.core.NonEmptyList
 import arrow.core.nonEmptyListOf
-import arrow.core.raise.either
-import arrow.core.raise.ensure
-import arrow.core.raise.ensureNotNull
-import arrow.core.raise.zipOrAccumulate
+import arrow.core.raise.Raise
+import arrow.core.raise.context.ensure
+import arrow.core.raise.context.ensureNotNull
+import arrow.core.raise.context.zipOrAccumulate
 
 /** The largest cover an admin may upload: 5 MB, the limit the web app already announces. */
 const val MAX_COVER_BYTES = 5 * 1024 * 1024
@@ -89,11 +88,12 @@ class CoverImage internal constructor(val bytes: ByteArray, val format: CoverIma
 
 /**
  * Checks an uploaded file as a cover. An empty file is rejected on that alone; otherwise every problem is reported
- * (too large and not an image can both apply).
+ * (too large and not an image can both apply). The problems are raised as a [NonEmptyList] of [CoverRejection].
  */
-fun checkCover(bytes: ByteArray): Either<NonEmptyList<CoverRejection>, CoverImage> = either {
+context(_: Raise<NonEmptyList<CoverRejection>>)
+fun checkCover(bytes: ByteArray): CoverImage {
     ensure(bytes.isNotEmpty()) { nonEmptyListOf(CoverRejection.EMPTY) }
-    zipOrAccumulate(
+    return zipOrAccumulate(
         { ensure(bytes.size <= MAX_COVER_BYTES) { CoverRejection.TOO_LARGE } },
         { ensureNotNull(CoverImageFormat.of(bytes)) { CoverRejection.UNSUPPORTED_FORMAT } },
     ) { _, format -> CoverImage(bytes, format) }

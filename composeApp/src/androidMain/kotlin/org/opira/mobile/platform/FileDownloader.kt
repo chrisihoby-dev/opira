@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat.RECEIVER_EXPORTED
 import androidx.core.content.ContextCompat.registerReceiver
 import androidx.core.net.toUri
+import arrow.core.raise.catch
 
 actual class FileDownloader(private val context: Context) {
     actual fun downloadBook(url: String, filename: String, mimeType: String) {
@@ -60,7 +61,7 @@ actual class FileDownloader(private val context: Context) {
             if (id != downloadId) return
 
             // Unregistering twice throws; the receiver may already be gone, which is fine.
-            val _ = runCatching { ctx.unregisterReceiver(this) }
+            catch({ ctx.unregisterReceiver(this) }) { }
             val uri = manager.getUriForDownloadedFile(downloadId) ?: return
             val actualMimeType = manager.getMimeTypeForDownloadedFile(downloadId) ?: mimeType
             openDownloadedFile(ctx, uri, actualMimeType)

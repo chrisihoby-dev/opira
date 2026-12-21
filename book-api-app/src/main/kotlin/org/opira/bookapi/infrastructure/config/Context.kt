@@ -53,11 +53,13 @@ fun Application.configureContext(
     }
 
     configureAuth(
-        isTokenRevoked = { rawToken ->
-            val tokenChecker = runCatching { dependencies.resolve<TokenRevocationChecker>() }.getOrNull()
-            tokenChecker?.invoke(sha256Hex(rawToken)) == true
-        }
+        isTokenRevoked = { rawToken -> dependencies.resolve<TokenRevocationChecker>().refuses(rawToken) }
     )
     configureFrameworks(config)
 }
 
+/**
+ * Whether [rawToken] must be refused as revoked. Only a definite "not revoked" lets it through: when the check cannot
+ * tell, the token is refused, so an unreachable store never re-opens a logged-out session.
+ */
+internal suspend fun TokenRevocationChecker.refuses(rawToken: String): Boolean = this(sha256Hex(rawToken)) != false

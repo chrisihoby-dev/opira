@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Is it worth it? | Opira</title>
+  <meta name="description" content="What Opira's functional variant of ports and adapters costs, especially in a company, why we think it is still worth paying, and why it fits working with an LLM coding assistant.">
+  <link rel="icon" type="image/svg+xml" href="img/opira-mark.svg">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the content</a>
+
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html"><img src="img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
+      <nav aria-label="Pages">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="idea.html">The idea</a></li>
+          <li><a href="concepts.html">Concepts</a></li>
+          <li><a href="evidence.html">Evidence</a></li>
+          <li><a href="worth-it.html" aria-current="page">Is it worth it?</a></li>
+          <li><a href="try-it.html">Try it</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <p class="eyebrow">Is it worth it?</p>
+    <h1>Its advantages come at a cost</h1>
+    <p class="lead">Most of what this site shows has a price, and in a company the price shows first. This page says what the cost buys, why we think it is still worth paying, and why working with an LLM coding assistant changes the balance. As on the other pages, this is reasoning about mechanisms you can check in Opira&rsquo;s code, not a measured result.</p>
+
+    <nav class="toc" aria-labelledby="toc-title">
+      <h2 id="toc-title">On this page</h2>
+      <ol>
+        <li><a href="#costs">What the advantages cost, especially in a company</a></li>
+        <li><a href="#still-worth">Why we think it is still worth paying</a></li>
+        <li><a href="#llm">Why it fits working with an LLM</a></li>
+        <li><a href="#limits">What it does not do for you</a></li>
+        <li><a href="#not-measured">What we did not measure, and how you could</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="costs">1. What the advantages cost, especially in a company</h2>
+    <ul>
+      <li><strong>A style to learn.</strong> Single-method ports, context parameters and typed errors are not what most Kotlin teams write. Every reviewer and every new hire has to learn them, and a company that has agreed on a coding style pays for each departure from it: onboarding, hiring, tooling and review.</li>
+      <li><strong>The cost comes first, the benefit later.</strong> Every capability goes through a port, an adapter and a wiring line, plain CRUD included (<a href="evidence.html#cost">what it cost</a>). The benefit shows when something changes, such as a source added or replaced (<a href="evidence.html#bought">what it bought</a>). A team judged on features delivered sees the cost long before the benefit.</li>
+      <li><strong>Recent tools.</strong> Context parameters became stable in Kotlin 2.4 (July 2026), and passing them by name in the wiring uses a compiler option that is still experimental (<code>-Xexplicit-context-arguments</code>); JetBrains plans to make it stable in Kotlin 2.6. Part of Arrow&rsquo;s accumulation API is experimental, and the first Konsist version that reads context parameters is a beta.</li>
+    </ul>
+    <p>Not every advantage costs something: sealed commands and responses, and building from the domain outward, showed no drawback in Opira&rsquo;s code (<a href="concepts.html#commands">Concepts 3</a> and <a href="concepts.html#inside-out">5</a>).</p>
+
+    <h2 id="still-worth">2. Why we think it is still worth paying</h2>
+    <ul>
+      <li><strong>The idea is older than the style.</strong> Keeping business rules apart from databases and devices is Cockburn&rsquo;s ports and adapters (2005); deciding in pure functions and doing the I/O at the edge is Bernhardt&rsquo;s functional core, imperative shell (2012) (<a href="concepts.html#related">related work</a>). The style on this site is one way to write them in Kotlin today; the separation outlives any one way of writing it.</li>
+      <li><strong>It can be adopted in pieces.</strong> The <a href="index.html#pieces">four pieces on Home</a> work alone in an ordinary project. The cheapest are sealed commands and responses, which need no library, and a test that fails the build when the domain imports a framework.</li>
+      <li><strong>The ceremony is the cheap part to write.</strong> Ports, adapters and binding lines follow a model: adding a source is the same few files each time (<a href="try-it.html#add-source">exercise 5</a>). Code that repetitive is what a coding assistant writes well from an existing example. That moves most of the style&rsquo;s cost from writing the code to reviewing it.</li>
+    </ul>
+
+    <h2 id="llm">3. Why it fits working with an LLM</h2>
+    <p>Of the <a href="index.html#before-code">three things on Home</a>, the first, knowing what the code must do, has to come from people. The other two, once in place, are what an assistant works within. An assistant changing code needs to know what to read, what it must not do, and, quickly, whether its change works. Each concept on this site gives one of those.</p>
+    <ol>
+      <li><strong>What to read is in the signature.</strong> A use case declares every port it uses in <code>context(...)</code>, and one that needs less declares less (<a href="concepts.html#context">Concepts 2</a>). Opira&rsquo;s SSO signup declares only the storage ports, so it cannot reach the auth server; an assistant asked to change it has the whole of what it depends on in front of it, without opening the classes behind it.
+        <pre><code>context(
+    uniqueness: UserUniquenessPorts,
+    storage: UserStoragePorts,
+    auth: AuthRegistrationPorts
+)
+suspend fun standardSignUp(
+    command: StandardSignupCommand,
+): SignupBaseResponse
+
+context(storage: UserStoragePorts)
+suspend fun ssoSignUp(
+    command: SsoSignupCommand,
+): SignupBaseResponse</code></pre>
+        <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>SignUpUser.kt</code></a> (bodies left out)</p>
+      </li>
+      <li><strong>A port is one function.</strong> It is small enough to read whole, and a fake is a lambda (<a href="concepts.html#ports">Concepts 1</a>). A repository interface with dozens of methods is neither.</li>
+      <li><strong>The rules that matter fail the build.</strong> A rule in a document can be missed by whoever changes the code, and in Opira one was (<a href="evidence.html#unchecked">a boundary nobody checked</a>). A Konsist test cannot be missed: when a domain file imports a framework, the build fails and names the rule and the file (<a href="try-it.html#break">exercise 3</a>). For an assistant, that is an instruction it can act on, not a convention it has to remember.</li>
+      <li><strong>The compiler gives the to-do list.</strong> Commands and responses are sealed types, and data sources an enum, all handled by exhaustive <code>when</code> expressions (<a href="concepts.html#commands">Concepts 3</a>). Add a value to <code>DataSource</code>, and the compiler stops at the three places that must handle a new source: reading a session back from the database, the pace limits of a resumed session, and the session&rsquo;s response. Giving the response an API value then stops it at the request. Exhaustive <code>when</code> over an enum is common Kotlin; this style makes commands and responses sealed too. Add an outcome to the profile update&rsquo;s <code>UserUpdateResponse</code>, and the compiler stops at the two places that answer it: the book API route and the mobile app&rsquo;s edit-profile screen. What the compiler does not list is a new API source&rsquo;s fetcher, an entry in a map: left out, the source compiles, and its sessions pause on their first page with &ldquo;No API fetcher is wired for&rdquo; the source as their reason.</li>
+      <li><strong>What can fail is in the signature.</strong> With typed errors, the failures a function can report are declared (<code>Raise&lt;Nel&lt;DomainError&gt;&gt;</code>), and its caller decides what to do with them (<a href="concepts.html#errors">Concepts 4</a>). An exception thrown past its caller is easy to write and hard to see in review; a typed error is neither.</li>
+      <li><strong>Checking takes seconds.</strong> The domain tests run in memory, with lambdas for ports: exercise 2 takes about 20 seconds and needs no database (<a href="try-it.html#fakes">exercise 2</a>). An assistant can check each step against the rules, and leave the slower tests against real databases to the adapters.</li>
+    </ol>
+
+    <h2 id="limits">4. What it does not do for you</h2>
+    <ul>
+      <li><strong>It does not write the rules.</strong> The build enforces only what someone turned into a test. A rule that lives only in a document is a wish. Opira had no rule against two ports of one type until swapping two of them passed every test (<a href="evidence.html#swapped">Evidence 7</a>).</li>
+      <li><strong>It does not make a passing test meaningful.</strong> One of Opira&rsquo;s tests passed for five weeks while the code it covered was wrong (<a href="evidence.html#green-test">a test that passed while the code was wrong</a>). A passing test says what it checks, and only making it fail on purpose shows that. The same holds for a rule (<a href="evidence.html#could-not-fail">Evidence 8</a>).</li>
+      <li><strong>It does not review the code.</strong> A small change that the rules have checked is easier to review, but someone still has to read it.</li>
+    </ul>
+
+    <h2 id="not-measured">5. What we did not measure, and how you could</h2>
+    <p>Section 3 says why the style should help an assistant; it does not show that it does. Each measurement it would take needs a comparison that one code base cannot give, so we left them out rather than publish a number that means little.</p>
+    <div class="cards">
+      <section class="card todo" aria-label="Not measured">
+        <ul>
+          <li><strong>Whether an assistant makes better or faster changes in this style than in another.</strong> That needs the same changes made in two code bases that differ in style, and Opira exists in one. To try it on your own code: take a few changes like those on this site (a source added, a rule changed), make them with the same assistant in a project in this style and in one built the usual way, and note for each change how many builds failed before it passed, what the build caught, and what review still found. The two projects will differ in more than style, so read the result as an illustration, as ours is.</li>
+          <li><strong>How long changes take to review, with or without the architecture.</strong> Review time depends on the reviewer and on the change as much as on the code, so it needs many changes and several reviewers. One author reviewing their own code measures nothing.</li>
+          <li><strong>The rest.</strong> What we did not measure about the architecture itself, from runtime performance to development speed, is listed on <a href="evidence.html#not-measured">Evidence</a>.</li>
+        </ul>
+      </section>
+    </div>
+
+    <h2 id="next">Where to go next</h2>
+    <ul class="next">
+      <li><a href="concepts.html">Concepts<small>Ports, context, types, errors, build rules</small></a></li>
+      <li><a href="try-it.html">Try it<small>Exercises</small></a></li>
+    </ul>
+  </main>
+
+  <footer class="site-footer">
+    <p>Opira is open source. <a href="https://github.com/chrisihoby-dev/opira">Source and licence in the repository</a>.</p>
+  </footer>
+</body>
+</html>

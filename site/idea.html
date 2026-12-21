@@ -21,6 +21,7 @@
           <li><a href="idea.html" aria-current="page">The idea</a></li>
           <li><a href="concepts.html">Concepts</a></li>
           <li><a href="evidence.html">Evidence</a></li>
+          <li><a href="worth-it.html">Is it worth it?</a></li>
           <li><a href="try-it.html">Try it</a></li>
         </ul>
       </nav>
@@ -150,12 +151,31 @@ suspend fun startStatefulApiIntegration(session: ApiCollection) { ... }</code></
 
     <h2 id="never-sees">What the domain never sees</h2>
     <p>Ktor, HTTP clients, Gutendex&rsquo;s JSON, SQL, and where the books end up. Replacing Gutendex means writing another adapter for the fetcher port and changing the wiring. That is what the <a href="evidence.html">Evidence</a> page measures.</p>
+    <p>The domain&rsquo;s build declares only Arrow, JetBrains&rsquo; kotlinx libraries for coroutines, dates and I/O, and a logger. Ktor, Exposed, the MongoDB driver and Koin are chosen in the adapters and the wiring, so a domain file that imports one of them does not compile. Arrow is the one choice the style relies on, for typed errors (<a href="concepts.html#errors">concept 4</a>).</p>
+
+    <h2 id="parts">What each part buys</h2>
+    <p>The style is several parts used together. Each makes the compiler or the build catch a different mistake, and each can be used without the others.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Part</th><th scope="col">What no longer compiles or builds</th><th scope="col">Seen in Opira</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Ports declared in <code>context(...)</code></td><td>A function using a port it doesn&rsquo;t declare</td><td>SSO signup declares only the storage ports, so it can&rsquo;t call the auth server (<a href="concepts.html#context">Concepts 2</a>)</td></tr>
+          <tr><td>One <code>fun interface</code> per role</td><td>A port bound where another is expected</td><td>The store and the auth push, swappable until each got its own type (<a href="evidence.html#swapped">Evidence 7</a>)</td></tr>
+          <tr><td>Sealed commands and responses</td><td>A command or an outcome nobody handles</td><td>A new update outcome stops the compile at the book API route and at the mobile edit-profile screen (<a href="concepts.html#commands">Concepts 3</a>)</td></tr>
+          <tr><td>Typed errors with <code>Raise</code></td><td>Reporting only the first problem: each check adds its error to the result, and every one is returned</td><td>A book with three problems reports all three (<a href="concepts.html#errors">Concepts 4</a>). Not caught: a <code>throw</code> inside such a function, since nothing in its type says it throws</td></tr>
+          <tr><td>Konsist and Detekt</td><td>A boundary crossed, two ports of one type, an unused import, Detekt&rsquo;s findings</td><td>17 Konsist rules (<a href="concepts.html#rules">Concepts 8</a>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>All but the last row are compiler errors. Sealed commands and responses need neither a library nor this architecture: an ordinary service can take and return them, which makes them the cheapest part to adopt (see <a href="index.html#pieces">If you can&rsquo;t adopt all of it</a>).</p>
 
     <h2 id="pragmatic">Pragmatic choices</h2>
     <div class="cards">
       <section class="card neutral" aria-label="Pragmatic choices">
         <ul>
-          <li><strong>Ports are grouped to keep signatures short.</strong> Every port has one function, but a use case that needs many of them receives them in groups (<code>ApiIntegrationStatePorts</code>, <code>ApiIntegrationExecutionPorts</code>), as the guidelines allow when capabilities are always used together. The trade-off: a group can give a use case more than it uses. The session repository in the engine&rsquo;s group bundles nine small ports, and the API flow uses five of them.</li>
+          <li><strong>Ports are grouped to keep signatures short.</strong> Every port has one function, but a use case that needs many of them receives them in groups (<code>ApiIntegrationStatePorts</code>, <code>ApiIntegrationExecutionPorts</code>), when the capabilities are always used together. The trade-off: a group can give a use case more than it uses. The session repository in the engine&rsquo;s group bundles nine small ports, and the API flow uses five of them.</li>
           <li><strong>A small use case lives in the wiring.</strong> Starting a session only creates it and launches the work, so it is a short lambda in the DI module rather than a domain function. There are no rules in it to test on their own.</li>
           <li><strong>Thin use cases stay classes.</strong> When a use case is only an entry point over one port, with no rules and no chain of calls, it is a class that receives the port in its constructor. User search offers five lookups over the same <code>UserFinder</code>, so the dependency is declared once rather than five times. Context parameters are kept for use cases with rules and a flow, where seeing each step&rsquo;s ports pays off.</li>
         </ul>
@@ -164,7 +184,7 @@ suspend fun startStatefulApiIntegration(session: ApiCollection) { ... }</code></
 
     <h2 id="next">Where to go next</h2>
     <ul class="next">
-      <li><a href="concepts.html">Concepts<small>Ports, context, errors</small></a></li>
+      <li><a href="concepts.html">Concepts<small>Ports, context, types, errors, build rules</small></a></li>
       <li><a href="evidence.html">Evidence<small>What it bought and cost</small></a></li>
     </ul>
   </main>

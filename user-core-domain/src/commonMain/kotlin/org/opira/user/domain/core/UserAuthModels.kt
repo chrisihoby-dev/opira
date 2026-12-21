@@ -30,9 +30,6 @@ data class RegistrationError(
     val fieldErrors: Map<UserFieldErrorSource, List<String>> = emptyMap()
 ) : RegistrationResponse
 
-class RegistrationException(val registrationError: RegistrationError) :
-    RuntimeException(registrationError.messageErrors.firstOrNull())
-
 data class SignupSuccess(val userId: String, val email: String) : SignupBaseResponse
 enum class UserFieldErrorSource { USERNAME, EMAIL, PASSWORD, LASTNAME, FIRSTNAME, PHONE_NUMBER, ADDRESS, PICTURE, GENERIC }
 

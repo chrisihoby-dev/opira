@@ -7,11 +7,11 @@ import org.junit.jupiter.api.Test
 class CodeHygieneTest {
 
     /**
-     * Detekt's `UnusedImports` stays off: Detekt 1.23 does not parse Kotlin context parameters, so it reports every
-     * import used only in a `context(name: Type)` list (54 false positives when last tried). This text-based check
-     * has no such blind spot: an import is used when its simple name (or alias) appears anywhere outside the import
-     * lines. Imports of operator-convention functions are skipped, since the compiler uses them implicitly
-     * (`by remember` needs `getValue` and `setValue`).
+     * Detekt's `UnusedImport` checks the same thing, context parameters included, and fails the build first. This rule
+     * stays because a reader can break it without Detekt: the site's exercise 3 runs only the architecture tests and
+     * expects it to fail. An import is used when its simple name (or alias) appears anywhere outside the import lines;
+     * imports of operator-convention functions are skipped, since the compiler uses them implicitly (`by remember`
+     * needs `getValue` and `setValue`).
      */
     @Test
     fun `no unused imports`() {

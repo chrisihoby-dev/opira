@@ -1,5 +1,6 @@
 package org.opira.scrapapi.scraper.adapters.outbound.shared.db
 
+import arrow.core.raise.catch
 import kotlin.time.Clock.System.now
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
@@ -37,13 +38,14 @@ class PostgresActiveSessionLeaseRepository(
             .singleOrNull()
 
         if (existingLease == null) {
-            runCatching {
+            catch({
                 ActiveSessionLeasesTable.insert {
                     it[ActiveSessionLeasesTable.sessionId] = sessionId
                     it[ActiveSessionLeasesTable.workerId] = workerId
                     it[ActiveSessionLeasesTable.expiresAt] = expirationTime
                 }
-            }.isSuccess
+                true
+            }) { false }
         } else {
             val existingWorkerId = existingLease[ActiveSessionLeasesTable.workerId]
             val existingExpiresAt = existingLease[ActiveSessionLeasesTable.expiresAt]

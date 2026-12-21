@@ -2,6 +2,7 @@ package org.opira.mobile.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import arrow.core.raise.catch
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -154,14 +155,9 @@ class EditProfileViewModel(
         val bytes = uiState.value.pendingPicture ?: return Result.success(null)
         return when (val userId = sessionManager.userProfile.value?.userId) {
             null -> Result.failure(PictureUploadException("Cannot upload picture: user not authenticated."))
-            else -> runCatching { profilePictureUploader.upload(compressForAvatar(bytes), userId) }.fold(
-                onSuccess = { Result.success(it) },
-                onFailure = { cause ->
-                    Result.failure(
-                        PictureUploadException("Failed to upload profile picture: ${cause.message}", cause)
-                    )
-                }
-            )
+            else -> catch({ Result.success(profilePictureUploader.upload(compressForAvatar(bytes), userId)) }) { cause ->
+                Result.failure(PictureUploadException("Failed to upload profile picture: ${cause.message}", cause))
+            }
         }
     }
 

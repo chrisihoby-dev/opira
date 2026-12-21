@@ -64,12 +64,19 @@ class HexagonalArchitectureTest {
             val applicationPorts = Layer("Application Ports", "org.opira.book.application..")
             val adapters = Layer("Adapters", "org.opira.bookapi.application.adapters..")
             val infrastructure = Layer("Infrastructure", "org.opira.bookapi.infrastructure..")
+            // The maintenance tools (cleanup, cover backfill, enrichment) run from the command line on the same
+            // stores. Nothing in the server depends on them.
+            val maintenance = Layer("Maintenance", "org.opira.bookapi.maintenance..")
+            // The server's main(): this package only, not the ones below it.
+            val entryPoint = Layer("Entry point", "org.opira.bookapi")
 
             domain.dependsOnNothing()
             applicationPorts.dependsOn(domain)
             adapters.dependsOn(applicationPorts, domain)
             // Infrastructure is the wiring layer (Context.kt); it legitimately depends on adapters and domain.
             infrastructure.dependsOn(adapters, applicationPorts, domain)
+            maintenance.dependsOn(adapters, applicationPorts, domain, infrastructure)
+            entryPoint.dependsOn(adapters, infrastructure)
         }
     }
 
@@ -124,13 +131,17 @@ class HexagonalArchitectureTest {
             val scraperApplication = Layer("Scraper Application", "org.opira.scrapapi.scraper.application..")
             val adapters = Layer("Adapters", "org.opira.scrapapi.scraper.adapters..")
             val infrastructure = Layer("Infrastructure", "org.opira.scrapapi.scraper.infrastructure..")
+            // The service's main(): this package only, not the ones below it.
+            val entryPoint = Layer("Entry point", "org.opira.scrapapi.scraper")
 
             domain.dependsOnNothing()
             application.dependsOn(domain)
-            scraperApplication.dependsOn(domain)
+            // A scraper port may use the book core's inbound types: CollectionTargetCheck checks a CollectionTarget.
+            scraperApplication.dependsOn(application, domain)
             adapters.dependsOn(application, scraperApplication, domain)
             // Infrastructure is the wiring layer (Context.kt); it legitimately depends on adapters and application.
             infrastructure.dependsOn(adapters, application, scraperApplication, domain)
+            entryPoint.dependsOn(adapters, application, infrastructure)
         }
     }
 
@@ -268,6 +279,24 @@ class HexagonalArchitectureTest {
             .files
             .assertFalse {
                 it.packagee?.name?.contains("org.opira.mobile.adapters") == true
+            }
+    }
+
+    // ------------------------------------------------------------------
+    // All modules: the ports a function takes cannot be swapped
+    // ------------------------------------------------------------------
+
+    @Test
+    fun `no function takes two context parameters of the same type`() {
+        // Two context parameters of one type can be swapped where the function is called, and the code still
+        // compiles. The profile update once took the MongoDB store and the auth push as two UserSaver ports;
+        // swapping them in the wiring passed every test. Give each role its own port type instead.
+        Konsist
+            .scopeFromProduction()
+            .functions()
+            .assertFalse { function ->
+                val types = function.contextParameters.map { it.type.text.filterNot(Char::isWhitespace) }
+                types.size != types.toSet().size
             }
     }
 }

@@ -1,7 +1,7 @@
 package org.opira.scrapapi.scraper.adapters.outbound.bookstoscrape
 
+import arrow.core.raise.catch
 import io.ktor.client.HttpClient
-import kotlinx.coroutines.CancellationException
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.domain.model.book.scraped.DataSource
 import org.opira.scrapapi.scraper.adapters.outbound.shared.searchParserLogger
@@ -26,8 +26,7 @@ fun createBooksToScrapeTargetCheck(
     }
     if (wanted.isEmpty()) return@CollectionTargetCheck null
 
-    val categories = runCatching { fetchCategories(rootUrl, selectorsConfig) }.getOrElse { error ->
-        if (error is CancellationException) throw error
+    val categories = catch({ fetchCategories(rootUrl, selectorsConfig) }) { error ->
         searchParserLogger.warn("Could not read the books.toscrape.com categories to check '$wanted': ${error.message}")
         return@CollectionTargetCheck null
     }

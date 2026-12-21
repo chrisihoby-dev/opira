@@ -1,9 +1,9 @@
 package org.opira.scrapapi.scraper.adapters.outbound.shared
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondOk
@@ -228,10 +228,8 @@ class CollectedBookCollectorTest : BehaviorSpec({
         val collector = CollectedBookCollector(idleHttpClient()) { throw CancellationException("scraping stopped") }
 
         When("a batch is stored") {
-            val outcome = runCatching { collector(listOf(CollectedBook(ScrapedBookInfo(id = "a")))) }
-
             Then("the cancellation is rethrown, not turned into a fallback report") {
-                outcome.exceptionOrNull().shouldBeInstanceOf<CancellationException>()
+                shouldThrow<CancellationException> { collector(listOf(CollectedBook(ScrapedBookInfo(id = "a")))) }
             }
         }
     }

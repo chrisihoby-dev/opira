@@ -1,5 +1,6 @@
 package org.opira.bookapi.application.adapters.inbound.book.service
 
+import arrow.core.raise.catch
 import org.opira.book.application.ports.inbound.book.BooksValidationResult.PartialValidationSuccess
 import org.opira.book.application.ports.inbound.book.BooksValidationResult.ValidationFailure
 import org.opira.book.application.ports.inbound.book.BooksValidationResult.ValidationSuccess
@@ -160,10 +161,10 @@ class BooksRegistrationService(
      * is kept as it is, so validation still rejects it.
      */
     private fun Map<String, String>?.resolvedAgainst(pageUrl: String?): Map<String, String>? {
-        val base = pageUrl?.takeIf { it.isNotBlank() }?.let { runCatching { URI(it) }.getOrNull() }
+        val base = pageUrl?.takeIf { it.isNotBlank() }?.let { catch({ URI(it) }) { null } }
         return if (this == null || base == null) this else mapValues { (_, link) -> base.resolveOrKeep(link) }
     }
 
     private fun URI.resolveOrKeep(link: String): String =
-        if (link.isBlank()) link else runCatching { resolve(link.trim()).toString() }.getOrDefault(link)
+        if (link.isBlank()) link else catch({ resolve(link.trim()).toString() }) { link }
 }

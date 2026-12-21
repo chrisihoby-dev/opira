@@ -21,7 +21,7 @@ import org.opira.book.application.ports.outbound.collection.session.CollectionQu
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
 import org.opira.book.application.ports.outbound.collection.session.SessionRuntimeRecorder
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
-import org.opira.book.domain.model.book.scraped.CollectionSessionStatus
+import org.opira.book.domain.model.book.scraped.PAUSABLE_STATUSES
 import org.opira.book.domain.model.book.scraped.toPauseMessage
 import org.opira.common.routes.BookProcessing.CollectedBooksIntegration
 import org.opira.scrapapi.scraper.adapters.inbound.collection.strategy.scraping.ScrapingCollectionStrategy
@@ -32,6 +32,10 @@ import org.opira.scrapapi.scraper.adapters.outbound.bookstoscrape.createBooksToS
 import org.opira.scrapapi.scraper.adapters.outbound.shared.CollectedBookCollector
 import org.opira.scrapapi.scraper.adapters.outbound.shared.telemetry.withSpan
 import org.opira.scrapapi.scraper.application.ports.outbound.catalog.CollectionTargetCheck
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
+
+private val logger: Logger = LoggerFactory.getLogger("ScrapingCollectionModule")
 
 private const val QUALIFIER_SCRAP = "scrap"
 private const val QUALIFIER_BOOKS_TO_SCRAPE = "books-to-scrape"
@@ -81,7 +85,9 @@ fun DependencyRegistry.scrapingCollectionModule(config: AppConfig) {
 
 /**
  * The scraping strategy of one source. A harvest failure pauses the session with the error as its reason, since every
- * source can resume its harvest.
+ * source can resume its harvest. The pause is one conditional update: a status set elsewhere since the harvest began
+ * (failed by another worker's recovery, completed, paused by an admin) is kept, and the observer hears of the pause
+ * only if it happened.
  */
 private suspend fun DependencyResolver.scrapingStrategy(
     name: String,
@@ -93,8 +99,11 @@ private suspend fun DependencyResolver.scrapingStrategy(
     val scrapingObserver = resolve<ScrapingEngineObserver>()
     val harvestFailureHandler = HarvestingFailureHandler { sessionId, error ->
         val pauseMessage = error.toPauseMessage("Harvesting interrupted by error")
-        sessionRepository.updateSessionStatus(sessionId, CollectionSessionStatus.PAUSED, pauseMessage)
-        scrapingObserver.onSessionPaused(sessionId)
+        if (sessionRepository.compareAndPause(sessionId, expectedAnyOf = PAUSABLE_STATUSES, pauseReason = pauseMessage)) {
+            scrapingObserver.onSessionPaused(sessionId)
+        } else {
+            logger.warn("Session {} is gone or no longer pausable; not pausing. Reason: {}", sessionId, pauseMessage)
+        }
     }
     val queueRepo = resolve<CollectionQueueRepository>()
     val leaseRepo = resolve<ActiveSessionLeaseRepository>()

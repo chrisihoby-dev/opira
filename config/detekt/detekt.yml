@@ -44,6 +44,14 @@ potential-bugs:
     active: false
 
 style:
+  ForbiddenMethodCall:
+    active: true
+    # Only this list applies: detekt's default methods are not added back.
+    methods:
+      - reason: 'runCatching catches every Throwable, CancellationException included. Use Arrow''s catch (arrow.core.raise.catch), which lets cancellation and fatal errors through, or Kotest''s shouldThrow in tests.'
+        value: 'kotlin.runCatching'
+    # Gatling's load-test helpers are not part of the product and have no Arrow.
+    excludes: ['**/load-tests/**']
   ForbiddenComment:
     active: false
   ForbiddenVoid:

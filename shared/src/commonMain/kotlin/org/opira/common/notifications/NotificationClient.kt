@@ -1,5 +1,6 @@
 package org.opira.common.notifications
 
+import arrow.core.raise.catch
 import co.touchlab.kermit.Logger
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.webSocket
@@ -51,7 +52,7 @@ class NotificationClient(
         job = appScope.launch(dispatcher) {
             var retryDelay = INITIAL_RETRY_DELAY_MS
             while (isActive) {
-                runCatching {
+                catch({
                     // Use the default host/port from httpClient but change protocol to ws
                     httpClient.webSocket(
                         method = HttpMethod.Get,
@@ -64,7 +65,7 @@ class NotificationClient(
                         for (frame in incoming) {
                             if (frame is Frame.Text) {
                                 val text = frame.readText()
-                                runCatching {
+                                catch({
                                     val globalMessage = json.decodeFromString<GlobalMessage>(text)
                                     val notification = Notification(
                                         id = globalMessage.id.toString(),
@@ -73,13 +74,13 @@ class NotificationClient(
                                     )
                                     notificationRepository.addNotification(notification)
                                     logger.d { "Received and stored notification: ${notification.id}" }
-                                }.onFailure { e ->
+                                }) { e ->
                                     logger.e(e) { "Failed to parse incoming notification: $text" }
                                 }
                             }
                         }
                     }
-                }.onFailure { e ->
+                }) { e ->
                     logger.w(e) { "WebSocket connection dropped or failed. Retrying in ${retryDelay}ms..." }
                 }
 

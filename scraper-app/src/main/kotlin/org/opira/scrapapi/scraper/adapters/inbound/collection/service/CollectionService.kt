@@ -1,5 +1,6 @@
 package org.opira.scrapapi.scraper.adapters.inbound.collection.service
 
+import arrow.core.raise.catch
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.CloseReason.Codes.INTERNAL_ERROR
 import io.ktor.websocket.CloseReason.Codes.NORMAL
@@ -136,7 +137,7 @@ class CollectionService(
     ): CollectionSessionsPagedResponse {
         logger.info("Listing sessions page=$page, pageSize=$pageSize, status=$status, type=$type, dataSource=$dataSource, startDate=$startDate, endDate=$endDate, initiatedBy=$initiatedBy")
         val parsedStatus = status?.let {
-            runCatching { CollectionSessionStatus.valueOf(it.uppercase()) }.getOrNull()
+            catch({ CollectionSessionStatus.valueOf(it.uppercase()) }) { null }
                 ?: throw IllegalArgumentException("Invalid status: $it")
         }
         val pagedResult = listCollectionSessionsUseCase(

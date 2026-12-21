@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat.checkSelfPermission
+import arrow.core.raise.catch
 import java.io.ByteArrayOutputStream
 
 actual class ImagePicker internal constructor(
@@ -72,9 +73,9 @@ actual fun rememberImagePicker(onResult: (ByteArray?) -> Unit): ImagePicker {
 }
 
 private fun Context.readBytes(uri: Uri): ByteArray? =
-    runCatching {
+    catch({
         contentResolver.openInputStream(uri)?.use { it.readBytes() }
-    }.getOrNull()
+    }) { null }
 
 private const val DEFAULT_IMAGE_QUALITY = 90
 

@@ -4,6 +4,7 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
+import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
 import org.opira.user.application.ports.outbound.search.UserFinder
 import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
@@ -11,6 +12,7 @@ import org.opira.user.domain.core.RegistrationError
 import org.opira.user.domain.core.UniquenessCheckResult
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserEntity
+import org.opira.user.domain.core.UserFieldErrorSource
 import org.opira.user.domain.core.UserUpdateError
 import org.opira.user.domain.core.UserUpdateSuccess
 import org.opira.user.domain.core.StandardUpdateUserCommand
@@ -43,7 +45,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
     suspend fun executeUpdate(
         userFinder: UserFinder,
         persistUser: UserSaver,
-        syncUserAuth: UserSaver,
+        syncUserAuth: UserAuthSyncer,
         command: StandardUpdateUserCommand,
     ) = updateUser(
         userFinder = userFinder,
@@ -74,7 +76,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 persistedUser = newUser
                 newUser
             }
-            val syncUserAuth = UserSaver { newUser ->
+            val syncUserAuth = UserAuthSyncer { newUser ->
                 syncedUser = newUser
                 newUser
             }
@@ -98,7 +100,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 lastPersistedUser = newUser
                 newUser
             }
-            val syncUserAuth = UserSaver { _ ->
+            val syncUserAuth = UserAuthSyncer { _ ->
                 RegistrationError(listOf("secondary storage error"))
             }
 
@@ -118,13 +120,67 @@ class UserUpdateUseCaseTest : BehaviorSpec({
             }
         }
 
+        When("auth sync fails and putting the old user back fails too") {
+            var persistCalls = 0
+            val persistUser = UserSaver { newUser ->
+                persistCalls++
+                if (persistCalls == 1) newUser else RegistrationError(listOf("rollback storage error"))
+            }
+            val syncUserAuth = UserAuthSyncer { _ -> RegistrationError(listOf("secondary storage error")) }
+
+            Then("the update still answers with the auth sync error, after trying to put the old user back") {
+                val result = executeUpdate(userFinder, persistUser, syncUserAuth, validationData)
+
+                result.shouldBeInstanceOf<UserUpdateError> {
+                    it.messageErrors shouldBe listOf("secondary storage error")
+                }
+                persistCalls shouldBe EXPECTED_ROLLBACK_PERSIST_CALL_COUNT
+            }
+        }
+
+        When("auth sync fails and putting the old user back throws") {
+            var persistCalls = 0
+            val persistUser = UserSaver { newUser ->
+                persistCalls++
+                if (persistCalls == 1) newUser else error("database unreachable")
+            }
+            val syncUserAuth = UserAuthSyncer { _ -> RegistrationError(listOf("secondary storage error")) }
+
+            Then("the update still answers with the auth sync error, after trying to put the old user back") {
+                val result = executeUpdate(userFinder, persistUser, syncUserAuth, validationData)
+
+                result.shouldBeInstanceOf<UserUpdateError> {
+                    it.messageErrors shouldBe listOf("secondary storage error")
+                }
+                persistCalls shouldBe EXPECTED_ROLLBACK_PERSIST_CALL_COUNT
+            }
+        }
+
+        When("the auth server cannot be reached during auth sync") {
+            val persisted = mutableListOf<UserEntity>()
+            val persistUser = UserSaver { user ->
+                persisted += user
+                user
+            }
+            val syncUserAuth = UserAuthSyncer { _ -> error("auth server unreachable") }
+
+            Then("it answers with the failure and puts the old user back") {
+                val result = executeUpdate(userFinder, persistUser, syncUserAuth, validationData)
+
+                result.shouldBeInstanceOf<UserUpdateError> {
+                    it.messageErrors shouldBe listOf("auth server unreachable")
+                }
+                persisted.map { it.email } shouldBe listOf("new@example.com", "old@example.com")
+            }
+        }
+
         When("persist saver fails") {
             var syncAuthCalled = false
 
             val persistUser = UserSaver { _ ->
                 RegistrationError(listOf("primary storage error"))
             }
-            val syncUserAuth = UserSaver { user ->
+            val syncUserAuth = UserAuthSyncer { user ->
                 syncAuthCalled = true
                 user
             }
@@ -154,7 +210,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 persistedUser = newUser
                 newUser
             }
-            val syncUserAuth = UserSaver { newUser -> newUser }
+            val syncUserAuth = UserAuthSyncer { newUser -> newUser }
 
             Then("it should return UserUpdateSuccess with fallback values applied") {
                 val result = executeUpdate(userFinder, persistUser, syncUserAuth, invalidData)
@@ -203,6 +259,27 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 persistedUser?.phoneNumber shouldBe "123456789" // preserved!
                 persistedUser?.address shouldBe "Old Address" // preserved!
                 persistedUser?.username shouldBe "olduser" // preserved!
+            }
+        }
+    }
+
+    Given("an SsoUpdateUserCommand whose save is refused") {
+        val ssoData = SsoUpdateUserCommand(userId = "uid-123", email = "sso.updated@example.com")
+        val persistUser = UserSaver { _ ->
+            RegistrationError(
+                messageErrors = listOf("email already used"),
+                fieldErrors = mapOf(UserFieldErrorSource.EMAIL to listOf("email already used"))
+            )
+        }
+
+        When("ssoUpdateUser is executed") {
+            val result = ssoUpdateUser(userFinder = userFinder, persistUser = persistUser, command = ssoData)
+
+            Then("it answers with the save's messages and field errors") {
+                result shouldBe UserUpdateError(
+                    messageErrors = listOf("email already used"),
+                    fieldErrors = mapOf(UserFieldErrorSource.EMAIL to listOf("email already used"))
+                )
             }
         }
     }

@@ -27,7 +27,7 @@ object ErroneousBookScenarios {
                 .queryParam("pageSize", "#{pageSize}")
                 .queryParam("source", "#{source}")
                 .check(status().`is`(HTTP_STATUS_OK))
-                .check(jsonPath("$.books[0].id").optional().saveAs("firstErroneousBookId"))
+                .check(jsonPath("$.items[0].id").optional().saveAs("firstErroneousBookId"))
         )
 
     private val getErroneousBookDetailChain: ChainBuilder =

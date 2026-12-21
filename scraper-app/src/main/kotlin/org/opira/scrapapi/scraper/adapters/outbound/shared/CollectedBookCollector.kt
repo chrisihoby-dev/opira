@@ -1,7 +1,7 @@
 package org.opira.scrapapi.scraper.adapters.outbound.shared
 
+import arrow.core.raise.catch
 import io.ktor.client.HttpClient
-import kotlinx.coroutines.CancellationException
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.domain.model.book.model.ProcessReportModel
 import org.opira.book.domain.model.book.scraped.BookInfo.ApiBookInfo
@@ -53,10 +53,9 @@ class CollectedBookCollector(
      * Executes the HTTP POST request to the integration endpoint.
      */
     suspend fun send(collectedBookDtos: List<CollectedBookDto>): IntegrationProcessReport =
-        runCatching {
+        catch({
             authenticatedClient.executeIntegrationPost(collectedBookDtos)
-        }.getOrElse { error ->
-            if (error is CancellationException) throw error
+        }) { error ->
             ScrapLogger.error("Failed to send books to integration API: ${error.message}", error)
             IntegrationProcessReport(
                 bookProcessedCount = collectedBookDtos.size,

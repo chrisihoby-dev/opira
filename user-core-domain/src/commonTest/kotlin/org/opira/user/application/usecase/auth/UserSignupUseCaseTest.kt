@@ -16,6 +16,7 @@ import org.opira.user.application.ports.outbound.auth.UserStoragePorts
 import org.opira.user.application.ports.outbound.auth.UserUniquenessPorts
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
+import org.opira.user.domain.core.SsoSignupCommand
 import org.opira.user.domain.core.UniquenessCheckError
 import org.opira.user.domain.core.UniquenessCheckResult
 import org.opira.user.domain.core.UserFieldErrorSource
@@ -392,5 +393,70 @@ class UserSignupUseCaseTest : BehaviorSpec({
         }
     }
 
+    Given("the auth server cannot be reached during signup") {
+        var saveCalls = 0
+        val signupFn = SignupHandler { _, _, _, _ -> error("auth server unreachable") }
 
+        When("signing up") {
+            val result = executeSignup(
+                emailUniquenessChecker = emailNotFoundFn,
+                userNameUniquenessChecker = usernameNotFoundFn,
+                userSaver = { user ->
+                    saveCalls++
+                    user
+                },
+                signupHandler = signupFn,
+                signupCanceler = signupCanceler,
+                command = StandardSignupCommand(username = "usery", email = "testy@example.com", roles = listOf("user"), password = "pwd")
+            )
+
+            Then("it answers with the failure and stores no user") {
+                result shouldBe SignupError(listOf("auth server unreachable"))
+                saveCalls shouldBe 0
+            }
+        }
+    }
+
+    Given("external signup succeeds but storing the user throws") {
+        var canceledUserId: String? = null
+        val signupFn = SignupHandler { em, _, _, _ -> SignupSuccess(userId = "t-1", email = em) }
+
+        When("signing up") {
+            val result = executeSignup(
+                emailUniquenessChecker = emailNotFoundFn,
+                userNameUniquenessChecker = usernameNotFoundFn,
+                userSaver = { _ -> error("database unreachable") },
+                signupHandler = signupFn,
+                signupCanceler = SignupCanceler { userId -> canceledUserId = userId },
+                command = StandardSignupCommand(username = "usert", email = "testt@example.com", roles = listOf("user"), password = "pwd")
+            )
+
+            Then("it answers with the failure and deletes the account the auth server created") {
+                result shouldBe SignupError(listOf("database unreachable"))
+                canceledUserId shouldBe "t-1"
+            }
+        }
+    }
+
+    Given("an SSO signup whose save is refused") {
+        val storagePorts = object : UserStoragePorts {
+            override val saver = UserSaver { _ ->
+                RegistrationError(
+                    messageErrors = listOf("email already used"),
+                    fieldErrors = mapOf(UserFieldErrorSource.EMAIL to listOf("email already used"))
+                )
+            }
+        }
+
+        When("ssoSignUp is executed") {
+            val result = ssoSignUp(storage = storagePorts, command = SsoSignupCommand(id = "sso-1", email = "sso@example.com"))
+
+            Then("it answers with the save's messages and field errors") {
+                result shouldBe SignupError(
+                    messageErrors = listOf("email already used"),
+                    fieldErrors = mapOf(UserFieldErrorSource.EMAIL to listOf("email already used"))
+                )
+            }
+        }
+    }
 })

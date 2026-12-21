@@ -1,5 +1,6 @@
 package org.opira.book.application.usecase.collection.scraping
 
+import arrow.core.raise.catch
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -57,48 +58,48 @@ suspend fun startStatefulScraping(session: WebScrape) {
     logger.i { "Starting stateful scraping session: ${session.id} on $workerId (type: ${session::class.simpleName})" }
     engineObserver.onSessionStarted(session.id, session::class.simpleName ?: "Unknown")
 
-    runCatching {
-        statePorts.sessionRepository.updateSessionStatus(session.id, HARVESTING)
+    val failure = try {
+        catch({
+            statePorts.sessionRepository.updateSessionStatus(session.id, HARVESTING)
 
-        coroutineScope {
-            val parentJob = coroutineContext[Job]
-            val watchdogJob = launchWatchdog(session.id, workerId, statePorts)
-            launch { recordRuntimeSafely(session.id, statePorts.runtimeRecorder) }
+            coroutineScope {
+                val parentJob = coroutineContext[Job]
+                val watchdogJob = launchWatchdog(session.id, workerId, statePorts)
+                launch { recordRuntimeSafely(session.id, statePorts.runtimeRecorder) }
 
-            val harvestingJob = launch {
-                executeHarvesting(
-                    session = session,
-                    parentJob = parentJob,
-                    statePorts = statePorts,
-                    executionPorts = executionPorts,
-                    engineObserver = engineObserver
-                )
+                val harvestingJob = launch {
+                    executeHarvesting(
+                        session = session,
+                        parentJob = parentJob,
+                        statePorts = statePorts,
+                        executionPorts = executionPorts,
+                        engineObserver = engineObserver
+                    )
+                }
+
+                val queueJob = launch {
+                    processScrapingQueue(
+                        sessionId = session.id,
+                        statePorts = statePorts,
+                        executionPorts = executionPorts,
+                        engineObserver = engineObserver
+                    )
+                }
+
+                try {
+                    harvestingJob.join()
+                    queueJob.join()
+                } finally {
+                    watchdogJob.cancel()
+                }
             }
-
-            val queueJob = launch {
-                processScrapingQueue(
-                    sessionId = session.id,
-                    statePorts = statePorts,
-                    executionPorts = executionPorts,
-                    engineObserver = engineObserver
-                )
-            }
-
-            try {
-                harvestingJob.join()
-                queueJob.join()
-            } finally {
-                watchdogJob.cancel()
-            }
-        }
-    }.onSuccess {
+            null
+        }) { cause -> cause }
+    } finally {
+        // Released on every way out, a cancellation included: `catch` lets the cancellation through.
         statePorts.leaseManager.releaseLease(session.id, workerId)
-        logCompletion(startInstant, session.id, cause = null)
-    }.onFailure { cause ->
-        statePorts.leaseManager.releaseLease(session.id, workerId)
-        if (cause is CancellationException) throw cause
-        logCompletion(startInstant, session.id, cause = cause)
     }
+    logCompletion(startInstant, session.id, cause = failure)
 }
 
 /**
@@ -161,28 +162,28 @@ suspend fun resumeStatefulScraping(sessionId: String) {
         return
     }
 
-    runCatching {
-        returnInFlightItemsToQueue(sessionId, statePorts)
-        coroutineScope {
-            val parentJob = coroutineContext[Job]
-            val watchdogJob = launchWatchdog(sessionId, workerId, statePorts)
-            launch { recordRuntimeSafely(sessionId, statePorts.runtimeRecorder) }
+    try {
+        catch({
+            returnInFlightItemsToQueue(sessionId, statePorts)
+            coroutineScope {
+                val parentJob = coroutineContext[Job]
+                val watchdogJob = launchWatchdog(sessionId, workerId, statePorts)
+                launch { recordRuntimeSafely(sessionId, statePorts.runtimeRecorder) }
 
-            try {
-                executeResumeJobs(
-                    session = session,
-                    newStatus = newStatus,
-                    parentJob = parentJob
-                )
-            } finally {
-                watchdogJob.cancel()
+                try {
+                    executeResumeJobs(
+                        session = session,
+                        newStatus = newStatus,
+                        parentJob = parentJob
+                    )
+                } finally {
+                    watchdogJob.cancel()
+                }
             }
-        }
-    }.onSuccess {
+        }) { }
+    } finally {
+        // Released on every way out, a cancellation included: `catch` lets the cancellation through.
         statePorts.leaseManager.releaseLease(sessionId, workerId)
-    }.onFailure { cause ->
-        statePorts.leaseManager.releaseLease(sessionId, workerId)
-        if (cause is CancellationException) throw cause
     }
 }
 

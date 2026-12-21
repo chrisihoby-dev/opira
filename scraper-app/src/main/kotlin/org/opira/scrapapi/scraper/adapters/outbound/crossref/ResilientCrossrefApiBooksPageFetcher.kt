@@ -1,5 +1,6 @@
 package org.opira.scrapapi.scraper.adapters.outbound.crossref
 
+import arrow.core.raise.catch
 import arrow.resilience.CircuitBreaker
 import arrow.resilience.CircuitBreaker.ExecutionRejected
 import arrow.resilience.CircuitBreaker.OpeningStrategy
@@ -15,7 +16,6 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchQuery
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
@@ -94,12 +94,10 @@ class ResilientCrossrefApiBooksPageFetcher(
         require(query is ApiFetchQuery.SimpleIndexedQuery) { "Crossref is searched with a SimpleIndexedQuery" }
         val offset = query.pageIndex * CROSSREF_ROWS
         if (offset >= CROSSREF_OFFSET_LIMIT) return ApiFetchResult.Success(emptyList(), isLastPage = true)
-        return runCatching {
-            circuitBreaker.protectOrThrow { requestWithRetry(query.query, offset) }
-        }.fold(
-            onSuccess = { response -> resultOf(response, offset) },
-            onFailure = { error -> failureOf(error, query.pageIndex) },
-        )
+        val response = catch({ circuitBreaker.protectOrThrow { requestWithRetry(query.query, offset) } }) { error ->
+            return failureOf(error, query.pageIndex)
+        }
+        return resultOf(response, offset)
     }
 
     private suspend fun requestWithRetry(text: String, offset: Int): HttpResponse = retrySchedule.retry {
@@ -136,7 +134,6 @@ class ResilientCrossrefApiBooksPageFetcher(
         page.items.size < CROSSREF_ROWS || offset + CROSSREF_ROWS >= minOf(page.totalResults, CROSSREF_OFFSET_LIMIT)
 
     private fun failureOf(error: Throwable, pageIndex: Int): ApiFetchResult {
-        if (error is CancellationException) throw error
         return when (error) {
             is ExecutionRejected -> RateLimitExceeded("Crossref requests are on hold after repeated failures (circuit breaker open)")
             is TransientCrossrefException ->

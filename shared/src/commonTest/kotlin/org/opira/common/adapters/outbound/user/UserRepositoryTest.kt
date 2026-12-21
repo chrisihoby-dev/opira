@@ -1,5 +1,6 @@
 package org.opira.common.adapters.outbound.user
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -31,6 +32,7 @@ import org.opira.user.domain.core.UserFieldErrorSource
 import org.opira.user.domain.core.UserRegistration
 import org.opira.user.domain.core.UserUpdateError
 import org.opira.user.domain.core.UserUpdateSuccess
+import kotlin.coroutines.cancellation.CancellationException
 
 private fun encode(response: ApiSingleResponse): String =
     searchApiJsonConfig.encodeToString(ApiSingleResponse.serializer(), response)
@@ -370,6 +372,31 @@ class UserRepositoryTest : BehaviorSpec({
 
             Then("the revocation is reported as not done") {
                 revoked shouldBe false
+            }
+        }
+    }
+
+    Given("a request cancelled while it waits for the backend") {
+        val repository = mockApiClient { throw CancellationException("stopped") }.let { UserRepository(it, it) }
+        val calls: List<Pair<String, suspend () -> Any?>> = listOf(
+            "the e-mail check" to { repository.doesEmailExist("bob@example.org") },
+            "the username check" to { repository.doesUsernameExist("ghost") },
+            "the sign-up" to {
+                repository.signUpUser(UserRegistration(username = "a", email = "a@b.c", userId = "u1", password = "p"))
+            },
+            "the user lookup" to { repository.getUserById("u1") },
+            "the profile update" to { repository.updateUser(UpdateProfilePayload(username = "alice2")) },
+            "the settings update" to {
+                repository.updateNotificationSettings(UpdateNotificationSettingsPayload(fcmToken = "tok"))
+            },
+            "the logout" to { repository.logout() },
+        )
+
+        calls.forEach { (name, call) ->
+            When("$name is cancelled") {
+                Then("the cancellation reaches the caller instead of becoming an error result") {
+                    shouldThrow<CancellationException> { call() }
+                }
             }
         }
     }

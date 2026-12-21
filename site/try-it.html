@@ -21,6 +21,7 @@
           <li><a href="idea.html">The idea</a></li>
           <li><a href="concepts.html">Concepts</a></li>
           <li><a href="evidence.html">Evidence</a></li>
+          <li><a href="worth-it.html">Is it worth it?</a></li>
           <li><a href="try-it.html" aria-current="page">Try it</a></li>
         </ul>
       </nav>
@@ -31,8 +32,8 @@
     <p class="eyebrow">Try it</p>
     <h1>Check the claims yourself</h1>
     <p class="lead">The other pages make claims about this code. These five exercises let you check them on the code itself, in a few minutes each: from watching it work to writing your own rule.</p>
-    <p>Exercises 2 to 4 were run on this code before publication; the times are from our machine.</p>
-    <p>You need Docker for the first exercise, and a JDK 21 for the others. The commands use <code>./gradlew</code>; on Windows, use <code>gradlew.bat</code>.</p>
+    <p>Exercises 2 to 4 were last run on this code on 17 December 2026; the times are from our machine, with Gradle already running.</p>
+    <p>You need Docker for the first exercise, and a JDK 25 for the others. The commands use <code>./gradlew</code>; on Windows, use <code>gradlew.bat</code>.</p>
 
     <nav class="toc" aria-labelledby="toc-title">
       <h2 id="toc-title">On this page</h2>
@@ -69,6 +70,7 @@
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import org.opira.user.application.ports.outbound.auth.AuthAccountChecker
 import org.opira.user.application.ports.outbound.auth.SignupHandler
 import org.opira.user.application.ports.outbound.auth.UserByEmailFinder
 import org.opira.user.application.ports.outbound.auth.UserByUsernameFinder
@@ -87,6 +89,7 @@ class MyBootstrapExerciseTest : BehaviorSpec({
                 findUserByUsername = UserByUsernameFinder { null },
                 saveUser = UserSaver { it },
                 signUpAuth = refusingAuthServer,
+                authAccountExists = AuthAccountChecker { true }, // asked only about an admin that already exists
                 command = BootstrapAdminCommand(email = "admin@example.org", password = "Secret123!", username = "admin")
             )
 
@@ -105,7 +108,7 @@ class MyBootstrapExerciseTest : BehaviorSpec({
         <li>Now let the fake auth server accept: replace the handler with <code>SignupHandler { email, _, _, _ -&gt; SignupSuccess("auth-id-1", email) }</code>, import <code>org.opira.user.domain.core.SignupSuccess</code>, and run the test again.</li>
       </ol>
       <div class="note">
-        <p><strong>What to observe.</strong> No database and no server; about 20 seconds. The first run passes. The second fails with &ldquo;BootstrapAdminCreated(&hellip;) is of type BootstrapAdminCreated but expected BootstrapAdminCreatedWithoutAuthAccount&rdquo;: the rule reacts to what the port answers.</p>
+        <p><strong>What to observe.</strong> No database and no server; about 20 seconds. The first run passes. The second fails with &ldquo;BootstrapAdminCreated(&hellip;) is of type org.opira.user.domain.core.BootstrapAdminCreated but expected org.opira.user.domain.core.BootstrapAdminCreatedWithoutAuthAccount&rdquo;: the rule reacts to what the port answers.</p>
       </div>
     </section>
 
@@ -121,7 +124,7 @@ class MyBootstrapExerciseTest : BehaviorSpec({
         <li>Undo the change.</li>
       </ol>
       <div class="note">
-        <p><strong>What to observe.</strong> Two of the 16 tests fail, both naming the file: &ldquo;domain modules do not import framework or SDK packages&rdquo;, and &ldquo;no unused imports&rdquo;, because the import is not used. Opira added that second rule because Detekt cannot check imports used only by context parameters. The full messages are in <code>architecture-check/build/reports/tests/test/index.html</code>. About 30 seconds.</p>
+        <p><strong>What to observe.</strong> Two of the 17 tests fail, both naming the file: &ldquo;domain modules do not import framework or SDK packages&rdquo;, and &ldquo;no unused imports&rdquo;, because the import is not used. The full messages are in <code>architecture-check/build/reports/tests/test/index.html</code>. About 15 seconds.</p>
       </div>
     </section>
 
@@ -155,7 +158,7 @@ class MyRulesTest {
         <li>Add <code>import kotlinx.coroutines.runBlocking</code> below the <code>package</code> line of <code>user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt</code>, run it again, then undo the change.</li>
       </ol>
       <div class="note">
-        <p><strong>What to observe.</strong> &ldquo;Assert &lsquo;domain modules do not call runBlocking&rsquo; was violated (1 time)&rdquo;, with the file named. A rule from the project&rsquo;s guidelines is now enforced by the build. About 10 seconds.</p>
+        <p><strong>What to observe.</strong> &ldquo;Assert &lsquo;domain modules do not call runBlocking&rsquo; was violated (1 time)&rdquo;, with the file named. A rule that nothing checked is now enforced by the build. About 10 seconds.</p>
       </div>
     </section>
 
@@ -188,7 +191,7 @@ class MyRulesTest {
 
     <h2 id="next">Where to go next</h2>
     <ul class="next">
-      <li><a href="concepts.html">Concepts<small>Ports, context, errors</small></a></li>
+      <li><a href="concepts.html">Concepts<small>Ports, context, types, errors, build rules</small></a></li>
       <li><a href="evidence.html">Evidence<small>What it bought and cost</small></a></li>
     </ul>
   </main>

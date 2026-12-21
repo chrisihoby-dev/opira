@@ -1,5 +1,6 @@
 package org.opira.bookapi.infrastructure.db.migrations
 
+import arrow.core.raise.catch
 import com.mongodb.client.MongoDatabase
 import com.mongodb.client.model.IndexModel
 import com.mongodb.client.model.IndexOptions
@@ -52,8 +53,8 @@ class _0003__CreateRevokedTokenIndexes {
     @Suppress("unused")
     fun rollback(database: MongoDatabase) {
         logger.info("Rolling back revoked token indexes migration...")
-        runCatching {
+        catch({
             database.getCollection(REVOKED_TOKENS_COLLECTION).dropIndexes()
-        }.onFailure { logger.warn("Rolling back the revoked token indexes failed.", it) }
+        }) { logger.warn("Rolling back the revoked token indexes failed.", it) }
     }
 }

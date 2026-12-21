@@ -6,8 +6,8 @@ import arrow.core.raise.ExperimentalRaiseAccumulateApi
 import arrow.core.raise.Raise
 import arrow.core.raise.catch
 import arrow.core.raise.context.accumulate
+import arrow.core.raise.context.raise
 import arrow.core.raise.fold
-import arrow.resilience.Saga
 import arrow.resilience.saga
 import arrow.resilience.transact
 import org.opira.user.application.ports.outbound.auth.AuthRegistrationPorts
@@ -16,7 +16,6 @@ import org.opira.user.application.ports.outbound.auth.UserUniquenessPorts
 import org.opira.user.domain.core.DEFAULT_USER_ROLE
 import org.opira.user.domain.core.DomainError
 import org.opira.user.domain.core.RegistrationError
-import org.opira.user.domain.core.RegistrationException
 import org.opira.user.domain.core.SignupBaseResponse
 import org.opira.user.domain.core.SignupError
 import org.opira.user.domain.core.SignupSuccess
@@ -38,19 +37,12 @@ suspend fun standardSignUp(
         val safeCommand = command.copy(roles = listOf(DEFAULT_USER_ROLE))
         val userEntity = createUserWithValidation(command = safeCommand)
         catch({
-            handleUserRegistration(
-                user = userEntity,
-                password = safeCommand.password,
-            ).transact()
-        }) {
-            when (it) {
-                is RegistrationException -> SignupError(
-                    messageErrors = it.registrationError.messageErrors,
-                    fieldErrors = it.registrationError.fieldErrors
-                )
-                else -> SignupError(listOf(it.message.orEmpty()))
-            }
-        }
+            fold(
+                block = { handleUserRegistration(user = userEntity, password = safeCommand.password) },
+                recover = { error: RegistrationError -> error.toSignupError() },
+                transform = { it },
+            )
+        }) { failure -> SignupError(listOf(failure.message.orEmpty())) }
     }, ::domainErrorsToSignupErrors) { it }
 
 context(storage: UserStoragePorts)
@@ -72,27 +64,22 @@ suspend fun ssoSignUp(
 
         // For SSO, we skip the IdP Saga and just upsert the user to Mongo directly.
         catch({
-            val result = storage.saver(userEntity)
-            if (result is RegistrationError) {
-                throw RegistrationException(result)
+            when (val result = storage.saver(userEntity)) {
+                is RegistrationError -> result.toSignupError()
+                else -> SignupSuccess(userId = command.id, email = command.email)
             }
-            SignupSuccess(userId = command.id, email = command.email)
-        }) {
-            when (it) {
-                is RegistrationException -> SignupError(
-                    messageErrors = it.registrationError.messageErrors,
-                    fieldErrors = it.registrationError.fieldErrors
-                )
-                else -> SignupError(listOf(it.message.orEmpty()))
-            }
-        }
+        }) { failure -> SignupError(listOf(failure.message.orEmpty())) }
     }, ::domainErrorsToSignupErrors) { it }
 
-context(storage: UserStoragePorts, auth: AuthRegistrationPorts)
-fun handleUserRegistration(
+/**
+ * Creates the account on the auth server, then stores the user. When storing is refused, the step raises the
+ * [RegistrationError] and `transact` deletes the account it created before the error reaches the caller.
+ */
+context(_: Raise<RegistrationError>, storage: UserStoragePorts, auth: AuthRegistrationPorts)
+suspend fun handleUserRegistration(
     user: UserEntity,
     password: String?,
-): Saga<SignupBaseResponse> = saga {
+): SignupBaseResponse = saga {
     val signupResponse: SignupBaseResponse = saga({
         auth.handler(
             email = user.email,
@@ -102,26 +89,21 @@ fun handleUserRegistration(
         )
     }) { if (it is SignupSuccess) auth.canceler(it.userId) }
     if (signupResponse is SignupSuccess) {
-        // This step only saves the user, or throws to run the compensation above; its value is not needed.
-        val _ = saga({
-            when (
-                val result = storage.saver(
-                    user.copy(
-                        userId = signupResponse.userId,
-                        email = signupResponse.email,
-                    )
+        saga({
+            val result = storage.saver(
+                user.copy(
+                    userId = signupResponse.userId,
+                    email = signupResponse.email,
                 )
-            ) {
-                is UserEntity -> signupResponse
-                is RegistrationError -> throw RegistrationException(result)
-                else -> signupResponse
-            }
+            )
+            if (result is RegistrationError) raise(result)
         }) { }
     }
 
     signupResponse
+}.transact()
 
-}
+private fun RegistrationError.toSignupError() = SignupError(messageErrors = messageErrors, fieldErrors = fieldErrors)
 
 @OptIn(ExperimentalRaiseAccumulateApi::class)
 context(_: Raise<Nel<DomainError>>, uniqueness: UserUniquenessPorts)

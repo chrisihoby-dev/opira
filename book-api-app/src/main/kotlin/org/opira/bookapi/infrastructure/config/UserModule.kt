@@ -1,5 +1,6 @@
 package org.opira.bookapi.infrastructure.config
 
+import arrow.core.raise.catch
 import io.ktor.server.plugins.di.DependencyRegistry
 import io.ktor.server.plugins.di.resolve
 import org.opira.bookapi.application.adapters.inbound.auth.service.AuthenticationService
@@ -37,6 +38,7 @@ import org.opira.user.application.ports.outbound.auth.AuthRegistrationPorts
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
 import org.opira.user.application.ports.outbound.auth.SignupCanceler
 import org.opira.user.application.ports.outbound.auth.SignupHandler
+import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
 import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UserStoragePorts
 import org.opira.user.application.ports.outbound.auth.UserUniquenessPorts
@@ -74,13 +76,15 @@ import org.opira.user.domain.core.UniquenessCheckError
 import org.opira.user.domain.core.UniquenessCheckResult
 
 private fun mongoBackedEmailChecker(userFinder: UserFinder) = EmailUniquenessChecker { email ->
-    runCatching { userFinder.doesEmailExist(email) }
-        .fold(::UniquenessCheckResult) { UniquenessCheckError(it.message ?: "Failed to verify email uniqueness") }
+    catch({ UniquenessCheckResult(userFinder.doesEmailExist(email)) }) {
+        UniquenessCheckError(it.message ?: "Failed to verify email uniqueness")
+    }
 }
 
 private fun mongoBackedUsernameChecker(userFinder: UserFinder) = UsernameUniquenessChecker { username ->
-    runCatching { userFinder.doesUsernameExist(username) }
-        .fold(::UniquenessCheckResult) { UniquenessCheckError(it.message ?: "Failed to verify username uniqueness") }
+    catch({ UniquenessCheckResult(userFinder.doesUsernameExist(username)) }) {
+        UniquenessCheckError(it.message ?: "Failed to verify username uniqueness")
+    }
 }
 
 private const val TEST_EMAIL_SUFFIX = "@opira.test"
@@ -194,7 +198,7 @@ fun DependencyRegistry.userModule(
         val mongoUserCommandRepository = resolve<MongoUserCommandRepository>()
         val supabaseAuthRepository = resolve<SupabaseAuthRepository>()
 
-        val authSyncSaver = UserSaver { user ->
+        val authSyncer = UserAuthSyncer { user ->
             if (user.email.endsWith(TEST_EMAIL_SUFFIX)) {
                 user
             } else {
@@ -207,7 +211,7 @@ fun DependencyRegistry.userModule(
                 is StandardUpdateUserCommand -> standardUpdateUser(
                     userFinder = userFinder,
                     persistUser = UserSaver(mongoUserCommandRepository::saveUser),
-                    syncUserAuth = authSyncSaver,
+                    syncUserAuth = authSyncer,
                     emailUniquenessChecker = mongoBackedEmailChecker(userFinder),
                     usernameUniquenessChecker = mongoBackedUsernameChecker(userFinder),
                     command = command

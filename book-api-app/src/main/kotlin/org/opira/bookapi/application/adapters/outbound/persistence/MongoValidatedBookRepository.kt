@@ -1,5 +1,6 @@
 package org.opira.bookapi.application.adapters.outbound.persistence
 
+import arrow.core.raise.catch
 import com.mongodb.client.model.Filters
 import com.mongodb.client.model.Filters.and
 import com.mongodb.client.model.Filters.empty
@@ -78,10 +79,10 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
      */
     suspend fun saveBooks(books: List<BookEntity>): BooksOperationResponse {
         validatedBookLogger.debug("Saving ${books.size} validated books to DB")
-        val result = runCatching {
+        val result: BooksOperationResponse = catch({
             bookCollection.bulkWrite(books.map(::bookEntityToUpdateModel))
-        }.map { BooksOperationResponse.Success }
-            .getOrElse { BooksOperationResponse.Failure(it.message ?: "Unknown error") }
+            BooksOperationResponse.Success
+        }) { BooksOperationResponse.Failure(it.message ?: "Unknown error") }
         validatedBookLogger.debug("Saved ${books.size} validated books to DB")
         return result
     }
@@ -233,7 +234,7 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
      */
     suspend fun findBooksBySearchTerm(
         query: BookSearchQuery
-    ): SearchResultModel = runCatching {
+    ): SearchResultModel = catch({
         val filters = bookCollection.resolveFilters(query.filters)
         val conditions = listOfNotNull(searchTermFilter(query.searchTerm), sourceFilterOf(query.sourceFilter)) +
             filters.conditions()
@@ -257,9 +258,10 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
             hasPrevious = page.hasPrevious,
             nextCursor = page.nextCursor,
         )
-    }.onFailure {
+    }) {
         validatedBookLogger.error("Error searching books: ${it.message}", it)
-    }.getOrElse { GenericExternalError(INFRA_ERROR, it.message ?: UNKNOWN_ERROR) }
+        GenericExternalError(INFRA_ERROR, it.message ?: UNKNOWN_ERROR)
+    }
 
     /** The books of a text search, best match first, by offset. */
     private suspend fun rankedPage(filter: Bson, query: BookSearchQuery, totalPages: Int): BookPage {
@@ -278,7 +280,7 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
      * One book more than the page is read to know whether there is a next page.
      */
     private suspend fun browsePage(filter: Bson, query: BookSearchQuery): BookPage {
-        val after = query.afterId?.let { runCatching { ObjectId(it) }.getOrNull() }
+        val after = query.afterId?.let { catch({ ObjectId(it) }) { null } }
         val skip = if (after == null) query.page * query.pageSize else 0
         val read = bookCollection.withDocumentClass<BookSummaryDb>()
             .find(if (after == null) filter else and(filter, gt("_id", after)))
@@ -298,7 +300,7 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
     }
 
     suspend fun findBookById(id: String): BookItem? {
-        val objectId = runCatching { ObjectId(id) }.getOrNull()
+        val objectId = catch({ ObjectId(id) }) { null }
         val filter = if (objectId != null) {
             or(eq("_id", objectId), eq("isbn", id))
         } else {

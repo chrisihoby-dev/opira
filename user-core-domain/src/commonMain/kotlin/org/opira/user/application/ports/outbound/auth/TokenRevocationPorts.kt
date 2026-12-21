@@ -12,10 +12,11 @@ fun interface TokenRevoker {
 }
 
 /**
- * Outbound port for checking whether a given token hash is revoked.
+ * Outbound port for checking whether a given token hash is revoked; `null` when it cannot tell (the store is
+ * unreachable). The caller decides what an unknown answer means.
  */
 fun interface TokenRevocationChecker {
-    suspend operator fun invoke(tokenHash: String): Boolean
+    suspend operator fun invoke(tokenHash: String): Boolean?
 }
 
 /**

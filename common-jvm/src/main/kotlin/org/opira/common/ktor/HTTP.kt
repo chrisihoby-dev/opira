@@ -1,5 +1,6 @@
 package org.opira.common.ktor
 
+import arrow.core.raise.catch
 import io.ktor.http.HttpHeaders.Accept
 import io.ktor.http.HttpHeaders.Authorization
 import io.ktor.http.HttpHeaders.ContentType
@@ -54,7 +55,7 @@ fun Application.configureHTTPConf() {
         } else {
             val origins = rawAllowedOrigins.split(',').map { it.trim() }.filter { it.isNotEmpty() }
             origins.forEach { origin ->
-                val uri = runCatching { URI(origin) }.getOrNull()
+                val uri = catch({ URI(origin) }) { null }
                 if (uri != null && uri.host != null) {
                     val hostWithPort = if (uri.port > 0) "${uri.host}:${uri.port}" else uri.host
                     val scheme = uri.scheme ?: "http"

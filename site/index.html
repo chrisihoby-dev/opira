@@ -21,6 +21,7 @@
           <li><a href="idea.html">The idea</a></li>
           <li><a href="concepts.html">Concepts</a></li>
           <li><a href="evidence.html">Evidence</a></li>
+          <li><a href="worth-it.html">Is it worth it?</a></li>
           <li><a href="try-it.html">Try it</a></li>
         </ul>
       </nav>
@@ -68,7 +69,14 @@
       </figure>
     </section>
 
-    <p>Opira is organised around one idea: the business rules sit in the centre, and the databases, web servers, book sources and auth server plug in through small ports. This site explains that idea and shows what it did, and did not, buy us here.</p>
+    <h2 id="before-code">What comes before the code</h2>
+    <p>Coding assistants make it easy to get working code without reading it, and some projects need nothing more. Code that has to last needs three things no assistant can supply on its own: someone who knows what it must do, a place for every part, and build rules that stop the mistakes that matter before they run. Opira is a worked example of those three, and of what they cost.</p>
+    <ul>
+      <li><strong>Know the business first.</strong> Opira&rsquo;s business rules (a collection session can pause and be resumed by another instance; an incomplete book goes to a triage list instead of being lost) sit at the centre, apart from any framework, and <a href="concepts.html#commands">as types</a> wherever possible. When a new source was added, every one of its books went to the triage list: the catalogue&rsquo;s rule applied, unchanged, to <a href="evidence.html#demo">a source it had never seen</a>.</li>
+      <li><strong>Give every change its place.</strong> Book sources, databases, web servers and the auth server plug into those rules through <a href="concepts.html#ports">small ports</a>. Adding a source has meant new adapters and wiring, and <a href="evidence.html#bought">one line in the domain</a>.</li>
+      <li><strong>Make the build enforce what matters.</strong> Some <a href="concepts.html#rules">build rules</a> are strict on purpose: a change that breaks one fails the build, whoever wrote it, a developer or an assistant. What no rule checks is still read by people: <a href="evidence.html#unconditioned">two of Opira&rsquo;s races</a> compiled and passed every test until someone read them against the design.</li>
+    </ul>
+    <p>The functional variant of ports and adapters is how Opira does the first two in Kotlin: business rules as types, and single-function ports that each use case lists <a href="concepts.html#context">in its signature</a>. <a href="worth-it.html">Is it worth it?</a> weighs the price, and says <a href="worth-it.html#llm">why the style fits working with an assistant</a>.</p>
 
     <h2 id="run-it">Run it</h2>
     <pre class="cmd"><code>docker compose up</code></pre>
@@ -79,9 +87,12 @@
       <section class="card fits" aria-labelledby="fit-yes">
         <h3 id="fit-yes">We expect it to pay when</h3>
         <ul>
-          <li>the rules are complex (here: collection sessions designed to pause, resume and be shared between instances; validation that keeps failures instead of losing them);</li>
+          <li>the business rules are complex, as Opira&rsquo;s are (see <a href="#before-code">What comes before the code</a>);</li>
+          <li>a wrong business rule is costly, as with payments, insurance or health records, so it pays when the compiler lists every case a change must handle and each rule can be tested on its own;</li>
+          <li>the rules must be shown to an auditor or a regulator, and they are easier to trace when they sit in one place, apart from the code that talks to databases and networks;</li>
           <li>the code is long-lived, so enforced boundaries matter more than speed on day one;</li>
-          <li>several integrations change independently (Opira has three collection sources and works with a hosted or a self-hosted auth server);</li>
+          <li>many people change the code, with or without an assistant, and few of them know all of it, so boundaries that fail the build are worth more than ones each person has to remember;</li>
+          <li>several integrations change independently, or one may have to be replaced, such as a vendor or a database (Opira has four collection sources and works with a hosted or a self-hosted auth server);</li>
           <li>several clients share one domain (two backends, a web app and an Android app).</li>
         </ul>
       </section>
@@ -90,19 +101,20 @@
         <ul>
           <li>the application is simple CRUD: there is little to swap or to test on its own, so it buys little. In Opira the cost per capability is small (a single-method port and a binding line), but the concepts still have to be learned. Opira&rsquo;s own user profile and notification settings are such parts;</li>
           <li>the project is short-lived or a prototype;</li>
-          <li>the team&rsquo;s standards mandate a coding style. The approach does not need a particular framework (the same domain is wired with Ktor&rsquo;s and Koin&rsquo;s dependency injection), but it does bring a style: single-method ports, context parameters, typed errors. Departing from an agreed style costs onboarding, hiring, tooling and review, and that can outweigh the benefit.</li>
+          <li>the team&rsquo;s standards mandate a coding style. The approach does not need a particular framework (the same domain is wired with Ktor&rsquo;s and Koin&rsquo;s dependency injection), but it does bring a style: single-method ports, context parameters, typed errors. Departing from an agreed style costs onboarding, hiring, tooling and review, and that can outweigh the benefit. This is the cost a company feels first; <a href="worth-it.html">Is it worth it?</a> says why we still think it is worth paying.</li>
         </ul>
       </section>
     </div>
-    <div class="note">
-      <p><strong>If you can&rsquo;t adopt all of it.</strong> These pieces work alone in an ordinary Kotlin project:</p>
+    <div class="note" id="pieces">
+      <p><strong>If you can&rsquo;t adopt all of it.</strong> These pieces work alone in an ordinary Kotlin project, cheapest first:</p>
       <ul>
+        <li>sealed commands and responses, handled with exhaustive <code>when</code>: no library, and the compiler lists what a new case must change (<a href="concepts.html#commands">Concepts 3</a>);</li>
         <li>a rule that fails the build when your domain imports a framework (<a href="try-it.html#break">exercise 3</a> shows it at work);</li>
         <li>typed errors for validation (<a href="concepts.html#errors">Concepts 4</a>);</li>
         <li>a single-method port for the integration that hurts most (<a href="concepts.html#ports">Concepts 1</a>).</li>
       </ul>
     </div>
-    <p>Ports and adapters itself is widely taught and used. What is unusual here is the functional variant. It takes from functional programming what Kotlin supports directly: functions as ports, typed errors, sealed types. It keeps from object-oriented practice what most teams already know: interfaces, a dependency injection container, ordinary classes in the adapters. There is no monad in the domain&rsquo;s signatures: Arrow&rsquo;s <code>Raise</code> carries the errors as a context parameter, beside the ports. To some readers this will look too functional, to others not functional enough; the pages that follow show what each choice bought here.</p>
+    <p>Ports and adapters itself is not new: Alistair Cockburn described it in 2005, and it is much written about. What is unusual here is the functional variant. It takes from functional programming what Kotlin supports directly: functions as ports, typed errors, sealed types. It keeps the tools of object-oriented practice: interfaces, a dependency injection container, ordinary classes in the adapters. There is no monad in the domain&rsquo;s signatures: Arrow&rsquo;s <code>Raise</code> carries the errors as a context parameter, beside the ports. To some readers this will look too functional, to others not functional enough; the pages that follow show what each choice bought here.</p>
 
     <h2 id="checked">What we checked, and what we didn&rsquo;t</h2>
     <div class="cards two">
@@ -110,29 +122,31 @@
         <h3 id="checked-yes">Checked</h3>
         <ul>
           <li>The Docker stack, started from a clean export and used through the web app.</li>
-          <li>A Books to Scrape collection, run end to end.</li>
+          <li>A Books to Scrape and a Crossref collection, each run end to end.</li>
+          <li>Two scraper instances sharing one database. One was killed mid-collection; the other paused the session within a minute, and once resumed it stored every book. Of two resumes sent at once, one ran.</li>
+          <li>Book search with 50 new users a second, on one machine: 5,825 requests in 70 seconds, none failed.</li>
           <li>The Android app, on one Android 17 emulator.</li>
         </ul>
       </section>
       <section class="card todo" aria-labelledby="checked-no">
         <h3 id="checked-no">Not checked</h3>
         <ul>
-          <li>A Gutenberg collection end to end (its source was failing the day we tried).</li>
+          <li>A Gutenberg collection end to end (its source, Gutendex, was failing or too slow on the days we tried).</li>
           <li>A real Google sign-in.</li>
-          <li>A physical phone.</li>
-          <li>Behaviour under load. The multi-instance design (leases and atomic updates) is a design, not a measured result.</li>
+          <li>Scale: more than two scraper instances, or more traffic than one machine sends to itself.</li>
         </ul>
       </section>
     </div>
 
     <h2 id="claims">What this site does not claim</h2>
-    <p>That the approach is popular, that it is faster to write, or that it scales better than another. Opira is one code base by one author, and nothing here was compared with a version built another way. The pages that follow show what we saw, including what it cost.</p>
+    <p>That the approach is popular, that it is faster to write, that it scales better than another, or how many mistakes it catches (see <a href="worth-it.html#limits">what it does not do for you</a>). Opira is one code base by one author, and nothing here was compared with a version built another way. The pages that follow show what we saw, including what it cost.</p>
 
     <h2 id="next">Where to go next</h2>
     <ul class="next">
       <li><a href="idea.html">The idea<small>Layers and one flow</small></a></li>
-      <li><a href="concepts.html">Concepts<small>Ports, context, errors</small></a></li>
+      <li><a href="concepts.html">Concepts<small>Ports, context, types, errors, build rules</small></a></li>
       <li><a href="evidence.html">Evidence<small>What it bought and cost</small></a></li>
+      <li><a href="worth-it.html">Is it worth it?<small>Costs, companies and LLMs</small></a></li>
       <li><a href="try-it.html">Try it<small>Exercises</small></a></li>
     </ul>
   </main>

@@ -1,5 +1,6 @@
 package org.opira.bookapi.application.adapters.outbound.persistence
 
+import arrow.core.raise.catch
 import com.mongodb.client.model.Filters.empty
 import com.mongodb.client.model.Filters.eq
 import com.mongodb.client.model.Filters.or
@@ -29,7 +30,7 @@ class MongoUserFinder(database: MongoDatabase) : UserFinder, UserSearcher {
     private val usersCollection = database.getCollection<MongoUser>("users")
 
     override suspend operator fun invoke(searchTerm: String, page: Int, pageSize: Int): UserSearchResultModel =
-        runCatching {
+        catch({
             val isSearch = searchTerm.isNotBlank()
 
             val filter = if (isSearch) {
@@ -65,9 +66,8 @@ class MongoUserFinder(database: MongoDatabase) : UserFinder, UserSearcher {
                 hasNext = page < totalPages - 1,
                 hasPrevious = page > 0
             )
-        }.onFailure {
+        }) {
             logger.error("Error occurred while searching users with term '$searchTerm': ${it.message}", it)
-        }.getOrElse {
             UserSearchError("Failed to search users from database", it.message)
         }
 

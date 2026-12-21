@@ -6,7 +6,6 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.CollectionSessionPagedResult
-import org.opira.book.domain.model.book.scraped.DataSource
 import org.opira.book.domain.model.book.scraped.canPause
 import org.opira.book.domain.model.book.scraped.canResume
 
@@ -58,10 +57,7 @@ fun CollectionSession.toResponse(): CollectionSessionResponse = when (this) {
     is CollectionSession.WebScrape.SearchSession -> CollectionSessionResponse(
         id = id,
         type = CollectionTypeDto.SCRAPE,
-        dataSource = when (dataSource) {
-            DataSource.BOOKS_TO_SCRAPE -> DataSourceDto.BOOKS_TO_SCRAPE
-            else -> error("Invalid data source for search session: $dataSource")
-        },
+        dataSource = dataSource.toDto(),
         searchText = searchQuery,
         status = status.name,
         startedAt = startedAt.toFormattedString(),
@@ -83,7 +79,7 @@ fun CollectionSession.toResponse(): CollectionSessionResponse = when (this) {
     is CollectionSession.ApiCollection.LabelValueIndexedQuery -> CollectionSessionResponse(
         id = id,
         type = CollectionTypeDto.API,
-        dataSource = DataSourceDto.GOOGLE_BOOKS,
+        dataSource = dataSource.toDto(),
         searchLabel = searchLabel,
         searchValue = searchValue,
         status = status.name,
@@ -106,11 +102,7 @@ fun CollectionSession.toResponse(): CollectionSessionResponse = when (this) {
     is CollectionSession.ApiCollection.SimpleIndexedQuery -> CollectionSessionResponse(
         id = id,
         type = CollectionTypeDto.API,
-        dataSource = when (dataSource) {
-            DataSource.GUTENBERG -> DataSourceDto.GUTENBERG
-            DataSource.CROSSREF -> DataSourceDto.CROSSREF
-            else -> error("Invalid data source for a simple query session: $dataSource")
-        },
+        dataSource = dataSource.toDto(),
         searchText = query,
         status = status.name,
         startedAt = startedAt.toFormattedString(),

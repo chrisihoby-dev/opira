@@ -47,6 +47,17 @@ enum class DataSourceDto {
     }
 }
 
+/**
+ * The API's value for a domain source. One branch per source and no `else`, so a new [DataSource] stops the compile
+ * here until the API has a value for it, and that value then stops it at [DataSourceDto.toDomain] and at the request.
+ */
+fun DataSource.toDto(): DataSourceDto = when (this) {
+    DataSource.BOOKS_TO_SCRAPE -> DataSourceDto.BOOKS_TO_SCRAPE
+    DataSource.GUTENBERG -> DataSourceDto.GUTENBERG
+    DataSource.GOOGLE_BOOKS -> DataSourceDto.GOOGLE_BOOKS
+    DataSource.CROSSREF -> DataSourceDto.CROSSREF
+}
+
 @Serializable
 data class BooksCollectionRequest(
     val type: CollectionTypeDto,
