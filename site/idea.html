@@ -151,6 +151,7 @@ suspend fun startStatefulApiIntegration(session: ApiCollection) { ... }</code></
 
     <h2 id="never-sees">What the domain never sees</h2>
     <p>Ktor, HTTP clients, Gutendex&rsquo;s JSON, SQL, and where the books end up. Replacing Gutendex means writing another adapter for the fetcher port and changing the wiring. That is what the <a href="evidence.html">Evidence</a> page measures.</p>
+    <p>The domain&rsquo;s build declares only Arrow, JetBrains&rsquo; kotlinx libraries for coroutines, dates and I/O, and a logger. Ktor, Exposed, the MongoDB driver and Koin are chosen in the adapters and the wiring, so a domain file that imports one of them does not compile. Arrow is the one choice the style relies on, for typed errors (<a href="concepts.html#errors">concept 4</a>).</p>
 
     <h2 id="parts">What each part buys</h2>
     <p>The style is several parts used together. Each makes the compiler or the build catch a different mistake, and each can be used without the others.</p>
