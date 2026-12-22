@@ -24,14 +24,13 @@ SUPABASE_URL=http://10.0.2.2:4200
 SUPABASE_KEY=<the stack's anon key>
 API_HOST=10.0.2.2
 API_PORT=8083
-GOOGLE_SIGN_IN=false
 ```
 
 - **The anon key** is public by design. The running stack serves it: `curl http://localhost:4200/config.json`
   (field `supabaseAnonKey`). If you replaced the demo secrets (`.env`), it is the `STACK_ANON_KEY` you generated.
-- **`GOOGLE_SIGN_IN=false`** hides the "Continue with Google" button. The stack has no Google provider unless you set one
-  up (`STACK_GOOGLE_SIGNIN` in `.env.example`), and the button would only fail. Leave it out, or set it to `true`, once
-  you have.
+- **Google sign-in is off** unless you add `GOOGLE_SIGN_IN=true`: the stack has no Google provider until you set one up
+  (`STACK_GOOGLE_SIGNIN` in `.env.example`), and the button would only fail. Add the line once you have; the login and
+  sign-up screens then both offer Google.
 - The build is plain HTTP on purpose for local use: the app allows cleartext traffic (`network_security_config.xml`).
 
 Then build and install: `./gradlew :androidApp:assembleDebug`, then `adb install -r -t androidApp/build/outputs/apk/debug/androidApp-debug.apk`
