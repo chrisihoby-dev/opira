@@ -18,6 +18,9 @@ data class SupabaseWebhookPayload(
 data class SupabaseAuthRecord(
     val id: String,
     val email: String? = null,
+    /** When the auth server confirmed the email; null until it has. */
+    @SerialName("email_confirmed_at")
+    val emailConfirmedAt: String? = null,
     @SerialName("raw_user_meta_data")
     val rawUserMetaData: Map<String, JsonElement>? = null,
     @SerialName("raw_app_meta_data")

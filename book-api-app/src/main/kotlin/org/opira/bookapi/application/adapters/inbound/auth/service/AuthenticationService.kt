@@ -106,6 +106,7 @@ class AuthenticationService(
                 firstName = meta.firstName,
                 lastName = meta.lastName,
                 picture = meta.avatarUrl,
+                emailVerified = meta.emailVerified,
             )
             userSignupUseCase(command)
         }
@@ -120,6 +121,7 @@ class AuthenticationService(
                 lastName = meta.lastName,
                 picture = meta.avatarUrl,
                 roles = meta.roles,
+                emailVerified = meta.emailVerified,
             )
             userUpdateUseCase(command)
         }
@@ -151,7 +153,8 @@ class AuthenticationService(
                 firstName = firstName,
                 lastName = lastName,
                 avatarUrl = avatarUrl,
-                roles = roles
+                roles = roles,
+                emailVerified = !record.emailConfirmedAt.isNullOrBlank(),
             )
         )
     }
@@ -163,5 +166,6 @@ private data class SsoAuthMetadata(
     val firstName: String?,
     val lastName: String?,
     val avatarUrl: String?,
-    val roles: List<String>?
+    val roles: List<String>?,
+    val emailVerified: Boolean,
 )

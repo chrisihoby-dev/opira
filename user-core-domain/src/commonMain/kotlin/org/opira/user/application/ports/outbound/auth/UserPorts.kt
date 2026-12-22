@@ -4,6 +4,7 @@ import org.opira.user.domain.core.LoginResponse
 import org.opira.user.domain.core.OAuthProviderType
 import org.opira.user.domain.core.RegistrationResponse
 import org.opira.user.domain.core.SignupBaseResponse
+import org.opira.user.domain.core.SsoUserSync
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserEntity
 
@@ -44,6 +45,15 @@ fun interface UserSaver {
  */
 fun interface UserAuthSyncer {
     suspend operator fun invoke(user: UserEntity): RegistrationResponse
+}
+
+/**
+ * Stores what one auth-server event says about an SSO user ([SsoUserSync]) in one step that another event cannot
+ * interleave with, creating the user if it is not stored yet, and returns the user as stored. Throws when the store
+ * refuses it, for example when the email belongs to another user.
+ */
+fun interface SsoUserSyncer {
+    suspend operator fun invoke(sync: SsoUserSync): UserEntity
 }
 
 fun interface SignupCanceler {

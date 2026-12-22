@@ -1,5 +1,6 @@
 package org.opira.book.adapters.inbound.routers
 
+import com.mongodb.client.model.Filters.eq
 import io.kotest.assertions.ktor.client.shouldHaveStatus
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.extensions.install
@@ -32,6 +33,7 @@ import org.opira.common.utils.TEST_WEBHOOK_SECRET
 import org.opira.common.utils.createHttpClientForTesting
 import org.opira.common.utils.createTestConfig
 import org.opira.user.application.ports.outbound.search.UserFinder
+import org.bson.Document
 import org.opira.user.domain.core.UserEntity
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.utility.DockerImageName
@@ -48,6 +50,22 @@ private const val TEST_FULL_NAME = "John Doe"
 private const val TEST_FIRST_NAME = "John"
 private const val TEST_LAST_NAME = "Doe"
 private const val TEST_AVATAR_URL = "https://lh3.googleusercontent.com/a/test-avatar"
+private const val TEST_CONFIRMED_AT = "2026-12-22T12:48:16.774Z"
+
+/**
+ * One event as the auth server's trigger sends it: the whole `auth.users` row as JSON (here the columns the book API
+ * reads, and two it ignores). [emailConfirmedAt] stays null until the auth server has confirmed the email.
+ */
+private fun googleSignInEvent(type: String, emailConfirmedAt: String?): String {
+    val confirmedAt = emailConfirmedAt?.let { "\"$it\"" } ?: "null"
+    return """
+        {"type": "$type", "table": "users", "schema": "auth", "old_record": null,
+         "record": {"id": "$TEST_AUTH_ID", "aud": "authenticated", "role": "authenticated", "email": "$TEST_EMAIL",
+                    "email_confirmed_at": $confirmedAt,
+                    "raw_app_meta_data": {"provider": "google", "providers": ["google"]},
+                    "raw_user_meta_data": {"full_name": "$TEST_FULL_NAME", "avatar_url": "$TEST_AVATAR_URL"}}}
+    """.trimIndent()
+}
 
 class AuthWebhookRoutingTest : BehaviorSpec() {
 
@@ -244,6 +262,52 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
                         updatedUser.phoneNumber shouldBe "123456789"
                         updatedUser.address shouldBe "456 Existing St"
                         updatedUser.username shouldBe "custom_username"
+                    }
+                }
+            }
+
+            When("the events of one new Google sign-in arrive out of order") {
+                // The auth server inserts a new Google user unconfirmed and confirms the email in a later update
+                // (supabase/auth v2.198.0, internal/api/external.go). Its trigger sends every change at once, so the
+                // book API may handle them in any order, and an older "not confirmed" may come last.
+                Then("they leave one user, verified, named from Google, with the username and role of a new user") {
+                    testApplication {
+                        val client = createHttpClientForTesting()
+                        environment {
+                            config = createTestConfig(mongoConnectionString, "dummy-role", "dummy-secret")
+                        }
+                        application {
+                            dependencies.provide { mongoDatabase }
+                            dependencies.provide { mongoUserCommandRepository }
+                            dependencies.provide<UserFinder> { userFinder }
+
+                            configureContext()
+                            configureUserApiRouting()
+                        }
+
+                        val responses = listOf(
+                            googleSignInEvent("UPDATE", emailConfirmedAt = TEST_CONFIRMED_AT),
+                            googleSignInEvent("INSERT", emailConfirmedAt = null),
+                            googleSignInEvent("UPDATE", emailConfirmedAt = null),
+                        ).map { event ->
+                            client.post(WEBHOOK_PATH) {
+                                header(SECRET_HEADER, VALID_SECRET)
+                                contentType(Json)
+                                setBody(event)
+                            }
+                        }
+
+                        responses.forEach { it shouldHaveStatus OK }
+                        mongoDatabase.getCollection<Document>("users")
+                            .countDocuments(eq("authUserId", TEST_AUTH_ID)) shouldBe 1
+                        val user = userFinder.findUserById(TEST_AUTH_ID)
+                        user.shouldNotBeNull()
+                        user.emailVerified shouldBe true
+                        user.firstName shouldBe TEST_FIRST_NAME
+                        user.name shouldBe TEST_LAST_NAME
+                        user.picture shouldBe TEST_AVATAR_URL
+                        user.username shouldBe "sso.user"
+                        user.roles shouldBe listOf("user")
                     }
                 }
             }

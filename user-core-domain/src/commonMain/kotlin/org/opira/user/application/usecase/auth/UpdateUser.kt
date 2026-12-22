@@ -13,6 +13,7 @@ import arrow.resilience.saga
 import arrow.resilience.transact
 import co.touchlab.kermit.Logger
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
+import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
 import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
 import org.opira.user.application.ports.outbound.search.UserFinder
 import org.opira.user.application.ports.outbound.auth.UserSaver
@@ -28,6 +29,7 @@ import org.opira.user.domain.core.UserUpdateResponse
 import org.opira.user.domain.core.UserUpdateSuccess
 import org.opira.user.domain.core.StandardUpdateUserCommand
 import org.opira.user.domain.core.SsoUpdateUserCommand
+import org.opira.user.domain.core.SsoUserSync
 import org.opira.user.domain.core.toUserEntity
 
 context(
@@ -107,35 +109,19 @@ suspend fun updateUser(
     command = command
 )
 
-context(
-    userFinder: UserFinder,
-    persistUser: UserSaver
-)
+/**
+ * Stores what an auth-server UPDATE event says about an SSO user. One sign-in sends several of these at nearly the
+ * same moment, some of them before its INSERT is handled, so an event for a user not stored yet creates it. Only the
+ * fields the event carries change: a username, phone or address the user set stays (see [SsoUserSync]).
+ */
+context(syncSsoUser: SsoUserSyncer)
 suspend fun ssoUpdateUser(
     command: SsoUpdateUserCommand
 ): UserUpdateResponse =
     fold(
         block = {
-            val oldUser = fetchOldUser(command.userId)
-
-            val mergedUser = UserEntity(
-                userId = oldUser.userId,
-                username = command.username?.takeIf { it.isNotBlank() } ?: oldUser.username,
-                email = command.email?.takeIf { it.isNotBlank() } ?: oldUser.email,
-                lastName = command.lastName?.takeIf { it.isNotBlank() } ?: oldUser.lastName,
-                firstName = command.firstName?.takeIf { it.isNotBlank() } ?: oldUser.firstName,
-                phoneNumber = command.phoneNumber?.takeIf { it.isNotBlank() } ?: oldUser.phoneNumber,
-                address = command.address?.takeIf { it.isNotBlank() } ?: oldUser.address,
-                picture = command.picture?.takeIf { it.isNotBlank() } ?: oldUser.picture,
-                roles = command.roles ?: oldUser.roles
-            )
-
-            catch({
-                when (val result = persistUser(mergedUser)) {
-                    is RegistrationError -> result.toUserUpdateError()
-                    else -> UserUpdateSuccess(mergedUser)
-                }
-            }) { failure -> UserUpdateError(listOf(failure.message.orEmpty())) }
+            val sync = ssoUserSync(command)
+            catch({ UserUpdateSuccess(syncSsoUser(sync)) }) { failure -> UserUpdateError(listOf(failure.message.orEmpty())) }
         },
         recover = { domainErrors ->
             UserUpdateError(
@@ -168,6 +154,29 @@ private suspend fun validateUser(command: StandardUpdateUserCommand, oldUser: Us
 
         validUser
     }
+
+context(_: Raise<Nel<DomainError>>)
+private fun ssoUserSync(command: SsoUpdateUserCommand): SsoUserSync {
+    val userId = ensureNotNull(command.userId?.takeIf(String::isNotBlank)) {
+        NonEmptyList(DomainError("User id is required for update", UserFieldErrorSource.GENERIC), emptyList())
+    }
+    val email = ensureNotNull(command.email?.takeIf(String::isNotBlank)) {
+        NonEmptyList(DomainError("Email is required to store an SSO user", UserFieldErrorSource.EMAIL), emptyList())
+    }
+    return SsoUserSync(
+        userId = userId,
+        email = email,
+        emailVerified = command.emailVerified,
+        usernameIfNew = email.substringBefore("@"),
+        username = command.username?.takeIf(String::isNotBlank),
+        roles = command.roles,
+        firstName = command.firstName?.takeIf(String::isNotBlank),
+        lastName = command.lastName?.takeIf(String::isNotBlank),
+        picture = command.picture?.takeIf(String::isNotBlank),
+        phoneNumber = command.phoneNumber?.takeIf(String::isNotBlank),
+        address = command.address?.takeIf(String::isNotBlank),
+    )
+}
 
 context(_: Raise<Nel<DomainError>>, userFinder: UserFinder)
 private suspend fun fetchOldUser(userId: String?): UserEntity {
