@@ -24,11 +24,25 @@ secrets and the administrator's password, as section 1 of [`.env.example`](.env.
 password changed later is ignored, or locks the scraper out. If the stack has already run, start again
 from nothing: `docker compose down -v` (this deletes its data), then `docker compose up`.
 
-- Optional integrations that need your own credentials (Google Books, Google sign-in, the AI step
-  of the book fixer, push notifications): section 2 of [`.env.example`](.env.example).
 - Traces, metrics and logs in Grafana:
   `docker compose -f docker-compose.yml -f docker-compose.observability.yml up`, then http://localhost:3000.
 - The Android app: [`docs/running-the-mobile-app.md`](docs/running-the-mobile-app.md).
+
+### Optional integrations
+
+Opira works without any of these. Each one needs your own credentials: put them in a `.env` file (git-ignored, never
+commit it), then run `docker compose up` again.
+
+| To get | Set | What it is | Without it |
+|---|---|---|---|
+| Sign in with Google | `STACK_GOOGLE_SIGNIN=true`, `STACK_GOOGLE_CLIENT_ID`, `STACK_GOOGLE_CLIENT_SECRET` | The ID and secret of an OAuth client you create in the Google Cloud console. The ID tells Google which app is asking; the secret proves the request comes from your auth server | No Google button; email and password still work |
+| Google Books as a source | `GOOGLE_BOOKS_API_KEY` | A free Books API key from the Google Cloud console | The source is hidden, and the book fixer skips it |
+| The AI step of the book fixer | `OPENROUTER_API_KEY` | A key from OpenRouter, the service that runs the AI model | The fixer uses only the book catalogues |
+| Push notifications on Android | `FIREBASE_SERVICE_ACCOUNT_JSON` | Your Firebase project's service account key, as JSON on one line | No push notifications |
+
+For Google sign-in, also authorize the redirect address `http://localhost:4200/auth/v1/callback` in that OAuth client
+([details](webApp/README.md)). The Android app has its own switch, `GOOGLE_SIGN_IN=true`
+([guide](docs/running-the-mobile-app.md)). Every other setting is explained in [`.env.example`](.env.example).
 
 ## Architecture in brief
 
