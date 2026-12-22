@@ -3,6 +3,7 @@ package org.opira.common.notifications
 import arrow.core.raise.catch
 import co.touchlab.kermit.Logger
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.timeout
 import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.http.HttpMethod
 import io.ktor.websocket.Frame
@@ -39,6 +40,11 @@ class NotificationClient(
     companion object {
         private const val INITIAL_RETRY_DELAY_MS = 1000L
         private const val MAX_RETRY_DELAY_MS = 30000L
+
+        // A quiet stream only carries the server's ping, one every 15 seconds. The client's own limit for a silent
+        // connection is 15 seconds too, so it raced each ping and dropped a healthy stream. Three periods leave room for
+        // a late or lost ping and still notice a dead connection.
+        private const val STREAM_SILENCE_LIMIT_MS = 45_000L
     }
 
     fun connect() {
@@ -56,7 +62,8 @@ class NotificationClient(
                     // Use the default host/port from httpClient but change protocol to ws
                     httpClient.webSocket(
                         method = HttpMethod.Get,
-                        path = "/notifications/stream"
+                        path = "/notifications/stream",
+                        request = { timeout { socketTimeoutMillis = STREAM_SILENCE_LIMIT_MS } }
                     ) {
                         logger.i { "WebSocket connected successfully." }
                         isConnected.value = true
@@ -79,6 +86,9 @@ class NotificationClient(
                                 }
                             }
                         }
+
+                        // The loop ends without an exception when the server closes the stream or goes silent.
+                        logger.w { "WebSocket stream ended without an error. Reconnecting in ${retryDelay}ms..." }
                     }
                 }) { e ->
                     logger.w(e) { "WebSocket connection dropped or failed. Retrying in ${retryDelay}ms..." }
