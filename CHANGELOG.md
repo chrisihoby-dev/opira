@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.1.6](https://github.com/chrisihoby-dev/opira/compare/v2.1.5...v2.1.6) (2026-12-22)
+
+
+### Bug Fixes
+
+* **mobile:** keep the notification stream open between server pings ([c948995](https://github.com/chrisihoby-dev/opira/commit/c948995191c68e85217f9519c32c1011f82b382b))
+
+
+### Build
+
+* **deps:** upgrade Ktor, Kotest, kotlinx-datetime, Detekt and five others ([aa378b9](https://github.com/chrisihoby-dev/opira/commit/aa378b99513451544dc3b16d7db50678082772f3))
+* **deps:** upgrade nine dependencies, and keep the mobile notification stream open ([202846c](https://github.com/chrisihoby-dev/opira/commit/202846cedfd5a46d5376d445c343d40a4e0c8aff))
+* **docker:** keep the Google client secret out of the build context ([d230606](https://github.com/chrisihoby-dev/opira/commit/d230606a81d7eaca01f5f336a102369e07fbceee))
+
 ## [2.1.5](https://github.com/chrisihoby-dev/opira/compare/v2.1.4...v2.1.5) (2026-12-22)
 
 
