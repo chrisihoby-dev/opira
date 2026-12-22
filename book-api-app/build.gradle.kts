@@ -173,6 +173,8 @@ dependencies {
     implementation(libs.ktor.logging.client)
     implementation(libs.ktor.content.negotiation.client)
     implementation(libs.kotlinx.serialization.json)
+    // Declared, not left to Supabase, which brings an older version: the code must compile against the one it runs with.
+    implementation(libs.kotlinx.datetime)
 
     implementation(libs.opentelemetry.api)
 

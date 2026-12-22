@@ -6,7 +6,7 @@ This module provides high-throughput load, performance, and stress testing simul
 
 ## 1. Architecture & Design
 
-* **Runtime**: Gatling 3.15.1 with Kotlin DSL.
+* **Runtime**: Gatling 3.17.0 with Kotlin DSL.
 * **Module Type**: Dedicated standalone Gradle subproject (`:load-tests`) to avoid polluting production binaries.
 * **Shared Ecosystem**: Shares models and serialization logic with `:shared` and domain modules.
 * **Protocol Support**: High-performance asynchronous HTTP and WebSocket scenarios.

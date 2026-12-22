@@ -26,7 +26,7 @@ class BookSearchStressSimulation : Simulation() {
                     .during(Duration.ofSeconds(LoadTestConfig.stressDurationSeconds))
             )
         ).protocols(HttpProtocols.defaultHttpProtocol())
-            .assertions(
+            .slos(
                 successRateGreaterThan(MIN_SUCCESS_PERCENTAGE),
                 percentileLessThan(PERCENTILE_95, MAX_STRESS_P95_MS)
             )

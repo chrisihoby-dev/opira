@@ -20,7 +20,7 @@ class BookSearchSmokeSimulation : Simulation() {
                 atOnceUsers(LoadTestConfig.smokeUsers)
             )
         ).protocols(HttpProtocols.defaultHttpProtocol())
-            .assertions(
+            .slos(
                 successRateGreaterThan(MIN_SUCCESS_PERCENTAGE),
                 percentileLessThan(PERCENTILE_95, MAX_SMOKE_P95_MS)
             )

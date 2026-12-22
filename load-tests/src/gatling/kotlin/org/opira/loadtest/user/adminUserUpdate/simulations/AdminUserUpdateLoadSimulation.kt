@@ -38,7 +38,7 @@ class AdminUserUpdateLoadSimulation : Simulation() {
                 )
         )
             .protocols(HttpProtocols.authenticatedAdminHttpProtocol())
-            .assertions(
+            .slos(
                 successRateGreaterThan(MIN_SUCCESS_PERCENTAGE),
                 percentileLessThan(PERCENTILE_95, MAX_P95_MS),
                 percentileLessThan(PERCENTILE_99, MAX_P99_MS)
