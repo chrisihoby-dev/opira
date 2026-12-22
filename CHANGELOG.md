@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.1.5](https://github.com/chrisihoby-dev/opira/compare/v2.1.4...v2.1.5) (2026-12-22)
+
+
+### Documentation
+
+* explain the optional integrations in the README ([32787e3](https://github.com/chrisihoby-dev/opira/commit/32787e35ab6dda548e95b81e7bd2d19831b0838f))
+* **site:** give the site a green-to-blue terminal look, fix phones and print ([27d9a74](https://github.com/chrisihoby-dev/opira/commit/27d9a74a8e98c5d6735fbabecc5bf5866b5d60e2))
+* **site:** green-to-blue terminal look, phone and print fixes, and the README's optional integrations ([623d29a](https://github.com/chrisihoby-dev/opira/commit/623d29ae8ae9561fd8b4f6dadc36fc03340e1c6a))
+
 ## [2.1.4](https://github.com/chrisihoby-dev/opira/compare/v2.1.3...v2.1.4) (2026-12-22)
 
 
