@@ -15,7 +15,8 @@
   <header class="site-header">
     <div class="bar">
       <a class="brand" href="index.html"><img src="img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
-      <nav aria-label="Pages">
+      <button class="menu-btn" type="button" popovertarget="menu" data-ui>Menu</button>
+      <nav id="menu" popover aria-label="Pages">
         <ul>
           <li><a href="index.html" aria-current="page">Home</a></li>
           <li><a href="idea.html">The idea</a></li>
@@ -29,7 +30,8 @@
   </header>
 
   <main id="content">
-    <section class="hero">
+    <section class="hero band">
+      <div class="rain" aria-hidden="true"></div>
       <div class="hero-text">
         <p class="eyebrow">Opira, a worked example</p>
         <h1>A functional variant of ports and adapters</h1>
@@ -69,19 +71,24 @@
       </figure>
     </section>
 
+    <section class="band raised titled">
     <h2 id="before-code">What comes before the code</h2>
     <p>Coding assistants make it easy to get working code without reading it, and some projects need nothing more. Code that has to last needs three things no assistant can supply on its own: someone who knows what it must do, a place for every part, and build rules that stop the mistakes that matter before they run. Opira is a worked example of those three, and of what they cost.</p>
-    <ul>
-      <li><strong>Know the business first.</strong> Opira&rsquo;s business rules (a collection session can pause and be resumed by another instance; an incomplete book goes to a triage list instead of being lost) sit at the centre, apart from any framework, and <a href="concepts.html#commands">as types</a> wherever possible. When a new source was added, every one of its books went to the triage list: the catalogue&rsquo;s rule applied, unchanged, to <a href="evidence.html#demo">a source it had never seen</a>.</li>
-      <li><strong>Give every change its place.</strong> Book sources, databases, web servers and the auth server plug into those rules through <a href="concepts.html#ports">small ports</a>. Adding a source has meant new adapters and wiring, and <a href="evidence.html#bought">one line in the domain</a>.</li>
-      <li><strong>Make the build enforce what matters.</strong> Some <a href="concepts.html#rules">build rules</a> are strict on purpose: a change that breaks one fails the build, whoever wrote it, a developer or an assistant. What no rule checks is still read by people: <a href="evidence.html#unconditioned">two of Opira&rsquo;s races</a> compiled and passed every test until someone read them against the design.</li>
+    <ul class="principles">
+      <li><svg class="scene" viewBox="0 0 360 170" aria-hidden="true"><path class="s-line" d="M84 85h50M212 70c26 0 22-28 50-28M212 100c26 0 22 28 50 28"/><path class="s-line" d="M129 79l7 6-7 6M257 36l7 6-7 6M257 122l7 6-7 6"/><g transform="translate(20 62)"><rect class="s-book" width="26" height="46" rx="4"/><path class="s-label" d="M7 12h12M7 19h8"/></g><g transform="translate(50 62)"><rect class="s-gap" x="1" y="1" width="24" height="44" rx="4"/><path class="s-gap" d="M7 12h12"/></g><rect class="s-domain" x="142" y="50" width="70" height="70" rx="17"/><path class="s-white" d="M155 71l4 4 7-8M174 71h24M155 86l4 4 7-8M174 86h24M155 101l4 4 7-8M174 101h16"/><g transform="translate(274 18)"><rect class="s-book" width="17" height="42" rx="3.5"/><rect class="s-book" x="20" y="6" width="17" height="36" rx="3.5"/><rect class="s-book" x="40" y="2" width="17" height="40" rx="3.5"/><path class="s-label" d="M5 11h7M25 17h7M45 13h7"/><path class="s-holder" d="M-4 46h66"/></g><g transform="translate(274 100)"><rect class="s-gap" x="17" y="1" width="24" height="38" rx="4"/><path class="s-gap" d="M23 11h12"/><path class="s-holder" d="M-4 24v18a6 6 0 0 0 6 6h54a6 6 0 0 0 6-6V24"/></g></svg><strong>Know the business first.</strong> Opira&rsquo;s business rules (a collection session can pause and be resumed by another instance; an incomplete book goes to a triage list instead of being lost) sit at the centre, apart from any framework, and <a href="concepts.html#commands">as types</a> wherever possible. When a new source was added, every one of its books went to the triage list: the catalogue&rsquo;s rule applied, unchanged, to <a href="evidence.html#demo">a source it had never seen</a>.</li>
+      <li><svg class="scene" viewBox="0 0 360 170" aria-hidden="true"><path class="s-wire" d="M84 43h22q8 0 8 8v3q0 8 8 8h8M84 127h22q8 0 8-8v-3q0-8 8-8h8M276 43h-22q-8 0-8 8v3q0 8-8 8h-8"/><path class="s-coming" d="M286 127h-32q-8 0-8-8v-3q0-8-8-8h-4"/><rect class="s-ports" x="133" y="38" width="94" height="94" rx="24"/><rect class="s-domain" x="155" y="60" width="50" height="50" rx="13"/><circle class="s-port" cx="133" cy="62" r="6.5"/><circle class="s-port" cx="133" cy="108" r="6.5"/><circle class="s-port" cx="227" cy="62" r="6.5"/><circle class="s-free" cx="227" cy="108" r="6.5"/><g transform="translate(38 20)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M13 15c0-5 20-5 20 0v16c0 5-20 5-20 0zM13 15c0 5 20 5 20 0M13 23c0 5 20 5 20 0"/></g><g transform="translate(38 104)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M23 12a11 11 0 1 0 0 22 11 11 0 0 0 0-22zM12 23h22M23 12c-7 7-7 15 0 22M23 12c7 7 7 15 0 22"/></g><g transform="translate(276 20)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M18 17a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM24 23h11v5M30 23v4"/></g><g transform="translate(290 104)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M23 16c-3-3-8-3-11-2v16c3-1 8-1 11 2 3-3 8-3 11-2V14c-3-1-8-1-11 2zM23 16v16"/></g></svg><strong>Give every change its place.</strong> Book sources, databases, web servers and the auth server plug into those rules through <a href="concepts.html#ports">small ports</a>. Adding a source has meant new adapters and wiring, and <a href="evidence.html#bought">one line in the domain</a>.</li>
+      <li><svg class="scene" viewBox="0 0 360 170" aria-hidden="true"><path class="s-line" d="M80 43h72M206 43h62M80 127h64"/><path class="s-stopped" d="M206 127h62"/><path class="s-line" d="M263 37l7 6-7 6"/><g transform="translate(24 20)"><rect class="s-change" width="46" height="46" rx="9"/><path class="s-line" d="M11 14h15M11 23h24M11 32h19"/></g><g transform="translate(24 104)"><rect class="s-change" width="46" height="46" rx="9"/><path class="s-line" d="M11 14h15M11 23h24M11 32h12"/><path class="s-mistake" d="M28 32h8"/></g><rect class="s-gate" x="152" y="14" width="54" height="142" rx="17"/><circle class="s-pass" cx="179" cy="43" r="15"/><path class="s-white" d="M172 43.5l5 5 9-10"/><circle class="s-fail" cx="179" cy="127" r="15"/><path class="s-white" d="M173.5 121.5l11 11M184.5 121.5l-11 11"/><path class="s-line" d="M170 78h18M170 85h18M170 92h18"/><g transform="translate(280 20)"><rect class="s-built" width="46" height="46" rx="11"/><path class="s-built" d="M23 11l12 6v12l-12 6-12-6V17zM11 17l12 6 12-6M23 23v12"/></g><rect class="s-gap" x="281" y="105" width="44" height="44" rx="11"/></svg><strong>Make the build enforce what matters.</strong> Some <a href="concepts.html#rules">build rules</a> are strict on purpose: a change that breaks one fails the build, whoever wrote it, a developer or an assistant. What no rule checks is still read by people: <a href="evidence.html#unconditioned">two of Opira&rsquo;s races</a> compiled and passed every test until someone read them against the design.</li>
     </ul>
     <p>The functional variant of ports and adapters is how Opira does the first two in Kotlin: business rules as types, and single-function ports that each use case lists <a href="concepts.html#context">in its signature</a>. <a href="worth-it.html">Is it worth it?</a> weighs the price, and says <a href="worth-it.html#llm">why the style fits working with an assistant</a>.</p>
+    </section>
 
+    <section class="band dark titled">
     <h2 id="run-it">Run it</h2>
-    <pre class="cmd"><code>docker compose up</code></pre>
+    <pre class="cmd"><code><span class="t-t">docker</span> compose up</code></pre>
     <p>Then open <code>http://localhost:4200</code>. The <a href="https://github.com/chrisihoby-dev/opira/blob/main/README.md">README</a> has the demo sign-in and what to change before exposing the stack to anyone else. It starts with 36 public-domain books.</p>
+    </section>
 
+    <section class="band plain">
     <h2 id="fit">When we expect it to fit, and when we don&rsquo;t</h2>
     <div class="cards two">
       <section class="card fits" aria-labelledby="fit-yes">
@@ -105,6 +112,7 @@
         </ul>
       </section>
     </div>
+    <div class="split">
     <div class="note" id="pieces">
       <p><strong>If you can&rsquo;t adopt all of it.</strong> These pieces work alone in an ordinary Kotlin project, cheapest first:</p>
       <ul>
@@ -115,7 +123,10 @@
       </ul>
     </div>
     <p>Ports and adapters itself is not new: Alistair Cockburn described it in 2005, and it is much written about. What is unusual here is the functional variant. It takes from functional programming what Kotlin supports directly: functions as ports, typed errors, sealed types. It keeps the tools of object-oriented practice: interfaces, a dependency injection container, ordinary classes in the adapters. There is no monad in the domain&rsquo;s signatures: Arrow&rsquo;s <code>Raise</code> carries the errors as a context parameter, beside the ports. To some readers this will look too functional, to others not functional enough; the pages that follow show what each choice bought here.</p>
+    </div>
+    </section>
 
+    <section class="band raised">
     <h2 id="checked">What we checked, and what we didn&rsquo;t</h2>
     <div class="cards two">
       <section class="card ok" aria-labelledby="checked-yes">
@@ -137,10 +148,14 @@
         </ul>
       </section>
     </div>
+    </section>
 
+    <section class="band plain titled">
     <h2 id="claims">What this site does not claim</h2>
     <p>That the approach is popular, that it is faster to write, that it scales better than another, or how many mistakes it catches (see <a href="worth-it.html#limits">what it does not do for you</a>). Opira is one code base by one author, and nothing here was compared with a version built another way. The pages that follow show what we saw, including what it cost.</p>
+    </section>
 
+    <section class="band raised last">
     <h2 id="next">Where to go next</h2>
     <ul class="next">
       <li><a href="idea.html">The idea<small>Layers and one flow</small></a></li>
@@ -149,6 +164,7 @@
       <li><a href="worth-it.html">Is it worth it?<small>Costs, companies and LLMs</small></a></li>
       <li><a href="try-it.html">Try it<small>Exercises</small></a></li>
     </ul>
+    </section>
   </main>
 
   <footer class="site-footer">

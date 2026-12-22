@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 592 800" width="592" height="800">
+  <linearGradient id="trail" x2="0" y2="1"><stop stop-color="#12b886" stop-opacity="0"/><stop offset="1" stop-color="#34e5a1" stop-opacity="0.68"/></linearGradient>
+  <path fill="url(#trail)" d="M0 500h16v140h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M0 640h16v20h-16z"/>
+  <path fill="url(#trail)" d="M16 80h16v140h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M16 220h16v20h-16z"/>
+  <path fill="url(#trail)" d="M32 360h16v280h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M32 640h16v20h-16z"/>
+  <path fill="url(#trail)" d="M80 460h16v280h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M80 740h16v20h-16z"/>
+  <path fill="url(#trail)" d="M96 120h16v160h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M96 280h16v20h-16z"/>
+  <path fill="url(#trail)" d="M112 320h16v120h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M112 440h16v20h-16z"/>
+  <path fill="url(#trail)" d="M144 360h16v200h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M144 560h16v20h-16z"/>
+  <path fill="url(#trail)" d="M224 420h16v300h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M224 720h16v20h-16z"/>
+  <path fill="url(#trail)" d="M272 340h16v260h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M272 600h16v20h-16z"/>
+  <path fill="url(#trail)" d="M288 380h16v280h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M288 660h16v20h-16z"/>
+  <path fill="url(#trail)" d="M304 720h16v200h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M304 920h16v20h-16z"/>
+  <path fill="url(#trail)" d="M304 -80h16v200h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M304 120h16v20h-16z"/>
+  <path fill="url(#trail)" d="M336 240h16v280h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M336 520h16v20h-16z"/>
+  <path fill="url(#trail)" d="M352 360h16v300h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M352 660h16v20h-16z"/>
+  <path fill="url(#trail)" d="M368 280h16v160h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M368 440h16v20h-16z"/>
+  <path fill="url(#trail)" d="M384 100h16v120h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M384 220h16v20h-16z"/>
+  <path fill="url(#trail)" d="M400 340h16v320h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M400 660h16v20h-16z"/>
+  <path fill="url(#trail)" d="M464 240h16v320h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M464 560h16v20h-16z"/>
+  <path fill="url(#trail)" d="M480 560h16v180h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M480 740h16v20h-16z"/>
+  <path fill="url(#trail)" d="M496 540h16v220h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M496 760h16v20h-16z"/>
+  <path fill="url(#trail)" d="M528 240h16v280h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M528 520h16v20h-16z"/>
+  <path fill="url(#trail)" d="M560 280h16v120h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M560 400h16v20h-16z"/>
+  <path fill="url(#trail)" d="M576 780h16v300h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M576 1080h16v20h-16z"/>
+  <path fill="url(#trail)" d="M576 -20h16v300h-16z"/><path fill="#d9ffef" fill-opacity="0.85" d="M576 280h16v20h-16z"/>
+</svg>
