@@ -40,5 +40,6 @@ scratch/
 local.properties
 **/google-services.json
 **/service-account*.json
+**/client_secret*.json
 **/*.jks
 **/*.keystore
