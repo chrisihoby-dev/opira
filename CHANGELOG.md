@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.1.4](https://github.com/chrisihoby-dev/opira/compare/v2.1.3...v2.1.4) (2026-12-22)
+
+
+### Bug Fixes
+
+* **android:** offer Google sign-in only when GOOGLE_SIGN_IN=true ([49b8668](https://github.com/chrisihoby-dev/opira/commit/49b86689e269b8a6ae1fd46520e9a06052fedc1d))
+* **auth:** Google only where it works, no Apple button, and SSO users kept in step with the auth server ([5299f8c](https://github.com/chrisihoby-dev/opira/commit/5299f8c613fbd6d36175f66e85aa0f6204bd8364))
+* **auth:** offer Google on sign-up only when it is on, and remove the Apple button ([6786b3a](https://github.com/chrisihoby-dev/opira/commit/6786b3aeb747467c72113a97b2eef1d3743c4ade))
+* **auth:** store each SSO event in one atomic step, and take the verified email from the auth server ([186bd00](https://github.com/chrisihoby-dev/opira/commit/186bd00b62d700ba84376922db7d5d938e1eded9))
+* **security:** no default for the secrets that check requests, and test helpers out of the apps' runtime ([a433a8c](https://github.com/chrisihoby-dev/opira/commit/a433a8c7886c7df8a535e4c5026e7df26aee60a9))
+* **security:** refuse to start without the secrets that check requests, and drop the bootstrap password's default ([2cb875f](https://github.com/chrisihoby-dev/opira/commit/2cb875f4b39504b994861693d23e15d4ff400102))
+
+
+### Documentation
+
+* **env:** say the backends do not start without the signing and webhook secrets ([fd76bc6](https://github.com/chrisihoby-dev/opira/commit/fd76bc692f4440515ee9791956ac03e8d2fc5f14))
+* **load-tests:** say how to start the book API and which token the admin simulations need ([ea98892](https://github.com/chrisihoby-dev/opira/commit/ea9889220395b42557ca59044f3a2fd0e5db2749))
+* say Google sign-in is opt-in on Android and that sign-up follows the flag ([90db8bc](https://github.com/chrisihoby-dev/opira/commit/90db8bc13caafd1fd73827a7b3d860f212b6271f))
+* **site:** list the real Google sign-in as checked ([f1d8a8f](https://github.com/chrisihoby-dev/opira/commit/f1d8a8f6d31845f3c20594a9ef6358720c86b94a))
+
 ## [2.1.3](https://github.com/chrisihoby-dev/opira/compare/v2.1.2...v2.1.3) (2026-12-21)
 
 
