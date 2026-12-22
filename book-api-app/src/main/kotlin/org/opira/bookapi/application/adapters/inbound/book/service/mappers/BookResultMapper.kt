@@ -1,6 +1,6 @@
 package org.opira.bookapi.application.adapters.inbound.book.service.mappers
 
-import kotlinx.datetime.TimeZone.Companion.currentSystemDefault
+import kotlinx.datetime.TimeZoneContext
 import org.opira.book.domain.model.book.model.BookFacets
 import org.opira.book.domain.model.book.model.BookItem
 import org.opira.book.domain.model.book.model.BookResult
@@ -150,8 +150,8 @@ fun toBookDto(bookItem: BookItem): BookDto = BookDto(
     categories = bookItem.categories,
     description = bookItem.description,
     isbn = bookItem.isbn,
-    createdAt = bookItem.createdAt?.toDateTimeString(currentSystemDefault()),
-    updatedAt = bookItem.updatedAt?.toDateTimeString(currentSystemDefault()),
+    createdAt = bookItem.createdAt?.toDateTimeString(TimeZoneContext.System.currentTimeZone()),
+    updatedAt = bookItem.updatedAt?.toDateTimeString(TimeZoneContext.System.currentTimeZone()),
     authors = bookItem.authors,
     publishedDate = bookItem.publishedDate,
     language = bookItem.language.toLanguageCodeOrNull(),
@@ -173,8 +173,8 @@ fun toErroneousBookDto(bookItem: ErroneousBookItem): ErroneousBookDto = when (bo
         categories = bookItem.categories,
         description = bookItem.description,
         isbn = bookItem.isbn,
-        createdAt = bookItem.createdAt?.toDateTimeString(currentSystemDefault()),
-        updatedAt = bookItem.updatedAt?.toDateTimeString(currentSystemDefault()),
+        createdAt = bookItem.createdAt?.toDateTimeString(TimeZoneContext.System.currentTimeZone()),
+        updatedAt = bookItem.updatedAt?.toDateTimeString(TimeZoneContext.System.currentTimeZone()),
         authors = bookItem.authors,
         publishedDate = bookItem.publishedDate,
         pageCount = bookItem.pageCount,
@@ -194,8 +194,8 @@ fun toErroneousBookDto(bookItem: ErroneousBookItem): ErroneousBookDto = when (bo
         categories = bookItem.categories,
         description = bookItem.description,
         isbn = bookItem.isbn,
-        createdAt = bookItem.createdAt?.toDateTimeString(currentSystemDefault()),
-        updatedAt = bookItem.updatedAt?.toDateTimeString(currentSystemDefault()),
+        createdAt = bookItem.createdAt?.toDateTimeString(TimeZoneContext.System.currentTimeZone()),
+        updatedAt = bookItem.updatedAt?.toDateTimeString(TimeZoneContext.System.currentTimeZone()),
         authors = bookItem.authors,
         publishedDate = bookItem.publishedDate,
         pageCount = bookItem.pageCount,

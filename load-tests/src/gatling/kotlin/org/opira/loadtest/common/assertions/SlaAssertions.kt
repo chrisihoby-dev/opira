@@ -1,12 +1,12 @@
 package org.opira.loadtest.common.assertions
 
-import io.gatling.javaapi.core.Assertion
-import io.gatling.javaapi.core.CoreDsl.global
+import io.gatling.javaapi.core.CoreDsl.slo
+import io.gatling.javaapi.core.Slo
 
 object SlaAssertions {
-    fun successRateGreaterThan(minSuccessPercentage: Double): Assertion =
-        global().successfulRequests().percent().gt(minSuccessPercentage)
+    fun successRateGreaterThan(minSuccessPercentage: Double): Slo =
+        slo.requests().successRatio().gt(minSuccessPercentage)
 
-    fun percentileLessThan(percentile: Double, maxLatencyMs: Int): Assertion =
-        global().responseTime().percentile(percentile).lt(maxLatencyMs)
+    fun percentileLessThan(percentile: Double, maxLatencyMs: Int): Slo =
+        slo.requests().responseTime().percentile(percentile).lt(maxLatencyMs.toDouble())
 }

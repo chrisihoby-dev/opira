@@ -4,7 +4,7 @@ import co.touchlab.kermit.Logger
 import kotlin.time.Clock.System.now
 import kotlin.time.Duration
 import kotlin.time.Instant
-import kotlinx.datetime.TimeZone.Companion.currentSystemDefault
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 
 private val logger = Logger.withTag("ScrapingCompletion")
@@ -16,7 +16,7 @@ private const val FRACTIONAL_DIGITS = 2
 fun logCompletion(startInstant: Instant, url: String, cause: Throwable?) {
     val endInstant = now()
     val duration: Duration = endInstant - startInstant
-    val timeZone = currentSystemDefault()
+    val timeZone = TimeZoneContext.System.currentTimeZone()
     val startDateTime = startInstant.toLocalDateTime(timeZone)
     val endDateTime = endInstant.toLocalDateTime(timeZone)
     val durationSeconds = duration.inWholeMilliseconds / DURATION_SECOND_UNIT
