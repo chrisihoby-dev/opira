@@ -7,93 +7,164 @@
    Light theme by default; the dark theme follows the system setting.
    ========================================================================== */
 
+/* IBM Plex Mono, the text font (licence in fonts/OFL-ibm-plex-mono.txt). Its letters are large for their size: drawn
+   at 93%, a line holds more words. */
 @font-face {
-  font-family: 'Plus Jakarta Sans';
-  src: url('../fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
-  font-weight: 200 800;
+  font-family: 'IBM Plex Mono';
+  src: url('../fonts/ibm-plex-mono-latin-regular.woff2') format('woff2');
+  font-weight: 400;
   font-style: normal;
+  font-display: swap;
+  size-adjust: 93%;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../fonts/ibm-plex-mono-latin-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 93%;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('../fonts/ibm-plex-mono-latin-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  size-adjust: 93%;
+}
+
+/* VT323, a terminal font by Peter Hull (licence in fonts/OFL-vt323.txt). Latin only, without ligatures, and with two
+   changes: the curly apostrophe is drawn like the straight one (the original floats), and a block is added, for the cursor. */
+@font-face {
+  font-family: 'VT323';
+  src: url('../fonts/vt323-latin-regular.woff2') format('woff2');
   font-display: swap;
 }
 
 :root {
   color-scheme: light dark;
 
-  /* Brand (same values as the web app) */
-  --indigo: #4f46e5;
-  --violet: #7c3aed;
-  --cyan: #0891b2;
+  /* The three layers: blue at the centre, green outside */
+  --domain: #1558c0;
+  --ports: #0284b5;
+  --adapters: #0d9488;
 
   /* Surfaces and text (light) */
-  --bg: #f4f6fb;
+  --bg: #f2f8f9;
   --bg-mesh:
-    radial-gradient(1100px 750px at 0% 0%, rgba(199, 210, 254, 0.52) 0%, transparent 62%),
-    radial-gradient(950px 680px at 100% 10%, rgba(221, 214, 254, 0.46) 0%, transparent 58%),
+    radial-gradient(1100px 750px at 0% 0%, rgba(186, 222, 252, 0.52) 0%, transparent 62%),
+    radial-gradient(950px 680px at 100% 10%, rgba(187, 240, 226, 0.46) 0%, transparent 58%),
     radial-gradient(900px 700px at 50% 100%, rgba(186, 230, 253, 0.4) 0%, transparent 65%);
   --text: #0f172a;
   --text-2: #334155;
   --muted: #475569;
-  --link: #4338ca;
-  --card: rgba(255, 255, 255, 0.86);
-  --card-border: rgba(203, 213, 225, 0.8);
-  --header-bg: rgba(255, 255, 255, 0.78);
+  --link: #0f55a8;
+  --card: #ffffff;
+  --card-border: rgba(148, 163, 184, 0.35);
+  --raised: rgba(255, 255, 255, 0.72);
+  --night: #040d14;
+  --rain-still: url('../img/rain-ink.svg');
+  --scene: #eaf5f7;
+  --scene-line: #7f97a3;
+  --scene-book: #55707d;
+  --scene-gate: #0f2733;
+  --stop: #c8372d;
+  --arrive: rgba(21, 88, 192, 0.16);
+  --cursor: var(--adapters);
+  --header-bg: rgba(4, 13, 20, 0.95);
   --shadow: 0 8px 32px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.1), 0 4px 14px rgba(79, 70, 229, 0.07);
+  --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.1), 0 4px 14px rgba(21, 88, 192, 0.07);
 
   /* Status text (darker than the brand colours so small text stays readable) */
-  --ok: #047857;
-  --ok-line: #059669;
+  --ok: #146c34;
+  --ok-line: #1a9a4b;
   --todo: #b45309;
   --todo-line: #d97706;
 
+  /* Card titles and table heads: a light tint of the same meaning */
+  --ok-soft: rgba(26, 154, 75, 0.09);
+  --todo-soft: rgba(217, 119, 6, 0.1);
+  --domain-soft: rgba(21, 88, 192, 0.07);
+  --grey-soft: rgba(100, 116, 139, 0.1);
+
   /* Diagram text on the tinted rings */
-  --violet-text: #6d28d9;
-  --cyan-text: #0e7490;
-  --ring-adapters: rgba(8, 145, 178, 0.09);
-  --ring-ports: rgba(124, 58, 237, 0.09);
+  --ports-text: #0369a1;
+  --adapters-text: #0c6b63;
+  --ring-adapters: rgba(13, 148, 136, 0.09);
+  --ring-ports: rgba(2, 132, 181, 0.09);
 
   /* Buttons */
-  --btn-bg: #4338ca;
-  --btn-bg-hover: #3730a3;
+  --btn-bg: #0f55a8;
+  --btn-bg-hover: #0b4180;
   --btn-text: #ffffff;
 
-  /* Code panel: dark in both themes */
-  --code-bg: #0b1220;
-  --code-text: #e2e8f0;
+  /* Code panel: dark in both themes. Its colours are coral, sand and white: no layer or status uses them. */
+  --code-bg: #07151f;
+  --code-text: #cbd5e1;
+  --code-bar: #0f2733;
+  --code-link: #b5daff;
+  --code-key: #ffab97;
+  --code-string: #dccfa0;
+  --code-name: #ffffff;
   --code-muted: #94a3b8;
   --code-border: rgba(148, 163, 184, 0.18);
 
-  --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  /* Widths: the page, a column of text of 65 to 80 characters, and the contents list beside the text */
+  --page: 76rem;
+  --measure: 40rem;
+  --indent: 1.5rem;
+  --rail: 14rem;
+  --rail-gap: 2.5rem;
+
+  --code-word: rgba(21, 88, 192, 0.1); /* the box behind a code word: the text font is monospaced too */
+  --font: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --retro: 'VT323', ui-monospace, Consolas, monospace; /* titles and labels only: long text stays in --font */
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b1020;
+    --code-word: rgba(125, 180, 255, 0.2);
+    --bg: #07131c;
     --bg-mesh:
-      radial-gradient(1100px 750px at 0% 0%, rgba(79, 70, 229, 0.22) 0%, transparent 62%),
-      radial-gradient(950px 680px at 100% 10%, rgba(124, 58, 237, 0.18) 0%, transparent 58%),
-      radial-gradient(900px 700px at 50% 100%, rgba(8, 145, 178, 0.14) 0%, transparent 65%);
+      radial-gradient(1100px 750px at 0% 0%, rgba(21, 88, 192, 0.22) 0%, transparent 62%),
+      radial-gradient(950px 680px at 100% 10%, rgba(2, 132, 181, 0.18) 0%, transparent 58%),
+      radial-gradient(900px 700px at 50% 100%, rgba(13, 148, 136, 0.14) 0%, transparent 65%);
     --text: #e2e8f0;
     --text-2: #cbd5e1;
     --muted: #94a3b8;
-    --link: #a5b4fc;
-    --card: rgba(17, 26, 48, 0.86);
-    --card-border: rgba(51, 65, 85, 0.8);
-    --header-bg: rgba(11, 16, 32, 0.8);
+    --link: #85bdff;
+    --card: #0d1f2b;
+    --card-border: rgba(148, 163, 184, 0.2);
+    --raised: rgba(148, 163, 184, 0.055);
+    --rain-still: url('../img/rain-near.svg');
+    --domain: #1f6fd6;
+    --scene: #081823;
+    --scene-line: #5f7c88;
+    --scene-book: #8fb0b3;
+    --scene-gate: #1b3a49;
+    --stop: #e5533f;
+    --arrive: rgba(133, 189, 255, 0.24);
+    --cursor: #34e5a1;
     --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
     --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.45);
-    --ok: #34d399;
-    --ok-line: #34d399;
+    --ok: #5fdc83;
+    --ok-line: #5fdc83;
     --todo: #fbbf24;
     --todo-line: #fbbf24;
-    --violet-text: #c4b5fd;
-    --cyan-text: #67e8f9;
-    --ring-adapters: rgba(8, 145, 178, 0.14);
-    --ring-ports: rgba(124, 58, 237, 0.16);
-    --btn-bg: #a5b4fc;
-    --btn-bg-hover: #c7d2fe;
-    --btn-text: #0b1020;
-    --code-bg: #050914;
+    --ok-soft: rgba(95, 220, 131, 0.1);
+    --todo-soft: rgba(251, 191, 36, 0.1);
+    --domain-soft: rgba(133, 189, 255, 0.09);
+    --grey-soft: rgba(148, 163, 184, 0.1);
+    --ports-text: #67cdf2;
+    --adapters-text: #5ce0c6;
+    --ring-adapters: rgba(13, 148, 136, 0.14);
+    --ring-ports: rgba(2, 132, 181, 0.16);
+    --btn-bg: #85bdff;
+    --btn-bg-hover: #b5daff;
+    --btn-text: #07131c;
+    --code-bg: #030a10;
     --code-border: rgba(148, 163, 184, 0.32);
   }
 }
@@ -104,7 +175,14 @@
   box-sizing: border-box;
 }
 
+/* The sheet of characters: DotGothic16 (SIL Open Font License) drawn once as a 288 x 400 picture, two colours. It is
+   written here because a browser refuses a mask from another file when the pages are opened from disk. */
+:root {
+  --glyphs: url(data:image/png;base64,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);
+}
+
 html {
+  overflow: auto; /* so that the clip below stays on the body */
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 5rem;
 }
@@ -117,32 +195,63 @@ body {
   color: var(--text);
   background: var(--bg-mesh), var(--bg);
   background-repeat: no-repeat;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+@media (min-width: 48rem) {
+  body {
+    font-size: 1.125rem;
+  }
 }
 
 :focus-visible {
   outline: 2px solid var(--link);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 0.2rem;
 }
 
 .skip {
   position: absolute;
   left: 1rem;
-  top: -4rem;
+  top: 0;
+  translate: 0 -100%; /* out of sight whatever its height */
   z-index: 20;
   padding: 0.6rem 1rem;
   background: var(--btn-bg);
   color: var(--btn-text);
-  border-radius: 0.5rem;
+  border-radius: 0.25rem;
   font-weight: 600;
 }
 .skip:focus {
   top: 0.75rem;
+  translate: none;
 }
 
-/* ---- Header and navigation (no JavaScript; the links wrap on a phone) ---- */
+/* ---- Night ---- The header, Home's first screen and the "Run it" band are a terminal in both themes. */
+.site-header,
+.hero.band,
+.band.dark {
+  color-scheme: dark;
+  --text: #ecfdf7;
+  --text-2: #c3d9d9;
+  --muted: #8fb0b3;
+  --link: #6fe3c4;
+  --card: #0d1f2b;
+  --card-border: rgba(111, 227, 196, 0.22);
+  --domain: #1f6fd6;
+  --ports-text: #67cdf2;
+  --adapters-text: #5ce0c6;
+  --cursor: #34e5a1;
+  --btn-bg: #34e5a1;
+  --btn-bg-hover: #7af0c4;
+  --btn-text: #04140f;
+}
+
+/* ---- Header and navigation ----
+   On a wide screen the links sit in the header. Below 50rem they open from the Menu button, as a popover: no
+   JavaScript. A browser without popovers shows the links in the header at every width, without the button. */
 .site-header {
   position: sticky;
   top: 0;
@@ -153,7 +262,7 @@ body {
   border-bottom: 1px solid var(--card-border);
 }
 .site-header .bar {
-  max-width: 62rem;
+  max-width: var(--page);
   margin: 0 auto;
   padding: 0.55rem 1.25rem;
   display: flex;
@@ -165,11 +274,12 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  font-weight: 800;
-  font-size: 1.15rem;
-  letter-spacing: -0.02em;
+  font-weight: 400;
+  font-size: 1.6rem;
+  letter-spacing: 0;
   color: var(--text);
   text-decoration: none;
+  font-family: var(--retro);
 }
 .brand img {
   width: 1.9rem;
@@ -193,50 +303,221 @@ body {
 .site-header nav a {
   display: block;
   padding: 0.3rem 0.7rem;
-  border-radius: 0.5rem;
-  font-size: 0.95rem;
-  font-weight: 600;
+  border-radius: 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 400;
   color: var(--text-2);
   text-decoration: none;
+  line-height: 1.35;
+  font-family: var(--retro);
 }
 .site-header nav a:hover {
-  background: rgba(79, 70, 229, 0.1);
+  background: rgba(111, 227, 196, 0.12);
   color: var(--link);
 }
 .site-header nav a[aria-current='page'] {
   color: var(--link);
   box-shadow: inset 0 -2px 0 var(--link);
-  border-radius: 0.5rem 0.5rem 0 0;
+  border-radius: 0.25rem 0.25rem 0 0;
 }
 
-/* ---- Page body: a wide container, with a comfortable measure for prose ---- */
-main {
-  max-width: 62rem;
-  margin: 0 auto;
-  padding: 2rem 1.25rem 4rem;
+.menu-btn {
+  display: none;
 }
-main > :is(p, h2, h3, pre, ul, ol),
-.concept > :is(p, h2, h3, pre, ul, ol) {
-  max-width: 46rem;
+@media (min-width: 50rem) and (pointer: coarse) {
+  .site-header nav a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}
+@supports selector(:popover-open) {
+  /* Open, it is a menu at any width: a tablet can be turned while it is open. */
+  .site-header nav:popover-open {
+    position: fixed;
+    inset: 3.75rem 1.25rem auto auto;
+    width: min(17rem, calc(100vw - 2.5rem));
+    max-height: calc(100vh - 4.75rem);
+    margin: 0;
+    padding: 0.5rem;
+    overflow-y: auto;
+    border: 1px solid var(--card-border);
+    border-radius: 0.4rem;
+    background: var(--card);
+    box-shadow: var(--shadow-lg);
+  }
+  .site-header nav::backdrop {
+    background: rgba(15, 23, 42, 0.3);
+  }
+  .site-header nav:popover-open ul {
+    flex-direction: column;
+  }
+  .site-header nav:popover-open a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.9rem;
+    font-size: 1.4rem;
+  }
+  .site-header nav:popover-open a[aria-current='page'] {
+    border-radius: 0 0.25rem 0.25rem 0;
+    background: rgba(111, 227, 196, 0.12);
+    box-shadow: inset 3px 0 0 var(--link);
+  }
+  /* Closed, on a wide screen: plain links in the header, without the browser's popover styles. */
+  @media (min-width: 50rem) {
+    .site-header nav:not(:popover-open) {
+      display: block;
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      overflow: visible;
+      color: inherit;
+      background: none;
+    }
+  }
+  @media (max-width: 49.99rem) {
+    .site-header .bar {
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-block: 0.3rem;
+    }
+    .brand {
+      white-space: nowrap;
+    }
+    .brand,
+    .menu-btn {
+      min-height: 2.75rem;
+    }
+    .menu-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0 0.9rem;
+      border: 1px solid var(--card-border);
+      border-radius: 0.25rem;
+      font: inherit;
+      font-size: 1.35rem;
+      font-weight: 400;
+      color: var(--link);
+      background: var(--card);
+      cursor: pointer;
+      font-family: var(--retro);
+    }
+    .menu-btn::before {
+      content: '';
+      width: 1rem;
+      height: 0.75rem;
+      background:
+        linear-gradient(currentColor, currentColor) top / 100% 2px no-repeat,
+        linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+        linear-gradient(currentColor, currentColor) bottom / 100% 2px no-repeat;
+    }
+  }
+  @media (max-width: 22rem) {
+    .brand {
+      gap: 0.45rem;
+      font-size: 1.4rem;
+    }
+    .menu-btn {
+      padding: 0 0.7rem;
+    }
+  }
+}
+@supports not selector(:popover-open) {
+  @media (max-width: 49.99rem) {
+    html {
+      scroll-padding-top: 9rem;
+    }
+  }
+}
+
+/* A phone whose text size is doubled in the browser: the header takes two lines, so it no longer stays on screen. */
+@media (max-width: 17rem) {
+  html {
+    scroll-padding-top: 1rem;
+  }
+  .site-header {
+    position: static;
+  }
+  .site-header .bar {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---- Page body ----
+   Two right edges: text, notes and tables of numbers keep a comfortable measure; code, paired cards and tables of
+   sentences use the whole width. */
+main {
+  max-width: var(--page);
+  margin: 0 auto;
+  position: relative;
+  isolation: isolate;
+  padding: 2.5rem 1.25rem 4rem;
+  container-type: inline-size;
+}
+/* Characters at rest behind the top of a page; on Home they fall (below). */
+main:not(:has(> .hero))::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 14rem;
+  background: var(--rain-still);
+  mask:
+    var(--glyphs) 0 0 / 288px 400px,
+    linear-gradient(90deg, transparent 66%, #000 82%),
+    linear-gradient(#000 45%, transparent);
+  mask-composite: intersect;
+}
+main > :is(p, ul, ol),
+.concept > :is(p, ul, ol) {
+  max-width: var(--measure);
+}
+@media (min-width: 48rem) {
+  /* Code inside a step reaches the same edge as the code outside it. */
+  :is(main, .concept) > ol > li > :is(pre, pre + .caption) {
+    width: calc(100cqi - var(--indent));
+  }
 }
 
 h1,
 h2,
 h3 {
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  text-wrap: balance;
   color: var(--text);
 }
 h1 {
-  font-size: clamp(2.3rem, 5.2vw, 3.6rem);
-  font-weight: 800;
-  letter-spacing: -0.045em;
+  font-size: clamp(2.75rem, 6.4vw, 4.5rem);
+  font-weight: 400;
+  letter-spacing: 0;
   margin: 0 0 1.25rem;
+  line-height: 1;
+  font-family: var(--retro);
 }
 h2 {
-  font-size: 1.7rem;
-  font-weight: 800;
-  margin: 3.5rem 0 1rem;
+  font-size: 2.5rem;
+  font-weight: 400;
+  margin: 4.25rem 0 1.1rem;
+  line-height: 1;
+  font-family: var(--retro);
+}
+/* The cursor after a page's title. */
+h1::after {
+  content: '\2588';
+  content: '\2588' / '';
+  color: var(--cursor);
+}
+:is(h1, h2, h3) code {
+  font-size: 0.72em;
+}
+h2 .number {
+  color: var(--link);
 }
 h2::after {
   content: '';
@@ -244,25 +525,34 @@ h2::after {
   width: 2.75rem;
   height: 4px;
   margin-top: 0.6rem;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--indigo), var(--violet));
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--domain), var(--adapters));
 }
 h3 {
-  font-size: 1.15rem;
-  font-weight: 700;
+  font-size: 1.6rem;
+  font-weight: 400;
   margin: 0 0 0.6rem;
+  line-height: 1.1;
+  font-family: var(--retro);
 }
 p {
   margin: 0 0 1.1rem;
   color: var(--text-2);
 }
 .eyebrow {
-  margin: 0 0 0.9rem;
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  display: inline-block;
+  margin: 0 0 1.1rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--card-border);
+  border-radius: 0.2rem;
+  font-size: 1.15rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--link);
+  background: var(--card);
+  line-height: 1.3;
+  font-family: var(--retro);
 }
 .lead {
   font-size: 1.28rem;
@@ -280,13 +570,19 @@ code {
   font-family: var(--mono);
   font-size: 0.92em;
   padding: 0.1em 0.35em;
-  border-radius: 0.35rem;
-  background: rgba(79, 70, 229, 0.1);
+  border-radius: 0.2rem;
+  background: var(--code-word);
   color: var(--text);
   overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
-ul {
-  padding-left: 1.3rem;
+td code {
+  overflow-wrap: break-word;
+}
+ul,
+ol {
+  padding-left: var(--indent);
   margin: 0 0 1.1rem;
   color: var(--text-2);
 }
@@ -294,18 +590,71 @@ li {
   margin-bottom: 0.45rem;
 }
 
-/* ---- Hero ---- */
+/* ---- Bands: sections that change background across the whole window ---- */
+main:has(> .hero) {
+  padding-top: 0;
+}
+main:has(> .band.last) {
+  padding-bottom: 0;
+}
+:not(.band) + .band {
+  margin-top: 4.5rem;
+}
+.band {
+  padding-block: 4rem;
+}
+.band > h2 {
+  margin-top: 0;
+}
+.band > :is(p, ul:not(.next, .principles), ol) {
+  max-width: var(--measure);
+}
+.band > :last-child {
+  margin-bottom: 0;
+}
+.band.raised,
+.hero.band,
+.band.dark {
+  /* The colour reaches the window's edges, in one piece, without making the page wider. */
+  border-image: linear-gradient(var(--band) 0 0) fill 0 / 0 / 0 100vmax;
+}
+.band.raised {
+  --band: var(--raised);
+}
+.hero.band,
+.band.dark {
+  --band: var(--night);
+  color: var(--text);
+  background: var(--band) content-box;
+}
+@container (min-width: 56rem) {
+  main:has(> .hero) > .band {
+    padding-block: 5.5rem;
+  }
+  .band.titled {
+    display: grid;
+    grid-template-columns: 19rem minmax(0, 1fr);
+    column-gap: 4rem;
+    align-items: start;
+  }
+  .band.titled > * {
+    grid-column: 2;
+  }
+  .band.titled > h2 {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    font-size: 2.75rem;
+  }
+  .band.titled > .principles {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Home's first screen ---- */
 .hero {
   display: grid;
   gap: 2.5rem;
   align-items: center;
-  padding: 1.5rem 0 1rem;
-}
-@media (min-width: 56rem) {
-  .hero {
-    grid-template-columns: 1.05fr 0.95fr;
-    padding: 3rem 0 2rem;
-  }
 }
 .hero-text .lead {
   max-width: 36rem;
@@ -316,22 +665,112 @@ li {
   gap: 0.75rem;
   margin: 1.75rem 0 0;
 }
+.hero.band {
+  position: relative;
+  isolation: isolate;
+  padding-block: 2.5rem 3.5rem;
+}
+/* The falling code: light runs down behind a sheet of characters, and shows only through them. Two layers at two speeds.
+   Text never sits on it: the words and the caption have their own dark ground. */
+.rain {
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw);
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask: var(--glyphs) 0 0 / 288px 400px;
+  mask: var(--glyphs) 0 0 / 288px 400px;
+}
+.rain::before,
+.rain::after {
+  content: '';
+  position: absolute;
+  inset: -400px 0 -800px;
+  background: url('../img/rain-near.svg');
+}
+.rain::after {
+  background-image: url('../img/rain-far.svg');
+}
+.hero-text {
+  position: relative;
+}
+.hero-text::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -1.5rem -2rem;
+  background: var(--night);
+  box-shadow: 0 0 2.5rem 1.5rem var(--night);
+}
+.hero figcaption {
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0.35rem 0.9rem;
+  background: var(--night);
+  box-shadow: 0 0 1rem 0.5rem var(--night);
+}
+.hero .figure {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.hero .figure svg {
+  max-width: 30rem;
+  background: var(--night); /* the labels are there before the rings are */
+  border-radius: 4rem;
+  overflow: visible;
+}
+.hero .svg-ring-adapters {
+  fill: color-mix(in srgb, var(--adapters) 11%, var(--card));
+}
+.hero .svg-ring-ports {
+  fill: color-mix(in srgb, var(--ports) 12%, var(--card));
+}
+@container (min-width: 56rem) {
+  main > .hero.band {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 4rem;
+    padding-block: 4.5rem 6rem;
+  }
+  .hero h1 {
+    font-size: 4rem;
+  }
+}
+
+/* On a narrow window there is no empty side to texture: the characters would sit behind the text. */
+@media (max-width: 60rem) {
+  main::before {
+    display: none;
+  }
+}
+
+/* ---- Buttons ---- */
 .btn {
   display: inline-block;
   padding: 0.7rem 1.3rem;
-  border-radius: 0.75rem;
-  font-weight: 700;
-  font-size: 1rem;
+  border-radius: 0.25rem;
+  font-weight: 400;
+  font-size: 1.35rem;
   text-decoration: none;
   background: var(--btn-bg);
   color: var(--btn-text);
   border: 2px solid var(--btn-bg);
-  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.25);
+  box-shadow: 0 6px 18px rgba(21, 88, 192, 0.25);
+  line-height: 1.3;
+  font-family: var(--retro);
+}
+@media (max-width: 30rem) {
+  .btn {
+    padding: 0.6rem 0.85rem;
+    font-size: 1.2rem;
+  }
 }
 .btn:hover {
   background: var(--btn-bg-hover);
   border-color: var(--btn-bg-hover);
   text-decoration: none;
+  transform: translateY(-2px);
 }
 .btn.secondary {
   background: transparent;
@@ -340,7 +779,158 @@ li {
   box-shadow: none;
 }
 .btn.secondary:hover {
-  background: rgba(79, 70, 229, 0.1);
+  background: rgba(21, 88, 192, 0.1);
+}
+.btn,
+.next a {
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+.btn:active,
+.next a:active {
+  transform: none;
+}
+
+/* ---- The three principles: one sheet, three columns, and a drawing of what each one says: books sorted by the
+   rules, adapters plugged into ports with one more arriving, a change the build stops ---- */
+.principles {
+  display: grid;
+  margin: 1.5rem 0 2.5rem;
+  padding: 0;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 0.4rem;
+  box-shadow: var(--shadow);
+  overflow: clip;
+}
+.principles li {
+  margin: 0;
+  padding: 1.75rem 1.6rem;
+  border-top: 1px solid var(--card-border);
+}
+.principles li:first-child {
+  border-top: 0;
+}
+.principles strong {
+  display: block;
+  margin: 1.35rem 0 0.6rem;
+  font-size: 1.65rem;
+  line-height: 1.05;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text);
+  font-family: var(--retro);
+}
+@container (min-width: 56rem) {
+  .principles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .principles li {
+    padding: 2rem 1.9rem;
+    border-top: 0;
+    font-size: 1.03rem;
+    box-shadow: -1px 0 var(--card-border);
+  }
+}
+.scene {
+  display: block;
+  width: calc(100% + 3.2rem);
+  height: 11.5rem;
+  margin: -1.75rem -1.6rem 0;
+  background: var(--scene);
+  border-bottom: 1px solid var(--card-border);
+}
+@container (min-width: 56rem) {
+  .scene {
+    width: calc(100% + 3.8rem);
+    margin: -2rem -1.9rem 0;
+  }
+}
+.scene :is(path, rect, circle) {
+  fill: none;
+  stroke: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.scene .s-line {
+  stroke: var(--scene-line);
+}
+.scene .s-stopped {
+  stroke: var(--scene-line);
+  stroke-dasharray: 2 6;
+}
+.scene .s-gap {
+  stroke: var(--scene-line);
+  stroke-dasharray: 4 4;
+}
+.scene .s-book {
+  fill: var(--scene-book);
+}
+.scene .s-label {
+  stroke: var(--card);
+}
+.scene .s-domain {
+  fill: var(--domain);
+}
+.scene .s-holder {
+  stroke: var(--domain);
+  stroke-width: 2.5;
+}
+.scene .s-white {
+  stroke: #ffffff;
+  stroke-width: 2.5;
+}
+.scene .s-ports {
+  fill: var(--ring-ports);
+  stroke: var(--ports);
+}
+.scene .s-port {
+  fill: var(--ports);
+  stroke: var(--card);
+}
+.scene .s-free {
+  fill: var(--card);
+  stroke: var(--ports);
+}
+.scene .s-adapter {
+  fill: color-mix(in srgb, var(--adapters) 11%, var(--card));
+  stroke: var(--adapters);
+}
+.scene .s-icon {
+  stroke: var(--adapters-text);
+}
+.scene .s-wire {
+  stroke: var(--adapters);
+}
+.scene .s-coming {
+  stroke: var(--adapters);
+  stroke-dasharray: 3 5;
+}
+.scene .s-change {
+  fill: var(--card);
+  stroke: var(--scene-line);
+}
+.scene .s-gate {
+  fill: var(--scene-gate);
+}
+.scene .s-pass {
+  fill: #16803c;
+}
+.scene .s-fail {
+  fill: var(--stop);
+}
+.scene .s-mistake {
+  stroke: var(--stop);
+  stroke-width: 3;
+}
+.scene .s-built {
+  fill: var(--ok-soft);
+  stroke: var(--ok-line);
 }
 
 /* ---- The layers figure ---- */
@@ -349,10 +939,8 @@ li {
   padding: 1.25rem 1.25rem 1rem;
   background: var(--card);
   border: 1px solid var(--card-border);
-  border-radius: 1.5rem;
+  border-radius: 0.4rem;
   box-shadow: var(--shadow-lg);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
 }
 .figure svg {
   display: block;
@@ -370,16 +958,16 @@ li {
 }
 .svg-ring-adapters {
   fill: var(--ring-adapters);
-  stroke: var(--cyan);
+  stroke: var(--adapters);
   stroke-width: 2;
 }
 .svg-ring-ports {
   fill: var(--ring-ports);
-  stroke: var(--violet);
+  stroke: var(--ports);
   stroke-width: 2;
 }
 .svg-domain {
-  fill: var(--indigo);
+  fill: var(--domain);
 }
 .svg-arrow {
   stroke: var(--muted);
@@ -390,9 +978,9 @@ li {
   fill: var(--muted);
 }
 .svg-title {
-  font-family: var(--font);
-  font-weight: 800;
-  font-size: 17px;
+  font-family: var(--retro);
+  font-weight: 400;
+  font-size: 24px;
 }
 .svg-sub {
   font-family: var(--font);
@@ -400,33 +988,51 @@ li {
   font-size: 13px;
 }
 .t-adapters {
-  fill: var(--cyan-text);
+  fill: var(--adapters-text);
 }
 .t-ports {
-  fill: var(--violet-text);
+  fill: var(--ports-text);
 }
 .t-domain {
   fill: #ffffff;
 }
 
-/* ---- Code panel ---- */
+/* On a phone the drawing shrinks, so its text is drawn larger to stay readable. */
+@media (max-width: 30rem) {
+  .figure {
+    padding: 0.75rem 0.6rem 0.9rem;
+  }
+  .svg-title {
+    font-size: 27px;
+    transform: translateY(-4px);
+  }
+  .svg-sub {
+    font-size: 15.5px;
+    transform: translateY(1px);
+  }
+}
+
+/* ---- Code panel: the file name, where there is one, is a bar joined to the block ---- */
 pre {
-  margin: 0 0 1.1rem;
-  padding: 1rem 1.25rem;
+  margin: 0 0 1.4rem;
+  padding: 1.1rem 1.25rem;
   overflow-x: auto;
   background: var(--code-bg);
   color: var(--code-text);
-  border-radius: 0.9rem;
+  border-radius: 0.4rem;
   border: 1px solid var(--code-border);
   font-family: var(--mono);
-  font-size: 0.95rem;
-  line-height: 1.6;
+  font-size: 0.9rem;
+  line-height: 1.65;
 }
 @media (max-width: 30rem) {
   pre {
     padding: 0.85rem 0.9rem;
     font-size: 0.82rem;
   }
+}
+li > pre {
+  margin-top: 0.6rem;
 }
 pre code {
   padding: 0;
@@ -438,52 +1044,123 @@ pre.cmd code::before {
   content: '$ ';
   color: var(--code-muted);
 }
-.caption {
-  margin: -0.6rem 0 1.1rem;
-  font-size: 0.9rem;
-  color: var(--muted);
+/* Written by scripts/colour-site-code.py: keyword, string, type, declared name, comment */
+.t-k {
+  color: var(--code-key);
+}
+.t-s {
+  color: var(--code-string);
+}
+.t-t,
+.t-f {
+  color: var(--code-name);
+  font-weight: 600;
+}
+.t-c {
+  color: var(--code-muted);
+}
+.dark pre {
+  padding: 1.35rem 1.6rem;
+  font-size: 1.7rem;
+  background: rgba(111, 227, 196, 0.08);
+  border-color: rgba(111, 227, 196, 0.25);
+  font-family: var(--retro);
+  font-synthesis: none;
+  line-height: 1.3;
+}
+.dark pre code {
+  font-family: inherit;
+}
+.dark :not(pre) > code {
+  background: rgba(111, 227, 196, 0.14);
+}
+pre:has(+ .caption) {
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+:is(main, .concept, .band, li) > pre + .caption {
+  max-width: none;
+  margin: 0 0 1.6rem;
+  padding: 0.5rem 1.25rem;
+  font-size: 0.85rem;
+  color: var(--code-muted);
+  background: var(--code-bar);
+  border: 1px solid var(--code-border);
+  border-top: 0;
+  border-radius: 0 0 0.4rem 0.4rem;
+}
+@media (max-width: 30rem) {
+  :is(main, .concept, .band, li) > pre + .caption {
+    padding-inline: 0.9rem;
+  }
+}
+.caption :is(a, code) {
+  padding: 0;
+  color: var(--code-link);
+  background: none;
 }
 
-/* ---- Cards ---- */
+/* ---- Cards: a solid sheet; a card with a meaning has a tinted title with its marker ---- */
 .cards {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.1rem;
   margin: 0 0 1.5rem;
 }
 .cards:not(.two) {
-  max-width: 46rem;
+  max-width: var(--measure);
 }
 @media (min-width: 40rem) {
   .cards.two {
     grid-template-columns: 1fr 1fr;
+    align-items: start;
   }
 }
 .card {
+  overflow: hidden;
+  overflow: clip; /* not a scroll container, so a link to a title inside keeps its distance from the header */
+  padding: 1.25rem 1.4rem 0.85rem;
   background: var(--card);
   border: 1px solid var(--card-border);
-  border-radius: 1rem;
-  padding: 1.25rem 1.4rem 0.85rem;
+  border-radius: 0.4rem;
   box-shadow: var(--shadow);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
+}
+.card:is(.ok, .todo, .fits, .neutral) > h3 {
+  position: relative;
+  margin: -1.25rem -1.4rem 1.1rem;
+  padding: 0.95rem 1.4rem 0.95rem 3.05rem;
+  background: var(--tint);
+  border-bottom: 1px solid var(--card-border);
+}
+.card:is(.ok, .todo, .fits, .neutral) > h3::before {
+  content: '';
+  position: absolute;
+  left: 1.4rem;
+  top: calc(50% - 0.575rem);
+  width: 1.15rem;
+  height: 1.15rem;
+  background: var(--marker);
+  -webkit-mask: var(--shape) center / contain no-repeat;
+  mask: var(--shape) center / contain no-repeat;
 }
 .card.ok {
-  border-top: 4px solid var(--ok-line);
+  --tint: var(--ok-soft);
 }
 .card.ok h3 {
   color: var(--ok);
 }
 .card.todo {
-  border-top: 4px solid var(--todo-line);
+  --tint: var(--todo-soft);
 }
 .card.todo h3 {
   color: var(--todo);
 }
-.card.neutral {
-  border-top: 4px solid var(--muted);
-}
 .card.fits {
-  border-top: 4px solid var(--indigo);
+  --tint: var(--domain-soft);
+}
+.card.neutral {
+  --tint: var(--grey-soft);
 }
 
 /* Marker shapes: a dot, a tick, an open circle. Colour never works alone. */
@@ -536,50 +1213,76 @@ pre.cmd code::before {
   margin: 0;
 }
 .next a {
+  position: relative;
   display: block;
   height: 100%;
-  padding: 1rem 1.1rem;
+  padding: 1.2rem 2.6rem 1.2rem 1.25rem;
   background: var(--card);
   border: 1px solid var(--card-border);
-  border-radius: 0.9rem;
-  font-weight: 700;
+  border-radius: 0.4rem;
+  font-weight: 400;
   text-decoration: none;
   box-shadow: var(--shadow);
+  font-size: 1.55rem;
+  line-height: 1.2;
+  font-family: var(--retro);
+}
+.next a::after {
+  content: '';
+  position: absolute;
+  right: 1.1rem;
+  top: 1.65rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
+  transition: translate 160ms ease;
 }
 .next a:hover {
   border-color: var(--link);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+}
+.next a:hover::after {
+  translate: 0.25rem 0;
 }
 .next small {
   display: block;
   margin-top: 0.15rem;
   font-weight: 500;
   color: var(--muted);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.45;
 }
 
 /* ---- Layer tags (text always names the layer; colour only reinforces it) ---- */
 .tag {
   display: inline-block;
   margin-right: 0.5rem;
-  padding: 0.05rem 0.55rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  padding: 0 0.45rem;
+  border-radius: 0.2rem;
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  vertical-align: 0.12em;
+  vertical-align: 0.05em;
   border: 1px solid currentColor;
+  line-height: 1.25;
+  font-family: var(--retro);
 }
 .tag.adapter {
-  color: var(--cyan-text);
+  color: var(--adapters-text);
   background: var(--ring-adapters);
 }
 .tag.port {
-  color: var(--violet-text);
+  color: var(--ports-text);
   background: var(--ring-ports);
 }
 .tag.domain {
   color: var(--link);
-  background: rgba(79, 70, 229, 0.1);
+  background: rgba(21, 88, 192, 0.1);
 }
 
 /* ---- The three layers, side by side on wide screens ---- */
@@ -598,20 +1301,22 @@ pre.cmd code::before {
   border-top-style: solid;
 }
 .layers .card.l-domain {
-  border-top-color: var(--indigo);
+  border-top-color: var(--domain);
 }
 .layers .card.l-ports {
-  border-top-color: var(--violet);
+  border-top-color: var(--ports);
 }
 .layers .card.l-adapters {
-  border-top-color: var(--cyan);
+  border-top-color: var(--adapters);
 }
 .layers .card p {
+  max-width: 34rem;
   font-size: 0.98rem;
 }
 
 /* ---- A flow as a numbered timeline ---- */
 .flow {
+  max-width: var(--measure);
   list-style: none;
   padding: 0;
   margin: 0 0 1.5rem;
@@ -636,7 +1341,17 @@ pre.cmd code::before {
   font-weight: 800;
   font-size: 1rem;
   color: var(--btn-text);
-  background: var(--btn-bg);
+  background: var(--layer);
+}
+/* The step's number takes the colour of its layer, named by the tag beside it. */
+.flow > li {
+  --layer: var(--btn-bg);
+}
+.flow > li:has(.tag.adapter) {
+  --layer: var(--adapters-text);
+}
+.flow > li:has(.tag.port) {
+  --layer: var(--ports-text);
 }
 .flow > li::after {
   content: '';
@@ -653,8 +1368,11 @@ pre.cmd code::before {
 .flow .step-title {
   display: block;
   margin: 0.2rem 0 0.35rem;
-  font-weight: 700;
+  font-weight: 400;
   color: var(--text);
+  font-size: 1.55rem;
+  line-height: 1.15;
+  font-family: var(--retro);
 }
 .flow p {
   margin: 0 0 0.5rem;
@@ -673,8 +1391,8 @@ pre.cmd code::before {
   padding: 1rem 1.2rem 0.6rem;
   background: var(--card);
   border: 1px solid var(--card-border);
-  border-left: 4px solid var(--indigo);
-  border-radius: 0.9rem;
+  border-left: 4px solid var(--domain);
+  border-radius: 0.4rem;
   box-shadow: var(--shadow);
 }
 .flow > li.highlight .step-title {
@@ -701,59 +1419,116 @@ pre.cmd code::before {
   }
 }
 
-/* ---- On-this-page contents ---- */
+/* ---- On-this-page contents: a box in the text, or a list that stays beside it on a wide screen ---- */
 .toc {
-  max-width: 46rem;
+  max-width: var(--measure);
   margin: 0 0 2rem;
   padding: 1rem 1.25rem 0.6rem;
   background: var(--card);
   border: 1px solid var(--card-border);
-  border-radius: 1rem;
+  border-radius: 0.4rem;
   box-shadow: var(--shadow);
 }
 .toc h2 {
   margin: 0 0 0.5rem;
-  font-size: 0.9rem;
-  letter-spacing: 0.08em;
+  font-size: 1.2rem;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
 }
 .toc h2::after {
   display: none;
 }
-.toc ol {
+.toc :is(ol, ul) {
   margin: 0;
   padding-left: 1.4rem;
-}
-@media (min-width: 40rem) {
-  .toc ol {
-    columns: 2;
-    column-gap: 2rem;
-  }
 }
 .toc li {
   margin-bottom: 0.4rem;
   break-inside: avoid;
 }
+@media (min-width: 40rem) and (max-width: 71.99rem) {
+  .toc :is(ol, ul) {
+    columns: 2;
+    column-gap: 2rem;
+  }
+}
+@media (min-width: 72rem) {
+  main:has(> .toc) {
+    padding-right: calc(1.25rem + var(--rail) + var(--rail-gap));
+  }
+  /* The negative margin puts the list in the padding of main, so the text does not flow around it. */
+  main:has(> .toc) > .toc {
+    float: right;
+    position: sticky;
+    top: 5rem;
+    width: var(--rail);
+    max-height: calc(100vh - 6rem);
+    margin: 0 calc(-1 * (var(--rail) + var(--rail-gap))) 0 0;
+    padding: 0.25rem 0 0.25rem 1.1rem;
+    overflow-y: auto;
+    border: 0;
+    border-left: 1px solid var(--card-border);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+  .toc h2 {
+    font-size: 1.1rem;
+  }
+  .toc ol {
+    padding-left: 1.25rem;
+  }
+  .toc ul {
+    list-style: none;
+    padding-left: 0;
+  }
+  .toc ol + ul {
+    padding-left: 1.25rem;
+  }
+  .toc a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .toc a:hover {
+    color: var(--link);
+    text-decoration: underline;
+  }
+  /* Where the browser can tell which section is on screen (Chrome and Edge today), that entry stands out. */
+  @supports selector(:target-current) {
+    .toc {
+      scroll-target-group: auto;
+    }
+    /* Thicker strokes, not a bolder font: the entry keeps its width, so its lines do not move. */
+    .toc a:target-current {
+      color: var(--link);
+      -webkit-text-stroke: 0.4px currentColor;
+    }
+  }
+}
 
 /* ---- Concept sections: advantages and drawbacks side by side ---- */
 .concept .cards {
-  max-width: 46rem;
   margin-top: 0.5rem;
 }
 .concept .card h3 {
-  font-size: 1rem;
+  font-size: 1.45rem;
 }
 
 /* ---- Tables ---- */
 .table-wrap {
-  max-width: 46rem;
+  max-width: var(--measure);
   margin: 0 0 1.25rem;
   overflow-x: auto;
   background: var(--card);
   border: 1px solid var(--card-border);
-  border-radius: 1rem;
+  border-radius: 0.4rem;
   box-shadow: var(--shadow);
+}
+.table-wrap:has(.stack) {
+  max-width: none;
 }
 table {
   width: 100%;
@@ -775,11 +1550,12 @@ td {
   color: var(--text-2);
 }
 th {
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 1.15rem;
+  font-weight: 400;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
+  font-family: var(--retro);
 }
 tr:last-child td {
   border-bottom: 0;
@@ -799,20 +1575,69 @@ th.num {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+thead {
+  background: var(--grey-soft);
+}
+tr.key {
+  background: var(--domain-soft);
+}
 tr.key td {
   color: var(--text);
   font-weight: 700;
 }
 
+/* A table of sentences: on a phone each row becomes a block, its first cell the title and the others labelled with
+   their column. The ARIA roles in the page keep it a table for screen readers. */
+@media (max-width: 40rem) {
+  .table-wrap:has(.stack) {
+    position: relative;
+  }
+  .stack,
+  .stack :is(tbody, tr, td) {
+    display: block;
+  }
+  .stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .stack tr {
+    padding: 1rem 1.1rem 0.4rem;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .stack tr:last-child {
+    border-bottom: 0;
+  }
+  .stack td {
+    padding: 0 0 0.6rem;
+    border: 0;
+  }
+  .stack td:first-child {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .stack td:not(:first-child)::before {
+    content: attr(data-label);
+    content: attr(data-label) / '';
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+}
+
 /* ---- A note set apart from the text ---- */
 .note {
-  max-width: 46rem;
+  max-width: var(--measure);
   margin: 0 0 1.5rem;
   padding: 0.9rem 1.2rem;
   background: var(--card);
   border: 1px solid var(--card-border);
-  border-left: 4px solid var(--violet);
-  border-radius: 0.9rem;
+  border-left: 4px solid var(--ports);
+  border-radius: 0.4rem;
   box-shadow: var(--shadow);
 }
 .note p {
@@ -825,6 +1650,23 @@ tr.key td {
   margin-bottom: 0;
 }
 
+/* ---- A note and a paragraph side by side ---- */
+.split {
+  display: grid;
+  gap: 1.5rem 3rem;
+  margin-top: 2.5rem;
+}
+.split > * {
+  max-width: var(--measure);
+  margin: 0;
+}
+@container (min-width: 56rem) {
+  .split {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
 /* ---- A centred figure inside a page ---- */
 .figure.inline {
   max-width: 30rem;
@@ -833,10 +1675,9 @@ tr.key td {
 
 /* ---- Footer ---- */
 .site-footer {
-  max-width: 62rem;
+  max-width: var(--page);
   margin: 0 auto;
   padding: 1.5rem 1.25rem 3rem;
-  border-top: 1px solid var(--card-border);
   font-size: 0.92rem;
   color: var(--muted);
 }
@@ -848,9 +1689,369 @@ tr.key td {
   color: var(--muted);
 }
 
+/* ---- Motion ----
+   Only for readers who have not asked for less of it, and never on paper. Two rules: text never fades, so it can be
+   read at any moment, and the page is complete without any of this. A browser without scroll-driven animations or
+   page transitions simply shows the final state. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* From page to page: a short cross-fade; the header stays in place. */
+  @view-transition {
+    navigation: auto;
+  }
+  .site-header {
+    view-transition-name: header;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 220ms;
+  }
+
+  /* Home's diagram, each time the page loads, in 2.6 seconds: both rings start hidden behind the domain, the ports grow
+     out of it and the adapters out of the ports, then the arrows point inward, outer ones first, and the domain answers. */
+  .hero :is(rect, line) {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .hero .svg-domain {
+    animation:
+      grow 500ms 100ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards,
+      answer 450ms 2150ms ease-in-out;
+    --from: 0.86;
+  }
+  .hero .svg-ring-ports {
+    animation: grow 750ms 350ms cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+    --from: 0.38;
+  }
+  .hero .svg-ring-adapters {
+    animation: grow 850ms 650ms cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+    --from: 0.25;
+  }
+  .hero .svg-arrow {
+    animation: point 500ms 1400ms ease-out backwards;
+    --from: -16px;
+  }
+  .hero .svg-arrow:nth-of-type(even) {
+    --from: 16px;
+  }
+  .hero .svg-arrow:nth-of-type(n + 3) {
+    animation-delay: 1750ms;
+  }
+  @keyframes grow {
+    from {
+      scale: var(--from);
+    }
+  }
+  @keyframes point {
+    from {
+      translate: var(--from);
+      opacity: 0;
+    }
+  }
+  @keyframes answer {
+    50% {
+      scale: 1.06;
+    }
+  }
+
+  /* The code falls for 5 seconds when the page opens, and the cursor blinks 4 times; then both rest. */
+  .rain::before {
+    animation: rain 5s cubic-bezier(0.2, 0.6, 0.4, 1) backwards;
+  }
+  .rain::after {
+    animation: rain 4s cubic-bezier(0.2, 0.6, 0.4, 1) backwards;
+  }
+  h1::after {
+    animation: blink 1s steps(1) 4;
+  }
+  @keyframes rain {
+    from {
+      transform: translateY(-800px);
+    }
+  }
+  @keyframes blink {
+    50% {
+      color: transparent;
+    }
+  }
+
+  /* Arriving from a link: a wash of colour shows where the page landed. */
+  h2:target {
+    width: fit-content;
+    border-radius: 0.3rem;
+    animation: arrive 1800ms ease-out;
+  }
+  .note:target,
+  .card:has(h3:target) {
+    animation: arrive-box 1800ms ease-out;
+  }
+  @keyframes arrive {
+    from,
+    30% {
+      background-color: var(--arrive);
+      box-shadow: 0 0 0 0.6rem var(--arrive);
+    }
+  }
+  @keyframes arrive-box {
+    from,
+    30% {
+      box-shadow: 0 0 0 4px var(--link);
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    /* After that the code moves only when the reader scrolls. */
+    .rain::before,
+    .rain::after {
+      animation-name: rain, drift;
+      animation-duration: 5s, auto;
+      animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1), linear;
+      animation-fill-mode: backwards, both;
+      animation-timeline: auto, scroll(root);
+      animation-range: normal, 0 100vh;
+    }
+    .rain::after {
+      animation-duration: 4s, auto;
+      --drift: 200px;
+    }
+    @keyframes drift {
+      to {
+        translate: 0 var(--drift, 400px);
+      }
+    }
+
+    /* Blocks rise a little as they come into view. */
+    :is(.card, .note, .table-wrap, .principles, .figure.inline, .next li):not(:target, :has(:target)) {
+      animation: rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 11rem;
+    }
+    @keyframes rise {
+      from {
+        translate: 0 1.75rem;
+        scale: 0.98;
+      }
+    }
+
+    /* The idea's flow: a step takes its layer's colour as it is reached, then its line runs down to the next one. */
+    .flow > li {
+      view-timeline: --step;
+    }
+    .flow > li::before {
+      animation: light linear backwards;
+      animation-timeline: --step;
+      animation-range: entry 9rem entry 15rem;
+    }
+    .flow > li::after {
+      background: linear-gradient(var(--layer) 0 0) 0 0 / 100% 100% no-repeat var(--card-border);
+      animation: run linear backwards;
+      animation-timeline: --step;
+      animation-range: entry 11rem entry calc(100% + 10rem);
+    }
+    @keyframes light {
+      from {
+        scale: 0.8;
+        background: var(--muted);
+      }
+    }
+    @keyframes run {
+      from {
+        background-size: 100% 0;
+      }
+    }
+
+    /* How far down a long page the reader is. */
+    body:has(.toc) .site-header::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 -1px;
+      height: 3px;
+      background: var(--link);
+      transform-origin: left;
+      animation: progress linear both;
+      animation-timeline: scroll(root);
+    }
+    @keyframes progress {
+      from {
+        scale: 0 1;
+      }
+      to {
+        scale: 1 1;
+      }
+    }
+  }
+}
+/* A block that a link points to can still be on its way up: land a little higher, clear of the header. */
+.note,
+.card h3 {
+  scroll-margin-top: 2rem;
+}
+
+/* ---- On paper ----
+   Dark ink on white, also from the dark theme and also when the browser prints no backgrounds: no menu, no bands, no
+   shadows, whole code lines, and page breaks that keep small blocks together. */
+@media print {
+  /* Titles and spacing a little smaller than on screen: larger, some pages print almost empty. */
+  html {
+    font-size: 88%;
+  }
+  :root {
+    color-scheme: light;
+    --shadow: none;
+    --shadow-lg: none;
+    --code-bg: #ffffff;
+    --code-bar: #ffffff;
+    --code-border: #cbd5e1;
+    --code-text: #1e293b;
+    --code-muted: #475569;
+    --code-link: #0f55a8;
+    --code-key: #b4232f;
+    --code-string: #713f12;
+    --code-name: #0f172a;
+  }
+  body {
+    background: none;
+    font-size: 10pt;
+  }
+  .skip,
+  .site-header nav,
+  .menu-btn,
+  .toc,
+  main::before,
+  .rain,
+  .hero-text::before,
+  h1::after {
+    display: none !important;
+  }
+  .site-header {
+    position: static;
+    border: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  main,
+  main:has(> .hero) {
+    padding-block: 0.75rem 0;
+  }
+  main > .band,
+  main:has(> .hero) > .band {
+    margin-top: 2.25rem;
+    padding-block: 0;
+    border-image: none;
+    background: none;
+  }
+  .site-header,
+  .hero.band,
+  .band.dark {
+    color-scheme: light;
+    --text: #0f172a;
+    --text-2: #334155;
+    --muted: #475569;
+    --link: #0f55a8;
+    --card: #ffffff;
+    --card-border: rgba(148, 163, 184, 0.35);
+    --btn-bg: #0f55a8;
+    --domain: #1558c0;
+    --ports-text: #0369a1;
+    --adapters-text: #0c6b63;
+  }
+  .hero figcaption,
+  .hero .figure svg {
+    background: none;
+    box-shadow: none;
+  }
+  .scene {
+    width: 17rem;
+    height: auto;
+    margin: 0;
+    background: none;
+    border: 0;
+  }
+  .dark pre,
+  /* Boxes are not printed: a thin line shows which words are code. */
+  :not(pre) > code,
+  .dark :not(pre) > code {
+    background: none;
+    outline: 1px solid var(--code-border);
+    outline-offset: -1px;
+  }
+  .caption code {
+    outline: none;
+  }
+  main > .hero.band {
+    display: block;
+    margin-top: 0;
+  }
+  .figure svg,
+  .hero .figure svg {
+    max-width: 19rem;
+  }
+  .hero .figure {
+    margin-top: 1.5rem;
+  }
+  .btn {
+    color: var(--link);
+    background: none;
+    box-shadow: none;
+  }
+  h2 {
+    margin-top: 2.25rem;
+  }
+  pre {
+    overflow: visible;
+    white-space: pre-wrap;
+  }
+  .table-wrap {
+    overflow: visible;
+  }
+  /* Ticks, circles, step numbers and underlines carry meaning or structure: print them although they are backgrounds. */
+  ::before,
+  ::after {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  h2,
+  h3,
+  pre:has(+ .caption),
+  p:has(+ :is(pre, .table-wrap)) {
+    break-after: avoid;
+  }
+  h2,
+  h3,
+  pre,
+  tr,
+  li,
+  p:has(+ :is(pre, .table-wrap)),
+  .note,
+  .figure,
+  .principles,
+  .next {
+    break-inside: avoid;
+  }
+  .site-footer {
+    padding-block: 1rem 0;
+    break-before: avoid;
+  }
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  ::before,
+  ::after {
     scroll-behavior: auto !important;
     transition: none !important;
+    animation: none !important;
+  }
+  .btn:hover,
+  .next a:hover {
+    transform: none;
+  }
+  .next a:hover::after {
+    translate: none;
   }
 }

@@ -15,7 +15,8 @@
   <header class="site-header">
     <div class="bar">
       <a class="brand" href="index.html"><img src="img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
-      <nav aria-label="Pages">
+      <button class="menu-btn" type="button" popovertarget="menu" data-ui>Menu</button>
+      <nav id="menu" popover aria-label="Pages">
         <ul>
           <li><a href="index.html">Home</a></li>
           <li><a href="idea.html">The idea</a></li>
@@ -47,11 +48,11 @@
     </nav>
 
     <section class="concept" aria-labelledby="see-it">
-      <h2 id="see-it">1. See it work</h2>
+      <h2 id="see-it"><span class="number">1.</span> See it work</h2>
       <p>No code in this one.</p>
       <ol>
         <li>Start the stack with <code>docker compose up</code>, then sign in as the demo administrator (the <a href="https://github.com/chrisihoby-dev/opira/blob/main/README.md">README</a> has the details).</li>
-        <li>Open <code>http://localhost:4200/books-integration</code> (<strong>Books Integration</strong>), choose <strong>Books to Scrape</strong>, type <code>Poetry</code> as the category, and click <strong>Run Integration</strong>.</li>
+        <li>Open <code>http://localhost:4200/<wbr>books-integration</code> (<strong>Books Integration</strong>), choose <strong>Books to Scrape</strong>, type <code>Poetry</code> as the category, and click <strong>Run Integration</strong>.</li>
         <li>Watch the counters move: the progress arrives live over a WebSocket.</li>
         <li>Open <code>/erroneous-books</code> (<strong>Erroneous Books Triage</strong>).</li>
       </ol>
@@ -61,41 +62,41 @@
     </section>
 
     <section class="concept" aria-labelledby="fakes">
-      <h2 id="fakes">2. Test a rule with your own fakes</h2>
+      <h2 id="fakes"><span class="number">2.</span> Test a rule with your own fakes</h2>
       <ol>
-        <li>Create <code>user-core-domain/src/commonTest/kotlin/org/opira/user/application/usecase/auth/MyBootstrapExerciseTest.kt</code>:</li>
+        <li>Create <code>user-core-domain/<wbr>src/<wbr>commonTest/<wbr>kotlin/<wbr>org/<wbr>opira/<wbr>user/<wbr>application/<wbr>usecase/<wbr>auth/<wbr>MyBootstrapExerciseTest.kt</code>:</li>
       </ol>
-      <pre><code>package org.opira.user.application.usecase.auth
+      <pre><code><span class="t-k">package</span> org.opira.user.application.usecase.auth
 
-import io.kotest.core.spec.style.BehaviorSpec
-import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
-import org.opira.user.application.ports.outbound.auth.AuthAccountChecker
-import org.opira.user.application.ports.outbound.auth.SignupHandler
-import org.opira.user.application.ports.outbound.auth.UserByEmailFinder
-import org.opira.user.application.ports.outbound.auth.UserByUsernameFinder
-import org.opira.user.application.ports.outbound.auth.UserSaver
-import org.opira.user.domain.core.BootstrapAdminCommand
-import org.opira.user.domain.core.BootstrapAdminCreatedWithoutAuthAccount
-import org.opira.user.domain.core.SignupError
+<span class="t-k">import</span> io.kotest.core.spec.style.<span class="t-t">BehaviorSpec</span>
+<span class="t-k">import</span> io.kotest.matchers.shouldBe
+<span class="t-k">import</span> io.kotest.matchers.types.shouldBeInstanceOf
+<span class="t-k">import</span> org.opira.user.application.ports.outbound.auth.<span class="t-t">AuthAccountChecker</span>
+<span class="t-k">import</span> org.opira.user.application.ports.outbound.auth.<span class="t-t">SignupHandler</span>
+<span class="t-k">import</span> org.opira.user.application.ports.outbound.auth.<span class="t-t">UserByEmailFinder</span>
+<span class="t-k">import</span> org.opira.user.application.ports.outbound.auth.<span class="t-t">UserByUsernameFinder</span>
+<span class="t-k">import</span> org.opira.user.application.ports.outbound.auth.<span class="t-t">UserSaver</span>
+<span class="t-k">import</span> org.opira.user.domain.core.<span class="t-t">BootstrapAdminCommand</span>
+<span class="t-k">import</span> org.opira.user.domain.core.<span class="t-t">BootstrapAdminCreatedWithoutAuthAccount</span>
+<span class="t-k">import</span> org.opira.user.domain.core.<span class="t-t">SignupError</span>
 
-class MyBootstrapExerciseTest : BehaviorSpec({
-    Given("an auth server that refuses every signup") {
-        val refusingAuthServer = SignupHandler { _, _, _, _ -> SignupError(listOf("Signups are disabled")) }
+<span class="t-k">class</span> <span class="t-t">MyBootstrapExerciseTest</span> : <span class="t-t">BehaviorSpec</span>({
+    <span class="t-t">Given</span>(<span class="t-s">"an auth server that refuses every signup"</span>) {
+        <span class="t-k">val</span> refusingAuthServer = <span class="t-t">SignupHandler</span> { _, _, _, _ -> <span class="t-t">SignupError</span>(listOf(<span class="t-s">"Signups are disabled"</span>)) }
 
-        When("the admin is bootstrapped") {
-            val result = bootstrapAdmin(
-                findUserByEmail = UserByEmailFinder { null },
-                findUserByUsername = UserByUsernameFinder { null },
-                saveUser = UserSaver { it },
+        <span class="t-t">When</span>(<span class="t-s">"the admin is bootstrapped"</span>) {
+            <span class="t-k">val</span> result = bootstrapAdmin(
+                findUserByEmail = <span class="t-t">UserByEmailFinder</span> { <span class="t-k">null</span> },
+                findUserByUsername = <span class="t-t">UserByUsernameFinder</span> { <span class="t-k">null</span> },
+                saveUser = <span class="t-t">UserSaver</span> { it },
                 signUpAuth = refusingAuthServer,
-                authAccountExists = AuthAccountChecker { true }, // asked only about an admin that already exists
-                command = BootstrapAdminCommand(email = "admin@example.org", password = "Secret123!", username = "admin")
+                authAccountExists = <span class="t-t">AuthAccountChecker</span> { <span class="t-k">true</span> }, <span class="t-c">// asked only about an admin that already exists</span>
+                command = <span class="t-t">BootstrapAdminCommand</span>(email = <span class="t-s">"admin@example.org"</span>, password = <span class="t-s">"Secret123!"</span>, username = <span class="t-s">"admin"</span>)
             )
 
-            Then("it reports an admin without an auth account, with the server's reason") {
-                result.shouldBeInstanceOf&lt;BootstrapAdminCreatedWithoutAuthAccount&gt;()
-                result.reason shouldBe "Signups are disabled"
+            <span class="t-t">Then</span>(<span class="t-s">"it reports an admin without an auth account, with the server's reason"</span>) {
+                result.shouldBeInstanceOf&lt;<span class="t-t">BootstrapAdminCreatedWithoutAuthAccount</span>&gt;()
+                result.reason shouldBe <span class="t-s">"Signups are disabled"</span>
             }
         }
     }
@@ -103,59 +104,59 @@ class MyBootstrapExerciseTest : BehaviorSpec({
       <ol start="2">
         <li>Run it:</li>
       </ol>
-      <pre class="cmd"><code>./gradlew :user-core-domain:jvmTest --tests "org.opira.user.application.usecase.auth.MyBootstrapExerciseTest"</code></pre>
+      <pre class="cmd"><code><span class="t-t">./gradlew</span> :user-core-domain:jvmTest --tests <span class="t-s">"org.opira.user.application.usecase.auth.MyBootstrapExerciseTest"</span></code></pre>
       <ol start="3">
-        <li>Now let the fake auth server accept: replace the handler with <code>SignupHandler { email, _, _, _ -&gt; SignupSuccess("auth-id-1", email) }</code>, import <code>org.opira.user.domain.core.SignupSuccess</code>, and run the test again.</li>
+        <li>Now let the fake auth server accept: replace the handler with <code>SignupHandler { email, _, _, _ -&gt; SignupSuccess("auth-id-1", email) }</code>, import <code>org.<wbr>opira.<wbr>user.<wbr>domain.<wbr>core.<wbr>SignupSuccess</code>, and run the test again.</li>
       </ol>
       <div class="note">
-        <p><strong>What to observe.</strong> No database and no server; about 20 seconds. The first run passes. The second fails with &ldquo;BootstrapAdminCreated(&hellip;) is of type org.opira.user.domain.core.BootstrapAdminCreated but expected org.opira.user.domain.core.BootstrapAdminCreatedWithoutAuthAccount&rdquo;: the rule reacts to what the port answers.</p>
+        <p><strong>What to observe.</strong> No database and no server; about 20 seconds. The first run passes. The second fails with &ldquo;BootstrapAdminCreated(&hellip;) is of type org.<wbr>opira.<wbr>user.<wbr>domain.<wbr>core.<wbr>BootstrapAdminCreated but expected org.<wbr>opira.<wbr>user.<wbr>domain.<wbr>core.<wbr>BootstrapAdminCreatedWithoutAuthAccount&rdquo;: the rule reacts to what the port answers.</p>
       </div>
     </section>
 
     <section class="concept" aria-labelledby="break">
-      <h2 id="break">3. Break a rule on purpose</h2>
+      <h2 id="break"><span class="number">3.</span> Break a rule on purpose</h2>
       <ol>
-        <li>In <code>book-core-domain/src/commonMain/kotlin/org/opira/book/domain/model/book/scraped/CollectionModels.kt</code>, add this line below the <code>package</code> line:
-          <pre><code>import io.ktor.http.HttpStatusCode</code></pre>
+        <li>In <code>book-core-domain/<wbr>src/<wbr>commonMain/<wbr>kotlin/<wbr>org/<wbr>opira/<wbr>book/<wbr>domain/<wbr>model/<wbr>book/<wbr>scraped/<wbr>CollectionModels.kt</code>, add this line below the <code>package</code> line:
+          <pre><code><span class="t-k">import</span> io.ktor.http.<span class="t-t">HttpStatusCode</span></code></pre>
         </li>
         <li>Run the architecture tests:
-          <pre class="cmd"><code>./gradlew :architecture-check:test</code></pre>
+          <pre class="cmd"><code><span class="t-t">./gradlew</span> :architecture-check:test</code></pre>
         </li>
         <li>Undo the change.</li>
       </ol>
       <div class="note">
-        <p><strong>What to observe.</strong> Two of the 17 tests fail, both naming the file: &ldquo;domain modules do not import framework or SDK packages&rdquo;, and &ldquo;no unused imports&rdquo;, because the import is not used. The full messages are in <code>architecture-check/build/reports/tests/test/index.html</code>. About 15 seconds.</p>
+        <p><strong>What to observe.</strong> Two of the 17 tests fail, both naming the file: &ldquo;domain modules do not import framework or SDK packages&rdquo;, and &ldquo;no unused imports&rdquo;, because the import is not used. The full messages are in <code>architecture-check/<wbr>build/<wbr>reports/<wbr>tests/<wbr>test/<wbr>index.html</code>. About 15 seconds.</p>
       </div>
     </section>
 
     <section class="concept" aria-labelledby="own-rule">
-      <h2 id="own-rule">4. Write your own rule</h2>
+      <h2 id="own-rule"><span class="number">4.</span> Write your own rule</h2>
       <ol>
-        <li>Create <code>architecture-check/src/test/kotlin/org/opira/architecture/MyRulesTest.kt</code>:</li>
+        <li>Create <code>architecture-check/<wbr>src/<wbr>test/<wbr>kotlin/<wbr>org/<wbr>opira/<wbr>architecture/<wbr>MyRulesTest.kt</code>:</li>
       </ol>
-      <pre><code>package org.opira.architecture
+      <pre><code><span class="t-k">package</span> org.opira.architecture
 
-import com.lemonappdev.konsist.api.Konsist
-import com.lemonappdev.konsist.api.verify.assertFalse
-import org.junit.jupiter.api.Test
+<span class="t-k">import</span> com.lemonappdev.konsist.api.<span class="t-t">Konsist</span>
+<span class="t-k">import</span> com.lemonappdev.konsist.api.verify.assertFalse
+<span class="t-k">import</span> org.junit.jupiter.api.<span class="t-t">Test</span>
 
-class MyRulesTest {
+<span class="t-k">class</span> <span class="t-t">MyRulesTest</span> {
 
-    @Test
-    fun `domain modules do not call runBlocking`() {
-        val domainScope = Konsist.scopeFromProduction("book-core-domain") +
-            Konsist.scopeFromProduction("user-core-domain")
+    <span class="t-k">@Test</span>
+    <span class="t-k">fun</span> <span class="t-f">`domain modules do not call runBlocking`</span>() {
+        <span class="t-k">val</span> domainScope = <span class="t-t">Konsist</span>.scopeFromProduction(<span class="t-s">"book-core-domain"</span>) +
+            <span class="t-t">Konsist</span>.scopeFromProduction(<span class="t-s">"user-core-domain"</span>)
 
         domainScope
             .files
-            .assertFalse { file -&gt; file.hasImport { it.name == "kotlinx.coroutines.runBlocking" } }
+            .assertFalse { file -&gt; file.hasImport { it.name == <span class="t-s">"kotlinx.coroutines.runBlocking"</span> } }
     }
 }</code></pre>
       <ol start="2">
         <li>Run it. It passes:
-          <pre class="cmd"><code>./gradlew :architecture-check:test --tests "org.opira.architecture.MyRulesTest"</code></pre>
+          <pre class="cmd"><code><span class="t-t">./gradlew</span> :architecture-check:test --tests <span class="t-s">"org.opira.architecture.MyRulesTest"</span></code></pre>
         </li>
-        <li>Add <code>import kotlinx.coroutines.runBlocking</code> below the <code>package</code> line of <code>user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt</code>, run it again, then undo the change.</li>
+        <li>Add <code>import kotlinx.coroutines.runBlocking</code> below the <code>package</code> line of <code>user-core-domain/<wbr>src/<wbr>commonMain/<wbr>kotlin/<wbr>org/<wbr>opira/<wbr>user/<wbr>application/<wbr>usecase/<wbr>auth/<wbr>SignUpUser.kt</code>, run it again, then undo the change.</li>
       </ol>
       <div class="note">
         <p><strong>What to observe.</strong> &ldquo;Assert &lsquo;domain modules do not call runBlocking&rsquo; was violated (1 time)&rdquo;, with the file named. A rule that nothing checked is now enforced by the build. About 10 seconds.</p>
@@ -163,14 +164,14 @@ class MyRulesTest {
     </section>
 
     <section class="concept" aria-labelledby="add-source">
-      <h2 id="add-source">5. Add a source</h2>
+      <h2 id="add-source"><span class="number">5.</span> Add a source</h2>
       <p>An outline, not a recipe. Use an existing source as the model.</p>
       <div class="cards two">
         <section class="card fits" aria-labelledby="scrape-source">
           <h3 id="scrape-source">A scraping source</h3>
           <p>Model: Books to Scrape.</p>
           <ul>
-            <li>New adapters in <code>adapters/outbound/</code>: a URL finder, a book converter, a catalogue harvester and the page selectors.</li>
+            <li>New adapters in <code>adapters/<wbr>outbound/</code>: a URL finder, a book converter, a catalogue harvester and the page selectors.</li>
             <li>The wiring in <code>ScrapingCollectionModule.kt</code>, and one entry in the strategy registry.</li>
           </ul>
         </section>
@@ -189,11 +190,13 @@ class MyRulesTest {
       </div>
     </section>
 
+    <section class="band raised last">
     <h2 id="next">Where to go next</h2>
     <ul class="next">
       <li><a href="concepts.html">Concepts<small>Ports, context, types, errors, build rules</small></a></li>
       <li><a href="evidence.html">Evidence<small>What it bought and cost</small></a></li>
     </ul>
+    </section>
   </main>
 
   <footer class="site-footer">

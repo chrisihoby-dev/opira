@@ -108,5 +108,6 @@ PR at the next push.
   source's terms: Books to Scrape is a practice site for scrapers, Crossref says almost none of its
   metadata is under copyright and allows any use (Opira does not request abstracts, which may be),
   and Google Books runs with your own key under Google's API terms.
-- The font Plus Jakarta Sans, under the SIL Open Font License 1.1
-  ([`site/fonts/OFL-plus-jakarta-sans.txt`](site/fonts/OFL-plus-jakarta-sans.txt)).
+- The fonts, under the SIL Open Font License 1.1: Plus Jakarta Sans in the mobile app
+  ([licence](composeApp/OFL-plus-jakarta-sans.txt)), and IBM Plex Mono
+  ([licence](site/fonts/OFL-ibm-plex-mono.txt)) and VT323 ([licence](site/fonts/OFL-vt323.txt)) on the site.

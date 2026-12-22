@@ -15,7 +15,8 @@
   <header class="site-header">
     <div class="bar">
       <a class="brand" href="index.html"><img src="img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
-      <nav aria-label="Pages">
+      <button class="menu-btn" type="button" popovertarget="menu" data-ui>Menu</button>
+      <nav id="menu" popover aria-label="Pages">
         <ul>
           <li><a href="index.html">Home</a></li>
           <li><a href="idea.html">The idea</a></li>
@@ -49,13 +50,13 @@
     </nav>
 
     <section class="concept" aria-labelledby="ports">
-      <h2 id="ports">1. Single-method ports, bound with <code>::</code></h2>
+      <h2 id="ports"><span class="number">1.</span> Single-method ports, bound with <code>::</code></h2>
       <p>A port is an interface with one function. Its implementation is usually a method on an ordinary class, such as a Mongo repository, bound in the wiring with a function reference.</p>
-      <pre><code>fun interface BookDetailsFetcher {
-    suspend operator fun invoke(id: String): BookItem?
+      <pre><code><span class="t-k">fun</span> <span class="t-k">interface</span> <span class="t-t">BookDetailsFetcher</span> {
+    <span class="t-k">suspend</span> <span class="t-k">operator</span> <span class="t-k">fun</span> <span class="t-f">invoke</span>(id: <span class="t-t">String</span>): <span class="t-t">BookItem</span>?
 }</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/ports/outbound/book/BooksSearcher.kt"><code>BooksSearcher.kt</code></a></p>
-      <pre><code>bookDetailsFetcher = BookDetailsFetcher(
+      <pre><code>bookDetailsFetcher = <span class="t-t">BookDetailsFetcher</span>(
     mongoValidatedBookRepository::findBookById
 ),</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/infrastructure/config/BookModule.kt"><code>BookModule.kt</code></a> (one line in the code, wrapped here)</p>
@@ -80,27 +81,27 @@
     </section>
 
     <section class="concept" aria-labelledby="context">
-      <h2 id="context">2. Context parameters</h2>
+      <h2 id="context"><span class="number">2.</span> Context parameters</h2>
       <p>A use case with rules is a top-level <code>suspend</code> function that declares the ports it needs as <code>context(...)</code> parameters (thin ones stay classes; see <a href="idea.html#pragmatic">Pragmatic choices</a>). A dependency injection container builds the adapters in the module files, manages their lifecycle, and passes them to the function as named arguments.</p>
-      <pre><code>context(
-    uniqueness: UserUniquenessPorts,
-    storage: UserStoragePorts,
-    auth: AuthRegistrationPorts
+      <pre><code><span class="t-k">context</span>(
+    uniqueness: <span class="t-t">UserUniquenessPorts</span>,
+    storage: <span class="t-t">UserStoragePorts</span>,
+    auth: <span class="t-t">AuthRegistrationPorts</span>
 )
-suspend fun standardSignUp(
-    command: StandardSignupCommand,
-): SignupBaseResponse</code></pre>
+<span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">standardSignUp</span>(
+    command: <span class="t-t">StandardSignupCommand</span>,
+): <span class="t-t">SignupBaseResponse</span></code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>SignUpUser.kt</code></a></p>
       <p>The domain contains no dependency injection code, so the container can change. The same module, <code>user-core-domain</code>, is wired with Ktor&rsquo;s dependency injection in the book API (see <a href="#commands">concept 3</a>) and with Koin in the Android app&rsquo;s shared code:</p>
-      <pre><code>single&lt;UserLoginUseCase&gt; {
-    val authRepo = get&lt;AuthenticationRepository&gt;()
-    val standardHandler = LoginHandler(authRepo::login)
-    val ssoHandler = SsoHandler(authRepo::ssoLogin)
+      <pre><code>single&lt;<span class="t-t">UserLoginUseCase</span>&gt; {
+    <span class="t-k">val</span> authRepo = get&lt;<span class="t-t">AuthenticationRepository</span>&gt;()
+    <span class="t-k">val</span> standardHandler = <span class="t-t">LoginHandler</span>(authRepo::login)
+    <span class="t-k">val</span> ssoHandler = <span class="t-t">SsoHandler</span>(authRepo::ssoLogin)
 
-    UserLoginUseCase { command ->
-        when (command) {
-            is StandardLoginCommand -> standardLogin(loginHandler = standardHandler, command = command)
-            is SsoLoginCommand -> ssoLogin(ssoHandler = ssoHandler, command = command)
+    <span class="t-t">UserLoginUseCase</span> { command ->
+        <span class="t-k">when</span> (command) {
+            <span class="t-k">is</span> <span class="t-t">StandardLoginCommand</span> -> standardLogin(loginHandler = standardHandler, command = command)
+            <span class="t-k">is</span> <span class="t-t">SsoLoginCommand</span> -> ssoLogin(ssoHandler = ssoHandler, command = command)
         }
     }
 }</code></pre>
@@ -125,23 +126,23 @@ suspend fun standardSignUp(
     </section>
 
     <section class="concept" aria-labelledby="commands">
-      <h2 id="commands">3. Commands and responses as sealed types</h2>
+      <h2 id="commands"><span class="number">3.</span> Commands and responses as sealed types</h2>
       <p>An inbound use case takes a sealed command and returns a sealed response. The wiring maps each kind of command to a domain function.</p>
-      <pre><code>sealed interface SignupCommand
+      <pre><code><span class="t-k">sealed</span> <span class="t-k">interface</span> <span class="t-t">SignupCommand</span>
 
-data class StandardSignupCommand(...) : SignupCommand
+<span class="t-k">data</span> <span class="t-k">class</span> <span class="t-t">StandardSignupCommand</span>(<span class="t-c">...</span>) : <span class="t-t">SignupCommand</span>
 
-data class SsoSignupCommand(...) : SignupCommand</code></pre>
+<span class="t-k">data</span> <span class="t-k">class</span> <span class="t-t">SsoSignupCommand</span>(<span class="t-c">...</span>) : <span class="t-t">SignupCommand</span></code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/domain/core/UserDomain.kt"><code>UserDomain.kt</code></a> (fields shortened)</p>
-      <pre><code>UserSignupUseCase { command ->
-    when (command) {
-        is StandardSignupCommand -> standardSignUp(
+      <pre><code><span class="t-t">UserSignupUseCase</span> { command ->
+    <span class="t-k">when</span> (command) {
+        <span class="t-k">is</span> <span class="t-t">StandardSignupCommand</span> -> standardSignUp(
             uniqueness = uniquenessPorts,
             storage = storagePorts,
             auth = authPorts,
             command = command
         )
-        is SsoSignupCommand -> ssoSignUp(
+        <span class="t-k">is</span> <span class="t-t">SsoSignupCommand</span> -> ssoSignUp(
             storage = storagePorts,
             command = command
         )
@@ -164,35 +165,35 @@ data class SsoSignupCommand(...) : SignupCommand</code></pre>
     </section>
 
     <section class="concept" aria-labelledby="errors">
-      <h2 id="errors">4. Typed errors and sagas with Arrow</h2>
+      <h2 id="errors"><span class="number">4.</span> Typed errors and sagas with Arrow</h2>
       <p>Validation does not throw, and the domain&rsquo;s signatures hold no <code>Either</code>. Arrow&rsquo;s <code>Raise</code> is a context parameter declared beside the ports, as in <code>context(_: Raise&lt;Nel&lt;DomainError&gt;&gt;, uniqueness: UserUniquenessPorts)</code> (<a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>SignUpUser.kt</code></a>). The type says which errors the use case can raise; Kotlin&rsquo;s own <code>Result</code> cannot, because its failure is always an exception, a <code>Throwable</code>. Where one check can find several problems, as when a book or a signup form is validated, all of them are collected and returned as values, because the caller needs the whole list. Elsewhere one error is enough: a saga step below raises its first error and stops, since the next step depends on it. Collecting is a choice made for those checks, not a rule for every error. At the edge of the signup use case, <code>fold</code> turns the errors into <code>SignupError</code>, one of the sealed responses of <a href="#commands">concept 3</a>, so its callers see no Arrow type.</p>
       <pre><code>ensureOrAccumulate(
     isTextFilled(bookInfo.isbn),
-    buildErrorWithId(bookInfo.id, ValidationMessages.ISBN_MISSING)
+    buildErrorWithId(bookInfo.id, <span class="t-t">ValidationMessages</span>.ISBN_MISSING)
 )
 ensureOrAccumulate(
     isTextFilled(bookInfo.title),
-    buildErrorWithId(bookInfo.id, ValidationMessages.TITLE_MISSING)
+    buildErrorWithId(bookInfo.id, <span class="t-t">ValidationMessages</span>.TITLE_MISSING)
 )</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/domain/model/book/entity/BookEntity.kt"><code>BookEntity.kt</code></a></p>
       <p><strong>Steps that are undone together.</strong> A signup creates the account on the auth server, then stores the user. If storing fails, the account must not stay behind. Arrow&rsquo;s <code>saga</code> keeps each step next to the action that undoes it, and <code>transact</code> runs the undo actions of the steps already done when a later one fails. A refused save is raised, like a validation error, not thrown: the raise runs the undo actions on its way to the caller. The profile update works the same way: if the push to the auth server fails, the stored user is put back.</p>
-      <pre><code>context(_: Raise&lt;RegistrationError&gt;, storage: UserStoragePorts, auth: AuthRegistrationPorts)
-suspend fun handleUserRegistration(
-    user: UserEntity,
-    password: String?,
-): SignupBaseResponse = saga {
-    val signupResponse: SignupBaseResponse = saga({
+      <pre><code><span class="t-k">context</span>(_: <span class="t-t">Raise</span>&lt;<span class="t-t">RegistrationError</span>&gt;, storage: <span class="t-t">UserStoragePorts</span>, auth: <span class="t-t">AuthRegistrationPorts</span>)
+<span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">handleUserRegistration</span>(
+    user: <span class="t-t">UserEntity</span>,
+    password: <span class="t-t">String</span>?,
+): <span class="t-t">SignupBaseResponse</span> = saga {
+    <span class="t-k">val</span> signupResponse: <span class="t-t">SignupBaseResponse</span> = saga({
         auth.handler(
             email = user.email,
-            ...
+            <span class="t-c">...</span>
         )
-    }) { if (it is SignupSuccess) auth.canceler(it.userId) }
-    if (signupResponse is SignupSuccess) {
+    }) { <span class="t-k">if</span> (it <span class="t-k">is</span> <span class="t-t">SignupSuccess</span>) auth.canceler(it.userId) }
+    <span class="t-k">if</span> (signupResponse <span class="t-k">is</span> <span class="t-t">SignupSuccess</span>) {
         saga({
-            val result = storage.saver(
-                user.copy(...)
+            <span class="t-k">val</span> result = storage.saver(
+                user.copy(<span class="t-c">...</span>)
             )
-            if (result is RegistrationError) raise(result)
+            <span class="t-k">if</span> (result <span class="t-k">is</span> <span class="t-t">RegistrationError</span>) raise(result)
         }) { }
     }
 
@@ -218,15 +219,15 @@ suspend fun handleUserRegistration(
     </section>
 
     <section class="concept" aria-labelledby="inside-out">
-      <h2 id="inside-out">5. Inside-out order and in-memory tests</h2>
+      <h2 id="inside-out"><span class="number">5.</span> Inside-out order and in-memory tests</h2>
       <p>Features are built from the centre outward: domain types, then ports, then the use case and its tests, then the adapters, then the routes, then the integration tests. The domain tests run in memory, with lambdas standing in for ports.</p>
-      <pre><code>suspend fun executeBootstrap(
-    emailFinder: UserByEmailFinder = UserByEmailFinder { null },
-    usernameFinder: UserByUsernameFinder = UserByUsernameFinder { null },
-    userSaver: UserSaver = UserSaver { it },
-    signupHandler: SignupHandler = SignupHandler { email, _, _, _ -> SignupSuccess("mock-uid", email) },
-    command: BootstrapAdminCommand
-) = bootstrapAdmin(...)</code></pre>
+      <pre><code><span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">executeBootstrap</span>(
+    emailFinder: <span class="t-t">UserByEmailFinder</span> = <span class="t-t">UserByEmailFinder</span> { <span class="t-k">null</span> },
+    usernameFinder: <span class="t-t">UserByUsernameFinder</span> = <span class="t-t">UserByUsernameFinder</span> { <span class="t-k">null</span> },
+    userSaver: <span class="t-t">UserSaver</span> = <span class="t-t">UserSaver</span> { it },
+    signupHandler: <span class="t-t">SignupHandler</span> = <span class="t-t">SignupHandler</span> { email, _, _, _ -> <span class="t-t">SignupSuccess</span>(<span class="t-s">"mock-uid"</span>, email) },
+    command: <span class="t-t">BootstrapAdminCommand</span>
+) = bootstrapAdmin(<span class="t-c">...</span>)</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonTest/kotlin/org/opira/user/application/usecase/auth/BootstrapAdminTest.kt"><code>BootstrapAdminTest.kt</code></a> (call shortened)</p>
       <div class="cards two">
         <section class="card fits" aria-label="Advantages">
@@ -245,27 +246,27 @@ suspend fun handleUserRegistration(
     </section>
 
     <section class="concept" aria-labelledby="when-port">
-      <h2 id="when-port">6. When a port is needed, and when it isn&rsquo;t</h2>
+      <h2 id="when-port"><span class="number">6.</span> When a port is needed, and when it isn&rsquo;t</h2>
       <ul>
         <li><strong>A business capability gets a port:</strong> book sources, storage, the auth server, notifications. These are the things you may want to replace or fake.</li>
         <li><strong>A low-level platform difference uses Kotlin&rsquo;s <code>expect</code>/<code>actual</code> instead:</strong> the HTTP engine for each platform, or saving a file on a phone.</li>
         <li><strong>Pure logic needs neither.</strong> It stays a plain function, like the one that writes a paused session&rsquo;s reason (<a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/ApiIntegrationQueueProcessor.kt"><code>apiPauseReason</code></a>).</li>
       </ul>
-      <pre><code>expect fun provideHttpEngine(): HttpClientEngine</code></pre>
+      <pre><code><span class="t-k">expect</span> <span class="t-k">fun</span> <span class="t-f">provideHttpEngine</span>(): <span class="t-t">HttpClientEngine</span></code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/shared/src/commonMain/kotlin/org/opira/common/module/CommonModule.kt"><code>CommonModule.kt</code></a></p>
     </section>
 
     <section class="concept" aria-labelledby="leases">
-      <h2 id="leases">7. Leases and atomic updates</h2>
+      <h2 id="leases"><span class="number">7.</span> Leases and atomic updates</h2>
       <p>The collection services are designed to run as several instances at once.</p>
       <ul>
         <li><strong>Leases.</strong> A worker takes a lease on a session before running it. The lease lasts 30 seconds and a watchdog renews it every 10. A worker that loses its lease stops (<a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/StatefulApiIntegrationEngine.kt"><code>StatefulApiIntegrationEngine.kt</code></a>).</li>
         <li><strong>Atomic updates.</strong> Once a session has started, its status changes are conditional updates, so two instances cannot both resume the same session: only one update matches, and the other sees <code>false</code> and stops. Starting needs no condition: the instance that starts a session already holds its lease.</li>
       </ul>
-      <pre><code>CollectionSessionsTable.update({
-    (CollectionSessionsTable.id eq sessionId) and (CollectionSessionsTable.status eq expected)
+      <pre><code><span class="t-t">CollectionSessionsTable</span>.update({
+    (<span class="t-t">CollectionSessionsTable</span>.id eq sessionId) and (<span class="t-t">CollectionSessionsTable</span>.status eq expected)
 }) {
-    it[CollectionSessionsTable.status] = newStatus
+    it[<span class="t-t">CollectionSessionsTable</span>.status] = newStatus
 }</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/outbound/shared/db/PostgresCollectionSessionRepository.kt"><code>PostgresCollectionSessionRepository.kt</code></a> (shortened)</p>
       <div class="cards two">
@@ -286,24 +287,24 @@ suspend fun handleUserRegistration(
     </section>
 
     <section class="concept" aria-labelledby="rules">
-      <h2 id="rules">8. Rules that fail the build</h2>
+      <h2 id="rules"><span class="number">8.</span> Rules that fail the build</h2>
       <p>A convention helps only if a change can&rsquo;t ignore it. Opira turns the ones that matter into tests: 17 Konsist rules check the architecture as part of the build, and Detekt checks the code itself.</p>
-      <pre><code>val forbiddenPrefixes = listOf(
-    "io.ktor",
-    "com.mongodb",
-    "org.bson",
-    "io.github.jan.supabase",
-    "com.google.firebase",
-    "androidx",
+      <pre><code><span class="t-k">val</span> forbiddenPrefixes = listOf(
+    <span class="t-s">"io.ktor"</span>,
+    <span class="t-s">"com.mongodb"</span>,
+    <span class="t-s">"org.bson"</span>,
+    <span class="t-s">"io.github.jan.supabase"</span>,
+    <span class="t-s">"com.google.firebase"</span>,
+    <span class="t-s">"androidx"</span>,
 )
-...
+<span class="t-c">...</span>
 domainScope
     .files
-    .assertFalse { file -&gt; file.hasImport { import -&gt; forbiddenPrefixes.any { import.name.startsWith(it) } } }</code></pre>
+    .assertFalse { file -&gt; file.hasImport { <span class="t-k">import</span> -&gt; forbiddenPrefixes.any { <span class="t-k">import</span>.name.startsWith(it) } } }</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a> (shortened; <a href="try-it.html#break">exercise 3</a> shows it at work)</p>
       <ul>
         <li><strong>Konsist</strong> checks that layers point inward, with every file of the two services in a layer, that the domain modules import no framework or SDK, that inbound and outbound adapters never import each other, that the scraper&rsquo;s ports are <code>fun interface</code>s, that no import is unused, and that no function takes two context parameters of one type.</li>
-        <li><strong>Detekt</strong> runs its default rules with Opira&rsquo;s changes (<a href="https://github.com/chrisihoby-dev/opira/blob/main/config/detekt/detekt.yml"><code>config/detekt/detekt.yml</code></a>), on production and test code; any finding fails the build.</li>
+        <li><strong>Detekt</strong> runs its default rules with Opira&rsquo;s changes (<a href="https://github.com/chrisihoby-dev/opira/blob/main/config/detekt/detekt.yml"><code>config/<wbr>detekt/<wbr>detekt.yml</code></a>), on production and test code; any finding fails the build.</li>
       </ul>
       <div class="cards two">
         <section class="card fits" aria-label="Advantages">
@@ -335,11 +336,13 @@ domainScope
       </ul>
     </section>
 
+    <section class="band raised last">
     <h2 id="next">Where to go next</h2>
     <ul class="next">
       <li><a href="evidence.html">Evidence<small>What it bought and cost</small></a></li>
       <li><a href="try-it.html">Try it<small>Exercises</small></a></li>
     </ul>
+    </section>
   </main>
 
   <footer class="site-footer">
