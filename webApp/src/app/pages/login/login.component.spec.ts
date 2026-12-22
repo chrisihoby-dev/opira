@@ -95,26 +95,17 @@ describe('LoginComponent', () => {
     expect(component.oauthLoading()).toBeNull();
   });
 
-  it('should render Apple button as disabled with coming soon badge', () => {
-    const fixture = TestBed.createComponent(LoginComponent);
-    fixture.detectChanges();
-
-    const appleBtn = fixture.nativeElement.querySelector('.oauth-btn.apple') as HTMLButtonElement;
-    expect(appleBtn).toBeTruthy();
-    expect(appleBtn.disabled).toBe(true);
-    expect(appleBtn.textContent).toContain('Coming soon');
-  });
-
   describe('Google sign-in button', () => {
     afterEach(() => {
       environment.googleSignInEnabled = true;
     });
 
-    it('is offered by default', () => {
+    it('is offered by default, as the only provider', () => {
       const fixture = TestBed.createComponent(LoginComponent);
       fixture.detectChanges();
 
       expect(fixture.nativeElement.querySelector('.oauth-btn.google')).toBeTruthy();
+      expect(fixture.nativeElement.querySelectorAll('.oauth-btn').length).toBe(1);
     });
 
     it('is not offered when the auth server has no Google provider, so a visitor never meets a button that only fails', () => {
@@ -122,8 +113,8 @@ describe('LoginComponent', () => {
       const fixture = TestBed.createComponent(LoginComponent);
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.querySelector('.oauth-btn.google')).toBeNull();
-      expect(fixture.nativeElement.querySelector('.oauth-btn.apple')).toBeTruthy();
+      expect(fixture.nativeElement.querySelectorAll('.oauth-btn').length).toBe(0);
+      expect(fixture.nativeElement.querySelector('.hr')).toBeNull();
       expect(fixture.nativeElement.querySelector('#email')).toBeTruthy();
     });
   });

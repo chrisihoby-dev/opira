@@ -78,35 +78,25 @@
       </button>
     </form>
 
-    <div class="hr"><span>or</span></div>
+    @if (googleSignInEnabled) {
+      <div class="hr"><span>or</span></div>
 
-    <button
-      class="oauth-btn google"
-      type="button"
-      aria-label="Sign up with Google"
-      [disabled]="loading() || oauthLoading() !== null"
-      (click)="signUpWithGoogle()"
-    >
-      @if (oauthLoading() === 'google') {
-        <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
-        <span>Connecting to Google…</span>
-      } @else {
-        <img class="brand-icon" src="assets/icons/google.svg" alt="" aria-hidden="true" />
-        <span>Sign up with Google</span>
-      }
-    </button>
-
-    <button
-      class="oauth-btn apple"
-      type="button"
-      aria-label="Sign up with Apple"
-      disabled
-      title="Apple sign-up coming soon"
-    >
-      <img class="brand-icon" src="assets/icons/apple.svg" alt="" aria-hidden="true" />
-      <span>Sign up with Apple</span>
-      <span class="badge-disabled">Coming soon</span>
-    </button>
+      <button
+        class="oauth-btn google"
+        type="button"
+        aria-label="Sign up with Google"
+        [disabled]="loading() || oauthLoading() !== null"
+        (click)="signUpWithGoogle()"
+      >
+        @if (oauthLoading() === 'google') {
+          <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+          <span>Connecting to Google…</span>
+        } @else {
+          <img class="brand-icon" src="assets/icons/google.svg" alt="" aria-hidden="true" />
+          <span>Sign up with Google</span>
+        }
+      </button>
+    }
 
     <p class="footer">Already have an account? <a class="link" routerLink="/login">Sign in</a></p>
   </div>

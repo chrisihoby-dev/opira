@@ -75,7 +75,6 @@ kotlin {
             implementation(libs.coil.core)
             implementation(libs.coil.network.ktor)
             implementation(libs.composeIcons.featherIcons)
-            implementation(libs.composeIcons.simpleIcons)
             implementation(libs.kermit.logger)
         }
         commonTest.dependencies {

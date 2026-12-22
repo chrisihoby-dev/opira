@@ -35,6 +35,8 @@ data class SignupUiState(
     val hidePwd: Boolean = true,
     val formError: String? = null,
     val isLoading: Boolean = false,
+    /** Off when the auth server has no Google provider: the button would only fail (as on [LoginUiState]). */
+    val googleSignInEnabled: Boolean = true,
 )
 
 sealed interface SignupIntent {
@@ -58,9 +60,11 @@ class SignupViewModel(
     private val loginUseCase: UserLoginUseCase,
     private val emailUniquenessChecker: EmailUniquenessChecker,
     private val usernameUniquenessChecker: UsernameUniquenessChecker,
+    googleSignInEnabled: Boolean = true,
 ) : ViewModel() {
 
-    val uiState: StateFlow<SignupUiState> field = MutableStateFlow(SignupUiState())
+    val uiState: StateFlow<SignupUiState> field =
+        MutableStateFlow(SignupUiState(googleSignInEnabled = googleSignInEnabled))
 
     private val effectChannel = Channel<SignupEffect>(Channel.BUFFERED)
     val effects: Flow<SignupEffect> = effectChannel.receiveAsFlow()

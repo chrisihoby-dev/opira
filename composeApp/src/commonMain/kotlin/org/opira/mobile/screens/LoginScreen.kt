@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -41,17 +40,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import compose.icons.FeatherIcons
-import compose.icons.SimpleIcons
 import compose.icons.feathericons.ArrowLeft
 import compose.icons.feathericons.Lock
 import compose.icons.feathericons.Mail
-import compose.icons.simpleicons.Apple
 import opira.composeapp.generated.resources.Res
 import opira.composeapp.generated.resources.ic_google
 import opira.composeapp.generated.resources.opira_logo
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.opira.common.getPlatform
 import org.opira.mobile.components.PasswordInputField
 import org.opira.mobile.components.ProfileInputField
 import org.opira.mobile.components.ProfileInputFieldConfig
@@ -84,7 +80,6 @@ fun LoginScreen(
         }
     }
 
-    val platform = remember { getPlatform() }
     val focusManager = LocalFocusManager.current
 
     Scaffold(topBar = {
@@ -189,45 +184,27 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(Dimens.sm))
 
-            Text(
-                "Or continue with",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(Dimens.md))
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Dimens.md)) {
-                if (uiState.googleSignInEnabled) {
-                    OutlinedButton(
-                        onClick = { loginViewModel.onIntent(LoginIntent.SubmitSsoLogin(OAuthProviderType.GOOGLE)) },
-                        modifier = Modifier.weight(1f).height(Dimens.buttonHeight),
-                        enabled = !uiState.isLoading,
-                        shape = MaterialTheme.shapes.medium,
-                    ) {
-                        Image(
-                            painter = painterResource(Res.drawable.ic_google),
-                            contentDescription = "Google",
-                            modifier = Modifier.size(Dimens.iconSizeSmall),
-                        )
-                        Spacer(modifier = Modifier.width(Dimens.xs))
-                        Text("Google")
-                    }
-                }
+            if (uiState.googleSignInEnabled) {
+                Text(
+                    "Or continue with",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(Dimens.md))
 
                 OutlinedButton(
-                    onClick = { loginViewModel.onIntent(LoginIntent.SubmitSsoLogin(OAuthProviderType.APPLE)) },
-                    modifier = Modifier.weight(1f).height(Dimens.buttonHeight),
-                    enabled = !uiState.isLoading && platform.isIos,
+                    onClick = { loginViewModel.onIntent(LoginIntent.SubmitSsoLogin(OAuthProviderType.GOOGLE)) },
+                    modifier = Modifier.fillMaxWidth().height(Dimens.buttonHeight),
+                    enabled = !uiState.isLoading,
                     shape = MaterialTheme.shapes.medium,
                 ) {
-                    Icon(
-                        imageVector = SimpleIcons.Apple,
-                        contentDescription = "Apple",
+                    Image(
+                        painter = painterResource(Res.drawable.ic_google),
+                        contentDescription = "Google",
                         modifier = Modifier.size(Dimens.iconSizeSmall),
-                        tint = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.width(Dimens.xs))
-                    Text("Apple")
+                    Text("Google")
                 }
             }
 

@@ -78,9 +78,9 @@
       </button>
     </form>
 
-    <div class="hr"><span>or</span></div>
-
     @if (googleSignInEnabled) {
+      <div class="hr"><span>or</span></div>
+
       <button
         class="oauth-btn google"
         type="button"
@@ -97,18 +97,6 @@
         }
       </button>
     }
-
-    <button
-      class="oauth-btn apple"
-      type="button"
-      aria-label="Continue with Apple"
-      disabled
-      title="Apple sign-in coming soon"
-    >
-      <img class="brand-icon" src="assets/icons/apple.svg" alt="" aria-hidden="true" />
-      <span>Continue with Apple</span>
-      <span class="badge-disabled">Coming soon</span>
-    </button>
 
     <p class="footer">
       Don't have an account? <a class="link" routerLink="/signup">Create account</a>
