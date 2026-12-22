@@ -91,7 +91,7 @@ data class AppConfig(
     val supabaseKey: String,
     val apiHost: String,
     val apiPort: Int,
-    /** Whether the login offers Google: off when the auth server has no Google provider, where the button only fails. */
+    /** Whether login and sign-up offer Google: off when the auth server has no Google provider (the button would fail). */
     val googleSignInEnabled: Boolean = true,
     /** Opira's version as the app was built with it (the Android app passes its `versionName`); blank when unknown. */
     val appVersion: String = "",

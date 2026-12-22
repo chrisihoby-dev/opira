@@ -21,7 +21,7 @@ In the Docker stack the web container writes `config.json` when it starts, from 
 | :--- | :--- |
 | `SUPABASE_ANON_KEY` | the public key of role `anon` (the compose file sets the demo one) |
 | `SUPABASE_URL`, `API_BASE_URL`, `SCRAPER_API_BASE_URL`, `SCRAPER_WS_BASE_URL` | only when a backend is **not** on the web origin |
-| `GOOGLE_SIGNIN_ENABLED`, `GOOGLE_BOOKS_ENABLED` | feature flags: hide "Continue with Google" and the Google Books source. **On unless set**; a variable that is set, even empty, is written as `true` only if it says exactly `true`. The compose file sets them from the credentials you give it (below) |
+| `GOOGLE_SIGNIN_ENABLED`, `GOOGLE_BOOKS_ENABLED` | feature flags: hide the Google button (login and sign-up) and the Google Books source. **On unless set**; a variable that is set, even empty, is written as `true` only if it says exactly `true`. The compose file sets them from the credentials you give it (below) |
 
 The values are public (the browser reads them): never put a secret there. To change the configuration, change the
 container's environment and restart it; there is no rebuild.
@@ -38,7 +38,7 @@ and `supabaseAnonKey`.
 
 ### Optional: Google sign-in and Google Books (they need your own credentials)
 
-A fresh `docker compose up` has neither, so the login page shows no "Continue with Google" and the collection page
+A fresh `docker compose up` has neither, so the login and sign-up pages show no Google button and the collection page
 offers no Google Books source (a button that can only fail is worse than none). To enable them, put the values in `.env`:
 
 | To enable | Set | Notes |
@@ -47,7 +47,7 @@ offers no Google Books source (a button that can only fail is worse than none). 
 | Google Books | `GOOGLE_BOOKS_API_KEY` | A free key from the Google Cloud console (Books API). Without one Google answers every request with HTTP 429, "Quota exceeded" |
 
 The mobile app has the same Google button. Its build property `GOOGLE_SIGN_IN` (in `local.properties` or the environment)
-defaults to on; set `GOOGLE_SIGN_IN=false` to hide the button when you build it against a stack without Google. The
+is off by default, like the stack: set `GOOGLE_SIGN_IN=true` once the auth server it talks to has Google. The
 mobile callback `opira://login-callback` is already on the auth server's redirect allow-list.
 
 ## Version

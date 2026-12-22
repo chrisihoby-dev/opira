@@ -7,7 +7,6 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.providers.Google
-import io.github.jan.supabase.auth.providers.Apple
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import org.opira.user.domain.core.LoginError
@@ -81,7 +80,6 @@ class AuthenticationRepository(
         return catch({
             when (providerType) {
                 OAuthProviderType.GOOGLE -> supabase.auth.signInWith(Google)
-                OAuthProviderType.APPLE -> supabase.auth.signInWith(Apple)
             }
             LoginSuccess("Redirecting to ${providerType.name} login...")
         }) { _ ->

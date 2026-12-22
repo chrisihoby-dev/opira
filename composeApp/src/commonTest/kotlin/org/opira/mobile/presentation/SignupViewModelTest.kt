@@ -61,6 +61,38 @@ class SignupViewModelTest : BehaviorSpec({
         }
     }
 
+    Given("A SignupViewModel for an auth server without a Google provider") {
+        val vm = SignupViewModel(
+            successHandler,
+            noOpLoginUseCase,
+            noOpEmailChecker,
+            noOpUsernameChecker,
+            googleSignInEnabled = false,
+        )
+
+        Then("the Google button is off from the start, as on the login screen: it would only fail") {
+            vm.uiState.value.googleSignInEnabled.shouldBeFalse()
+        }
+
+        When("the user types and the form is cleared") {
+            vm.onIntent(SignupIntent.UpdateEmail("user@example.com"))
+            vm.onIntent(SignupIntent.ClearForm)
+
+            Then("it stays off: clearing the form never switches the Google button back on") {
+                vm.uiState.value.email.shouldBe("")
+                vm.uiState.value.googleSignInEnabled.shouldBeFalse()
+            }
+        }
+    }
+
+    Given("A SignupViewModel built the usual way") {
+        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker)
+
+        Then("Google sign-up is offered, as before") {
+            vm.uiState.value.googleSignInEnabled.shouldBeTrue()
+        }
+    }
+
     Given("Updating fields and toggling password visibility via MVI intents") {
         val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker)
 

@@ -12,11 +12,12 @@ import org.opira.user.domain.core.RegistrationError
 import org.opira.user.domain.core.UniquenessCheckResult
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserEntity
-import org.opira.user.domain.core.UserFieldErrorSource
 import org.opira.user.domain.core.UserUpdateError
 import org.opira.user.domain.core.UserUpdateSuccess
 import org.opira.user.domain.core.StandardUpdateUserCommand
+import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
 import org.opira.user.domain.core.SsoUpdateUserCommand
+import org.opira.user.domain.core.SsoUserSync
 
 private const val EXPECTED_ROLLBACK_PERSIST_CALL_COUNT = 2
 
@@ -227,59 +228,93 @@ class UserUpdateUseCaseTest : BehaviorSpec({
         }
     }
 
-    Given("a valid SsoUpdateUserCommand for an existing user") {
+    Given("an SSO update sent by the auth server") {
+        // phoneNumber, username and roles are not in the event; a blank address counts as not there.
         val ssoData = SsoUpdateUserCommand(
             userId = "uid-123",
             email = "sso.updated@example.com",
             firstName = "GoogleFirst",
             lastName = "GoogleLast",
-            picture = "https://google.com/pic.jpg"
-            // phoneNumber and address are omitted (null)
+            picture = "https://google.com/pic.jpg",
+            address = "  ",
+            emailVerified = true,
         )
+        val storedUser = UserEntity(
+            userId = "uid-123", email = "sso.updated@example.com", username = "olduser", roles = listOf("user"),
+        )
+        var synced: SsoUserSync? = null
+        val syncSsoUser = SsoUserSyncer { sync ->
+            synced = sync
+            storedUser
+        }
 
         When("ssoUpdateUser is executed") {
-            var persistedUser: UserEntity? = null
-            val persistUser = UserSaver { newUser ->
-                persistedUser = newUser
-                newUser
-            }
+            val result = ssoUpdateUser(syncSsoUser = syncSsoUser, command = ssoData)
 
-            Then("it should update OAuth metadata but preserve existing phoneNumber, address, and username without calling auth sync") {
-                val result = ssoUpdateUser(
-                    userFinder = userFinder,
-                    persistUser = persistUser,
-                    command = ssoData
+            Then("it hands over only what the event carries, and answers with the user as stored") {
+                result shouldBe UserUpdateSuccess(storedUser)
+                synced shouldBe SsoUserSync(
+                    userId = "uid-123",
+                    email = "sso.updated@example.com",
+                    emailVerified = true,
+                    usernameIfNew = "sso.updated",
+                    firstName = "GoogleFirst",
+                    lastName = "GoogleLast",
+                    picture = "https://google.com/pic.jpg",
                 )
-
-                result.shouldBeInstanceOf<UserUpdateSuccess>()
-                persistedUser?.email shouldBe "sso.updated@example.com"
-                persistedUser?.firstName shouldBe "GoogleFirst"
-                persistedUser?.lastName shouldBe "GoogleLast"
-                persistedUser?.picture shouldBe "https://google.com/pic.jpg"
-                persistedUser?.phoneNumber shouldBe "123456789" // preserved!
-                persistedUser?.address shouldBe "Old Address" // preserved!
-                persistedUser?.username shouldBe "olduser" // preserved!
             }
         }
     }
 
-    Given("an SsoUpdateUserCommand whose save is refused") {
-        val ssoData = SsoUpdateUserCommand(userId = "uid-123", email = "sso.updated@example.com")
-        val persistUser = UserSaver { _ ->
-            RegistrationError(
-                messageErrors = listOf("email already used"),
-                fieldErrors = mapOf(UserFieldErrorSource.EMAIL to listOf("email already used"))
-            )
+    Given("an SSO update whose event carries roles") {
+        var synced: SsoUserSync? = null
+        val syncSsoUser = SsoUserSyncer { sync ->
+            synced = sync
+            UserEntity(userId = sync.userId, email = sync.email, username = null, roles = sync.roles.orEmpty())
         }
 
         When("ssoUpdateUser is executed") {
-            val result = ssoUpdateUser(userFinder = userFinder, persistUser = persistUser, command = ssoData)
+            ssoUpdateUser(
+                syncSsoUser = syncSsoUser,
+                command = SsoUpdateUserCommand(userId = "uid-123", email = "a@example.com", roles = listOf("user", "admin")),
+            )
 
-            Then("it answers with the save's messages and field errors") {
-                result shouldBe UserUpdateError(
-                    messageErrors = listOf("email already used"),
-                    fieldErrors = mapOf(UserFieldErrorSource.EMAIL to listOf("email already used"))
-                )
+            Then("the roles are set on the user, new or not") {
+                synced?.roles shouldBe listOf("user", "admin")
+            }
+        }
+    }
+
+    Given("an SSO update without a user id, or without an email") {
+        listOf(
+            SsoUpdateUserCommand(userId = null, email = "a@example.com"),
+            SsoUpdateUserCommand(userId = "uid-123", email = " "),
+        ).forEach { command ->
+            When("ssoUpdateUser is executed with $command") {
+                var syncCalls = 0
+                val syncSsoUser = SsoUserSyncer { sync ->
+                    syncCalls++
+                    UserEntity(userId = sync.userId, email = sync.email, username = null, roles = emptyList())
+                }
+                val result = ssoUpdateUser(syncSsoUser = syncSsoUser, command = command)
+
+                Then("it is refused without reaching the sync") {
+                    result.shouldBeInstanceOf<UserUpdateError>()
+                    syncCalls shouldBe 0
+                }
+            }
+        }
+    }
+
+    Given("an SSO update whose sync fails") {
+        val ssoData = SsoUpdateUserCommand(userId = "uid-123", email = "sso.updated@example.com")
+        val syncSsoUser = SsoUserSyncer { error("email already used") }
+
+        When("ssoUpdateUser is executed") {
+            val result = ssoUpdateUser(syncSsoUser = syncSsoUser, command = ssoData)
+
+            Then("it answers with the failure's message") {
+                result shouldBe UserUpdateError(messageErrors = listOf("email already used"))
             }
         }
     }

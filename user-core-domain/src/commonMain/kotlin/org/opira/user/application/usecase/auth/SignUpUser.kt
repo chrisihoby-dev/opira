@@ -11,6 +11,7 @@ import arrow.core.raise.fold
 import arrow.resilience.saga
 import arrow.resilience.transact
 import org.opira.user.application.ports.outbound.auth.AuthRegistrationPorts
+import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
 import org.opira.user.application.ports.outbound.auth.UserStoragePorts
 import org.opira.user.application.ports.outbound.auth.UserUniquenessPorts
 import org.opira.user.domain.core.DEFAULT_USER_ROLE
@@ -20,6 +21,7 @@ import org.opira.user.domain.core.SignupBaseResponse
 import org.opira.user.domain.core.SignupError
 import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.domain.core.SsoSignupCommand
+import org.opira.user.domain.core.SsoUserSync
 import org.opira.user.domain.core.StandardSignupCommand
 import org.opira.user.domain.core.UserEntity
 import org.opira.user.domain.core.UserEntity.Companion.validate
@@ -45,31 +47,32 @@ suspend fun standardSignUp(
         }) { failure -> SignupError(listOf(failure.message.orEmpty())) }
     }, ::domainErrorsToSignupErrors) { it }
 
-context(storage: UserStoragePorts)
+/**
+ * Stores the user an auth-server INSERT event describes. The account already exists on the auth server, so there is
+ * no saga to run. The same sign-in's UPDATE events can be handled first and may have stored the user already, so the
+ * INSERT goes through the same sync as they do: its roles count only if it creates the user (see [SsoUserSync]).
+ */
+context(syncSsoUser: SsoUserSyncer)
 suspend fun ssoSignUp(
     command: SsoSignupCommand,
 ): SignupBaseResponse =
-    fold({
-        val userEntity = UserEntity(
-            userId = command.id,
-            email = command.email,
-            username = command.email.substringBefore("@"),
-            roles = command.roles,
-            firstName = command.firstName,
-            lastName = command.lastName,
-            picture = command.picture,
-            phoneNumber = command.phoneNumber,
-            address = command.address
+    catch({
+        syncSsoUser(
+            SsoUserSync(
+                userId = command.id,
+                email = command.email,
+                emailVerified = command.emailVerified,
+                usernameIfNew = command.email.substringBefore("@"),
+                rolesIfNew = command.roles,
+                firstName = command.firstName?.takeIf(String::isNotBlank),
+                lastName = command.lastName?.takeIf(String::isNotBlank),
+                picture = command.picture?.takeIf(String::isNotBlank),
+                phoneNumber = command.phoneNumber?.takeIf(String::isNotBlank),
+                address = command.address?.takeIf(String::isNotBlank),
+            )
         )
-
-        // For SSO, we skip the IdP Saga and just upsert the user to Mongo directly.
-        catch({
-            when (val result = storage.saver(userEntity)) {
-                is RegistrationError -> result.toSignupError()
-                else -> SignupSuccess(userId = command.id, email = command.email)
-            }
-        }) { failure -> SignupError(listOf(failure.message.orEmpty())) }
-    }, ::domainErrorsToSignupErrors) { it }
+        SignupSuccess(userId = command.id, email = command.email)
+    }) { failure -> SignupError(listOf(failure.message.orEmpty())) }
 
 /**
  * Creates the account on the auth server, then stores the user. When storing is refused, the step raises the

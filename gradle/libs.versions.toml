@@ -181,7 +181,6 @@ supabase-auth-core = { module = "io.github.jan-tennert.supabase:auth-kt", versio
 supabase-storage-core = { module = "io.github.jan-tennert.supabase:storage-kt", version.ref = "supabase" }
 material-kolor = { module = "com.materialkolor:material-kolor", version.ref = "materialKolor" }
 composeIcons-featherIcons = { module = "br.com.devsrsouza.compose.icons:feather", version.ref = "composeIcons" }
-composeIcons-simpleIcons = { module = "br.com.devsrsouza.compose.icons:simple-icons", version.ref = "composeIcons" }
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }

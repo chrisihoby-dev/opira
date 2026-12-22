@@ -38,6 +38,7 @@ import org.opira.user.application.ports.outbound.auth.AuthRegistrationPorts
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
 import org.opira.user.application.ports.outbound.auth.SignupCanceler
 import org.opira.user.application.ports.outbound.auth.SignupHandler
+import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
 import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
 import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UserStoragePorts
@@ -178,7 +179,7 @@ fun DependencyRegistry.userModule(
                     command = command
                 )
                 is SsoSignupCommand -> ssoSignUp(
-                    storage = storagePorts,
+                    syncSsoUser = SsoUserSyncer(mongoUserCommandRepository::syncSsoUser),
                     command = command
                 )
             }
@@ -217,8 +218,7 @@ fun DependencyRegistry.userModule(
                     command = command
                 )
                 is SsoUpdateUserCommand -> ssoUpdateUser(
-                    userFinder = userFinder,
-                    persistUser = UserSaver(mongoUserCommandRepository::saveUser),
+                    syncSsoUser = SsoUserSyncer(mongoUserCommandRepository::syncSsoUser),
                     command = command
                 )
             }

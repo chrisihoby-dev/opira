@@ -1,13 +1,25 @@
 package org.opira.bookapi.application.adapters.outbound.persistence
 
+import com.mongodb.ErrorCategory
+import com.mongodb.MongoException
 import com.mongodb.client.model.Filters.empty
 import com.mongodb.client.model.Filters.eq
+import com.mongodb.client.model.FindOneAndUpdateOptions
 import com.mongodb.client.model.ReplaceOptions
+import com.mongodb.client.model.ReturnDocument
+import com.mongodb.client.model.Updates.combine
+import com.mongodb.client.model.Updates.max
+import com.mongodb.client.model.Updates.set
+import com.mongodb.client.model.Updates.setOnInsert
 import com.mongodb.kotlin.client.coroutine.MongoDatabase
 import kotlinx.coroutines.flow.firstOrNull
+import org.bson.conversions.Bson
 import org.opira.bookapi.application.adapters.outbound.persistence.model.MongoUser
 import org.opira.user.domain.core.RegistrationResponse
+import org.opira.user.domain.core.SsoUserSync
 import org.opira.user.domain.core.UserEntity
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 
 /**
@@ -59,13 +71,66 @@ class MongoUserCommandRepository(database: MongoDatabase) {
         return user
     }
 
-
+    /**
+     * Stores what one auth-server event says about an SSO user ([SsoUserSync]) in one atomic upsert on `authUserId`,
+     * and returns the user as stored. A new user gets the event's fields, [SsoUserSync.usernameIfNew] and
+     * [SsoUserSync.rolesIfNew]; a stored one gets only the fields the event carries, so a username, phone or address
+     * the user set stays. `emailVerified` goes through `$max`: once true, an older "not confirmed" cannot undo it.
+     *
+     * The events of one sign-in arrive together, and two of them can both find no user and both try to insert it. A
+     * unique index lets one in and refuses the other with a duplicate key: in tests the email index, which MongoDB
+     * does not resolve on its own because the filter is on `authUserId`. So the refused one runs once more, when it
+     * finds the user and updates it. A duplicate key on the second run (the email or username is another user's) is
+     * rethrown.
+     */
+    suspend fun syncSsoUser(sync: SsoUserSync): UserEntity {
+        val filter = eq(MongoUser::authUserId.name, sync.userId)
+        val update = sync.toUpdate(Clock.System.now())
+        val options = FindOneAndUpdateOptions().upsert(true).returnDocument(ReturnDocument.AFTER)
+        val stored = try {
+            usersCollection.findOneAndUpdate(filter, update, options)
+        } catch (e: MongoException) {
+            if (ErrorCategory.fromErrorCode(e.code) != ErrorCategory.DUPLICATE_KEY) throw e
+            usersCollection.findOneAndUpdate(filter, update, options)
+        }
+        return checkNotNull(stored) { "Storing SSO user ${sync.userId} returned no document" }.toUserEntity()
+    }
 
     /**
      * Deletes all users.
      */
     suspend fun deleteAll() = usersCollection.deleteMany(empty())
 }
+
+/** The update [MongoUserCommandRepository.syncSsoUser] applies: set what the event carries, defaults only on insert. */
+private fun SsoUserSync.toUpdate(now: Instant): Bson = combine(
+    buildList {
+        add(set(MongoUser::email.name, email))
+        add(max(MongoUser::emailVerified.name, emailVerified))
+        add(set(MongoUser::updatedAt.name, now))
+        add(setOnInsert(MongoUser::createdAt.name, now))
+        add(setOnInsert(MongoUser::lastLoginDate.name, now))
+        add(username?.let { set(MongoUser::username.name, it) } ?: setOnInsert(MongoUser::username.name, usernameIfNew))
+        add(roles?.let { set(MongoUser::roles.name, it) } ?: setOnInsert(MongoUser::roles.name, rolesIfNew))
+        firstName?.let { add(set(MongoUser::firstName.name, it)) }
+        lastName?.let { add(set(MongoUser::lastName.name, it)) }
+        picture?.let { add(set(MongoUser::profilePicture.name, it)) }
+        phoneNumber?.let { add(set(MongoUser::phoneNumber.name, it)) }
+        address?.let { add(set(MongoUser::address.name, it)) }
+    }
+)
+
+private fun MongoUser.toUserEntity(): UserEntity = UserEntity(
+    username = username,
+    email = email,
+    userId = authUserId,
+    roles = roles,
+    lastName = lastName,
+    firstName = firstName,
+    phoneNumber = phoneNumber,
+    address = address,
+    picture = profilePicture,
+)
 
 /**
  * Maps a domain [UserEntity] directly to a persistence [MongoUser], initializing

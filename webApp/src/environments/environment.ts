@@ -20,7 +20,7 @@ export interface AppEnvironment {
   apiBaseUrl: string;
   scrapperApiBaseUrl: string;
   scrapperWsBaseUrl: string;
-  /** Whether the login offers "Continue with Google": off when the auth server has no Google provider configured. */
+  /** Whether the login and sign-up pages offer Google: off when the auth server has no Google provider configured. */
   googleSignInEnabled: boolean;
   /** Whether Google Books can be collected: off when the collection service has no Google Books API key. */
   googleBooksEnabled: boolean;

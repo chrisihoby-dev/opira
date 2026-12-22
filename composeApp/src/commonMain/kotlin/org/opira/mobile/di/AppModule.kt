@@ -52,7 +52,15 @@ val appModule = module {
     viewModelOf(::AccountViewModel)
     viewModelOf(::EditProfileViewModel)
     viewModel { LoginViewModel(googleSignInEnabled = get<AppConfig>().googleSignInEnabled, loginUseCase = get()) }
-    viewModelOf(::SignupViewModel)
+    viewModel {
+        SignupViewModel(
+            signupHandler = get(),
+            loginUseCase = get(),
+            emailUniquenessChecker = get(),
+            usernameUniquenessChecker = get(),
+            googleSignInEnabled = get<AppConfig>().googleSignInEnabled,
+        )
+    }
     viewModelOf(::BookSearchViewModel)
     viewModelOf(::BookDetailViewModel)
 }

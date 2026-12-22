@@ -74,10 +74,11 @@ android {
             ?: providers.environmentVariable("API_PORT").orNull
             ?: defaultApiPort.toString()).toIntOrNull() ?: defaultApiPort
 
-        // Google sign-in is offered unless GOOGLE_SIGN_IN=false (the self-hosted stack has no Google provider by default).
+        // Google sign-in is offered only with GOOGLE_SIGN_IN=true, like the stack's STACK_GOOGLE_SIGNIN: the stack's auth
+        // server has no Google provider until one is configured, and a button that can only fail is worse than none.
         val googleSignInValue = (localProperties.getProperty("GOOGLE_SIGN_IN")
             ?: providers.environmentVariable("GOOGLE_SIGN_IN").orNull)
-            ?.trim()?.lowercase() != "false"
+            ?.trim()?.lowercase() == "true"
 
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrlValue\"")
         buildConfigField("String", "SUPABASE_KEY", "\"$supabaseKeyValue\"")

@@ -14,7 +14,7 @@ data class SsoLoginCommand(
     val provider: OAuthProviderType
 ) : LoginCommand
 
-enum class OAuthProviderType { GOOGLE, APPLE }
+enum class OAuthProviderType { GOOGLE }
 data class UserRegistration(
     val username: String? = null,
     val name: String? = null,

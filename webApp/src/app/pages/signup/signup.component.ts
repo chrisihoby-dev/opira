@@ -4,6 +4,7 @@ import {Router, RouterLink} from '@angular/router';
 import {email, form, FormField, FormRoot, minLength, required} from '@angular/forms/signals';
 import {AuthenticationService} from '../../services/authentication.service';
 import {lastValueFrom} from 'rxjs';
+import {environment} from '../../../environments/environment';
 
 @Component({
   selector: 'app-signup',
@@ -22,6 +23,9 @@ export class SignupComponent {
   readonly loading = signal<boolean>(false);
   readonly oauthLoading = signal<'google' | null>(null);
   readonly submitted = signal<boolean>(false);
+
+  /** Off when the auth server has no Google provider: the button would only fail (as on the login page). */
+  readonly googleSignInEnabled = environment.googleSignInEnabled;
 
   readonly signupModel = signal({
     username: '',

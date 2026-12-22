@@ -12,7 +12,7 @@
 #
 # Two feature flags hide what cannot work without the visitor's own credentials. They are ON in the app unless set here:
 #
-#   GOOGLE_SIGNIN_ENABLED  "Continue with Google" on the login page
+#   GOOGLE_SIGNIN_ENABLED  the Google button on the login and sign-up pages
 #   GOOGLE_BOOKS_ENABLED   the Google Books source on the collection page
 #
 # A flag variable that is NOT SET writes nothing (the app default, on, applies). One that is SET, even to an empty

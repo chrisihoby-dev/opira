@@ -16,7 +16,10 @@ import org.opira.user.application.ports.outbound.auth.UserStoragePorts
 import org.opira.user.application.ports.outbound.auth.UserUniquenessPorts
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
+import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
 import org.opira.user.domain.core.SsoSignupCommand
+import org.opira.user.domain.core.SsoUserSync
+import org.opira.user.domain.core.UserEntity
 import org.opira.user.domain.core.UniquenessCheckError
 import org.opira.user.domain.core.UniquenessCheckResult
 import org.opira.user.domain.core.UserFieldErrorSource
@@ -438,24 +441,47 @@ class UserSignupUseCaseTest : BehaviorSpec({
         }
     }
 
-    Given("an SSO signup whose save is refused") {
-        val storagePorts = object : UserStoragePorts {
-            override val saver = UserSaver { _ ->
-                RegistrationError(
-                    messageErrors = listOf("email already used"),
-                    fieldErrors = mapOf(UserFieldErrorSource.EMAIL to listOf("email already used"))
+    Given("an SSO sign-up sent by the auth server") {
+        var synced: SsoUserSync? = null
+        val syncSsoUser = SsoUserSyncer { sync ->
+            synced = sync
+            UserEntity(userId = sync.userId, email = sync.email, username = sync.usernameIfNew, roles = sync.rolesIfNew)
+        }
+        val command = SsoSignupCommand(
+            id = "sso-1",
+            email = "jane.doe@example.com",
+            firstName = "Jane",
+            lastName = " ",
+            picture = "https://example.com/jane.png",
+            emailVerified = true,
+        )
+
+        When("ssoSignUp is executed") {
+            val result = ssoSignUp(syncSsoUser = syncSsoUser, command = command)
+
+            Then("it hands the event to the sync, with the username and roles kept for a user it creates") {
+                result shouldBe SignupSuccess(userId = "sso-1", email = "jane.doe@example.com")
+                synced shouldBe SsoUserSync(
+                    userId = "sso-1",
+                    email = "jane.doe@example.com",
+                    emailVerified = true,
+                    usernameIfNew = "jane.doe",
+                    rolesIfNew = listOf("user"),
+                    firstName = "Jane",
+                    picture = "https://example.com/jane.png",
                 )
             }
         }
+    }
+
+    Given("an SSO sign-up whose sync fails") {
+        val syncSsoUser = SsoUserSyncer { error("email already used") }
 
         When("ssoSignUp is executed") {
-            val result = ssoSignUp(storage = storagePorts, command = SsoSignupCommand(id = "sso-1", email = "sso@example.com"))
+            val result = ssoSignUp(syncSsoUser = syncSsoUser, command = SsoSignupCommand(id = "sso-1", email = "sso@example.com"))
 
-            Then("it answers with the save's messages and field errors") {
-                result shouldBe SignupError(
-                    messageErrors = listOf("email already used"),
-                    fieldErrors = mapOf(UserFieldErrorSource.EMAIL to listOf("email already used"))
-                )
+            Then("it answers with the failure's message") {
+                result shouldBe SignupError(messageErrors = listOf("email already used"))
             }
         }
     }

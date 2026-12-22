@@ -39,6 +39,8 @@ data class SsoSignupCommand(
     val phoneNumber: String? = null,
     val address: String? = null,
     val roles: List<String> = listOf("user"),
+    /** Whether the auth server has confirmed the email (its `email_confirmed_at` is set). */
+    val emailVerified: Boolean = false,
 ) : SignupCommand
 
 sealed interface UpdateUserCommand
@@ -65,7 +67,31 @@ data class SsoUpdateUserCommand(
     val address: String? = null,
     val picture: String? = null,
     val roles: List<String>? = null,
+    /** Whether the auth server has confirmed the email (its `email_confirmed_at` is set). */
+    val emailVerified: Boolean = false,
 ) : UpdateUserCommand
+
+/**
+ * What one auth-server event says about a user who signs in through a provider such as Google, for the book API's
+ * copy of that user. The auth server sends several events for one sign-in, at nearly the same moment and in no set
+ * order, so each is applied on its own terms: a field left null is not in the event and keeps the stored value,
+ * [usernameIfNew] and [rolesIfNew] are used only when the event creates the user, and [emailVerified] can make the
+ * user verified but never undoes it (an older event that still says "not confirmed" may be handled last).
+ */
+data class SsoUserSync(
+    val userId: String,
+    val email: String,
+    val emailVerified: Boolean,
+    val usernameIfNew: String,
+    val rolesIfNew: List<String> = listOf(DEFAULT_USER_ROLE),
+    val username: String? = null,
+    val roles: List<String>? = null,
+    val firstName: String? = null,
+    val lastName: String? = null,
+    val picture: String? = null,
+    val phoneNumber: String? = null,
+    val address: String? = null,
+)
 
 data class RevokeTokenCommand(
     val token: String,
