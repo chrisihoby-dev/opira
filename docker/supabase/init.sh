@@ -2,7 +2,7 @@
 # One-shot job of the self-hosted Supabase subset. Safe to run on every start (everything it does is idempotent):
 #
 #   1. waits for the auth server and for storage;
-#   2. creates the public bucket `images` (avatars and book covers);
+#   2. creates the public bucket `images` (avatars and book covers), and limits it to raster images;
 #   3. applies the row-level security policies of that bucket (docker/supabase/storage-policies.sql);
 #   4. creates the scraper's service user, which logs in to the book API (it needs the `admin` role: the book API only
 #      accepts collected books from admins);
@@ -54,6 +54,18 @@ else
   log "could not create the bucket 'images' (HTTP $code)"
   exit 1
 fi
+
+# Raster images only, the four formats of the covers (CoverImageFormat), 5 MB at most (MAX_COVER_BYTES). Any signed-in
+# user can call the storage directly, so the check in the web app is not enough: an SVG or XHTML file served from the web
+# origin can run a script there. Set on every start, so a bucket made before this rule gets it too.
+code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "$GATEWAY/storage/v1/bucket/images" \
+  -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" -H 'Content-Type: application/json' \
+  -d '{"public":true,"file_size_limit":5242880,"allowed_mime_types":["image/jpeg","image/png","image/webp","image/gif"]}')
+if [ "$code" != "200" ]; then
+  log "could not limit the bucket 'images' to raster images (HTTP $code)"
+  exit 1
+fi
+log "bucket 'images' limited to raster images"
 
 # 2. Its policies.
 PSQL="psql postgresql://postgres:${POSTGRES_PASSWORD}@${DB_HOST}:5432/postgres -v ON_ERROR_STOP=1 -q"

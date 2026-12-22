@@ -3,6 +3,7 @@
 --   * anyone may read the public bucket (covers and avatars are shown to everybody);
 --   * a signed-in user may create and replace only their own profile picture, `profiles/<their user id>.<extension>`,
 --     which is the path the web and the mobile app upload to (with `upsert`, hence INSERT and UPDATE);
+--   * what a file may be (raster images, 5 MB) is a setting of the bucket, not a policy: see init.sh;
 --   * book covers (`books-cover/...`) are written by the backend with the service-role key, which bypasses these rules.
 DROP POLICY IF EXISTS "images are public" ON storage.objects;
 DROP POLICY IF EXISTS "own profile picture insert" ON storage.objects;
