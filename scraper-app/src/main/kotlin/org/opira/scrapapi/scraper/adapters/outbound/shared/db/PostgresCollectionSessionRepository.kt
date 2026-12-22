@@ -242,6 +242,10 @@ class PostgresCollectionSessionRepository(private val database: Database) : Coll
             (CollectionSessionsTable.id eq sessionId) and (CollectionSessionsTable.status eq expected)
         }) {
             it[CollectionSessionsTable.status] = newStatus
+            if (newStatus != CollectionSessionStatus.PAUSED) {
+                // The reason belongs to a pause that is over: a finished session must not ask to be resumed.
+                it[CollectionSessionsTable.pauseReason] = null
+            }
             if (newStatus == CollectionSessionStatus.HARVESTING) {
                 it[CollectionSessionsTable.harvestError] = null
             }

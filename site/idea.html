@@ -132,7 +132,8 @@
             <li>acquires a time-limited lease through a port, so only one worker runs the session;</li>
             <li>queues pages and processes them in batches;</li>
             <li>calls the <code>ApiBooksPageFetcher</code> port for each page, and hands the books to the <code>CollectedBookStorer</code> port;</li>
-            <li>on a failed page, pauses the session with the source&rsquo;s own message.</li>
+            <li>pauses the session with the reason when the source is unavailable or the books cannot be saved, and a resume collects them again;</li>
+            <li>skips a page the source refuses, and ends the session as partially completed, with that page and the source&rsquo;s answer.</li>
           </ul>
           <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/StatefulApiIntegrationEngine.kt"><code>StatefulApiIntegrationEngine.kt</code></a>, <a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/ApiIntegrationQueueProcessor.kt"><code>ApiIntegrationQueueProcessor.kt</code></a></p>
         </div>

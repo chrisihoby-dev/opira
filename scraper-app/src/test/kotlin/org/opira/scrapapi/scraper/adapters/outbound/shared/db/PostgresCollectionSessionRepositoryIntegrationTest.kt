@@ -575,6 +575,19 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
                 }
             }
 
+            When("compare-and-set resumes a session that was paused with a reason") {
+                insertSessionRecord(database, sessionId, CollectionSessionStatus.IN_PROGRESS, now().toEpochMilliseconds())
+                repository.updateSessionStatus(sessionId, CollectionSessionStatus.PAUSED, pauseReason = "books not saved")
+                val moved = repository.compareAndSetStatus(sessionId, CollectionSessionStatus.PAUSED, CollectionSessionStatus.IN_PROGRESS)
+                val session = repository.getSession(sessionId)
+
+                Then("the reason of the pause that is over is cleared") {
+                    moved.shouldBeTrue()
+                    session?.status shouldBe CollectionSessionStatus.IN_PROGRESS
+                    session?.pauseReason shouldBe null
+                }
+            }
+
             When("compare-and-pause meets a session in progress") {
                 insertSessionRecord(database, sessionId, CollectionSessionStatus.IN_PROGRESS, now().toEpochMilliseconds())
                 val paused = repository.compareAndPause(sessionId, PAUSABLE_STATUSES, pauseReason = "source unavailable")

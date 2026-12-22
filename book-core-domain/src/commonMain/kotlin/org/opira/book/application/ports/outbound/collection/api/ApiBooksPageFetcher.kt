@@ -15,10 +15,14 @@ sealed interface ApiFetchResult {
      */
     data class Success(val books: List<CollectedBook>, val isLastPage: Boolean = false) : ApiFetchResult
 
-    /** Non-fatal page error (e.g. invalid page range or malformed item) that allows subsequent pages to proceed. */
+    /**
+     * This page cannot be read, and asking again would not help (e.g. the source calls the request invalid). The engine
+     * marks it failed, goes on with the pages after it and ends the session PARTIALLY_COMPLETED. A source that is down or
+     * too slow is a [FatalError] instead: the session pauses, and a resume asks for the page again.
+     */
     data class PageError(val message: String) : ApiFetchResult
 
-    /** Fatal error that necessitates pausing the session (e.g. rate limit, auth expiration). */
+    /** Fatal error that necessitates pausing the session (e.g. rate limit, auth expiration, source unavailable). */
     sealed interface FatalError : ApiFetchResult {
         val message: String
 

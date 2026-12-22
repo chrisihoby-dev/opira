@@ -17,6 +17,7 @@ import org.opira.book.application.ports.outbound.collection.scraping.ScrapingSta
 import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
+import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.processApiIntegrationQueue
 import org.opira.book.application.usecase.collection.scraping.processScrapingQueue
 import org.opira.book.domain.model.book.model.ProcessReportModel
@@ -88,7 +89,7 @@ private suspend fun runScrapingQueue(startStatus: CollectionSessionStatus, queue
                 AccessRefusedError("not needed here", route.url)
             }
         }
-        override val bookStorer = CollectedBookStorer { ProcessReportModel() }
+        override val bookStorer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
         override val failureHandler = HarvestingFailureHandler { _, error -> throw error }
     }
     val state = object : ScrapingStatePorts {
@@ -112,7 +113,7 @@ private suspend fun runScrapingQueue(startStatus: CollectionSessionStatus, queue
         (0 until queued).map { ScrapeUrl("url-$it", sessionId, "https://books.toscrape.com/$it", null, PENDING, null) }
     )
 
-    processScrapingQueue(sessionId = sessionId, statePorts = state, executionPorts = ports, engineObserver = observer)
+    processScrapingQueue(sessionId = sessionId, workerId = "worker", statePorts = state, executionPorts = ports, engineObserver = observer)
 
     val after = repo.getSession(sessionId)!!
     return QueueOutcome(
@@ -138,7 +139,7 @@ private suspend fun runEmptyApiQueue(pauses: Boolean): QueueOutcome {
     }
     val ports = object : ApiIntegrationExecutionPorts {
         override val fetcher = ApiBooksPageFetcher { ApiFetchResult.Success(emptyList()) }
-        override val storer = CollectedBookStorer { ProcessReportModel() }
+        override val storer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
     }
     val state = object : ApiIntegrationStatePorts {
         override val sessionRepository = repo
@@ -157,7 +158,7 @@ private suspend fun runEmptyApiQueue(pauses: Boolean): QueueOutcome {
     ).id
     repo.updateSessionStatus(sessionId, IN_PROGRESS)
 
-    processApiIntegrationQueue(sessionId = sessionId, statePorts = state, executionPorts = ports, engineObserver = observer)
+    processApiIntegrationQueue(sessionId = sessionId, workerId = "worker", statePorts = state, executionPorts = ports, engineObserver = observer)
 
     val after = repo.getSession(sessionId)!!
     return QueueOutcome(after.status, after.endedAt != null, completedEvents, emptyList(), emptySet())

@@ -49,7 +49,6 @@ private class HarvestEndRun(pauseAtHarvestEnd: Boolean) {
                     sessionId = sessionId,
                     sessionRepository = repo,
                     scrapingEngineObserver = QuietObserver(),
-                    leaseRevoker = noLeases,
                 )
             }
         }

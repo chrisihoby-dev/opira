@@ -8,6 +8,9 @@ import arrow.resilience.Schedule
 import arrow.resilience.retry
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
@@ -21,6 +24,7 @@ import kotlin.time.Duration.Companion.seconds
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchQuery
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
+import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult.FatalError.GenericError
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult.FatalError.RateLimitExceeded
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult.FatalError.Unauthorized as FatalUnauthorized
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult.PageError
@@ -176,6 +180,11 @@ class ResilientGoogleApiBooksPageFetcher(
         }
     }
 
+    /**
+     * No answer after the retries: Google is down or too slow, not the page wrong, so the session pauses and a resume
+     * asks for the page again. The message is shown to the user and never repeats the error's own text, which can hold
+     * the request address and the API key in it.
+     */
     private fun handleFailure(error: Throwable, pageIndex: Int): ApiFetchResult {
         if (error is ExecutionRejected) {
             val rejectionMsg = "Google Books API Circuit Breaker is OPEN. Fail-fast active."
@@ -184,7 +193,11 @@ class ResilientGoogleApiBooksPageFetcher(
         }
 
         logger.error("All $API_RETRY_MAX_ATTEMPTS retry attempts exhausted for Google API request at page index $pageIndex: ${error.message}", error)
-        val msg = error.message ?: "Unknown error"
-        return PageError(msg)
+        return when (error) {
+            is TransientGoogleApiException -> GenericError("Google Books kept failing (${error.statusCode})")
+            is HttpRequestTimeoutException, is SocketTimeoutException, is ConnectTimeoutException ->
+                GenericError("Google Books did not answer in time")
+            else -> GenericError("Google Books could not be reached (${error::class.simpleName})")
+        }
     }
 }

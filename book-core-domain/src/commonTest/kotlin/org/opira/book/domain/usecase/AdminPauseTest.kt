@@ -8,7 +8,6 @@ import kotlin.time.Instant
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.inbound.collection.PauseOutcome
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.session.SessionLeaseRevoker
 import org.opira.book.application.usecase.collection.scraping.pauseStatefulScraping
 import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus
@@ -20,11 +19,10 @@ import org.opira.book.domain.model.book.scraped.DataSource
 private val FINISHED_AT = Instant.fromEpochMilliseconds(1_700_000_000_000L)
 private const val ENGINE_REASON = "1 page could not be fetched. Resume the session to retry them."
 
-/** What an admin's pause answered and left behind: the stored session, the revoked leases and the paused events. */
+/** What an admin's pause answered and left behind: the stored session and the paused events. */
 private data class AfterAdminPause(
     val outcome: PauseOutcome,
     val session: CollectionSession,
-    val revokedLeases: List<String>,
     val pausedEvents: List<String>,
 )
 
@@ -34,7 +32,6 @@ private data class AfterAdminPause(
  */
 private suspend fun adminPause(meanwhile: suspend FakeCollectionSessionRepository.(sessionId: String) -> Unit): AfterAdminPause {
     val repo = FakeCollectionSessionRepository()
-    val revoked = mutableListOf<String>()
     val paused = mutableListOf<String>()
     val observer = object : ScrapingEngineObserver {
         override suspend fun onSessionStarted(sessionId: String, target: String) {}
@@ -60,9 +57,8 @@ private suspend fun adminPause(meanwhile: suspend FakeCollectionSessionRepositor
         sessionId = sessionId,
         sessionRepository = repo,
         scrapingEngineObserver = observer,
-        leaseRevoker = SessionLeaseRevoker { revoked += it },
     )
-    return AfterAdminPause(outcome, repo.getSession(sessionId)!!, revoked, paused)
+    return AfterAdminPause(outcome, repo.getSession(sessionId)!!, paused)
 }
 
 class AdminPauseTest : BehaviorSpec({
@@ -71,11 +67,10 @@ class AdminPauseTest : BehaviorSpec({
         When("nothing happened to it since the route checked it") {
             val after = adminPause { }
 
-            Then("it is paused, with no reason, its lease is revoked and the pause is reported") {
+            Then("it is paused, with no reason, and the pause is reported") {
                 after.outcome shouldBe PauseOutcome.Paused
                 after.session.status shouldBe PAUSED
                 after.session.pauseReason shouldBe null
-                after.revokedLeases shouldContainExactly listOf(after.session.id)
                 after.pausedEvents shouldContainExactly listOf(after.session.id)
             }
         }
@@ -86,11 +81,10 @@ class AdminPauseTest : BehaviorSpec({
                 updateSessionEnd(id, FINISHED_AT)
             }
 
-            Then("it stays COMPLETED with its end date, and nothing is revoked or reported") {
+            Then("it stays COMPLETED with its end date, and nothing is reported") {
                 after.outcome shouldBe PauseOutcome.NotPaused(COMPLETED)
                 after.session.status shouldBe COMPLETED
                 after.session.endedAt shouldBe FINISHED_AT
-                after.revokedLeases.shouldBeEmpty()
                 after.pausedEvents.shouldBeEmpty()
             }
         }

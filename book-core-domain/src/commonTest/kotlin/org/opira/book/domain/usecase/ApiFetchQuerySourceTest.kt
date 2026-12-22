@@ -11,6 +11,7 @@ import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationSt
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
+import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.startStatefulApiIntegration
 import org.opira.book.domain.model.book.model.ProcessReportModel
 import org.opira.book.domain.model.book.scraped.CollectionSession
@@ -46,7 +47,7 @@ private suspend fun sourcesAskedFor(target: CollectionTarget.ApiCollection): Lis
             sources += query.dataSource
             ApiFetchResult.Success(emptyList())
         }
-        override val storer = CollectedBookStorer { books -> ProcessReportModel(bookProcessedCount = books.size) }
+        override val storer = CollectedBookStorer { books -> StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size)) }
     }
     startStatefulApiIntegration(session, statePorts = statePorts, executionPorts = executionPorts, engineObserver = SILENT_OBSERVER)
     return sources

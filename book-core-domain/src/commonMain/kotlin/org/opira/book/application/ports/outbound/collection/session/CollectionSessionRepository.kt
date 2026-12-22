@@ -33,7 +33,7 @@ fun interface CollectionSessionStatusUpdater {
 }
 
 /**
- * Outbound port for atomic Compare-And-Set status transitions.
+ * Outbound port for atomic Compare-And-Set status transitions. Leaving PAUSED also clears the reason of that pause.
  */
 fun interface CollectionSessionStatusCasUpdater {
     suspend fun compareAndSetStatus(

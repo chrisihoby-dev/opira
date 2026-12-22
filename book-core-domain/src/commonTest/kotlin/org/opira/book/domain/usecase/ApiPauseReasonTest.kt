@@ -10,6 +10,7 @@ import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationSt
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
+import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.apiPauseReason
 import org.opira.book.application.usecase.collection.api.resumeStatefulApiIntegration
 import org.opira.book.domain.model.book.model.ProcessReportModel
@@ -63,7 +64,7 @@ class ApiPauseReasonTest : BehaviorSpec({
             override val fetcher = ApiBooksPageFetcher { query ->
                 if (query.pageIndex == 0) ApiFetchResult.Success(emptyList()) else ApiFetchResult.FatalError.GenericError(TIMEOUT)
             }
-            override val storer = CollectedBookStorer { ProcessReportModel() }
+            override val storer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
         }
 
         When("the session runs") {

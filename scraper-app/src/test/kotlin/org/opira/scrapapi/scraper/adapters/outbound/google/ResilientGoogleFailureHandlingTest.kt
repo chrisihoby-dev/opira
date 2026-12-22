@@ -15,6 +15,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
@@ -25,9 +26,11 @@ import io.ktor.http.Url
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchQuery
 import org.opira.book.domain.model.book.scraped.DataSource
+import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult.FatalError.GenericError
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult.FatalError.RateLimitExceeded
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult.FatalError.Unauthorized
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult.PageError
@@ -101,16 +104,28 @@ class ResilientGoogleFailureHandlingTest : BehaviorSpec({
         When("it answers 500 and no retry is left") {
             val result = fetcherOf(answering(HttpStatusCode.InternalServerError, "oops", asJson = false))(QUERY)
 
-            Then("the page is lost with the transient status and body in the message") {
-                result shouldBe PageError("Google API returned transient status: 500. Body: oops")
+            Then("the session is to pause, not to go on without the page") {
+                result shouldBe GenericError("Google Books kept failing (500)")
             }
         }
 
         When("the connection breaks before any answer") {
             val result = fetcherOf(clientOf { throw IllegalStateException("socket closed") })(QUERY)
 
-            Then("the page is lost with the failure message") {
-                result.shouldBeInstanceOf<PageError>().message shouldBe "socket closed"
+            Then("the session is to pause, not to go on without the page") {
+                result shouldBe GenericError("Google Books could not be reached (IllegalStateException)")
+            }
+        }
+
+        When("it does not answer in time") {
+            val slowClient = clientOf {
+                delay(5_000)
+                respond("{}")
+            }.config { install(HttpTimeout) { requestTimeoutMillis = 50 } }
+            val result = fetcherOf(slowClient, apiKey = "secret-key")(QUERY)
+
+            Then("the session is to pause, and the message does not carry the address with the API key") {
+                result shouldBe GenericError("Google Books did not answer in time")
             }
         }
     }

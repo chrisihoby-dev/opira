@@ -11,6 +11,7 @@ import org.opira.book.application.ports.outbound.collection.scraping.ScrapingSta
 import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
+import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.scraping.processScrapingQueue
 import org.opira.book.domain.model.book.model.ProcessReportModel
 import org.opira.book.domain.model.book.scraped.CollectedBookInfos.AccessRefusedError
@@ -80,9 +81,9 @@ private suspend fun scrapeInto(trouble: ScrapeTrouble, meanwhile: Meanwhile): Af
                 }
                 ScrapeTrouble.EXTERNAL_ERRORS -> {
                     repo.meanwhileHappens()
-                    ProcessReportModel(externalErrorsCount = 1)
+                    StoreOutcome.Stored(ProcessReportModel(externalErrorsCount = 1))
                 }
-                ScrapeTrouble.LOOP_CRASH -> ProcessReportModel()
+                ScrapeTrouble.LOOP_CRASH -> StoreOutcome.Stored(ProcessReportModel())
             }
         }
         override val failureHandler = HarvestingFailureHandler { _, error -> throw error }
@@ -114,7 +115,7 @@ private suspend fun scrapeInto(trouble: ScrapeTrouble, meanwhile: Meanwhile): Af
     repo.updateSessionStatus(sessionId, IN_PROGRESS)
     repo.insertQueuedItems(listOf(ScrapeUrl("url-0", sessionId, "https://books.toscrape.com/0", null, PENDING, null)))
 
-    processScrapingQueue(sessionId = sessionId, statePorts = state, executionPorts = ports, engineObserver = observer)
+    processScrapingQueue(sessionId = sessionId, workerId = "worker", statePorts = state, executionPorts = ports, engineObserver = observer)
     return AfterScrapeTrouble(repo.stored(sessionId), pausedEvents)
 }
 

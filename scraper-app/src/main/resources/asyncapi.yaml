@@ -171,7 +171,7 @@ components:
         harvestError:
           type: string
           nullable: true
-          description: Error details if catalog harvesting failed, if applicable.
+          description: Error details if catalog harvesting failed, or if pages of an API source could not be read, if applicable.
           examples:
             - Network connection timeout
         build:

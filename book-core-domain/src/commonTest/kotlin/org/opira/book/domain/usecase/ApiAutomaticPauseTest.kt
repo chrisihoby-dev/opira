@@ -11,6 +11,7 @@ import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationSt
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
+import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.processApiIntegrationQueue
 import org.opira.book.domain.model.book.model.ProcessReportModel
 import org.opira.book.domain.model.book.scraped.CollectionQueueItem
@@ -98,7 +99,7 @@ private suspend fun runInto(trouble: Trouble, meanwhile: Meanwhile): AfterTroubl
                 ApiFetchResult.Success(emptyList())
             }
         }
-        override val storer = CollectedBookStorer { ProcessReportModel() }
+        override val storer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
     }
     val state = object : ApiIntegrationStatePorts {
         override val sessionRepository = repo
@@ -113,7 +114,7 @@ private suspend fun runInto(trouble: Trouble, meanwhile: Meanwhile): AfterTroubl
         override suspend fun onSessionPaused(sessionId: String) { pausedEvents++ }
     }
 
-    processApiIntegrationQueue(sessionId = sessionId, statePorts = state, executionPorts = ports, engineObserver = observer)
+    processApiIntegrationQueue(sessionId = sessionId, workerId = "worker", statePorts = state, executionPorts = ports, engineObserver = observer)
     return AfterTrouble(repo.stored(sessionId), pausedEvents)
 }
 

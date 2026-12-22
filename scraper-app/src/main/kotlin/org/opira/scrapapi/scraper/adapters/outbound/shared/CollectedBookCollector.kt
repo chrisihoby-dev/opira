@@ -2,7 +2,15 @@ package org.opira.scrapapi.scraper.adapters.outbound.shared
 
 import arrow.core.raise.catch
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.expectSuccess
+import io.ktor.client.plugins.resources.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
+import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.domain.model.book.model.ProcessReportModel
 import org.opira.book.domain.model.book.scraped.BookInfo.ApiBookInfo
 import org.opira.book.domain.model.book.scraped.BookInfo.ScrapedBookInfo
@@ -17,10 +25,25 @@ import org.opira.common.dtos.CollectedBookDto.ApiBook
 import org.opira.common.dtos.CollectedBookDto.Error
 import org.opira.common.dtos.CollectedBookDto.ScrapedBook
 import org.opira.common.dtos.IntegrationProcessReport
+import org.opira.common.routes.BookProcessing.CollectedBooksIntegration
 import org.slf4j.LoggerFactory
 
 private val ScrapLogger = LoggerFactory.getLogger("ScrapedBookCollector")
 typealias IntegrationPostAction = suspend HttpClient.(List<CollectedBookDto>) -> IntegrationProcessReport
+
+/**
+ * Posts a batch to the book API's integration endpoint for a [source] (`API` or `SCRAP`).
+ *
+ * `expectSuccess` turns every refusal into an error. Without it the JSON body of a 401 would be read as a report: each of
+ * its fields has a default, so it would say "no error", and the books would be taken for saved.
+ */
+fun integrationPost(source: String): IntegrationPostAction = { dtos ->
+    post(CollectedBooksIntegration(source = source)) {
+        expectSuccess = true
+        contentType(ContentType.Application.Json)
+        setBody(dtos)
+    }.body()
+}
 
 /**
  * Adapter responsible for sending scraped items (both successes and failures)
@@ -35,35 +58,31 @@ class CollectedBookCollector(
 ) : CollectedBookStorer {
 
     /**
-     * Converts domain ADT items to DTOs and sends them to the integration API.
+     * Converts domain ADT items to DTOs and sends them to the integration API. A failure never leaves this class: the
+     * batch is answered as [StoreOutcome.NotStored], for the caller to collect it again.
      */
-    override suspend fun invoke(collectedBooks: List<CollectedBookInfos>): ProcessReportModel {
-        val dtos = collectedBooks.map(::convertToCollectedBookDto)
-        val report = send(dtos)
-        ScrapLogger.info("Integration response: $report")
-        return ProcessReportModel(
-            bookProcessedCount = report.bookProcessedCount,
-            bookProcessSuccessCount = report.bookProcessSuccessCount,
-            bookProcessFailureCount = report.bookProcessFailureCount,
-            externalErrorsCount = report.externalErrorsCount
-        )
-    }
-
-    /**
-     * Executes the HTTP POST request to the integration endpoint.
-     */
-    suspend fun send(collectedBookDtos: List<CollectedBookDto>): IntegrationProcessReport =
+    override suspend fun invoke(collectedBooks: List<CollectedBookInfos>): StoreOutcome =
         catch({
-            authenticatedClient.executeIntegrationPost(collectedBookDtos)
-        }) { error ->
-            ScrapLogger.error("Failed to send books to integration API: ${error.message}", error)
-            IntegrationProcessReport(
-                bookProcessedCount = collectedBookDtos.size,
-                bookProcessFailureCount = 0,
-                bookProcessSuccessCount = 0,
-                externalErrorsCount = collectedBookDtos.size
+            val report = authenticatedClient.executeIntegrationPost(collectedBooks.map(::convertToCollectedBookDto))
+            ScrapLogger.info("Integration response: $report")
+            StoreOutcome.Stored(
+                ProcessReportModel(
+                    bookProcessedCount = report.bookProcessedCount,
+                    bookProcessSuccessCount = report.bookProcessSuccessCount,
+                    bookProcessFailureCount = report.bookProcessFailureCount,
+                    externalErrorsCount = report.externalErrorsCount
+                )
             )
+        }) { error ->
+            ScrapLogger.error("Failed to send ${collectedBooks.size} items to integration API: ${error.message}", error)
+            StoreOutcome.NotStored(notStoredReason(error))
         }
+}
+
+/** Shown to the user, so it names no internal address: the full error is in the log. */
+private fun notStoredReason(error: Throwable): String = when (error) {
+    is ResponseException -> "the book service refused them (HTTP ${error.response.status.value})"
+    else -> "the call to the book service failed (${error::class.simpleName})"
 }
 
 /**

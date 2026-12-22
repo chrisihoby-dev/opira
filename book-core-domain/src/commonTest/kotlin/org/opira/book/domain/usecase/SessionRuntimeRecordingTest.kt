@@ -17,6 +17,7 @@ import org.opira.book.application.ports.outbound.collection.scraping.SearchCatal
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.session.SessionRuntimeRecorder
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
+import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.resumeStatefulApiIntegration
 import org.opira.book.application.usecase.collection.api.startStatefulApiIntegration
 import org.opira.book.application.usecase.collection.scraping.resumeStatefulScraping
@@ -74,14 +75,14 @@ private val scrapingExecution = object : ScrapingExecutionPorts {
         scrape { route -> CollectedBook(BookInfo.ScrapedBookInfo(id = route.url, title = "Book")) }
     }
     override val bookStorer = CollectedBookStorer { books ->
-        ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size)
+        StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size))
     }
     override val failureHandler = HarvestingFailureHandler { _, _ -> }
 }
 
 private val apiExecution = object : ApiIntegrationExecutionPorts {
     override val fetcher = ApiBooksPageFetcher { ApiFetchResult.Success(emptyList()) }
-    override val storer = CollectedBookStorer { ProcessReportModel() }
+    override val storer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
 }
 
 private fun searchTarget() = CollectionTarget.WebScrape.SearchSession(
