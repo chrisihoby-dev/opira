@@ -43,7 +43,7 @@
         <li><a href="#commands">Commands and responses as sealed types</a></li>
         <li><a href="#errors">Typed errors and sagas with Arrow</a></li>
         <li><a href="#inside-out">Inside-out order and in-memory tests</a></li>
-        <li><a href="#when-port">When a port is needed, and when it isn&rsquo;t</a></li>
+        <li><a href="#when-port">Which tool when</a></li>
         <li><a href="#leases">Leases and atomic updates</a></li>
         <li><a href="#rules">Rules that fail the build</a></li>
       </ol>
@@ -60,7 +60,7 @@
     mongoValidatedBookRepository::findBookById
 ),</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/infrastructure/config/BookModule.kt"><code>BookModule.kt</code></a> (one line in the code, wrapped here)</p>
-      <p><strong>Why a <code>fun interface</code> and not a <code>typealias</code>.</strong> A typealias is only another name for a function type, so a value that fits one alias fits every alias of the same shape. A <code>fun interface</code> is a type of its own: the compiler will not accept a <code>UserSaver</code> where a <code>UserByEmailFinder</code> is expected, and the port carries its own documentation. Only between different types, though: two ports of the same type can be swapped, so each role gets its own, and a Konsist rule checks it (<a href="evidence.html#swapped">Evidence 7</a>). The domain&rsquo;s ports, and the callbacks it hands to adapters, are <code>fun interface</code>s, with two exceptions that keep a few operations together on purpose: <code>UserPresenceTracker</code>, whose three operations always travel together, and <code>UserFinder</code>, whose five lookups serve the user search together. Function types remain only in a few adapter helpers written in Ktor&rsquo;s style, with a receiver.</p>
+      <p><strong>Why a <code>fun interface</code> and not a <code>typealias</code>.</strong> A typealias is only another name for a function type, so a value that fits one alias fits every alias of the same shape. A <code>fun interface</code> is a type of its own: the compiler will not accept a <code>UserSaver</code> where a <code>UserByEmailFinder</code> is expected, and the port carries its own documentation. Only between different types, though: two ports of the same type can be swapped, so each role gets its own, and a Konsist rule checks it (<a href="evidence.html#swapped">Evidence 7</a>). The domain&rsquo;s ports, and the callbacks it hands to adapters, are <code>fun interface</code>s, sometimes combined by inheritance (<a href="#when-port">concept 6</a>), with two exceptions that keep a few operations together on purpose: <code>UserPresenceTracker</code>, whose three operations always travel together, and <code>UserFinder</code>, whose five lookups serve the user search together. Typealiases of function types remain only in a few adapter helpers written in Ktor&rsquo;s style, with a receiver.</p>
       <div class="cards two">
         <section class="card fits" aria-label="Advantages">
           <h3>Advantages</h3>
@@ -82,7 +82,7 @@
 
     <section class="concept" aria-labelledby="context">
       <h2 id="context"><span class="number">2.</span> Context parameters</h2>
-      <p>A use case with rules is a top-level <code>suspend</code> function that declares the ports it needs as <code>context(...)</code> parameters (thin ones stay classes; see <a href="idea.html#pragmatic">Pragmatic choices</a>). A dependency injection container builds the adapters in the module files, manages their lifecycle, and passes them to the function as named arguments.</p>
+      <p>A use case with rules is a top-level <code>suspend</code> function that declares the ports it needs as <code>context(...)</code> parameters (thin ones stay classes; see <a href="idea.html#pragmatic">Pragmatic choices</a>). A dependency injection container builds the adapters and manages their lifecycle. The wiring, in the module files, binds their methods to the ports and passes these to the function as named arguments.</p>
       <pre><code><span class="t-k">context</span>(
     uniqueness: <span class="t-t">UserUniquenessPorts</span>,
     storage: <span class="t-t">UserStoragePorts</span>,
@@ -92,6 +92,44 @@
     command: <span class="t-t">StandardSignupCommand</span>,
 ): <span class="t-t">SignupBaseResponse</span></code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>SignUpUser.kt</code></a></p>
+      <figure class="figure wiring" aria-labelledby="wiring-caption">
+        <div class="phase">
+          <div class="phase-label">
+            <p class="phase-name">Once</p>
+            <p>When the application starts, the container builds the adapters. The wiring binds their methods to ports, in three groups.</p>
+          </div>
+          <ul class="phase-columns">
+            <li>
+              <p class="box adapter"><span class="tag adapter">Adapter</span> <svg viewBox="9 8 28 30" aria-hidden="true"><path d="M13 15c0-5 20-5 20 0v16c0 5-20 5-20 0zM13 15c0 5 20 5 20 0M13 23c0 5 20 5 20 0"/></svg> <code>MongoUser<wbr>Finder</code></p>
+              <p class="box port"><span class="tag port">Ports</span> <code class="group">UserUniqueness<wbr>Ports</code> <code>EmailUniqueness<wbr>Checker</code> <code>UsernameUniqueness<wbr>Checker</code></p>
+            </li>
+            <li>
+              <p class="box adapter"><span class="tag adapter">Adapter</span> <svg viewBox="9 8 28 30" aria-hidden="true"><path d="M13 15c0-5 20-5 20 0v16c0 5-20 5-20 0zM13 15c0 5 20 5 20 0M13 23c0 5 20 5 20 0"/></svg> <code>MongoUser<wbr>Command<wbr>Repository</code></p>
+              <p class="box port"><span class="tag port">Ports</span> <code class="group">UserStorage<wbr>Ports</code> <code>UserSaver</code></p>
+            </li>
+            <li>
+              <p class="box adapter"><span class="tag adapter">Adapter</span> <svg viewBox="9 8 28 30" aria-hidden="true"><path d="M18 17a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM24 23h11v5M30 23v4"/></svg> <code>SupabaseAuth<wbr>Repository</code></p>
+              <p class="box port"><span class="tag port">Ports</span> <code class="group">AuthRegistration<wbr>Ports</code> <code>SignupHandler</code> <code>SignupCanceler</code></p>
+            </li>
+          </ul>
+        </div>
+        <div class="phase">
+          <div class="phase-label">
+            <p class="phase-name">On every call</p>
+            <p><code>UserSignupUseCase</code> passes the command and the three groups to the function, which lists the groups in <code>context(...)</code>.</p>
+          </div>
+          <div class="call">
+            <p class="call-name"><span class="tag domain">Domain</span> <code>standardSignUp</code></p>
+            <ul class="phase-columns">
+              <li><code>uniqueness</code> checks the email and the username</li>
+              <li><code>storage</code> stores the user</li>
+              <li><code>auth</code> creates the account, and deletes it if storing fails</li>
+            </ul>
+            <p class="call-ends"><span><b>In</b> <code>StandardSignup<wbr>Command</code></span> <span><b>Out</b> <code>SignupSuccess</code> or <code>SignupError</code></span></p>
+          </div>
+        </div>
+        <figcaption id="wiring-caption">The container builds these objects, once. Context parameters hand a function the ports it lists, on every call. They solve different problems. The wiring is the code of <a href="#commands">concept 3</a>, and the signup&rsquo;s undo steps are in <a href="#errors">concept 4</a>.</figcaption>
+      </figure>
       <p>The domain contains no dependency injection code, so the container can change. The same module, <code>user-core-domain</code>, is wired with Ktor&rsquo;s dependency injection in the book API (see <a href="#commands">concept 3</a>) and with Koin in the Android app&rsquo;s shared code:</p>
       <pre><code>single&lt;<span class="t-t">UserLoginUseCase</span>&gt; {
     <span class="t-k">val</span> authRepo = get&lt;<span class="t-t">AuthenticationRepository</span>&gt;()
@@ -112,7 +150,7 @@
           <ul>
             <li>What a use case depends on is visible in its signature, and so is every function it calls inside the domain: the flow states which ports it reaches at each step, a function that needs less declares less, and the compiler checks the whole chain.</li>
             <li>Such a use case is a function, not a class to instantiate. A test calls it with lambdas.</li>
-            <li>Lifecycles and scopes stay with the container, so context parameters only carry the ports.</li>
+            <li>Lifecycles stay with the container, so context parameters only carry the ports.</li>
             <li>The domain does not depend on the container: Opira wires it with Ktor&rsquo;s dependency injection on the server and with Koin on Android. We have not tried Spring, but only the wiring would change.</li>
           </ul>
         </section>
@@ -246,14 +284,28 @@ ensureOrAccumulate(
     </section>
 
     <section class="concept" aria-labelledby="when-port">
-      <h2 id="when-port"><span class="number">6.</span> When a port is needed, and when it isn&rsquo;t</h2>
-      <ul>
-        <li><strong>A business capability gets a port:</strong> book sources, storage, the auth server, notifications. These are the things you may want to replace or fake.</li>
-        <li><strong>A low-level platform difference uses Kotlin&rsquo;s <code>expect</code>/<code>actual</code> instead:</strong> the HTTP engine for each platform, or saving a file on a phone.</li>
-        <li><strong>Pure logic needs neither.</strong> It stays a plain function, like the one that writes a paused session&rsquo;s reason (<a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/ApiIntegrationQueueProcessor.kt"><code>apiPauseReason</code></a>).</li>
-      </ul>
-      <pre><code><span class="t-k">expect</span> <span class="t-k">fun</span> <span class="t-f">provideHttpEngine</span>(): <span class="t-t">HttpClientEngine</span></code></pre>
-      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/shared/src/commonMain/kotlin/org/opira/common/module/CommonModule.kt"><code>CommonModule.kt</code></a></p>
+      <h2 id="when-port"><span class="number">6.</span> Which tool when</h2>
+      <p>Opira uses all of these side by side. The reasons behind the less obvious ones are in <a href="idea.html#pragmatic">Pragmatic choices</a>.</p>
+      <div class="table-wrap">
+        <table class="stack" role="table">
+          <thead role="rowgroup">
+            <tr role="row"><th scope="col" role="columnheader">Tool</th><th scope="col" role="columnheader">When it fits</th><th scope="col" role="columnheader">In Opira</th></tr>
+          </thead>
+          <tbody role="rowgroup">
+            <tr role="row"><td role="cell" data-label="Tool">A plain function</td><td role="cell" data-label="When it fits">The result depends only on the arguments</td><td role="cell" data-label="In Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/ApiIntegrationQueueProcessor.kt"><code>apiPauseReason</code></a> writes the reason shown for a paused session</td></tr>
+            <tr role="row"><td role="cell" data-label="Tool">A function with context parameters</td><td role="cell" data-label="When it fits">A use case has rules, and calls ports along the way</td><td role="cell" data-label="In Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>standardSignUp</code></a> checks the form, creates the account and stores the user (<a href="#context">concept&nbsp;2</a>)</td></tr>
+            <tr role="row"><td role="cell" data-label="Tool">A class</td><td role="cell" data-label="When it fits">Something is kept between calls, or a thin use case is only an entry point over one port</td><td role="cell" data-label="In Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/application/adapters/websocket/NotificationSessionRegistry.kt"><code>NotificationSessionRegistry</code></a> keeps the open WebSocket connections; <a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/search/UserSearchUseCase.kt"><code>UserSearchUseCase</code></a> only looks users up</td></tr>
+            <tr role="row"><td role="cell" data-label="Tool">A single-method port</td><td role="cell" data-label="When it fits">A business capability you may want to replace or fake: book sources, storage, the auth server, notifications</td><td role="cell" data-label="In Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/ports/outbound/auth/UserPorts.kt"><code>UserSaver</code></a> is a method of a Mongo repository in the app, and a lambda in the tests</td></tr>
+            <tr role="row"><td role="cell" data-label="Tool">A port with several methods</td><td role="cell" data-label="When it fits">Its operations always travel together</td><td role="cell" data-label="In Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/ports/outbound/notification/UserPresenceTracker.kt"><code>UserPresenceTracker</code></a> records that a user&rsquo;s connection opened, is still alive, then closed</td></tr>
+            <tr role="row"><td role="cell" data-label="Tool">A group of single-method ports</td><td role="cell" data-label="When it fits">A flow needs several ports at once, and each can still be declared alone</td><td role="cell" data-label="In Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/ports/outbound/auth/UserPorts.kt"><code>UserUniquenessPorts</code></a> gives signup the email and username checks; the profile update declares the two separately</td></tr>
+            <tr role="row"><td role="cell" data-label="Tool">A port that inherits single-method ports</td><td role="cell" data-label="When it fits">Operations on the same thing: one flow needs them all, a single step needs one</td><td role="cell" data-label="In Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/ports/outbound/collection/session/ActiveSessionLeaseRepository.kt"><code>ActiveSessionLeaseManager</code></a> lets a worker take, renew and release its lease; the step that renews it declares only <code>SessionLeaseRenewer</code></td></tr>
+            <tr role="row"><td role="cell" data-label="Tool">The dependency injection container</td><td role="cell" data-label="When it fits">An object is built once, shared, and closed when the application stops</td><td role="cell" data-label="In Opira">The catalog lookups share one HTTP client, closed on shutdown (<a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/infrastructure/config/BookModule.kt"><code>BookModule.kt</code></a>)</td></tr>
+            <tr role="row"><td role="cell" data-label="Tool"><code>expect</code>/<code>actual</code></td><td role="cell" data-label="When it fits">Platforms differ at a low level: the HTTP engine, or saving a file on a phone</td><td role="cell" data-label="In Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/shared/src/commonMain/kotlin/org/opira/common/module/CommonModule.kt"><code>provideHttpEngine</code></a> picks the Darwin engine on iOS, and CIO on Android and the JVM</td></tr>
+            <tr role="row"><td role="cell" data-label="Tool">Typed errors</td><td role="cell" data-label="When it fits">A check can fail, and the caller needs the reasons</td><td role="cell" data-label="In Opira">Validating a collected book returns every problem found, not only the first (<a href="#errors">concept&nbsp;4</a>)</td></tr>
+            <tr role="row"><td role="cell" data-label="Tool">A saga</td><td role="cell" data-label="When it fits">Two systems must change together, and the second can fail</td><td role="cell" data-label="In Opira">If the auth server refuses a profile update, the old profile is put back (<a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/UpdateUser.kt"><code>UpdateUser.kt</code></a>)</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section class="concept" aria-labelledby="leases">

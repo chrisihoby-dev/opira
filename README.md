@@ -51,8 +51,10 @@ sends nothing out ([what happens without them](webApp/README.md#confirming-email
 
 The business rules live in two domain modules that depend on no framework. Databases, web servers,
 book sources and the auth server plug in through single-method ports; use cases with rules receive
-those ports as Kotlin context parameters, and Arrow's `Raise` carries their typed errors. Konsist
-tests fail the build when a domain module imports a framework. The site covers
+those ports as Kotlin context parameters, and Arrow's `Raise` carries their typed errors. The
+adapters behind those ports are usually ordinary classes, built by a dependency injection container:
+Ktor's in the two services, Koin in the Android app. Konsist tests fail the build when a domain module
+imports a framework. The site covers
 [the idea](https://chrisihoby-dev.github.io/opira/idea.html), [the concepts](https://chrisihoby-dev.github.io/opira/concepts.html),
 [the evidence](https://chrisihoby-dev.github.io/opira/evidence.html),
 [whether it is worth its cost](https://chrisihoby-dev.github.io/opira/worth-it.html) and [exercises](https://chrisihoby-dev.github.io/opira/try-it.html).
@@ -66,7 +68,7 @@ tests fail the build when a domain module imports a framework. The site covers
 | `composeApp`, `androidApp` | The Android app (Compose Multiplatform) |
 | `shared`, `common-jvm` | Code shared by the clients, and by the backends |
 | `architecture-check` | The Konsist rules |
-| `load-tests` | Gatling scenarios (not run for the showcase) |
+| `load-tests` | Gatling scenarios (only book search was run for the showcase) |
 
 ## For developers
 

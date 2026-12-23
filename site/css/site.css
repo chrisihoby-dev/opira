@@ -656,7 +656,7 @@ main:has(> .band.last) {
   gap: 2.5rem;
   align-items: center;
 }
-.hero-text .lead {
+.hero-text :is(.lead, .hero-how) {
   max-width: 36rem;
 }
 .hero-actions {
@@ -995,6 +995,208 @@ main:has(> .band.last) {
 }
 .t-domain {
   fill: #ffffff;
+}
+
+/* ---- What is wired once, and what is passed on every call (Concepts 2) ----
+   Three columns, one per group of ports: the arrows run from each adapter down to the function's parameter. */
+.wiring {
+  --arrow: 1.75rem;
+  margin: 1.75rem 0;
+}
+.wiring :where(p, ul) {
+  margin: 0;
+  padding: 0;
+}
+.wiring code {
+  padding: 0;
+  outline: 0; /* on paper, code words get a frame */
+  background: none;
+  color: inherit;
+}
+.phase {
+  display: grid;
+  gap: 1rem 1.5rem;
+  padding-block: 1.25rem;
+}
+.phase:first-child {
+  padding-top: 0;
+}
+.phase + .phase {
+  border-top: 2px dashed var(--card-border);
+}
+.phase-label {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.phase-label .phase-name {
+  margin-bottom: 0.25rem;
+  font-family: var(--retro);
+  font-size: 1.6rem;
+  line-height: 1.1;
+  color: var(--text);
+}
+.phase-columns {
+  display: grid;
+  gap: 1.75rem 0.9rem;
+  list-style: none;
+}
+.phase-columns > li {
+  position: relative;
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+.box {
+  position: relative;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid;
+  border-radius: 0.6rem;
+}
+.box .tag {
+  display: table;
+  margin: 0 0 0.3rem;
+}
+.box code {
+  display: block;
+}
+.box.adapter {
+  color: var(--adapters-text);
+  background: var(--ring-adapters);
+  border-color: var(--adapters);
+}
+.box.port {
+  margin-top: var(--arrow);
+  color: var(--ports-text);
+  background: var(--ring-ports);
+  border-color: var(--ports);
+}
+.box .group {
+  font-weight: 700;
+}
+.wiring .box svg {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.6rem;
+  width: 1.7rem;
+  margin: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The arrows: a line, then a head. */
+.box.port::before,
+.call .phase-columns > li::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: calc(50% - 6px);
+  width: 12px;
+  height: calc(var(--arrow) - 6px);
+  background:
+    linear-gradient(var(--muted) 0 0) 50% 0 / 2px calc(100% - 8px) no-repeat,
+    conic-gradient(from -33deg at 50% 100%, var(--muted) 66deg, transparent 0) 50% 100% / 12px 9px no-repeat;
+}
+.call {
+  padding: 0.9rem;
+  border: 2px solid var(--domain);
+  border-radius: 0.6rem;
+  background: linear-gradient(160deg, var(--domain-soft), var(--ring-ports));
+}
+.call-name {
+  margin-bottom: 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.call .phase-columns {
+  gap: 0.6rem 0.9rem;
+}
+.call .phase-columns > li {
+  padding: 0.5rem 0.75rem;
+  color: var(--text-2);
+  background: var(--card);
+  border: 2px solid var(--ports);
+  border-radius: 0.6rem;
+}
+.call .phase-columns code {
+  display: block;
+  font-weight: 700;
+  color: var(--ports-text);
+}
+.call .phase-columns > li::before {
+  display: none;
+}
+.call-ends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  margin-top: 0.8rem;
+  font-size: 0.88rem;
+  color: var(--text-2);
+}
+.call-ends > span {
+  padding: 0.15rem 0.7rem;
+  background: var(--card);
+  border: 1px solid var(--domain);
+  border-radius: 1rem;
+}
+.call-ends b {
+  font-family: var(--retro);
+  font-size: 1.15rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--link);
+}
+@container (min-width: 46rem) {
+  .wiring {
+    padding: 1.6rem 2rem 1.25rem 1.5rem;
+  }
+  .phase {
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+  }
+  .phase-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .wiring .phase > .phase-columns > li {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  /* The parameters come first, so that each arrow reaches its own; the box is wider than its columns by its padding. */
+  .call {
+    display: flex;
+    flex-direction: column;
+    margin-inline: calc(-0.9rem - 2px);
+  }
+  .call .phase-columns {
+    order: -1;
+    margin-bottom: 0.9rem;
+  }
+  .call-name {
+    margin-bottom: 0;
+  }
+  .call .phase-columns > li::before {
+    display: block;
+    height: calc(2.5rem + 0.9rem - 2px);
+  }
+  /* The point that a call sends down the arrow: seen only while it falls. */
+  .call .phase-columns > li::after {
+    --fall: 3rem;
+    content: '';
+    position: absolute;
+    left: calc(50% - 6px);
+    bottom: calc(100% + var(--fall) - 2px);
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--ports);
+    box-shadow: 0 0 0.9rem 0.2rem var(--ports);
+    opacity: 0;
+  }
 }
 
 /* On a phone the drawing shrinks, so its text is drawn larger to stay readable. */
@@ -1650,20 +1852,18 @@ tr.key td {
   margin-bottom: 0;
 }
 
-/* ---- A note and a paragraph side by side ---- */
-.split {
-  display: grid;
-  gap: 1.5rem 3rem;
+/* ---- A note below a pair of cards, as wide as the pair ---- */
+.cards.two + .note {
+  max-width: none;
   margin-top: 2.5rem;
 }
-.split > * {
-  max-width: var(--measure);
-  margin: 0;
-}
 @container (min-width: 56rem) {
-  .split {
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
+  .cards.two + .note ul {
+    columns: 2;
+    column-gap: 3rem;
+  }
+  .cards.two + .note li {
+    break-inside: avoid;
   }
 }
 
@@ -1830,6 +2030,148 @@ tr.key td {
       from {
         translate: 0 1.75rem;
         scale: 0.98;
+      }
+    }
+
+    /* Concepts 2's figure. As a column comes into view it is built, once: the adapter, its arrow, the ports. Then two
+       calls run through the function: the points fall to its parameters, which light up in the order the code uses them
+       (uniqueness, auth, storage), while everything above stays still. All in 5 seconds; the pointer over the lower
+       half makes more calls. --seen turns to "yes" on the way in; a browser without style queries shows the figure as is. */
+    .phase:first-child .phase-columns > li,
+    .phase + .phase {
+      animation: seen linear both;
+      animation-timeline: view();
+      animation-range: entry 5rem entry 5.5rem;
+    }
+    .phase + .phase {
+      --calls: 2;
+      animation-range: entry 10rem entry 10.5rem;
+    }
+    @media (hover: hover) {
+      .phase + .phase:hover {
+        --calls: infinite;
+      }
+    }
+    @keyframes seen {
+      from {
+        --seen: no;
+      }
+      to {
+        --seen: yes;
+      }
+    }
+    .phase-columns > li:nth-child(2) {
+      --turn: 140ms;
+    }
+    .phase-columns > li:nth-child(3) {
+      --turn: 280ms;
+    }
+    @container style(--seen: no) {
+      .box {
+        background-color: transparent;
+        border-color: var(--card-border);
+      }
+      .box svg {
+        scale: 0.6;
+      }
+      .box.port::before,
+      .call .phase-columns > li::before {
+        clip-path: inset(0 0 100%);
+      }
+    }
+    @container style(--seen: yes) {
+      .box {
+        --glow: var(--adapters);
+        animation: build 600ms var(--turn, 0ms) ease-out backwards;
+      }
+      .box svg {
+        animation: pop 450ms calc(150ms + var(--turn, 0ms)) cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+      }
+      .box.port {
+        --glow: var(--ports);
+        animation-delay: calc(600ms + var(--turn, 0ms));
+      }
+      .box.port::before {
+        animation: draw 350ms calc(350ms + var(--turn, 0ms)) ease-in backwards;
+      }
+      .call .phase-columns > li::before {
+        animation: draw 300ms 700ms ease-in backwards;
+      }
+      .call .phase-columns > li::after {
+        animation: fall 1700ms 1000ms ease-in var(--calls);
+      }
+      .call .phase-columns > li,
+      .call-ends > span {
+        --glow: var(--ports);
+        animation: glow 1700ms var(--at) ease-out var(--calls);
+      }
+      .call .phase-columns > li:nth-child(1) {
+        --at: 1500ms;
+      }
+      .call .phase-columns > li:nth-child(3) {
+        --at: 1750ms;
+      }
+      .call .phase-columns > li:nth-child(2) {
+        --at: 2000ms;
+      }
+      .call-ends > span {
+        --glow: var(--domain);
+        --at: 1000ms;
+      }
+      .call-ends > span + span {
+        --at: 2250ms;
+      }
+    }
+    @keyframes build {
+      from {
+        background-color: transparent;
+        border-color: var(--card-border);
+        scale: 0.96;
+      }
+      55% {
+        box-shadow: 0 0 1.6rem color-mix(in srgb, var(--glow) 60%, transparent);
+      }
+    }
+    @keyframes pop {
+      from {
+        scale: 0.6;
+      }
+    }
+    @keyframes draw {
+      from {
+        clip-path: inset(0 0 100%);
+      }
+      to {
+        clip-path: inset(0);
+      }
+    }
+    @keyframes fall {
+      from {
+        opacity: 1;
+        translate: 0;
+      }
+      30% {
+        opacity: 1;
+        translate: 0 var(--fall);
+      }
+      34%,
+      to {
+        opacity: 0;
+        translate: 0 var(--fall);
+      }
+    }
+    @keyframes glow {
+      10% {
+        border-color: var(--glow);
+        box-shadow:
+          0 0 0 3px color-mix(in srgb, var(--glow) 45%, transparent),
+          0 0 1.8rem color-mix(in srgb, var(--glow) 75%, transparent);
+      }
+      36%,
+      to {
+        box-shadow:
+          0 0 0 0 transparent,
+          0 0 0 transparent;
       }
     }
 

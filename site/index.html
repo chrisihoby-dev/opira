@@ -36,6 +36,7 @@
         <p class="eyebrow">Opira, a worked example</p>
         <h1>A functional variant of ports and adapters</h1>
         <p class="lead">Opira is a book catalogue platform. It collects books from public sources, checks them, keeps the incomplete ones in a triage list instead of dropping them, and serves them through search to a web app and an Android app.</p>
+        <p class="hero-how">Most of its use cases are functions that list the ports they need. The adapters behind those ports are usually ordinary classes, built by a dependency injection container.</p>
         <p class="hero-actions">
           <a class="btn" href="#run-it">Run it</a>
           <a class="btn secondary" href="evidence.html">What it bought and cost</a>
@@ -79,7 +80,8 @@
       <li><svg class="scene" viewBox="0 0 360 170" aria-hidden="true"><path class="s-wire" d="M84 43h22q8 0 8 8v3q0 8 8 8h8M84 127h22q8 0 8-8v-3q0-8 8-8h8M276 43h-22q-8 0-8 8v3q0 8-8 8h-8"/><path class="s-coming" d="M286 127h-32q-8 0-8-8v-3q0-8-8-8h-4"/><rect class="s-ports" x="133" y="38" width="94" height="94" rx="24"/><rect class="s-domain" x="155" y="60" width="50" height="50" rx="13"/><circle class="s-port" cx="133" cy="62" r="6.5"/><circle class="s-port" cx="133" cy="108" r="6.5"/><circle class="s-port" cx="227" cy="62" r="6.5"/><circle class="s-free" cx="227" cy="108" r="6.5"/><g transform="translate(38 20)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M13 15c0-5 20-5 20 0v16c0 5-20 5-20 0zM13 15c0 5 20 5 20 0M13 23c0 5 20 5 20 0"/></g><g transform="translate(38 104)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M23 12a11 11 0 1 0 0 22 11 11 0 0 0 0-22zM12 23h22M23 12c-7 7-7 15 0 22M23 12c7 7 7 15 0 22"/></g><g transform="translate(276 20)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M18 17a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM24 23h11v5M30 23v4"/></g><g transform="translate(290 104)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M23 16c-3-3-8-3-11-2v16c3-1 8-1 11 2 3-3 8-3 11-2V14c-3-1-8-1-11 2zM23 16v16"/></g></svg><strong>Give every change its place.</strong> Book sources, databases, web servers and the auth server plug into those rules through <a href="concepts.html#ports">small ports</a>. Adding a source has meant new adapters and wiring, and <a href="evidence.html#bought">one line in the domain</a>.</li>
       <li><svg class="scene" viewBox="0 0 360 170" aria-hidden="true"><path class="s-line" d="M80 43h72M206 43h62M80 127h64"/><path class="s-stopped" d="M206 127h62"/><path class="s-line" d="M263 37l7 6-7 6"/><g transform="translate(24 20)"><rect class="s-change" width="46" height="46" rx="9"/><path class="s-line" d="M11 14h15M11 23h24M11 32h19"/></g><g transform="translate(24 104)"><rect class="s-change" width="46" height="46" rx="9"/><path class="s-line" d="M11 14h15M11 23h24M11 32h12"/><path class="s-mistake" d="M28 32h8"/></g><rect class="s-gate" x="152" y="14" width="54" height="142" rx="17"/><circle class="s-pass" cx="179" cy="43" r="15"/><path class="s-white" d="M172 43.5l5 5 9-10"/><circle class="s-fail" cx="179" cy="127" r="15"/><path class="s-white" d="M173.5 121.5l11 11M184.5 121.5l-11 11"/><path class="s-line" d="M170 78h18M170 85h18M170 92h18"/><g transform="translate(280 20)"><rect class="s-built" width="46" height="46" rx="11"/><path class="s-built" d="M23 11l12 6v12l-12 6-12-6V17zM11 17l12 6 12-6M23 23v12"/></g><rect class="s-gap" x="281" y="105" width="44" height="44" rx="11"/></svg><strong>Make the build enforce what matters.</strong> Some <a href="concepts.html#rules">build rules</a> are strict on purpose: a change that breaks one fails the build, whoever wrote it, a developer or an assistant. What no rule checks is still read by people: <a href="evidence.html#unconditioned">two of Opira&rsquo;s races</a> compiled and passed every test until someone read them against the design.</li>
     </ul>
-    <p>The functional variant of ports and adapters is how Opira does the first two in Kotlin: business rules as types, and single-function ports that each use case lists <a href="concepts.html#context">in its signature</a>. <a href="worth-it.html">Is it worth it?</a> weighs the price, and says <a href="worth-it.html#llm">why the style fits working with an assistant</a>.</p>
+    <p>The functional variant of ports and adapters is how Opira does the first two in Kotlin. Ports and adapters itself is not new: Alistair Cockburn described it in 2005, and it is much written about. The variant takes from functional programming what Kotlin supports directly: business rules as types, typed errors, and single-function ports that a use case lists <a href="concepts.html#context">in its signature</a>. It keeps the tools of object-oriented practice: interfaces, a dependency injection container, and ordinary classes for most adapters and the thinnest use cases. There is no monad in the domain&rsquo;s signatures: Arrow&rsquo;s <code>Raise</code> carries the errors as a context parameter, beside the ports.</p>
+    <p>To some readers this will look too functional, to others not functional enough. <a href="idea.html#flow">The idea</a> follows one real request through the code. <a href="worth-it.html">Is it worth it?</a> weighs the price, and says <a href="worth-it.html#llm">why the style fits working with an assistant</a>.</p>
     </section>
 
     <section class="band dark titled">
@@ -112,7 +114,6 @@
         </ul>
       </section>
     </div>
-    <div class="split">
     <div class="note" id="pieces">
       <p><strong>If you can&rsquo;t adopt all of it.</strong> These pieces work alone in an ordinary Kotlin project, cheapest first:</p>
       <ul>
@@ -121,8 +122,6 @@
         <li>typed errors for validation (<a href="concepts.html#errors">Concepts 4</a>);</li>
         <li>a single-method port for the integration that hurts most (<a href="concepts.html#ports">Concepts 1</a>).</li>
       </ul>
-    </div>
-    <p>Ports and adapters itself is not new: Alistair Cockburn described it in 2005, and it is much written about. What is unusual here is the functional variant. It takes from functional programming what Kotlin supports directly: functions as ports, typed errors, sealed types. It keeps the tools of object-oriented practice: interfaces, a dependency injection container, ordinary classes in the adapters. There is no monad in the domain&rsquo;s signatures: Arrow&rsquo;s <code>Raise</code> carries the errors as a context parameter, beside the ports. To some readers this will look too functional, to others not functional enough; the pages that follow show what each choice bought here.</p>
     </div>
     </section>
 
