@@ -29,6 +29,9 @@ import org.opira.common.adapters.outbound.user.dtos.ApiError
 private const val JWT_CLOCK_LEEWAY_SECONDS = 60L
 private const val AUTH_PATH = "/auth/v1"
 
+/** Carries the session token of a WebSocket handshake, the one request a browser cannot add a header to. */
+internal const val WEBSOCKET_TOKEN_PARAMETER = "token"
+
 /**
  * The `iss` claim the auth server puts in its access tokens, derived from the configured `supabase.domain`.
  *
@@ -62,7 +65,7 @@ fun Application.configureAuth(
             authHeader { call ->
                 val isWebSocket = call.request.headers["Upgrade"]?.equals("websocket", ignoreCase = true) == true
                 if (isWebSocket) {
-                    call.request.queryParameters["token"]
+                    call.request.queryParameters[WEBSOCKET_TOKEN_PARAMETER]
                         ?.let { Single("Bearer", it) }
                         ?: call.request.parseAuthorizationHeader()
                 } else {
@@ -74,7 +77,7 @@ fun Application.configureAuth(
                 if (userId != null) {
                     val isWebSocket = request.headers["Upgrade"]?.equals("websocket", ignoreCase = true) == true
                     val rawToken = (request.parseAuthorizationHeader() as? Single)?.blob
-                        ?: if (isWebSocket) request.queryParameters["token"] else null
+                        ?: if (isWebSocket) request.queryParameters[WEBSOCKET_TOKEN_PARAMETER] else null
                     if (rawToken != null && isTokenRevoked?.invoke(rawToken) == true) {
                         null
                     } else {

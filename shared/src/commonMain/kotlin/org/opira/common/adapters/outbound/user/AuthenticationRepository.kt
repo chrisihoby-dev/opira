@@ -35,14 +35,16 @@ class AuthenticationRepository(
      *
      * On success returns [LoginSuccess], otherwise wraps the error message in [LoginError].
      * A refusal by the auth server gets the same generic message whatever the cause, so the answer never reveals
-     * whether an account exists; [LoginError.source] tells the UI which fields to highlight. One refusal is named: the
-     * email is not confirmed yet. The auth server says so only after the right password, so it reveals nothing.
+     * whether an account exists; [LoginError.source] tells the UI which fields to highlight. Two refusals are named, and
+     * neither reveals anything: the email is not confirmed yet, which the auth server says only after the right password,
+     * and too many attempts, which depends on the caller's address alone.
      * A request that got no answer (connection failure or timeout) says so instead, with [NETWORK_ERROR]: no field
      * is wrong then, and blaming the credentials would send the user looking in the wrong place.
      */
     suspend fun login(email: String, password: String): LoginResponse {
         val genericMessage = "Login credentials are invalid. Check that your mail and password are correct"
         val unconfirmedMessage = "Your email is not confirmed yet. Open the link we sent you, then log in."
+        val tooManyAttemptsMessage = "Too many attempts. Wait a minute, then try again."
         val unreachableMessage = "Cannot reach the server. Check your connection and try again."
 
         return catch({
@@ -71,6 +73,8 @@ class AuthenticationRepository(
                 }
                 is AuthRestException -> when (exception.errorCode) {
                     AuthErrorCode.EmailNotConfirmed -> LoginError(messageErrors = listOf(unconfirmedMessage), source = GENERIC)
+                    AuthErrorCode.OverRequestRateLimit ->
+                        LoginError(messageErrors = listOf(tooManyAttemptsMessage), source = GENERIC)
                     else -> LoginError(messageErrors = listOf(genericMessage), source = LoginErrorSource.BOTH)
                 }
                 else -> {

@@ -57,11 +57,13 @@ class BookMetadataLookupTest : BehaviorSpec({
 
     var script: suspend (ApplicationCall) -> Unit = {}
     val requests = mutableListOf<String>()
+    var sentKey: String? = null
 
     val server = embeddedServer(Netty, port = 0) {
         routing {
             get("/books/v1/volumes") {
                 requests += call.request.local.uri
+                sentKey = call.request.headers["X-Goog-Api-Key"]
                 script(call)
             }
             get("/works/{id}/editions.json") {
@@ -103,10 +105,14 @@ class BookMetadataLookupTest : BehaviorSpec({
             script = respondJson(googleBody)
             val (seen, result) = recorded { google().invoke(LookupQuery("OL1W", ISBN_13, "The Great Experiment", "Ann Lee")) }
 
-            Then("it searches by ISBN with the key and a field mask") {
+            Then("it searches by ISBN with a field mask") {
                 seen.single() shouldContain "q=isbn%3A$ISBN_13"
-                seen.single() shouldContain "key=$API_KEY"
                 seen.single() shouldContain "fields="
+            }
+
+            Then("the key is sent in a header, and the address, which is traced, does not hold it") {
+                sentKey shouldBe API_KEY
+                seen.single() shouldNotContain API_KEY
             }
 
             Then("the volume becomes a candidate with ISBN-13, plain-text description and an https cover") {

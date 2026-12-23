@@ -89,6 +89,22 @@ Mailpit and the stack's network behind; `docker compose --profile mail down` rem
 Turning Google sign-in on also affects the accounts made before. Those that never confirmed their email are signed out and
 must confirm it at their next login; the admin, the scraper and accounts already linked to Google are left alone.
 
+### Too many attempts
+
+The web container (`nginx.conf`) limits the requests that try a password or a code, create an account, send a mail, or tell
+whether an email is registered: about 20 at once from one address, then 20 a minute. Above that it answers 429, and the page
+says to wait a minute. Staying signed in, logging out and everything else are not limited.
+
+- With Docker Desktop, every visitor can reach the container from the same address, so they may share one allowance.
+- Port 8083, which the mobile app uses, goes straight to the book API and has no limit. It is open to this machine only,
+  unless `STACK_BIND` says otherwise.
+
+### What the logs leave out
+
+The web container's access log has no query strings: the progress WebSocket and the links of a confirmation mail or a Google
+sign-in carry tokens there. For `/auth/v1/` and `/scraper/` it writes no error lines either, because they repeat the
+address: a service that is down shows as a 502 in the access log.
+
 ## Version
 
 The `version` in `package.json` (and `package-lock.json`) is Opira's version, the same for every module. Do not edit it

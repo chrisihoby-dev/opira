@@ -93,3 +93,71 @@ describe('CollectionProgressService where a session ran', () => {
     expect(tracked()?.build).toBeNull();
   });
 });
+
+describe('CollectionProgressService and the session token', () => {
+  const TOKEN = 'SESSION-TOKEN';
+
+  class FakeSocket {
+    static readonly CONNECTING = 0;
+    static readonly OPEN = 1;
+    readonly readyState = FakeSocket.OPEN;
+    onmessage?: (event: {data: string}) => void;
+    onerror?: (event: {type: string; target: FakeSocket}) => void;
+    onclose?: (event: {code: number; reason: string; wasClean: boolean}) => void;
+
+    constructor(readonly url: string) {
+      opened.push(this);
+    }
+
+    close(): void {
+      this.onclose?.({code: 1006, reason: '', wasClean: false});
+    }
+  }
+
+  let opened: FakeSocket[];
+  let written: string[];
+
+  beforeEach(() => {
+    vi.stubGlobal('WebSocket', FakeSocket);
+    opened = [];
+    written = [];
+    for (const method of ['log', 'info', 'debug', 'warn', 'error'] as const) {
+      // Objects are written out too: the console of a browser shows what they hold.
+      vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+        written.push(args.map((arg) => (arg instanceof Error ? String(arg) : JSON.stringify(arg))).join(' '));
+      });
+    }
+    TestBed.configureTestingModule({
+      providers: [
+        CollectionProgressService,
+        {provide: SupabaseService, useValue: {session: signal({access_token: TOKEN})}},
+        {provide: CollectionService, useValue: {}},
+      ],
+    });
+    TestBed.inject(CollectionProgressService).trackSession('sess-1', 'API', 'GUTENBERG', 'Gutenberg', 'Dickens');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('should send the token in the address and keep it out of the console', () => {
+    expect(opened[0].url).toContain(`?token=${TOKEN}`);
+    expect(written.join('\n')).toContain('sess-1');
+    expect(written.join('\n')).not.toContain(TOKEN);
+  });
+
+  it('should keep it out of the console when the connection fails', () => {
+    opened[0].onerror?.({type: 'error', target: opened[0]});
+
+    expect(written.join('\n')).toContain('WebSocket connection error');
+    expect(written.join('\n')).not.toContain(TOKEN);
+  });
+
+  it('should not write the messages it receives', () => {
+    opened[0].onmessage?.({data: JSON.stringify({status: 'PAUSED', pauseReason: 'MESSAGE-CONTENT'})});
+
+    expect(written.join('\n')).not.toContain('MESSAGE-CONTENT');
+  });
+});

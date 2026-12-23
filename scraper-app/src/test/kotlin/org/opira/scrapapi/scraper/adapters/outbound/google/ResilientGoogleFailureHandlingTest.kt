@@ -10,6 +10,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -175,20 +176,26 @@ class ResilientGoogleFailureHandlingTest : BehaviorSpec({
 
         When("page index 3 is requested with an API key") {
             var captured: Url? = null
+            var sentKey: String? = null
             val fetcher = fetcherOf(clientOf { request ->
                 captured = request.url
+                sentKey = request.headers["X-Goog-Api-Key"]
                 respond(emptyAnswer, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
             })
             val result = fetcher(QUERY.copy(pageIndex = 3))
 
-            Then("the label, value, paging and key are sent as parameters") {
+            Then("the label, value and paging are sent as parameters") {
                 captured?.parameters?.get("q") shouldBe "subject:fiction"
                 captured?.parameters?.get("maxResults") shouldBe PAGE_SIZE.toString()
                 captured?.parameters?.get("printType") shouldBe "BOOKS"
                 captured?.parameters?.get("projection") shouldBe "FULL"
-                captured?.parameters?.get("key") shouldBe "test-key"
                 captured?.parameters?.get("startIndex") shouldBe (3 * PAGE_SIZE).toString()
                 fetcher.hasApiKey.shouldBeTrue()
+            }
+
+            Then("the key is sent in a header, and the address, which is logged, does not hold it") {
+                sentKey shouldBe "test-key"
+                captured.toString() shouldNotContain "test-key"
             }
 
             Then("an answer without items is an empty successful page") {
@@ -197,18 +204,18 @@ class ResilientGoogleFailureHandlingTest : BehaviorSpec({
         }
 
         When("no API key is configured") {
-            var captured: Url? = null
+            var keyWasSent = true
             val fetcher = fetcherOf(
                 clientOf { request ->
-                    captured = request.url
+                    keyWasSent = "X-Goog-Api-Key" in request.headers
                     respond(emptyAnswer, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
                 },
                 apiKey = " ",
             )
             fetcher(QUERY)
 
-            Then("no key parameter is sent and the fetcher reports that it has no key") {
-                captured?.parameters?.contains("key")?.shouldBeFalse()
+            Then("no key is sent and the fetcher reports that it has no key") {
+                keyWasSent.shouldBeFalse()
                 fetcher.hasApiKey.shouldBeFalse()
             }
         }

@@ -29,6 +29,10 @@ private const val GOTRUE_INVALID_CREDENTIALS =
 private const val GOTRUE_EMAIL_NOT_CONFIRMED =
     """{"code":400,"error_code":"email_not_confirmed","msg":"Email not confirmed"}"""
 
+/** What the web container answers, in the auth server's own format, to an address that sent too many requests. */
+private const val TOO_MANY_ATTEMPTS =
+    """{"code":429,"error_code":"over_request_rate_limit","msg":"Too many attempts. Wait a minute, then try again.","errorMessages":["Too many attempts. Wait a minute, then try again."]}"""
+
 /**
  * A real [SupabaseClient] whose HTTP engine is a [MockEngine]: the adapter goes through Supabase's own request and error
  * handling, and only the network is replaced. Sessions stay in memory, so no test touches the machine's settings.
@@ -89,6 +93,15 @@ class AuthenticationRepositoryTest : BehaviorSpec({
 
             Then("the user is told what to do, and no field is blamed") {
                 error.messageErrors shouldBe listOf("Your email is not confirmed yet. Open the link we sent you, then log in.")
+                error.source shouldBe LoginErrorSource.GENERIC
+            }
+        }
+
+        When("too many attempts came from this address") {
+            val error = loginAgainst { jsonAnswer(TOO_MANY_ATTEMPTS, HttpStatusCode.TooManyRequests) }
+
+            Then("the user is told to wait, and the email and password are not blamed") {
+                error.messageErrors shouldBe listOf("Too many attempts. Wait a minute, then try again.")
                 error.source shouldBe LoginErrorSource.GENERIC
             }
         }
