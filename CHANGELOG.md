@@ -1,5 +1,33 @@
 # Changelog
 
+## [2.1.7](https://github.com/chrisihoby-dev/opira/compare/v2.1.6...v2.1.7) (2026-12-23)
+
+
+### Bug Fixes
+
+* **auth:** open an account only once its email is confirmed ([70956b5](https://github.com/chrisihoby-dev/opira/commit/70956b551a7891ab25848f2c55af4d200e75c397))
+* **auth:** show a confirmed email as verified ([a916cb8](https://github.com/chrisihoby-dev/opira/commit/a916cb86e57628f13dd3d0dc88d6689c3ad5b7dd))
+* **auth:** warn when confirmation mails cannot be sent ([de8a5be](https://github.com/chrisihoby-dev/opira/commit/de8a5be58d8511db9c2b7073ac8a6714c14b1528))
+* close the account, upload, log and collection flaws found by an outside review ([e249b1f](https://github.com/chrisihoby-dev/opira/commit/e249b1fca29c55593117a1d8ac13bb1543758d7d))
+* **collection:** refuse a batch whose books could not be saved ([e62e734](https://github.com/chrisihoby-dev/opira/commit/e62e734e211eec42def0738957f0dcdb13366ca1))
+* **collection:** stop losing books and run one worker per session ([477f943](https://github.com/chrisihoby-dev/opira/commit/477f9438e5c7659762d2f9e13de920ccf21ab670))
+* **mobile:** allow plain HTTP in the debug build only ([67f5559](https://github.com/chrisihoby-dev/opira/commit/67f55590375c9047ee6956af40489b3da5fd1a71))
+* **mobile:** bring the Google sign-in back with a one-time code ([2d3c225](https://github.com/chrisihoby-dev/opira/commit/2d3c2250a9047fde05c4848a4c268ce3bd7f6329))
+* **mobile:** keep session tokens out of the phone's log ([7565808](https://github.com/chrisihoby-dev/opira/commit/7565808e9e7a843f18cac2423bc175df4c562cd5))
+* **security:** accept only raster images as uploads and block inline scripts ([203ff0d](https://github.com/chrisihoby-dev/opira/commit/203ff0d4be26e4d4d745ac8be3b722de3efc08a5))
+* **security:** keep database errors out of the answers ([6e58c8f](https://github.com/chrisihoby-dev/opira/commit/6e58c8f1b1cb2c56b04b73b1e7215ba56566c306))
+* **security:** keep tokens and keys out of the logs and limit sign-in attempts ([314bd94](https://github.com/chrisihoby-dev/opira/commit/314bd943e9e962694a86451e76fa716721bbb3b7))
+* **security:** limit sign-ups and account checks on port 8083 too ([0471b04](https://github.com/chrisihoby-dev/opira/commit/0471b04accf97be2e0a96cd140de0ff728cac613))
+* **stack:** accept the web app's own address and update packages ([191ebc1](https://github.com/chrisihoby-dev/opira/commit/191ebc1bd660928fcb52c762c3fdffe8b21fefd1))
+* **stack:** make the hourly mail limit a setting ([2cb32a1](https://github.com/chrisihoby-dev/opira/commit/2cb32a1602cfc2d0b70e8a72ac1b7a7215ea0d85))
+* **web:** show every refusal on the edit profile page ([a5d38fb](https://github.com/chrisihoby-dev/opira/commit/a5d38fb32bee981555ba154250a6954706a88912))
+
+
+### Documentation
+
+* **site:** link the lease paragraph to SessionWorker.kt ([df94702](https://github.com/chrisihoby-dev/opira/commit/df94702b7c67e088a7e7cc7fa1c703eda688e182))
+* **site:** show the SSO signup as it is wired now ([71b043c](https://github.com/chrisihoby-dev/opira/commit/71b043c892d27bdad589f643cfdbc3efa6ee452f))
+
 ## [2.1.6](https://github.com/chrisihoby-dev/opira/compare/v2.1.5...v2.1.6) (2026-12-22)
 
 
