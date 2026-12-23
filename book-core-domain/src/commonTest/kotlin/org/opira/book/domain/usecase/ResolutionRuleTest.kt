@@ -107,10 +107,11 @@ class ResolutionRuleTest : BehaviorSpec({
             val run = Run(saveResponse = BooksOperationResponse.Failure("down"))
             val result = run.execute(page("1"), page("2", title = null))
 
-            Then("nothing is purged, so the failure rows and raw records stay") {
-                result.shouldBeInstanceOf<ValidationFailure>()
+            Then("nothing is purged, and only the invalid book gets a failure row: a failed save would name no book") {
+                result.shouldBeInstanceOf<ValidationFailure>().errors.filterIsInstance<GenericExternalError>().size shouldBe 1
                 run.purgedIds.shouldBeNull()
-                run.storedErrors.filterIsInstance<GenericExternalError>().size shouldBe 1
+                run.failedIds shouldBe listOf("2")
+                run.storedErrors.size shouldBe 1
             }
         }
     }

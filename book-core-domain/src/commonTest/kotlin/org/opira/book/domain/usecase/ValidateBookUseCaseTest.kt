@@ -158,7 +158,7 @@ class ValidateBookUseCaseTest : BehaviorSpec({
                 // Assert
                 result.shouldBeInstanceOf<BooksValidationResult.ValidationFailure>()
 
-                errorsSavingCalled shouldBe true
+                errorsSavingCalled shouldBe false
 
                 result.errors.size shouldBe 1
                 result.errors.first().shouldBeInstanceOf<EncounteredExternalError> {

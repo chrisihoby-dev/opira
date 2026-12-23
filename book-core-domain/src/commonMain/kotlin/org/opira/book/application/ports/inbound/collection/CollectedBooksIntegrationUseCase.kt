@@ -12,12 +12,21 @@ fun interface CollectedBooksIntegrationUseCase {
      *
      * @param books The list of raw collected book items.
      * @param authorsRequired Whether author details are mandatory for book validation.
-     * @return [ProcessReportModel] detailing success, failure, and error counts.
+     * @return what became of the batch.
      */
     suspend operator fun invoke(
         books: List<CollectedBookInfos>,
         authorsRequired: Boolean
-    ): ProcessReportModel
+    ): IntegrationOutcome
+}
+
+/** What became of a batch handed to [CollectedBooksIntegrationUseCase]. */
+sealed interface IntegrationOutcome {
+    /** Every valid book is saved. [report] says how each item did, the books refused as invalid included. */
+    data class Integrated(val report: ProcessReportModel) : IntegrationOutcome
+
+    /** The valid books could not be saved, so the batch must be sent again: sending it twice stores each book once. */
+    data object NotSaved : IntegrationOutcome
 }
 
 /**
@@ -25,4 +34,4 @@ fun interface CollectedBooksIntegrationUseCase {
  */
 suspend operator fun CollectedBooksIntegrationUseCase.invoke(
     books: List<CollectedBookInfos>
-): ProcessReportModel = invoke(books, true)
+): IntegrationOutcome = invoke(books, true)

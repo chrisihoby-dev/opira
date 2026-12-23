@@ -27,6 +27,8 @@ import org.opira.book.domain.model.book.scraped.BookInfo
  *   failure row and its raw record is purged.
  *
  * The returned result is not affected by that clean-up, so the run's report still counts those failures.
+ * A save that fails is returned to the caller but not stored as a failure: such a row would name no book, and would stay
+ * after the books are saved on a second try.
  * The purge and the ISBN lookup are best effort: an error there never reaches the caller (a leftover is harmless,
  * and an unknown lookup means "not resolved").
  */
@@ -51,7 +53,7 @@ suspend fun saveAndValidateBooks(
     val settledIds = savedIds.toSet() + idsAlreadyValid(validationErrors, bookInfos)
     if (settledIds.isNotEmpty()) bestEffort(Unit) { purgeResolvedRecords(settledIds.toList()) }
 
-    val errorsToStore = validationErrors.filterNot { it is DomainBaseBookErrorWithId && it.id in settledIds } + dbErrors
+    val errorsToStore = validationErrors.filterNot { it is DomainBaseBookErrorWithId && it.id in settledIds }
     errorsToStore.toNonEmptyListOrNull()?.let { bookErrorsSaver(it) }
 
     return when (validation) {
