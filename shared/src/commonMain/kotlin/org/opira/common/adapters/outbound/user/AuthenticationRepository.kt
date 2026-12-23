@@ -20,6 +20,9 @@ import org.opira.user.domain.core.LoginSuccess
 import org.opira.user.domain.core.OAuthProviderType
 import org.opira.user.domain.core.isValidEmail
 
+internal const val TOO_MANY_ATTEMPTS_MESSAGE = "Too many attempts. Wait a minute, then try again."
+internal const val SERVER_UNREACHABLE_MESSAGE = "Cannot reach the server. Check your connection and try again."
+
 /**
  * Authentication adapter that delegates to Supabase Auth.
  *
@@ -44,8 +47,6 @@ class AuthenticationRepository(
     suspend fun login(email: String, password: String): LoginResponse {
         val genericMessage = "Login credentials are invalid. Check that your mail and password are correct"
         val unconfirmedMessage = "Your email is not confirmed yet. Open the link we sent you, then log in."
-        val tooManyAttemptsMessage = "Too many attempts. Wait a minute, then try again."
-        val unreachableMessage = "Cannot reach the server. Check your connection and try again."
 
         return catch({
             // 1. Syntax Validation
@@ -69,12 +70,12 @@ class AuthenticationRepository(
             when (exception) {
                 is HttpRequestException, is HttpRequestTimeoutException -> {
                     logger.w(exception) { "Login got no answer from the auth server" }
-                    LoginError(messageErrors = listOf(unreachableMessage), source = NETWORK_ERROR)
+                    LoginError(messageErrors = listOf(SERVER_UNREACHABLE_MESSAGE), source = NETWORK_ERROR)
                 }
                 is AuthRestException -> when (exception.errorCode) {
                     AuthErrorCode.EmailNotConfirmed -> LoginError(messageErrors = listOf(unconfirmedMessage), source = GENERIC)
                     AuthErrorCode.OverRequestRateLimit ->
-                        LoginError(messageErrors = listOf(tooManyAttemptsMessage), source = GENERIC)
+                        LoginError(messageErrors = listOf(TOO_MANY_ATTEMPTS_MESSAGE), source = GENERIC)
                     else -> LoginError(messageErrors = listOf(genericMessage), source = LoginErrorSource.BOTH)
                 }
                 else -> {

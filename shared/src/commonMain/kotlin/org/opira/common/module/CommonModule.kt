@@ -31,6 +31,7 @@ import org.opira.common.adapters.outbound.user.UserRepository
 import org.opira.common.adapters.outbound.user.createSignupHandler
 import org.opira.common.extensions.getCurrentBearerToken
 import org.opira.common.services.SessionManager
+import org.opira.common.services.signInThroughAppLink
 import org.opira.common.types.BearerTokenBuilder
 import org.opira.common.notifier.GlobalNotifier
 import org.opira.common.notifications.NotificationClient
@@ -119,8 +120,7 @@ val authModule = module {
         ) {
             httpEngine = provideHttpEngine()
             install(Auth) {
-                scheme = "opira"
-                host = "login-callback"
+                signInThroughAppLink()
             }
             install(Storage) {}
         }

@@ -48,7 +48,8 @@ offers no Google Books source (a button that can only fail is worse than none). 
 
 The mobile app has the same Google button. Its build property `GOOGLE_SIGN_IN` (in `local.properties` or the environment)
 is off by default, like the stack: set `GOOGLE_SIGN_IN=true` once the auth server it talks to has Google. The
-mobile callback `opira://login-callback` is already on the auth server's redirect allow-list.
+mobile callback `opira://login-callback` is already on the auth server's redirect allow-list. That link carries a one-time
+code, not the session (PKCE), so it is useless to another app that reads it.
 
 ### Confirming emails
 
