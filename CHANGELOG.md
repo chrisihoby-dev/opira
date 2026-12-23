@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.8](https://github.com/chrisihoby-dev/opira/compare/v2.1.7...v2.1.8) (2026-12-23)
+
+
+### Documentation
+
+* **site:** show how Opira mixes functional and object-oriented code ([08b8f93](https://github.com/chrisihoby-dev/opira/commit/08b8f939d87f0b75f1486ff7fb46a4f1aa6cf52a))
+* **site:** show how Opira mixes functional and object-oriented code ([b3e8042](https://github.com/chrisihoby-dev/opira/commit/b3e8042a1ae60a5dd8898e2deac01ea26e18791e))
+
 ## [2.1.7](https://github.com/chrisihoby-dev/opira/compare/v2.1.6...v2.1.7) (2026-12-23)
 
 
