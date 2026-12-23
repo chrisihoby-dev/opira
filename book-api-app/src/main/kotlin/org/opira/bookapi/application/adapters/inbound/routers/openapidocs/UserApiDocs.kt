@@ -314,7 +314,7 @@ fun RouteConfig.userUpdateDoc() {
                         errorMessages = listOf("Validation failed"),
                         fieldErrors = mapOf(
                             "USERNAME" to listOf("User name cannot be null, empty or blank"),
-                            "MAIL" to listOf("Invalid email format")
+                            "EMAIL" to listOf("Invalid email format")
                         )
                     )
                 }

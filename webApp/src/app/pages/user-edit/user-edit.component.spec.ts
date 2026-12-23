@@ -1,20 +1,29 @@
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap} from '@angular/router';
-import {of} from 'rxjs';
+import {Observable, of, throwError} from 'rxjs';
 import {UserEditComponent} from './user-edit.component';
 import {SupabaseService} from '../../services/supabase.service';
 import {UsersService} from '../../services/users.service';
 import {UserDto} from '../../services/dtos/users/user.dto';
+import {ApiError, ApiFieldError} from '../../services/dtos/common/api-response.dto';
 
 const READER: UserDto = {userId: 'reader-1', username: 'reader', email: 'reader@example.org', roles: ['user']};
 
+const ME = {id: 'reader-1', email: READER.email, admin: false};
+const ADMIN = {id: 'admin-1', email: 'admin@example.org', admin: true};
+
 describe('UserEditComponent', () => {
+  type Answer = Observable<UserDto | ApiFieldError | ApiError>;
   const users = {
     getUserByEmail: vi.fn(() => of(READER)),
     getUserById: vi.fn(() => of(READER)),
-    updateUserProfile: vi.fn(() => of(READER)),
-    adminUpdateUser: vi.fn(() => of(READER)),
+    updateUserProfile: vi.fn((): Answer => of(READER)),
+    adminUpdateUser: vi.fn((): Answer => of(READER)),
     setCurrentUserProfile: vi.fn(),
+  };
+  const account = {
+    updateUserMetadata: vi.fn().mockResolvedValue({}),
+    uploadProfileImage: vi.fn().mockResolvedValue('http://localhost/me.png'),
   };
 
   /** Opens the page as the signed-in user `me`, on their own profile or on the user `target`. */
@@ -24,7 +33,7 @@ describe('UserEditComponent', () => {
       session: () => ({user: me}),
       user: () => me,
       isAdmin: () => me.admin,
-      updateUserMetadata: vi.fn().mockResolvedValue({}),
+      ...account,
     };
     await TestBed.configureTestingModule({
       imports: [UserEditComponent],
@@ -38,8 +47,19 @@ describe('UserEditComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
-    return {component: fixture.componentInstance, email: page.querySelector<HTMLInputElement>('#email'), page};
+    const component = fixture.componentInstance;
+    /** Sends the form, and gives the messages then on the page. */
+    const save = async () => {
+      await component.onSubmit();
+      fixture.detectChanges();
+      const texts = (selector: string) => Array.from(page.querySelectorAll(selector), (e) => e.textContent?.trim());
+      return {banner: texts('.error-banner'), fields: texts('.error-text'), success: texts('.success-banner')};
+    };
+    return {component, email: page.querySelector<HTMLInputElement>('#email'), page, save};
   }
+
+  /** What choosing [file] in the file field does. */
+  const choosing = (file: File) => ({target: {files: [file], value: file.name}}) as unknown as Event;
 
   it('shows a user their email but neither lets them change it nor sends it', async () => {
     const {component, email, page} = await open({id: 'reader-1', email: READER.email, admin: false});
@@ -65,5 +85,99 @@ describe('UserEditComponent', () => {
     await component.onSubmit();
 
     expect(users.adminUpdateUser).toHaveBeenCalledWith('reader-1', expect.objectContaining({email: 'moved@example.org'}));
+  });
+
+  it('shows a taken email next to the field', async () => {
+    const {save} = await open(ADMIN, 'reader-1');
+    const taken = 'Email already used';
+    users.adminUpdateUser.mockReturnValueOnce(of({code: 400, errorMessages: [taken], fieldErrors: {EMAIL: [taken]}}));
+
+    expect(await save()).toEqual({banner: [], fields: [taken], success: []});
+  });
+
+  it.each([
+    ['belongs to no field', {code: 400, errorMessages: ['The save failed'], fieldErrors: {}}],
+    ['belongs to a field the page does not show', {code: 400, errorMessages: ['The save failed'], fieldErrors: {GENERIC: ['The save failed']}}],
+    ['is not about the form', {code: 500, errorMessages: ['The save failed']}],
+  ])('shows an error that %s in the banner', async (_name, refusal) => {
+    const {component, save} = await open(ME);
+    users.updateUserProfile.mockReturnValueOnce(of(refusal));
+
+    expect(await save()).toEqual({banner: ['The save failed'], fields: [], success: []});
+    expect(component.saving()).toBe(false);
+    expect(users.setCurrentUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('says so when the server cannot be reached, and lets the user try again', async () => {
+    const {component, save} = await open(ME);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    users.updateUserProfile.mockReturnValueOnce(throwError(() => new Error('offline')));
+
+    expect(await save()).toMatchObject({banner: ['Failed to update profile.'], success: []});
+    expect(component.saving()).toBe(false);
+    expect(await save()).toMatchObject({banner: [], success: ['User information updated successfully.']});
+  });
+
+  it('sends nothing while the form is not valid', async () => {
+    const {component, save} = await open(ME);
+    component.userModel.update((model) => ({...model, username: ''}));
+
+    expect(await save()).toMatchObject({fields: ['Username is required.']});
+    expect(users.updateUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('refreshes the session of a user who changed their own profile, but not of an admin who changed another', async () => {
+    await (await open(ME)).save();
+    expect(users.setCurrentUserProfile).toHaveBeenCalledWith(READER);
+    expect(account.updateUserMetadata).toHaveBeenCalledWith(expect.objectContaining({username: 'reader'}));
+
+    TestBed.resetTestingModule();
+    await (await open(ADMIN, 'reader-1')).save();
+    expect(users.adminUpdateUser).toHaveBeenCalledTimes(1);
+    expect(users.setCurrentUserProfile).not.toHaveBeenCalled();
+    expect(account.updateUserMetadata).not.toHaveBeenCalled();
+  });
+
+  it('lets an admin, and nobody else, choose roles', async () => {
+    expect((await open(ME)).page.querySelector('.roles-section')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const {component, page, save} = await open(ADMIN, 'reader-1');
+    expect(page.querySelector('.roles-section')).toBeTruthy();
+    const tick = (role: string, checked: boolean) => component.onRoleToggle(role, {target: {checked}} as unknown as Event);
+    tick('admin', true);
+    tick('user', false);
+    await save();
+
+    expect(users.adminUpdateUser).toHaveBeenCalledWith('reader-1', expect.objectContaining({roles: ['admin']}));
+  });
+
+  it('uploads a chosen picture first, then saves its address', async () => {
+    const {component, save} = await open(ME);
+    const picture = new File(['png'], 'me.png', {type: 'image/png'});
+    component.onImageSelected(choosing(picture));
+    await save();
+
+    expect(account.uploadProfileImage).toHaveBeenCalledWith('reader-1', picture);
+    const [payload] = users.updateUserProfile.mock.calls[0] as unknown as [Record<string, unknown>];
+    expect(payload['picture']).toMatch(/^http:\/\/localhost\/me\.png\?t=\d+$/);
+  });
+
+  it('saves nothing when the picture cannot be uploaded', async () => {
+    const {component, save} = await open(ME);
+    account.uploadProfileImage.mockRejectedValueOnce(new Error('too big'));
+    component.onImageSelected(choosing(new File(['png'], 'me.png', {type: 'image/png'})));
+
+    expect(await save()).toMatchObject({banner: ['Failed to upload profile image: too big']});
+    expect(component.saving()).toBe(false);
+    expect(users.updateUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('refuses an SVG as a picture', async () => {
+    const {component} = await open(ME);
+    component.onImageSelected(choosing(new File(['<svg/>'], 'me.svg', {type: 'image/svg+xml'})));
+
+    expect(component.errorMessage()).toContain('SVG is not allowed');
+    expect(component.selectedImageFile).toBeNull();
   });
 });

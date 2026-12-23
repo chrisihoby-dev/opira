@@ -114,7 +114,7 @@
               [attr.aria-describedby]="isEditingOtherUser() ? null : 'email-hint'"
               [class.is-invalid]="
                 (userForm.email().invalid() && (userForm.email().touched() || submitted())) ||
-                fieldErrors()['MAIL']
+                fieldErrors()['EMAIL']
               "
             />
             @if (userForm.email().invalid() && (userForm.email().touched() || submitted())) {
@@ -123,8 +123,8 @@
             @if (!isEditingOtherUser()) {
               <div id="email-hint" class="hint-text">Only an administrator can change your email.</div>
             }
-            @if (fieldErrors()['MAIL']) {
-              <div class="error-text">{{ fieldErrors()['MAIL'].join(', ') }}</div>
+            @if (fieldErrors()['EMAIL']) {
+              <div class="error-text">{{ fieldErrors()['EMAIL'].join(', ') }}</div>
             }
           </div>
 

@@ -11,6 +11,9 @@ import {AdminUpdateUserPayload, UpdateProfilePayload, UserDto,} from '../../serv
 import {rxResource, takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
 import {validateRasterImageFile} from '../../utils/security.utils';
 
+/** The keys of the API's field errors that the page shows next to a field. */
+const FIELDS_WITH_ERRORS = ['USERNAME', 'EMAIL', 'FIRSTNAME', 'LASTNAME', 'NAME', 'PHONE_NUMBER', 'ADDRESS'];
+
 @Component({
   selector: 'app-user-edit',
   standalone: true,
@@ -264,7 +267,11 @@ export class UserEditComponent {
 
     if ('code' in res && res.code) {
       if (res.code === 400 && 'fieldErrors' in res) {
-        this.fieldErrors.set((res as ApiFieldError).fieldErrors);
+        const {fieldErrors, errorMessages} = res as ApiFieldError;
+        this.fieldErrors.set(fieldErrors);
+        // What no field shows (the user is gone, the save failed) goes to the banner: a refusal is never silent.
+        const shown = new Set(FIELDS_WITH_ERRORS.flatMap((field) => fieldErrors[field] ?? []));
+        this.errorMessage.set(errorMessages.filter((message) => !shown.has(message)).join(', '));
       } else {
         const apiErr = res as ApiError;
         this.errorMessage.set(apiErr.errorMessages?.join(', ') || 'Update failed.');
