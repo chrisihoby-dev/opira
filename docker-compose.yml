@@ -127,7 +127,8 @@ services:
 
   supabase-auth:
     image: supabase/gotrue:v2.198.0
-    # Refuses Google sign-in together with auto-confirm, then starts the auth server.
+    # Refuses Google sign-in together with auto-confirm, warns when confirmation mails cannot be sent, then starts the
+    # auth server.
     command: ["sh", "/opira/auth-start.sh"]
     restart: unless-stopped
     depends_on:

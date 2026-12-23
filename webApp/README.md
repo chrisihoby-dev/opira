@@ -29,10 +29,9 @@ container's environment and restart it; there is no rebuild.
 ## Supabase Authentication
 
 Login and sign-up use `@supabase/supabase-js` against the stack's self-hosted auth server (GoTrue), reached through the
-web app's nginx at `<origin>/auth/v1`. E-mail and password work out of the box (no e-mail is sent: sign-ups are confirmed
-at once, unless `STACK_EMAIL_AUTOCONFIRM=false`; the sign-up page then says to open the link in the mail, and the login page
-can send it again). OAuth providers (Google, GitHub...) are off by default; enabling one needs a provider client id and a
-redirect URL `<origin>/home` allowed on the auth server.
+web app's nginx at `<origin>/auth/v1`. E-mail and password work out of the box: a sign-up is confirmed at once and no
+e-mail is sent (to change that, see [Confirming emails](#confirming-emails)). OAuth providers (Google, GitHub...) are off
+by default; enabling one needs a provider client id and a redirect URL `<origin>/home` allowed on the auth server.
 
 To run the web app against a hosted Supabase project instead, serve a `config.json` with that project's `supabaseUrl`
 and `supabaseAnonKey`.
@@ -44,12 +43,51 @@ offers no Google Books source (a button that can only fail is worse than none). 
 
 | To enable | Set | Notes |
 | :--- | :--- | :--- |
-| Google sign-in | `STACK_GOOGLE_SIGNIN=true`, `STACK_GOOGLE_CLIENT_ID`, `STACK_GOOGLE_CLIENT_SECRET` | In your Google Cloud OAuth client, authorize the redirect `<STACK_PUBLIC_URL>/auth/v1/callback` (default `http://localhost:4200/auth/v1/callback`; `http://localhost` is allowed). The switch must be explicit: the auth server fails to start on an empty boolean. Set `STACK_EMAIL_AUTOCONFIRM=false` and `COMPOSE_PROFILES=mail` too: with Google on, the auth server only starts if new accounts confirm their email. This also installs the trigger that copies a Google user into the book API's database (`ENABLE_AUTH_SYNC_WEBHOOK`, on by default with Google sign-in). If you change `WEB_PORT`, `STACK_PUBLIC_URL` follows it |
+| Google sign-in | `STACK_GOOGLE_SIGNIN=true`, `STACK_GOOGLE_CLIENT_ID`, `STACK_GOOGLE_CLIENT_SECRET` | In your Google Cloud OAuth client, authorize the redirect `<STACK_PUBLIC_URL>/auth/v1/callback` (default `http://localhost:4200/auth/v1/callback`; `http://localhost` is allowed). The switch must be explicit: the auth server fails to start on an empty boolean. Set `STACK_EMAIL_AUTOCONFIRM=false` and `COMPOSE_PROFILES=mail` too: see [Confirming emails](#confirming-emails). This also installs the trigger that copies a Google user into the book API's database (`ENABLE_AUTH_SYNC_WEBHOOK`, on by default with Google sign-in). If you change `WEB_PORT`, `STACK_PUBLIC_URL` follows it |
 | Google Books | `GOOGLE_BOOKS_API_KEY` | A free key from the Google Cloud console (Books API). Without one Google answers every request with HTTP 429, "Quota exceeded" |
 
 The mobile app has the same Google button. Its build property `GOOGLE_SIGN_IN` (in `local.properties` or the environment)
 is off by default, like the stack: set `GOOGLE_SIGN_IN=true` once the auth server it talks to has Google. The
 mobile callback `opira://login-callback` is already on the auth server's redirect allow-list.
+
+### Confirming emails
+
+A Google sign-in opens the account that already has the same email. If nobody had to confirm that email, anyone could make
+the account first with an address that is not theirs, and share it with its owner later. So with Google sign-in on, new
+accounts must confirm their email. Two settings, in the same env file as the others:
+
+| Setting | What it does |
+| :--- | :--- |
+| `STACK_EMAIL_AUTOCONFIRM=false` | Mails a link to each new account, which opens only once the link is followed. The login page can send it again |
+| `COMPOSE_PROFILES=mail` | Starts Mailpit, a local mail catcher: it shows those mails at `http://localhost:8025` (`MAILPIT_PORT`), on this machine only, and sends nothing out |
+
+To send real mails, leave the profile out and set `STACK_SMTP_HOST`, `STACK_SMTP_PORT`, `STACK_SMTP_USER`,
+`STACK_SMTP_PASSWORD` and `STACK_SMTP_SENDER`.
+
+If one of them is missing:
+
+| Google sign-in | `STACK_EMAIL_AUTOCONFIRM=false` | A mail server | Result |
+| :--- | :--- | :--- | :--- |
+| off | missing | not needed | The default: a sign-up is confirmed at once, and no mail is sent |
+| on | missing | either | The auth server refuses to start, and the services that wait for it do not start either. No data is touched |
+| on or off | set | missing | The stack starts, but the mails cannot be sent: new accounts stay closed |
+| on or off | set | running | New accounts open once their email is confirmed |
+
+In both failing cases the auth server's log names the setting to add (the warning about the mail server can take 20 seconds
+to appear):
+
+```bash
+docker compose logs supabase-auth
+```
+
+Add the setting and run `docker compose up -d` again. An account made in the meantime is not lost: log in with it, then
+choose "Send the link again".
+
+Stop the stack with the same env file you started it with. Without `COMPOSE_PROFILES=mail`, `docker compose down` leaves
+Mailpit and the stack's network behind; `docker compose --profile mail down` removes them.
+
+Turning Google sign-in on also affects the accounts made before. Those that never confirmed their email are signed out and
+must confirm it at their next login; the admin, the scraper and accounts already linked to Google are left alone.
 
 ## Version
 

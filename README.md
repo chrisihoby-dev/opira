@@ -43,8 +43,9 @@ commit it), then run `docker compose up` again.
 For Google sign-in, also authorize the redirect address `http://localhost:4200/auth/v1/callback` in that OAuth client
 ([details](webApp/README.md)). New accounts must then confirm their email: `STACK_EMAIL_AUTOCONFIRM=false` turns that on,
 and `COMPOSE_PROFILES=mail` starts a local mail catcher at `http://localhost:8025`, which shows the confirmation mails and
-sends nothing out. The Android app has its own switch, `GOOGLE_SIGN_IN=true` ([guide](docs/running-the-mobile-app.md)).
-Every other setting is explained in [`.env.example`](.env.example).
+sends nothing out ([what happens without them](webApp/README.md#confirming-emails)). The Android app has its own switch,
+`GOOGLE_SIGN_IN=true` ([guide](docs/running-the-mobile-app.md)). Every other setting is explained in
+[`.env.example`](.env.example).
 
 ## Architecture in brief
 
