@@ -21,7 +21,7 @@ COPY src ./src
 RUN npm run build
 
 # ── Stage 2: Hardened Nginx Static Server ──────────────────────────────────────
-FROM nginx:alpine AS runtime
+FROM nginx:1.31-alpine AS runtime
 
 # Remove default Nginx welcome page
 RUN rm -rf /usr/share/nginx/html/*

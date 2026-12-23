@@ -220,7 +220,7 @@ services:
   # The paths the Supabase SDKs expect (/auth/v1, /storage/v1). Backends call it directly; browsers and the mobile app
   # go through the web app's nginx.
   supabase-gateway:
-    image: nginx:alpine
+    image: nginx:1.31-alpine
     restart: unless-stopped
     volumes:
       - ./docker/supabase/gateway.conf:/etc/nginx/conf.d/default.conf:ro
@@ -299,7 +299,7 @@ services:
       # The web container passes on its visitors' addresses: without this, they would all share one allowance of sign-ups.
       APP_TRUSTED_PROXY: web-app
       ACCOUNT_RATE_LIMIT_PER_MINUTE: ${ACCOUNT_RATE_LIMIT_PER_MINUTE:-20}
-      APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-http://localhost,http://localhost:80,http://localhost:4200,http://localhost:8080,http://localhost:8081,http://localhost:8083,http://127.0.0.1:80,http://127.0.0.1:4200}
+      APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-${STACK_PUBLIC_URL:-http://localhost:${WEB_PORT:-4200}},http://localhost:${WEB_PORT:-4200},http://127.0.0.1:${WEB_PORT:-4200},http://localhost,http://localhost:80,http://localhost:4200,http://localhost:8080,http://localhost:8081,http://localhost:8083,http://127.0.0.1:80,http://127.0.0.1:4200}
       OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
       # A fresh stack starts with about 35 public-domain books (book-api-app/src/main/resources/seed/catalog.json), saved once
       # per database through the validated save path. Set to false for an empty catalogue.
@@ -350,7 +350,7 @@ services:
       SCRAPER_MAIL: ${STACK_SCRAPER_MAIL:-scraper@example.com}
       SCRAPER_PASSWORD: ${STACK_SCRAPER_PASSWORD:-opira-demo-only-scraper-password}
       GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
-      APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-http://localhost,http://localhost:80,http://localhost:4200,http://localhost:8080,http://localhost:8081,http://localhost:8083,http://127.0.0.1:80,http://127.0.0.1:4200}
+      APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-${STACK_PUBLIC_URL:-http://localhost:${WEB_PORT:-4200}},http://localhost:${WEB_PORT:-4200},http://127.0.0.1:${WEB_PORT:-4200},http://localhost,http://localhost:80,http://localhost:4200,http://localhost:8080,http://localhost:8081,http://localhost:8083,http://127.0.0.1:80,http://127.0.0.1:4200}
       OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
     ports:
       - "${STACK_BIND:-127.0.0.1}:8081:8081"
