@@ -95,9 +95,14 @@ The web container (`nginx.conf`) limits the requests that try a password or a co
 whether an email is registered: about 20 at once from one address, then 20 a minute. Above that it answers 429, and the page
 says to wait a minute. Staying signed in, logging out and everything else are not limited.
 
-- With Docker Desktop, every visitor can reach the container from the same address, so they may share one allowance.
-- Port 8083, which the mobile app uses, goes straight to the book API and has no limit. It is open to this machine only,
-  unless `STACK_BIND` says otherwise.
+The book API has the same limit for its own part, sign-ups and account checks, because the mobile app calls
+it directly on port 8083. The web container tells it each visitor's address, and it believes that container only
+(`APP_TRUSTED_PROXY`).
+
+`ACCOUNT_RATE_LIMIT_PER_MINUTE` in the env file changes the number 20, in both places.
+
+- With Docker Desktop, every visitor can reach the stack from the same address, so they may share one allowance.
+- Each running instance of the book API counts on its own.
 
 ### What the logs leave out
 

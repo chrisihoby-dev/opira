@@ -100,6 +100,23 @@ class UserRepositoryTest : BehaviorSpec({
             }
         }
 
+        When("the backend refuses the checks because there were too many") {
+            val repository = repositoryAnswering(ApiError(429, listOf("wait")), HttpStatusCode.TooManyRequests)
+
+            Then("neither the e-mail nor the username is taken for free") {
+                repository.doesEmailExist("bob@example.org") shouldBe UniquenessCheckError("wait", tooManyChecks = true)
+                repository.doesUsernameExist("bob") shouldBe UniquenessCheckError("wait", tooManyChecks = true)
+            }
+        }
+
+        When("the backend fails to check") {
+            val repository = repositoryAnswering(ApiError(500, listOf("broken")), HttpStatusCode.InternalServerError)
+
+            Then("it is an error, but not a refusal") {
+                repository.doesEmailExist("bob@example.org") shouldBe UniquenessCheckError("broken")
+            }
+        }
+
         When("the e-mail check cannot reach the backend") {
             val result = repositoryFailing("offline").doesEmailExist("bob@example.org")
 

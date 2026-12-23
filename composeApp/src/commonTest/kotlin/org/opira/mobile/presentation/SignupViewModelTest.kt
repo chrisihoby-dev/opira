@@ -25,6 +25,7 @@ import org.opira.user.domain.core.SignupError
 import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.domain.core.SsoLoginCommand
 import org.opira.user.domain.core.UniquenessCheckError
+import org.opira.user.domain.core.UniquenessCheckResponse
 import org.opira.user.domain.core.UniquenessCheckResult
 import org.opira.user.domain.core.UserFieldErrorSource
 
@@ -228,9 +229,63 @@ class SignupViewModelTest : BehaviorSpec({
                 advanceUntilIdle()
             }
 
-            Then("formError is set instead of throwing, and emailError stays untouched") {
-                vm.uiState.value.formError.shouldBe("Couldn't verify email availability. Check your connection and try again.")
+            Then("checkError is set instead of throwing, and emailError stays untouched") {
+                vm.uiState.value.checkError.shouldBe("Couldn't verify email availability. Check your connection and try again.")
                 vm.uiState.value.emailError.shouldBe(null)
+            }
+        }
+    }
+
+    Given("a backend that refuses the checks because there were too many") {
+        val refusal = "Too many attempts. Wait a minute, then try again."
+
+        /** A form filled in, whose checks answer what [answer] holds at that time. */
+        class Refusing(signupHandler: SignupHandler = successHandler) {
+            var answer: UniquenessCheckResponse = UniquenessCheckError(refusal, tooManyChecks = true)
+            val vm = SignupViewModel(signupHandler, noOpLoginUseCase, { answer }, { answer }).apply {
+                updateEmail("someone@example.com")
+                updateUsername("someone")
+            }
+
+            fun send(intent: SignupIntent): SignupUiState {
+                TestScope(testDispatcher).runTest {
+                    vm.onIntent(intent)
+                    advanceUntilIdle()
+                }
+                return vm.uiState.value
+            }
+        }
+
+        listOf(
+            "email" to SignupIntent.EmailFocusChanged(isFocused = false),
+            "username" to SignupIntent.UsernameFocusChanged(isFocused = false),
+        ).forEach { (field, leaving) ->
+            When("the user leaves the $field field, and again once checks are answered") {
+                val form = Refusing()
+                val refused = form.send(leaving)
+                form.answer = UniquenessCheckResult(exists = false)
+                val answered = form.send(leaving)
+
+                Then("the form gives the backend's reason and does not blame the field, then stops saying it") {
+                    refused.checkError.shouldBe(refusal)
+                    refused.emailError.shouldBe(null)
+                    refused.usernameError.shouldBe(null)
+                    answered.checkError.shouldBe(null)
+                }
+            }
+        }
+
+        When("the user signs up after a refused check, and the sign-up fails") {
+            val form = Refusing { _, _, _, _ -> SignupError(listOf("Password too weak")) }
+            form.send(SignupIntent.EmailFocusChanged(isFocused = false))
+            val failed = form.send(SignupIntent.SubmitSignup)
+            form.answer = UniquenessCheckResult(exists = false)
+            val checkedAgain = form.send(SignupIntent.EmailFocusChanged(isFocused = false))
+
+            Then("only the sign-up's error is left, and a check that passes does not remove it") {
+                failed.checkError.shouldBe(null)
+                failed.formError.shouldBe("Password too weak")
+                checkedAgain.formError.shouldBe("Password too weak")
             }
         }
     }

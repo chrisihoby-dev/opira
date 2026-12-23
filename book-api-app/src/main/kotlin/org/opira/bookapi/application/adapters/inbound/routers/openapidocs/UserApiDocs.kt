@@ -222,6 +222,7 @@ fun RouteConfig.registrationDoc() {
                 }
             }
         }
+        tooManyAttempts()
         InternalServerError to {
             body<ApiError> {
                 example(INTERNAL_SERVER_ERROR_EXAMPLE) {

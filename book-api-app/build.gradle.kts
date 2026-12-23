@@ -159,6 +159,7 @@ dependencies {
     implementation(libs.ktor.client.resources)
     implementation(libs.ktor.cors)
     implementation(libs.ktor.di)
+    implementation(libs.ktor.server.rate.limit)
     implementation(libs.ktor.server.resources)
     implementation(libs.ktor.server.logging)
 

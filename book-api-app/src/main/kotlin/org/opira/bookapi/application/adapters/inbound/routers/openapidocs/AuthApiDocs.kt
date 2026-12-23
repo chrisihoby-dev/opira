@@ -1,10 +1,13 @@
 package org.opira.bookapi.application.adapters.inbound.routers.openapidocs
 
+import io.github.smiley4.ktoropenapi.config.ResponsesConfig
 import io.github.smiley4.ktoropenapi.config.RouteConfig
 import io.ktor.http.HttpStatusCode.Companion.BadRequest
 import io.ktor.http.HttpStatusCode.Companion.InternalServerError
 import io.ktor.http.HttpStatusCode.Companion.NotFound
 import io.ktor.http.HttpStatusCode.Companion.OK
+import io.ktor.http.HttpStatusCode.Companion.TooManyRequests
+import org.opira.bookapi.application.adapters.inbound.auth.router.TOO_MANY_ATTEMPTS
 import org.opira.common.adapters.outbound.user.dtos.ApiError
 import org.opira.common.adapters.outbound.user.dtos.ApiSuccess
 
@@ -16,10 +19,22 @@ import org.opira.common.adapters.outbound.user.dtos.ApiSuccess
  */
 const val INTERNAL_SERVER_ERROR = "Internal server error"
 
+/** The 429 of the routes that count requests per address: the two checks below and the sign-up. */
+internal fun ResponsesConfig.tooManyAttempts() {
+    TooManyRequests to {
+        description = "Too many requests from this address; the Retry-After header says how long to wait"
+        body<ApiError> {
+            example("too many attempts example") {
+                value = ApiError(TooManyRequests.value, listOf(TOO_MANY_ATTEMPTS))
+            }
+        }
+    }
+}
+
 /**
  * Helper to avoid duplication of standard responses for user-existence checks.
  *
- * Builds: 200 OK with [ApiSuccess], 404 NotFound and 500 InternalServerError with [ApiError].
+ * Builds: 200 OK with [ApiSuccess], 404 NotFound, 429 TooManyRequests and 500 InternalServerError with [ApiError].
  */
 private fun RouteConfig.userCheckResponses(
     successMessage: String,
@@ -43,6 +58,7 @@ private fun RouteConfig.userCheckResponses(
                 }
             }
         }
+        tooManyAttempts()
         InternalServerError to {
             body<ApiError> {
                 example("internal server error example") {

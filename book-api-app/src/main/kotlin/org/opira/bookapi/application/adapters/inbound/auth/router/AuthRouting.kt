@@ -24,14 +24,18 @@ private const val AUTH_JWT_PROVIDER = "auth-jwt"
 
 /**
  * Registers authentication-related endpoints backed by [AuthenticationService] and [UserSearchUseCase].
+ * Needs [configureAccountRequestLimit].
  */
 fun Route.authRouting(
     userSearchUseCase: UserSearchUseCase,
     authenticationService: AuthenticationService
 ) {
-    get<MailCheck>(RouteConfig::mailCheckDoc, handleMailExistenceCheck(userSearchUseCase))
-    get<UsernameCheck>(RouteConfig::usernameCheckDoc, handleUsernameExistenceCheck(userSearchUseCase))
-    post<UserSignup>(RouteConfig::registrationDoc, handleSignupRequest(authenticationService))
+    limitedPerAddress {
+        get<MailCheck>(RouteConfig::mailCheckDoc, handleMailExistenceCheck(userSearchUseCase))
+        get<UsernameCheck>(RouteConfig::usernameCheckDoc, handleUsernameExistenceCheck(userSearchUseCase))
+        post<UserSignup>(RouteConfig::registrationDoc, handleSignupRequest(authenticationService))
+    }
+    // Not limited: a refusal would leave the token valid.
     authenticate(AUTH_JWT_PROVIDER) {
         post<Logout>(RouteConfig::logoutDoc, handleLogout(authenticationService))
     }

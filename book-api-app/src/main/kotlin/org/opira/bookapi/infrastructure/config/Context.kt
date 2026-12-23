@@ -4,6 +4,7 @@ import io.ktor.server.application.Application
 import io.ktor.server.plugins.di.dependencies
 import kotlinx.coroutines.launch
 import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCase
+import org.opira.bookapi.application.adapters.inbound.auth.router.configureAccountRequestLimit
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoCatalogSeedMarker
 import org.opira.bookapi.infrastructure.seed.CatalogSeedBootstrapper
 import org.opira.bookapi.infrastructure.seed.IsCatalogSeeded
@@ -27,6 +28,7 @@ fun Application.configureContext(
 
     configureObservability()
     configureHTTPConf()
+    configureAccountRequestLimit(config.accountRateLimitPerMinute, config.trustedProxy)
 
     dependencies {
         infrastructureModule(config)

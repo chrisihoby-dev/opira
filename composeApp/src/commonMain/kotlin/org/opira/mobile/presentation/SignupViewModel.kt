@@ -34,6 +34,8 @@ data class SignupUiState(
     val emailError: String? = null,
     val hidePwd: Boolean = true,
     val formError: String? = null,
+    /** Why the last email or username check could not be made; the next one that can clears it. */
+    val checkError: String? = null,
     val isLoading: Boolean = false,
     /** The address a confirmation link was mailed to; the screen then says so instead of showing the form. */
     val confirmationSentTo: String? = null,
@@ -105,6 +107,7 @@ class SignupViewModel(
                         when (val result = emailUniquenessChecker(currentEmail)) {
                             is UniquenessCheckResult -> uiState.update {
                                 it.copy(
+                                    checkError = null,
                                     emailError = if (result.exists) {
                                         "Email ${it.email} already exists"
                                     } else {
@@ -114,9 +117,7 @@ class SignupViewModel(
                             }
 
                             is UniquenessCheckError -> uiState.update {
-                                it.copy(
-                                    formError = "Couldn't verify email availability. Check your connection and try again."
-                                )
+                                it.copy(checkError = result.shownFor("email"))
                             }
                         }
                     }
@@ -137,6 +138,7 @@ class SignupViewModel(
                     when (val result = usernameUniquenessChecker(currentUsername)) {
                         is UniquenessCheckResult -> uiState.update {
                             it.copy(
+                                checkError = null,
                                 usernameError = if (result.exists) {
                                     "User name ${it.username} already exists"
                                 } else {
@@ -146,9 +148,7 @@ class SignupViewModel(
                         }
 
                         is UniquenessCheckError -> uiState.update {
-                            it.copy(
-                                formError = "Couldn't verify username availability. Check your connection and try again."
-                            )
+                            it.copy(checkError = result.shownFor("username"))
                         }
                     }
                 }
@@ -156,12 +156,16 @@ class SignupViewModel(
         }
     }
 
+    private fun UniquenessCheckError.shownFor(field: String): String =
+        if (tooManyChecks) message else "Couldn't verify $field availability. Check your connection and try again."
+
     fun signup(homeRedirectFn: () -> Unit = {}) {
         viewModelScope.launch {
             uiState.update {
                 it.copy(
                     isLoading = true,
                     formError = null,
+                    checkError = null,
                     usernameError = null,
                     emailError = null,
                 )
@@ -233,6 +237,7 @@ class SignupViewModel(
                 password = "",
                 email = "",
                 formError = null,
+                checkError = null,
             )
         }
     }

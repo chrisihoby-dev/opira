@@ -57,7 +57,11 @@ data class LoginError(
 
 sealed interface UniquenessCheckResponse
 data class UniquenessCheckResult(val exists: Boolean) : UniquenessCheckResponse
-data class UniquenessCheckError(val message: String) : UniquenessCheckResponse
+data class UniquenessCheckError(
+    val message: String,
+    /** The check was refused because there were too many; [message] then says so in words meant for the user. */
+    val tooManyChecks: Boolean = false,
+) : UniquenessCheckResponse
 
 sealed interface UserUpdateResponse
 

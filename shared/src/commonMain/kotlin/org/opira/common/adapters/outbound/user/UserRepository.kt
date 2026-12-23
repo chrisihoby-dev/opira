@@ -75,7 +75,7 @@ class UserRepository(
         val response = catch({ publicHttpClient.get(MailCheck(email = email)).body<ApiSingleResponse>() }) {
             return UniquenessCheckError(it.message ?: "Network error while checking email")
         }
-        return UniquenessCheckResult(exists = response !is ApiError)
+        return response.toUniquenessCheck()
     }
 
     /**
@@ -85,7 +85,7 @@ class UserRepository(
         val response = catch({ publicHttpClient.get(UsernameCheck(username = username)).body<ApiSingleResponse>() }) {
             return UniquenessCheckError(it.message ?: "Network error while checking username")
         }
-        return UniquenessCheckResult(exists = response !is ApiError)
+        return response.toUniquenessCheck()
     }
 
     /**
@@ -177,6 +177,16 @@ class UserRepository(
      */
     suspend fun logout(): Boolean =
         catch({ securedHttpClient.post(Logout()).status.isSuccess() }) { false }
+
+    /** Only a 404 says that the name is free. Any other error, such as too many checks (429), leaves it unknown. */
+    private fun ApiSingleResponse.toUniquenessCheck(): UniquenessCheckResponse = when {
+        this !is ApiError -> UniquenessCheckResult(exists = true)
+        code == HttpStatusCode.NotFound.value -> UniquenessCheckResult(exists = false)
+        else -> UniquenessCheckError(
+            message = errorMessages.joinToString("\n"),
+            tooManyChecks = code == HttpStatusCode.TooManyRequests.value,
+        )
+    }
 
     private fun mapToUpdateResponse(response: ApiSingleResponse): UserUpdateResponse =
         when (response) {

@@ -134,7 +134,7 @@ fun SignupScreen(
 
                 Spacer(modifier = Modifier.height(Dimens.lg))
 
-                uiState.formError?.let {
+                (uiState.formError ?: uiState.checkError)?.let {
                     FieldErrorMessage(it)
                     Spacer(modifier = Modifier.height(Dimens.md))
                 }

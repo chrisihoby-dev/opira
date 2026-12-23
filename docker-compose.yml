@@ -296,6 +296,9 @@ services:
       FIX_DAILY_CAP: ${FIX_DAILY_CAP:-500}
       FIX_CACHE_TTL_MINUTES: ${FIX_CACHE_TTL_MINUTES:-10}
       FIREBASE_SERVICE_ACCOUNT_JSON: ${FIREBASE_SERVICE_ACCOUNT_JSON:-}
+      # The web container passes on its visitors' addresses: without this, they would all share one allowance of sign-ups.
+      APP_TRUSTED_PROXY: web-app
+      ACCOUNT_RATE_LIMIT_PER_MINUTE: ${ACCOUNT_RATE_LIMIT_PER_MINUTE:-20}
       APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-http://localhost,http://localhost:80,http://localhost:4200,http://localhost:8080,http://localhost:8081,http://localhost:8083,http://127.0.0.1:80,http://127.0.0.1:4200}
       OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
       # A fresh stack starts with about 35 public-domain books (book-api-app/src/main/resources/seed/catalog.json), saved once
@@ -374,6 +377,7 @@ services:
       # value means off: `${KEY:+true}` is "true" only while KEY is set.
       GOOGLE_SIGNIN_ENABLED: ${STACK_GOOGLE_SIGNIN:-false}
       GOOGLE_BOOKS_ENABLED: ${GOOGLE_BOOKS_API_KEY:+true}
+      ACCOUNT_RATE_LIMIT_PER_MINUTE: ${ACCOUNT_RATE_LIMIT_PER_MINUTE:-20}
     ports:
       - "${STACK_BIND:-127.0.0.1}:${WEB_PORT:-4200}:80"
     networks:
