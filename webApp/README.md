@@ -43,7 +43,7 @@ offers no Google Books source (a button that can only fail is worse than none). 
 
 | To enable | Set | Notes |
 | :--- | :--- | :--- |
-| Google sign-in | `STACK_GOOGLE_SIGNIN=true`, `STACK_GOOGLE_CLIENT_ID`, `STACK_GOOGLE_CLIENT_SECRET` | In your Google Cloud OAuth client, authorize the redirect `<STACK_PUBLIC_URL>/auth/v1/callback` (default `http://localhost:4200/auth/v1/callback`; `http://localhost` is allowed). The switch must be explicit: the auth server fails to start on an empty boolean. Set `STACK_EMAIL_AUTOCONFIRM=false` and `COMPOSE_PROFILES=mail` too: see [Confirming emails](#confirming-emails). This also installs the trigger that copies a Google user into the book API's database (`ENABLE_AUTH_SYNC_WEBHOOK`, on by default with Google sign-in). If you change `WEB_PORT`, `STACK_PUBLIC_URL` follows it |
+| Google sign-in | `STACK_GOOGLE_SIGNIN=true`, `STACK_GOOGLE_CLIENT_ID`, `STACK_GOOGLE_CLIENT_SECRET` | In your Google Cloud OAuth client, authorize the redirect `<STACK_PUBLIC_URL>/auth/v1/callback` (default `http://localhost:4200/auth/v1/callback`; `http://localhost` is allowed). The switch must be explicit: the auth server fails to start on an empty boolean. Set `STACK_EMAIL_AUTOCONFIRM=false` and `COMPOSE_PROFILES=mail` too: see [Confirming emails](#confirming-emails). This also installs the trigger that copies a Google user into the book API's database (`ENABLE_AUTH_SYNC_WEBHOOK`, on by default with Google sign-in or confirmation mails). If you change `WEB_PORT`, `STACK_PUBLIC_URL` follows it |
 | Google Books | `GOOGLE_BOOKS_API_KEY` | A free key from the Google Cloud console (Books API). Without one Google answers every request with HTTP 429, "Quota exceeded" |
 
 The mobile app has the same Google button. Its build property `GOOGLE_SIGN_IN` (in `local.properties` or the environment)
@@ -88,6 +88,10 @@ Mailpit and the stack's network behind; `docker compose --profile mail down` rem
 
 Turning Google sign-in on also affects the accounts made before. Those that never confirmed their email are signed out and
 must confirm it at their next login; the admin, the scraper and accounts already linked to Google are left alone.
+
+In the admins' user search, "Verified" says "Yes" once the owner of an account followed the mailed link, or signed in with
+Google. An account opened without a mail stays at "No": nobody proved its address. When an admin changes someone's email, the
+account keeps the mark it had.
 
 ### Too many attempts
 

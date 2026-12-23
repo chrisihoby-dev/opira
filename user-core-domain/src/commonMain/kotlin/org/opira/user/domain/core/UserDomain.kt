@@ -71,6 +71,9 @@ data class SsoUpdateUserCommand(
     val emailVerified: Boolean = false,
 ) : UpdateUserCommand
 
+/** The owner of an account made by email followed the link mailed to them, so the address is theirs. */
+data class ConfirmEmailCommand(val userId: String) : UpdateUserCommand
+
 /**
  * What one auth-server event says about a user who signs in through a provider such as Google, for the book API's
  * copy of that user. The auth server sends several events for one sign-in, at nearly the same moment and in no set

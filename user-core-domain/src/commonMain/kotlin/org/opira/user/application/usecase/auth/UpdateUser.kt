@@ -13,11 +13,13 @@ import arrow.resilience.saga
 import arrow.resilience.transact
 import co.touchlab.kermit.Logger
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
+import org.opira.user.application.ports.outbound.auth.EmailVerificationMarker
 import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
 import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
 import org.opira.user.application.ports.outbound.search.UserFinder
 import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
+import org.opira.user.domain.core.ConfirmEmailCommand
 import org.opira.user.domain.core.DomainError
 import org.opira.user.domain.core.RegistrationError
 import org.opira.user.domain.core.RegistrationResponse
@@ -131,6 +133,16 @@ suspend fun ssoUpdateUser(
         },
         transform = { it }
     )
+
+/** Records a confirmed email. Nothing else of the user changes, and a user that is not stored is not created. */
+context(markEmailVerified: EmailVerificationMarker)
+suspend fun confirmEmail(
+    command: ConfirmEmailCommand
+): UserUpdateResponse =
+    catch({
+        markEmailVerified(command.userId)?.let(::UserUpdateSuccess)
+            ?: UserUpdateError(listOf("User with id ${command.userId} not found"))
+    }) { failure -> updateFailed(failure) }
 
 @OptIn(ExperimentalRaiseAccumulateApi::class)
 context(_: Raise<Nel<DomainError>>, emailUniquenessChecker: EmailUniquenessChecker, usernameUniquenessChecker: UsernameUniquenessChecker)

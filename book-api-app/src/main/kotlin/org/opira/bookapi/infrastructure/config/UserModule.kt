@@ -36,6 +36,7 @@ import org.opira.user.application.ports.inbound.notification.NotifyUserUseCase
 import org.opira.user.application.ports.outbound.auth.AuthAccountChecker
 import org.opira.user.application.ports.outbound.auth.AuthRegistrationPorts
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
+import org.opira.user.application.ports.outbound.auth.EmailVerificationMarker
 import org.opira.user.application.ports.outbound.auth.SignupCanceler
 import org.opira.user.application.ports.outbound.auth.SignupHandler
 import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
@@ -67,7 +68,9 @@ import org.opira.user.application.usecase.search.UserSearchUseCase
 import org.opira.user.application.usecase.auth.standardSignUp
 import org.opira.user.application.usecase.auth.ssoSignUp
 import org.opira.user.application.usecase.auth.standardUpdateUser
+import org.opira.user.application.usecase.auth.confirmEmail
 import org.opira.user.application.usecase.auth.ssoUpdateUser
+import org.opira.user.domain.core.ConfirmEmailCommand
 import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.domain.core.SsoSignupCommand
 import org.opira.user.domain.core.StandardSignupCommand
@@ -225,6 +228,10 @@ fun DependencyRegistry.userModule(
                 )
                 is SsoUpdateUserCommand -> ssoUpdateUser(
                     syncSsoUser = SsoUserSyncer(mongoUserCommandRepository::syncSsoUser),
+                    command = command
+                )
+                is ConfirmEmailCommand -> confirmEmail(
+                    markEmailVerified = EmailVerificationMarker(mongoUserCommandRepository::markEmailVerified),
                     command = command
                 )
             }

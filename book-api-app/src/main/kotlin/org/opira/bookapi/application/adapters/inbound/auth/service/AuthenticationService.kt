@@ -13,6 +13,7 @@ import org.opira.common.adapters.outbound.user.dtos.RegistrationPayload
 import org.opira.user.application.ports.inbound.auth.RevokeTokenUseCase
 import org.opira.user.application.ports.inbound.auth.UserSignupUseCase
 import org.opira.user.application.ports.inbound.auth.UserUpdateUseCase
+import org.opira.user.domain.core.ConfirmEmailCommand
 import org.opira.user.domain.core.RevokeTokenCommand
 import org.opira.user.domain.core.RevokeTokenError
 import org.opira.user.domain.core.RevokeTokenSuccess
@@ -95,6 +96,11 @@ class AuthenticationService(
             EVENT_INSERT -> processAuthInsert(payload)
             EVENT_UPDATE -> processAuthUpdate(payload)
         }
+    }
+
+    /** Records that the owner of an account made by email confirmed the address. */
+    suspend fun recordConfirmedEmail(userId: String) {
+        userUpdateUseCase(ConfirmEmailCommand(userId))
     }
 
     private suspend fun processAuthInsert(payload: SupabaseWebhookPayload) {

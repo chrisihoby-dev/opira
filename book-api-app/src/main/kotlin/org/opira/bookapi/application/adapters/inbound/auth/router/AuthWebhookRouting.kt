@@ -12,6 +12,7 @@ import io.ktor.server.routing.route
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import org.opira.bookapi.application.adapters.inbound.auth.dtos.SupabaseAuthRecord
 import org.opira.bookapi.application.adapters.inbound.auth.dtos.SupabaseWebhookPayload
 import org.opira.bookapi.application.adapters.inbound.auth.service.AuthenticationService
 import org.opira.common.utils.constantTimeEquals
@@ -25,7 +26,8 @@ private const val PROVIDER_KEY = "provider"
 private const val PROVIDERS_KEY = "providers"
 
 /**
- * Registers webhook endpoints for syncing users from Supabase Auth to MongoDB.
+ * Registers webhook endpoints for syncing users from Supabase Auth to MongoDB: users who sign in through a provider are
+ * copied, and an account made by email, which the sign-up already stored, is only marked verified once confirmed.
  */
 fun Route.authWebhookRouting(
     webhookSecret: String,
@@ -41,12 +43,15 @@ fun Route.authWebhookRouting(
 
             try {
                 val payload = call.receive<SupabaseWebhookPayload>()
-                if (isStandardEmailProvider(payload)) {
-                    call.respond(OK, "Ignoring non-SSO event")
-                    return@post
+                val confirmed = payload.record?.takeIf { it.provesItsEmail() }
+                when {
+                    !isStandardEmailProvider(payload) -> authenticationService.processAuthSync(payload)
+                    confirmed != null -> authenticationService.recordConfirmedEmail(confirmed.id)
+                    else -> {
+                        call.respond(OK, "Ignoring non-SSO event")
+                        return@post
+                    }
                 }
-
-                authenticationService.processAuthSync(payload)
                 call.respond(OK, "Webhook processed successfully")
             } catch (e: CancellationException) {
                 throw e
@@ -57,6 +62,10 @@ fun Route.authWebhookRouting(
         }
     }
 }
+
+/** A confirmed email belongs to its user only if a link was mailed: auto-confirm confirms addresses nobody checked. */
+private fun SupabaseAuthRecord.provesItsEmail(): Boolean =
+    !emailConfirmedAt.isNullOrBlank() && !confirmationSentAt.isNullOrBlank()
 
 private fun isStandardEmailProvider(payload: SupabaseWebhookPayload): Boolean {
     val appMetaData = payload.record?.rawAppMetaData ?: return false

@@ -8,7 +8,8 @@
 #      accepts collected books from admins);
 #   5. only with Google sign-in: takes back the confirmation of accounts that never proved their address
 #      (docker/supabase/unconfirm-unproven.sql);
-#   6. only when ENABLE_AUTH_SYNC_WEBHOOK=true: installs the `auth-sync` trigger (docker/supabase/auth-sync-trigger.sql).
+#   6. only with Google sign-in or confirmation mails, unless ENABLE_AUTH_SYNC_WEBHOOK says otherwise: installs the
+#      `auth-sync` trigger (docker/supabase/auth-sync-trigger.sql).
 #
 # It runs in the supabase/postgres image, which already ships `psql` and `curl`.
 set -eu
@@ -94,14 +95,20 @@ case "${GOOGLE_SIGNIN:-false}" in
     ;;
 esac
 
-# 5. The optional OAuth user sync.
-if [ "${ENABLE_AUTH_SYNC_WEBHOOK:-false}" = "true" ]; then
+# 5. The optional user sync: on when the auth server learns what the book API cannot see, a Google user or a confirmed
+# address.
+sync="${ENABLE_AUTH_SYNC_WEBHOOK:-}"
+if [ -z "$sync" ]; then
+  case "${GOOGLE_SIGNIN:-false}" in 1 | t | T | true | TRUE | True) sync=true ;; esac
+  case "${EMAIL_AUTOCONFIRM:-true}" in 0 | f | F | false | FALSE | False) sync=true ;; esac
+fi
+if [ "$sync" = "true" ]; then
   $PSQL -v "webhook_url=${AUTH_SYNC_WEBHOOK_URL:?AUTH_SYNC_WEBHOOK_URL is required}" \
     -v "webhook_secret=${AUTH_SYNC_WEBHOOK_SECRET:?AUTH_SYNC_WEBHOOK_SECRET is required}" \
     -f /init/auth-sync-trigger.sql
   log "auth-sync trigger installed"
 else
-  log "auth-sync trigger skipped (ENABLE_AUTH_SYNC_WEBHOOK is not true)"
+  log "auth-sync trigger skipped (no Google sign-in and no confirmation mails, or ENABLE_AUTH_SYNC_WEBHOOK is not true)"
 fi
 
 log "done"

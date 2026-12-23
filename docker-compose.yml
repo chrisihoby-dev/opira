@@ -253,8 +253,9 @@ services:
       SCRAPER_MAIL: ${STACK_SCRAPER_MAIL:-scraper@example.com}
       SCRAPER_PASSWORD: ${STACK_SCRAPER_PASSWORD:-opira-demo-only-scraper-password}
       GOOGLE_SIGNIN: ${STACK_GOOGLE_SIGNIN:-false}
-      # An OAuth user is copied into the book API's database by this trigger: on with Google sign-in, unless set otherwise.
-      ENABLE_AUTH_SYNC_WEBHOOK: ${ENABLE_AUTH_SYNC_WEBHOOK:-${STACK_GOOGLE_SIGNIN:-false}}
+      EMAIL_AUTOCONFIRM: ${STACK_EMAIL_AUTOCONFIRM:-true}
+      # Tells the book API about Google users and confirmed addresses. Empty: on with Google sign-in or confirmation mails.
+      ENABLE_AUTH_SYNC_WEBHOOK: ${ENABLE_AUTH_SYNC_WEBHOOK:-}
       AUTH_SYNC_WEBHOOK_URL: http://book-api:8083/api/v1/webhooks/auth-sync
       AUTH_SYNC_WEBHOOK_SECRET: ${STACK_WEBHOOK_SECRET:-opira-demo-only-webhook-secret}
     volumes:
