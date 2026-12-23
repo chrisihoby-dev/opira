@@ -171,6 +171,8 @@ services:
       GOTRUE_SMTP_PASS: ${STACK_SMTP_PASSWORD:-}
       GOTRUE_SMTP_ADMIN_EMAIL: ${STACK_SMTP_SENDER:-no-reply@opira.example}
       GOTRUE_SMTP_SENDER_NAME: Opira
+      # Mails an hour, for everybody together. Empty: auth-start.sh chooses, by the mail server.
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: ${STACK_EMAILS_PER_HOUR:-}
       GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
       GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
     networks:

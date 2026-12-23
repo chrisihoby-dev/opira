@@ -41,6 +41,18 @@ warn_without_mail_server() {
   echo "[supabase-auth] of your own. See webApp/README.md, \"Confirming emails\"." >&2
 }
 
+# How many mails may leave in an hour, for everybody together. The local mail catcher sends nothing out, so its number is
+# high: with a low one, a single visitor could use it up, and nobody else would get a link. A mail server of your own
+# keeps the auth server's 30, so that strangers cannot be flooded through it, unless STACK_EMAILS_PER_HOUR is set.
+if [ -z "${GOTRUE_RATE_LIMIT_EMAIL_SENT:-}" ]; then
+  if [ "${GOTRUE_SMTP_HOST:-}" = "mailpit" ]; then
+    GOTRUE_RATE_LIMIT_EMAIL_SENT=10000
+  else
+    GOTRUE_RATE_LIMIT_EMAIL_SENT=30
+  fi
+  export GOTRUE_RATE_LIMIT_EMAIL_SENT
+fi
+
 # In the background: the auth server starts at once, with or without mail.
 if is_off "${GOTRUE_MAILER_AUTOCONFIRM:-}"; then
   warn_without_mail_server &

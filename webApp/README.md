@@ -62,7 +62,9 @@ accounts must confirm their email. Two settings, in the same env file as the oth
 | `COMPOSE_PROFILES=mail` | Starts Mailpit, a local mail catcher: it shows those mails at `http://localhost:8025` (`MAILPIT_PORT`), on this machine only, and sends nothing out |
 
 To send real mails, leave the profile out and set `STACK_SMTP_HOST`, `STACK_SMTP_PORT`, `STACK_SMTP_USER`,
-`STACK_SMTP_PASSWORD` and `STACK_SMTP_SENDER`.
+`STACK_SMTP_PASSWORD` and `STACK_SMTP_SENDER`. The auth server then sends at most 30 mails an hour, for everybody together:
+one visitor can use them up, and the next ones wait. `STACK_EMAILS_PER_HOUR` changes the number; a high one lets strangers
+receive more mails they did not ask for. The local mail catcher sends nothing out, so it has a high number (10,000).
 
 If one of them is missing:
 
