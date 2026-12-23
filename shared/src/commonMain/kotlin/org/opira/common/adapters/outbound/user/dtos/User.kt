@@ -95,12 +95,12 @@ fun UserDto.toUserEntity(): UserEntity = UserEntity(
 
 /**
  * Payload used by a user to update their own profile.
- * Roles are intentionally excluded to prevent privilege escalation.
+ * Roles are intentionally excluded to prevent privilege escalation, and so is the email: the account would move to an
+ * address nobody proved is theirs, and the owner of that address would land in it at their first Google sign-in.
  */
 @Serializable
 data class UpdateProfilePayload(
     val username: String? = null,
-    val email: String? = null,
     val lastName: String? = null,
     val firstName: String? = null,
     val phoneNumber: String? = null,
@@ -144,3 +144,13 @@ data class ApiFieldError(
  */
 @Serializable
 data class ApiSuccess(val successMessage: String) : ApiSingleResponse
+
+/**
+ * Answer to an accepted sign-up. With [emailConfirmationRequired], the account opens only once its owner follows the
+ * link mailed to them. A client that knows only [ApiSuccess] can read it as one.
+ */
+@Serializable
+data class ApiSignupSuccess(
+    val successMessage: String,
+    val emailConfirmationRequired: Boolean,
+) : ApiSingleResponse

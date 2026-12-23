@@ -1,7 +1,7 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {firstValueFrom, from, Observable} from 'rxjs';
-import {ApiSuccess, RegistrationPayload, RequestOptions} from './dtos/common/api-response.dto';
+import {ApiSignupSuccess, ApiSuccess, RegistrationPayload, RequestOptions} from './dtos/common/api-response.dto';
 import {environment} from '../../environments/environment';
 import {SupabaseService} from './supabase.service';
 
@@ -24,7 +24,7 @@ export class AuthenticationService {
   }
 
   /** POST /auth/signup */
-  signUp(email: string, password: string, username?: string): Observable<ApiSuccess> {
+  signUp(email: string, password: string, username?: string): Observable<ApiSignupSuccess> {
     const payload: RegistrationPayload = {
       email,
       password,
@@ -33,7 +33,7 @@ export class AuthenticationService {
       roles: ['user'], // Default role
     };
     const url = `${this.baseUrl}/auth/signup`;
-    return this.http.post<ApiSuccess>(url, payload);
+    return this.http.post<ApiSignupSuccess>(url, payload);
   }
 
   signInWithProvider(

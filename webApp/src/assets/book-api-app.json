@@ -1190,7 +1190,7 @@
           "Users API"
         ],
         "summary": "Update user profile",
-        "description": "Updates the authenticated user's profile data.",
+        "description": "Updates the authenticated user's profile data. The email is not part of it: only an admin changes it.",
         "parameters": [],
         "requestBody": {
           "description": "Updated user information",
@@ -1204,7 +1204,6 @@
                   "description": "User update content",
                   "value": {
                     "username": "new-username",
-                    "email": "new-email@example.com",
                     "lastName": "NewName",
                     "firstName": "NewFirstName",
                     "phoneNumber": "987654321",
@@ -2104,13 +2103,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiSuccess"
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiSignupSuccess"
                 },
                 "examples": {
                   "user creation success example": {
-                    "description": "Creation success response",
+                    "description": "Creation success response. The account opens once its email is confirmed, if required",
                     "value": {
-                      "successMessage": "Client created successfully"
+                      "successMessage": "Client created successfully",
+                      "emailConfirmationRequired": true
                     }
                   }
                 }
@@ -4251,13 +4251,6 @@
             ],
             "title": "String"
           },
-          "email": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "title": "String"
-          },
           "firstName": {
             "type": [
               "null",
@@ -4540,6 +4533,24 @@
           "message"
         ],
         "title": "UserSearchErrorDto"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.ApiSignupSuccess": {
+        "type": "object",
+        "properties": {
+          "emailConfirmationRequired": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "successMessage": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "emailConfirmationRequired",
+          "successMessage"
+        ],
+        "title": "ApiSignupSuccess"
       },
       "org.opira.common.adapters.outbound.user.dtos.ApiSuccess": {
         "type": "object",

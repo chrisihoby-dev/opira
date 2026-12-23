@@ -6,6 +6,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.opira.bookapi.application.adapters.inbound.auth.dtos.SupabaseWebhookPayload
 import org.opira.common.adapters.outbound.user.dtos.ApiError
 import org.opira.common.adapters.outbound.user.dtos.ApiFieldError
+import org.opira.common.adapters.outbound.user.dtos.ApiSignupSuccess
 import org.opira.common.adapters.outbound.user.dtos.ApiSingleResponse
 import org.opira.common.adapters.outbound.user.dtos.ApiSuccess
 import org.opira.common.adapters.outbound.user.dtos.RegistrationPayload
@@ -42,16 +43,12 @@ class AuthenticationService(
      * Registers a new client given a [registrationPayload].
      *
      * On validation errors returns an [ApiFieldError] with HTTP 400 code;
-     * on success returns an [ApiSuccess] with a confirmation message.
+     * on success returns an [ApiSignupSuccess], which says whether the email must still be confirmed.
      */
     suspend fun signUpClient(registrationPayload: RegistrationPayload): ApiSingleResponse {
+        (val username, val email, val password) = registrationPayload
         val userRegistrationResponse = userSignupUseCase(
-            StandardSignupCommand(
-                username = registrationPayload.username,
-                email = registrationPayload.email,
-                roles = listOf(DEFAULT_ROLE),
-                password = registrationPayload.password
-            )
+            StandardSignupCommand(username = username, email = email, roles = listOf(DEFAULT_ROLE), password = password)
         )
         return when (userRegistrationResponse) {
             is SignupError -> ApiFieldError(
@@ -60,7 +57,10 @@ class AuthenticationService(
                 fieldErrors = userRegistrationResponse.fieldErrors.mapKeys { it.key.name.lowercase() }
             )
 
-            is SignupSuccess -> ApiSuccess("Client created successfully")
+            is SignupSuccess -> ApiSignupSuccess(
+                successMessage = "Client created successfully",
+                emailConfirmationRequired = userRegistrationResponse.emailConfirmationRequired
+            )
         }
     }
 

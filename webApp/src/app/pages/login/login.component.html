@@ -8,6 +8,14 @@
     @if (errorMsg()) {
       <p class="error" role="alert">{{ errorMsg() }}</p>
     }
+    @if (unconfirmedEmail(); as address) {
+      <button class="link-btn" type="button" [disabled]="loading()" (click)="resendConfirmation(address)">
+        Send the link again
+      </button>
+    }
+    @if (noticeMsg()) {
+      <p class="notice" role="status">{{ noticeMsg() }}</p>
+    }
 
     <form [formRoot]="loginForm" (submit)="onSubmit()" novalidate>
       <label class="field-label" for="email">Email</label>

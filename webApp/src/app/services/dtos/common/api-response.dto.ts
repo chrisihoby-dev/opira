@@ -4,6 +4,12 @@ export interface ApiSuccess {
   successMessage: string;
 }
 
+/** Answer to an accepted sign-up. */
+export interface ApiSignupSuccess extends ApiSuccess {
+  /** The account opens only once its owner follows the link mailed to them. */
+  emailConfirmationRequired: boolean;
+}
+
 export interface ApiError {
   code: number;
   errorMessages: string[];

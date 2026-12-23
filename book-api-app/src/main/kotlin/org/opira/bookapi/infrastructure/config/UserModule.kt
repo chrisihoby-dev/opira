@@ -92,6 +92,7 @@ private const val TEST_EMAIL_SUFFIX = "@opira.test"
 private const val MOCK_USER_ID_PREFIX = "mock-"
 
 fun DependencyRegistry.userModule(
+    autoConfirmEmail: Boolean,
     signupHandler: SignupHandler? = null,
     userSearcher: UserSearcher? = null
 ) {
@@ -99,7 +100,7 @@ fun DependencyRegistry.userModule(
     provide { MongoUserFinder(resolve()) }
     provide<UserFinder> { resolve<MongoUserFinder>() }
     provide<UserSearcher> { resolve<MongoUserFinder>() }
-    provide { SupabaseAuthRepository(resolve()) }
+    provide { SupabaseAuthRepository(resolve(), autoConfirmEmail) }
     provide { MongoTokenRevocationRepository(resolve()) }
     provide<TokenRevoker> { resolve<MongoTokenRevocationRepository>() }
     provide<TokenRevocationChecker> { resolve<MongoTokenRevocationRepository>() }
@@ -124,7 +125,7 @@ fun DependencyRegistry.userModule(
             if (email.endsWith(TEST_EMAIL_SUFFIX)) {
                 SignupSuccess(userId = "$MOCK_USER_ID_PREFIX$email", email = email)
             } else {
-                supabaseAuthRepository.signUp(email, username, password, roles)
+                supabaseAuthRepository.createConfirmedAccount(email, username, password, roles)
             }
         }
 

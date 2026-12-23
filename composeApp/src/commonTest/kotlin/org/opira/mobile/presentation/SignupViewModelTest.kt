@@ -424,6 +424,28 @@ class SignupViewModelTest : BehaviorSpec({
         }
     }
 
+    Given("an auth server that wants the email confirmed") {
+        val handler: SignupHandler = { email, _, _, _ -> SignupSuccess("uid-1", email, emailConfirmationRequired = true) }
+        val vm = SignupViewModel(handler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker)
+        vm.updateEmail("reader@example.org")
+        vm.updatePassword("password123")
+
+        When("the sign-up is accepted") {
+            var redirected = false
+            TestScope(testDispatcher).runTest {
+                vm.signup { redirected = true }
+                advanceUntilIdle()
+            }
+
+            Then("the screen says where the link went, and does not open the home page as if the account worked") {
+                vm.uiState.value.confirmationSentTo shouldBe "reader@example.org"
+                vm.uiState.value.password shouldBe ""
+                vm.uiState.value.isLoading.shouldBeFalse()
+                redirected.shouldBeFalse()
+            }
+        }
+    }
+
     Given("SSO signup/login succeeds") {
         val loginUseCase = UserLoginUseCase { command ->
             val provider = (command as SsoLoginCommand).provider

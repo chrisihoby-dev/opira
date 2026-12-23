@@ -24,5 +24,9 @@ class SecretDefaultsTest : BehaviorSpec({
         Then("it has no admin bootstrap password, so an email alone skips the bootstrap") {
             config.hasPath("admin.bootstrap.password") shouldBe false
         }
+
+        Then("it leaves new accounts unconfirmed, so forgetting the setting never opens an account nobody proved is theirs") {
+            config.getBoolean("supabase.auth.autoConfirmEmail") shouldBe false
+        }
     }
 })

@@ -2,6 +2,7 @@ import {ChangeDetectionStrategy, Component, inject, OnInit, signal} from '@angul
 import {CommonModule} from '@angular/common';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {email, form, FormField, FormRoot, required} from '@angular/forms/signals';
+import {isAuthApiError} from '@supabase/supabase-js';
 import {lastValueFrom} from 'rxjs';
 import {SupabaseService} from '../../services/supabase.service';
 import {AuthenticationService} from '../../services/authentication.service';
@@ -27,6 +28,10 @@ export class LoginComponent implements OnInit {
   readonly loading = signal<boolean>(false);
   readonly oauthLoading = signal<'google' | null>(null);
   readonly submitted = signal<boolean>(false);
+
+  /** The address of a refused sign-in whose email is not confirmed: the page offers to send the link again. */
+  readonly unconfirmedEmail = signal<string | null>(null);
+  readonly noticeMsg = signal<string>('');
 
   /** Off when the auth server has no Google provider: the button would only fail. */
   readonly googleSignInEnabled = environment.googleSignInEnabled;
@@ -58,6 +63,8 @@ export class LoginComponent implements OnInit {
   async onSubmit(): Promise<void> {
     this.submitted.set(true);
     this.errorMsg.set('');
+    this.noticeMsg.set('');
+    this.unconfirmedEmail.set(null);
 
     if (this.loginForm().invalid()) {
       return;
@@ -69,8 +76,29 @@ export class LoginComponent implements OnInit {
       await this.supabase.signIn(emailVal, password);
       await this.router.navigateByUrl('/home');
     } catch (err: unknown) {
+      // The auth server says this only after the right password, so it reveals nothing about other accounts.
+      if (isAuthApiError(err) && err.code === 'email_not_confirmed') {
+        this.unconfirmedEmail.set(emailVal);
+        this.errorMsg.set('Your email is not confirmed yet. Open the link we sent you, then sign in.');
+        return;
+      }
       this.errorMsg.set(this.extractErrorMessage(err, 'Login failed'));
       console.error('Login error', err);
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  async resendConfirmation(address: string): Promise<void> {
+    this.errorMsg.set('');
+    this.loading.set(true);
+    try {
+      await this.supabase.resendConfirmation(address);
+      this.unconfirmedEmail.set(null);
+      this.noticeMsg.set(`We sent a new link to ${address}.`);
+    } catch (err: unknown) {
+      this.errorMsg.set(this.extractErrorMessage(err, 'The link could not be sent'));
+      console.error('Confirmation resend error', err);
     } finally {
       this.loading.set(false);
     }

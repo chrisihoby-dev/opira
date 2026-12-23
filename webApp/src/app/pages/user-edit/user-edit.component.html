@@ -100,12 +100,18 @@
 
           <!-- Email -->
           <div class="form-group">
-            <label for="email">Email <span class="required">*</span></label>
+            <label for="email">
+              Email
+              @if (isEditingOtherUser()) {
+                <span class="required">*</span>
+              }
+            </label>
             <input
               id="email"
               type="email"
               [formField]="userForm.email"
               class="form-control"
+              [attr.aria-describedby]="isEditingOtherUser() ? null : 'email-hint'"
               [class.is-invalid]="
                 (userForm.email().invalid() && (userForm.email().touched() || submitted())) ||
                 fieldErrors()['MAIL']
@@ -113,6 +119,9 @@
             />
             @if (userForm.email().invalid() && (userForm.email().touched() || submitted())) {
               <div class="error-text">{{ userForm.email().errors()?.[0]?.message }}</div>
+            }
+            @if (!isEditingOtherUser()) {
+              <div id="email-hint" class="hint-text">Only an administrator can change your email.</div>
             }
             @if (fieldErrors()['MAIL']) {
               <div class="error-text">{{ fieldErrors()['MAIL'].join(', ') }}</div>

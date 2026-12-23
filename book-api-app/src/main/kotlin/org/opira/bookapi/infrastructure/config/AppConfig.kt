@@ -60,6 +60,8 @@ data class AppConfig(
     val databaseEndpoint: String,
     val supabaseDomain: String,
     val supabaseServiceRoleKey: String,
+    /** Whether a sign-up counts as confirmed at once, without a mail (see `SupabaseAuthRepository`). */
+    val autoConfirmEmail: Boolean = false,
     /** The public Storage bucket covers are stored in, and the folder inside it. */
     val storageBucket: String = DEFAULT_STORAGE_BUCKET,
     val coverFolder: String = DEFAULT_COVER_FOLDER,
@@ -94,6 +96,7 @@ data class AppConfig(
                 databaseEndpoint = config.property("database.endpoint").getString(),
                 supabaseDomain = config.propertyOrNull("supabase.domain")?.getString() ?: EMPTY_STRING,
                 supabaseServiceRoleKey = config.propertyOrNull("supabase.auth.serviceRole")?.getString() ?: EMPTY_STRING,
+                autoConfirmEmail = config.flag("supabase.auth.autoConfirmEmail"),
                 storageBucket = config.text("supabase.storage.bucket-name", DEFAULT_STORAGE_BUCKET),
                 coverFolder = config.text("supabase.storage.books-image-folder", DEFAULT_COVER_FOLDER),
                 coverCopySources = parseCoverSources(config.text("cover-copy.sources", EMPTY_STRING)),

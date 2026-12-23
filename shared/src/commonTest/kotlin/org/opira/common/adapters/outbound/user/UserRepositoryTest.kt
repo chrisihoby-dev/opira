@@ -11,6 +11,7 @@ import io.ktor.http.content.TextContent
 import org.opira.common.adapters.outbound.user.dtos.ApiError
 import org.opira.common.adapters.outbound.user.dtos.ApiFieldError
 import org.opira.common.adapters.outbound.user.dtos.ApiSingleResponse
+import org.opira.common.adapters.outbound.user.dtos.ApiSignupSuccess
 import org.opira.common.adapters.outbound.user.dtos.ApiSuccess
 import org.opira.common.adapters.outbound.user.dtos.UpdateNotificationSettingsPayload
 import org.opira.common.adapters.outbound.user.dtos.UpdateProfilePayload
@@ -29,6 +30,7 @@ import org.opira.user.domain.core.UniquenessCheckError
 import org.opira.user.domain.core.UniquenessCheckResult
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserFieldErrorSource
+import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.domain.core.UserRegistration
 import org.opira.user.domain.core.UserUpdateError
 import org.opira.user.domain.core.UserUpdateSuccess
@@ -154,6 +156,17 @@ class UserRepositoryTest : BehaviorSpec({
                 body.contains("\"username\"") shouldBe true
                 body.contains("\"email\"") shouldBe true
                 body.contains("roles") shouldBe false
+            }
+        }
+
+        When("the backend accepts it, but the email must be confirmed") {
+            val repository = repositoryAnswering(ApiSignupSuccess("created", emailConfirmationRequired = true))
+            val result = repository.signUpUser(user)
+            val signup = createSignupHandler(repository)(user.email, "alice", "Secret123!", emptyList())
+
+            Then("the registration and the sign-up handler both say so") {
+                result shouldBe user.copy(emailConfirmationRequired = true)
+                signup.shouldBeInstanceOf<SignupSuccess>().emailConfirmationRequired shouldBe true
             }
         }
 

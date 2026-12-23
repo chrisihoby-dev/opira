@@ -6,7 +6,9 @@
 #   3. applies the row-level security policies of that bucket (docker/supabase/storage-policies.sql);
 #   4. creates the scraper's service user, which logs in to the book API (it needs the `admin` role: the book API only
 #      accepts collected books from admins);
-#   5. only when ENABLE_AUTH_SYNC_WEBHOOK=true: installs the `auth-sync` trigger (docker/supabase/auth-sync-trigger.sql).
+#   5. only with Google sign-in: takes back the confirmation of accounts that never proved their address
+#      (docker/supabase/unconfirm-unproven.sql);
+#   6. only when ENABLE_AUTH_SYNC_WEBHOOK=true: installs the `auth-sync` trigger (docker/supabase/auth-sync-trigger.sql).
 #
 # It runs in the supabase/postgres image, which already ships `psql` and `curl`.
 set -eu
@@ -84,7 +86,15 @@ case "$code" in
   *) log "could not create the scraper user (HTTP $code)"; exit 1 ;;
 esac
 
-# 4. The optional OAuth user sync.
+# 4. Accounts confirmed without proof, from before Google sign-in was turned on.
+case "${GOOGLE_SIGNIN:-false}" in
+  1 | t | T | true | TRUE | True)
+    $PSQL -f /init/unconfirm-unproven.sql
+    log "accounts that never proved their address must confirm it"
+    ;;
+esac
+
+# 5. The optional OAuth user sync.
 if [ "${ENABLE_AUTH_SYNC_WEBHOOK:-false}" = "true" ]; then
   $PSQL -v "webhook_url=${AUTH_SYNC_WEBHOOK_URL:?AUTH_SYNC_WEBHOOK_URL is required}" \
     -v "webhook_secret=${AUTH_SYNC_WEBHOOK_SECRET:?AUTH_SYNC_WEBHOOK_SECRET is required}" \

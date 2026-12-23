@@ -94,12 +94,14 @@ class UserDtoMappersTest : BehaviorSpec({
             val error = roundTrip(ApiError(400, listOf("bad")))
             val fieldError = roundTrip(ApiFieldError(422, listOf("invalid"), mapOf("email" to listOf("format"))))
             val success = roundTrip(ApiSuccess("done"))
+            val signup = roundTrip(ApiSignupSuccess("created", emailConfirmationRequired = false))
             val user = roundTrip(FULL_USER)
 
             Then("the same variant comes back with its content") {
                 error shouldBe ApiError(400, listOf("bad"))
                 fieldError shouldBe ApiFieldError(422, listOf("invalid"), mapOf("email" to listOf("format")))
                 success shouldBe ApiSuccess("done")
+                signup shouldBe ApiSignupSuccess("created", emailConfirmationRequired = false)
                 user.shouldBeInstanceOf<UserDto>().userId shouldBe "u1"
             }
         }

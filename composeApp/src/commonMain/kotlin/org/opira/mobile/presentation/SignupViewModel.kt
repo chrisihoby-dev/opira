@@ -35,6 +35,8 @@ data class SignupUiState(
     val hidePwd: Boolean = true,
     val formError: String? = null,
     val isLoading: Boolean = false,
+    /** The address a confirmation link was mailed to; the screen then says so instead of showing the form. */
+    val confirmationSentTo: String? = null,
     /** Off when the auth server has no Google provider: the button would only fail (as on [LoginUiState]). */
     val googleSignInEnabled: Boolean = true,
 )
@@ -164,15 +166,13 @@ class SignupViewModel(
                     emailError = null,
                 )
             }
-            val current = uiState.value
-            when (
-                val result = signupHandler(
-                    current.email,
-                    current.username,
-                    current.password,
-                    listOf("user"),
-                )
-            ) {
+            (val email, val username, val password) = uiState.value
+            when (val result = signupHandler(email, username, password, listOf("user"))) {
+                is SignupSuccess if result.emailConfirmationRequired -> {
+                    clearForm()
+                    uiState.update { it.copy(confirmationSentTo = result.email) }
+                }
+
                 is SignupSuccess -> {
                     clearForm()
                     homeRedirectFn()

@@ -23,6 +23,8 @@ data class UserRegistration(
     val userId: String? = null,
     val roles: List<String> = emptyList(),
     val password: String? = null,
+    /** The backend accepted the sign-up, but the account opens only once its email is confirmed. */
+    val emailConfirmationRequired: Boolean = false,
 ) : RegistrationResponse
 
 data class RegistrationError(
@@ -30,7 +32,13 @@ data class RegistrationError(
     val fieldErrors: Map<UserFieldErrorSource, List<String>> = emptyMap()
 ) : RegistrationResponse
 
-data class SignupSuccess(val userId: String, val email: String) : SignupBaseResponse
+data class SignupSuccess(
+    val userId: String,
+    val email: String,
+    /** The account opens only once its owner follows the link mailed to [email]. */
+    val emailConfirmationRequired: Boolean = false,
+) : SignupBaseResponse
+
 enum class UserFieldErrorSource { USERNAME, EMAIL, PASSWORD, LASTNAME, FIRSTNAME, PHONE_NUMBER, ADDRESS, PICTURE, GENERIC }
 
 data class SignupError(

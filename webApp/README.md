@@ -30,8 +30,9 @@ container's environment and restart it; there is no rebuild.
 
 Login and sign-up use `@supabase/supabase-js` against the stack's self-hosted auth server (GoTrue), reached through the
 web app's nginx at `<origin>/auth/v1`. E-mail and password work out of the box (no e-mail is sent: sign-ups are confirmed
-at once). OAuth providers (Google, GitHub...) are off by default; enabling one needs a provider client id and a redirect
-URL `<origin>/home` allowed on the auth server.
+at once, unless `STACK_EMAIL_AUTOCONFIRM=false`; the sign-up page then says to open the link in the mail, and the login page
+can send it again). OAuth providers (Google, GitHub...) are off by default; enabling one needs a provider client id and a
+redirect URL `<origin>/home` allowed on the auth server.
 
 To run the web app against a hosted Supabase project instead, serve a `config.json` with that project's `supabaseUrl`
 and `supabaseAnonKey`.
@@ -43,7 +44,7 @@ offers no Google Books source (a button that can only fail is worse than none). 
 
 | To enable | Set | Notes |
 | :--- | :--- | :--- |
-| Google sign-in | `STACK_GOOGLE_SIGNIN=true`, `STACK_GOOGLE_CLIENT_ID`, `STACK_GOOGLE_CLIENT_SECRET` | In your Google Cloud OAuth client, authorize the redirect `<STACK_PUBLIC_URL>/auth/v1/callback` (default `http://localhost:4200/auth/v1/callback`; `http://localhost` is allowed). The switch must be explicit: the auth server fails to start on an empty boolean. This also installs the trigger that copies a Google user into the book API's database (`ENABLE_AUTH_SYNC_WEBHOOK`, on by default with Google sign-in). If you change `WEB_PORT`, `STACK_PUBLIC_URL` follows it |
+| Google sign-in | `STACK_GOOGLE_SIGNIN=true`, `STACK_GOOGLE_CLIENT_ID`, `STACK_GOOGLE_CLIENT_SECRET` | In your Google Cloud OAuth client, authorize the redirect `<STACK_PUBLIC_URL>/auth/v1/callback` (default `http://localhost:4200/auth/v1/callback`; `http://localhost` is allowed). The switch must be explicit: the auth server fails to start on an empty boolean. Set `STACK_EMAIL_AUTOCONFIRM=false` and `COMPOSE_PROFILES=mail` too: with Google on, the auth server only starts if new accounts confirm their email. This also installs the trigger that copies a Google user into the book API's database (`ENABLE_AUTH_SYNC_WEBHOOK`, on by default with Google sign-in). If you change `WEB_PORT`, `STACK_PUBLIC_URL` follows it |
 | Google Books | `GOOGLE_BOOKS_API_KEY` | A free key from the Google Cloud console (Books API). Without one Google answers every request with HTTP 429, "Quota exceeded" |
 
 The mobile app has the same Google button. Its build property `GOOGLE_SIGN_IN` (in `local.properties` or the environment)

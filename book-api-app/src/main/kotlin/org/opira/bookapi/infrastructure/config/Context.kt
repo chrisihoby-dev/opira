@@ -30,7 +30,7 @@ fun Application.configureContext(
 
     dependencies {
         infrastructureModule(config)
-        userModule(signupHandler, userSearcher)
+        userModule(config.autoConfirmEmail, signupHandler, userSearcher)
         bookModule(config)
     }
 

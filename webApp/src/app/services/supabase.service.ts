@@ -70,6 +70,12 @@ export class SupabaseService {
     return data;
   }
 
+  /** Mails the confirmation link of a sign-up again. The auth server allows it once a minute. */
+  async resendConfirmation(email: string): Promise<void> {
+    const {error} = await this.requireClient().auth.resend({type: 'signup', email});
+    if (error) throw error;
+  }
+
   async signOut() {
     const client = this.requireClient();
     const { error } = await client.auth.signOut();

@@ -96,6 +96,10 @@ export class UserEditComponent {
     disabled(fields.roles, {
       when: () => !this.isAdmin,
     });
+    // The book API ignores the email of a user's own profile: only an admin moves an account to another address.
+    disabled(fields.email, {
+      when: () => !this.isEditingOtherUser(),
+    });
   });
 
   // UI state variables
@@ -229,7 +233,6 @@ export class UserEditComponent {
       // Normal user (or admin) updating their OWN profile
       const payload: UpdateProfilePayload = {
         username: formVal.username,
-        email: formVal.email,
         firstName: formVal.firstName,
         lastName: formVal.lastName,
         phoneNumber: formVal.phoneNumber,

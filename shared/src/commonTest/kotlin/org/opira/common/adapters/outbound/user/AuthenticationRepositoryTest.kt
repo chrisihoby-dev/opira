@@ -25,6 +25,10 @@ private const val REQUEST_TIMEOUT_MS = 10_000L
 private const val GOTRUE_INVALID_CREDENTIALS =
     """{"code":400,"error_code":"invalid_credentials","msg":"Invalid login credentials"}"""
 
+/** What it answers to the right password of an account whose email is not confirmed. */
+private const val GOTRUE_EMAIL_NOT_CONFIRMED =
+    """{"code":400,"error_code":"email_not_confirmed","msg":"Email not confirmed"}"""
+
 /**
  * A real [SupabaseClient] whose HTTP engine is a [MockEngine]: the adapter goes through Supabase's own request and error
  * handling, and only the network is replaced. Sessions stay in memory, so no test touches the machine's settings.
@@ -77,6 +81,15 @@ class AuthenticationRepositoryTest : BehaviorSpec({
             Then("the message stays generic and both fields are blamed, so it never reveals whether the account exists") {
                 error.messageErrors shouldBe listOf(INVALID_CREDENTIALS_MESSAGE)
                 error.source shouldBe LoginErrorSource.BOTH
+            }
+        }
+
+        When("it says that the email is not confirmed yet, which it does only after the right password") {
+            val error = loginAgainst { jsonAnswer(GOTRUE_EMAIL_NOT_CONFIRMED, HttpStatusCode.BadRequest) }
+
+            Then("the user is told what to do, and no field is blamed") {
+                error.messageErrors shouldBe listOf("Your email is not confirmed yet. Open the link we sent you, then log in.")
+                error.source shouldBe LoginErrorSource.GENERIC
             }
         }
 
