@@ -56,13 +56,12 @@ class UserService(
         userSearchUseCase.findUserByUsername(username).toApiBaseResponse(username)
 
     /**
-     * Updates an existing user's profile. Roles are strictly excluded.
+     * Updates an existing user's profile. Roles and the email are strictly excluded: only an admin changes those.
      */
     suspend fun updateClientProfile(userId: String, payload: UpdateProfilePayload): ApiSingleResponse {
         val validationData = StandardUpdateUserCommand(
             userId = userId,
             username = payload.username,
-            email = payload.email,
             lastName = payload.lastName,
             firstName = payload.firstName,
             phoneNumber = payload.phoneNumber,

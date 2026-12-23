@@ -21,9 +21,9 @@ export interface RegistrationPayload {
   userId: string;
 }
 
+/** What a user may change in their own profile. The email is not part of it: only an admin changes it. */
 export interface UpdateProfilePayload {
   username?: string;
-  email?: string;
   lastName?: string;
   firstName?: string;
   phoneNumber?: string;
@@ -32,5 +32,6 @@ export interface UpdateProfilePayload {
 }
 
 export interface AdminUpdateUserPayload extends UpdateProfilePayload {
+  email?: string;
   roles?: string[];
 }

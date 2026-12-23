@@ -6,6 +6,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.plugins.timeout
 import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.http.HttpMethod
+import io.ktor.http.URLProtocol
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import kotlin.time.Duration.Companion.milliseconds
@@ -27,6 +28,8 @@ class NotificationClient(
     private val appScope: CoroutineScope,
     // The app scope runs on Main; the WebSocket loop runs here instead. A test can pass its own.
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /** Whether the stream is opened over WSS: Ktor opens it over WS unless told, even when the API is HTTPS. */
+    private val secure: Boolean = false,
 ) {
     private val logger = Logger.withTag("NotificationClient")
     private var job: Job? = null
@@ -63,7 +66,10 @@ class NotificationClient(
                     httpClient.webSocket(
                         method = HttpMethod.Get,
                         path = "/notifications/stream",
-                        request = { timeout { socketTimeoutMillis = STREAM_SILENCE_LIMIT_MS } }
+                        request = {
+                            if (secure) url.protocol = URLProtocol.WSS
+                            timeout { socketTimeoutMillis = STREAM_SILENCE_LIMIT_MS }
+                        }
                     ) {
                         logger.i { "WebSocket connected successfully." }
                         isConnected.value = true

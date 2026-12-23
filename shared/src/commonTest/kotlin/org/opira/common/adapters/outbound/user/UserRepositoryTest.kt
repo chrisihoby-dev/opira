@@ -11,6 +11,7 @@ import io.ktor.http.content.TextContent
 import org.opira.common.adapters.outbound.user.dtos.ApiError
 import org.opira.common.adapters.outbound.user.dtos.ApiFieldError
 import org.opira.common.adapters.outbound.user.dtos.ApiSingleResponse
+import org.opira.common.adapters.outbound.user.dtos.ApiSignupSuccess
 import org.opira.common.adapters.outbound.user.dtos.ApiSuccess
 import org.opira.common.adapters.outbound.user.dtos.UpdateNotificationSettingsPayload
 import org.opira.common.adapters.outbound.user.dtos.UpdateProfilePayload
@@ -29,6 +30,7 @@ import org.opira.user.domain.core.UniquenessCheckError
 import org.opira.user.domain.core.UniquenessCheckResult
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserFieldErrorSource
+import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.domain.core.UserRegistration
 import org.opira.user.domain.core.UserUpdateError
 import org.opira.user.domain.core.UserUpdateSuccess
@@ -98,6 +100,23 @@ class UserRepositoryTest : BehaviorSpec({
             }
         }
 
+        When("the backend refuses the checks because there were too many") {
+            val repository = repositoryAnswering(ApiError(429, listOf("wait")), HttpStatusCode.TooManyRequests)
+
+            Then("neither the e-mail nor the username is taken for free") {
+                repository.doesEmailExist("bob@example.org") shouldBe UniquenessCheckError("wait", tooManyChecks = true)
+                repository.doesUsernameExist("bob") shouldBe UniquenessCheckError("wait", tooManyChecks = true)
+            }
+        }
+
+        When("the backend fails to check") {
+            val repository = repositoryAnswering(ApiError(500, listOf("broken")), HttpStatusCode.InternalServerError)
+
+            Then("it is an error, but not a refusal") {
+                repository.doesEmailExist("bob@example.org") shouldBe UniquenessCheckError("broken")
+            }
+        }
+
         When("the e-mail check cannot reach the backend") {
             val result = repositoryFailing("offline").doesEmailExist("bob@example.org")
 
@@ -154,6 +173,17 @@ class UserRepositoryTest : BehaviorSpec({
                 body.contains("\"username\"") shouldBe true
                 body.contains("\"email\"") shouldBe true
                 body.contains("roles") shouldBe false
+            }
+        }
+
+        When("the backend accepts it, but the email must be confirmed") {
+            val repository = repositoryAnswering(ApiSignupSuccess("created", emailConfirmationRequired = true))
+            val result = repository.signUpUser(user)
+            val signup = createSignupHandler(repository)(user.email, "alice", "Secret123!", emptyList())
+
+            Then("the registration and the sign-up handler both say so") {
+                result shouldBe user.copy(emailConfirmationRequired = true)
+                signup.shouldBeInstanceOf<SignupSuccess>().emailConfirmationRequired shouldBe true
             }
         }
 

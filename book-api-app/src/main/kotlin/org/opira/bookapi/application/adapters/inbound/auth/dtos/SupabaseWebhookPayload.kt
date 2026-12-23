@@ -21,6 +21,9 @@ data class SupabaseAuthRecord(
     /** When the auth server confirmed the email; null until it has. */
     @SerialName("email_confirmed_at")
     val emailConfirmedAt: String? = null,
+    /** When the auth server last mailed a confirmation link; null when it never asked the owner to confirm. */
+    @SerialName("confirmation_sent_at")
+    val confirmationSentAt: String? = null,
     @SerialName("raw_user_meta_data")
     val rawUserMetaData: Map<String, JsonElement>? = null,
     @SerialName("raw_app_meta_data")

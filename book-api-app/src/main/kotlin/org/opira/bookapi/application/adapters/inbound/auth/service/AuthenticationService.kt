@@ -6,12 +6,14 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.opira.bookapi.application.adapters.inbound.auth.dtos.SupabaseWebhookPayload
 import org.opira.common.adapters.outbound.user.dtos.ApiError
 import org.opira.common.adapters.outbound.user.dtos.ApiFieldError
+import org.opira.common.adapters.outbound.user.dtos.ApiSignupSuccess
 import org.opira.common.adapters.outbound.user.dtos.ApiSingleResponse
 import org.opira.common.adapters.outbound.user.dtos.ApiSuccess
 import org.opira.common.adapters.outbound.user.dtos.RegistrationPayload
 import org.opira.user.application.ports.inbound.auth.RevokeTokenUseCase
 import org.opira.user.application.ports.inbound.auth.UserSignupUseCase
 import org.opira.user.application.ports.inbound.auth.UserUpdateUseCase
+import org.opira.user.domain.core.ConfirmEmailCommand
 import org.opira.user.domain.core.RevokeTokenCommand
 import org.opira.user.domain.core.RevokeTokenError
 import org.opira.user.domain.core.RevokeTokenSuccess
@@ -42,16 +44,12 @@ class AuthenticationService(
      * Registers a new client given a [registrationPayload].
      *
      * On validation errors returns an [ApiFieldError] with HTTP 400 code;
-     * on success returns an [ApiSuccess] with a confirmation message.
+     * on success returns an [ApiSignupSuccess], which says whether the email must still be confirmed.
      */
     suspend fun signUpClient(registrationPayload: RegistrationPayload): ApiSingleResponse {
+        (val username, val email, val password) = registrationPayload
         val userRegistrationResponse = userSignupUseCase(
-            StandardSignupCommand(
-                username = registrationPayload.username,
-                email = registrationPayload.email,
-                roles = listOf(DEFAULT_ROLE),
-                password = registrationPayload.password
-            )
+            StandardSignupCommand(username = username, email = email, roles = listOf(DEFAULT_ROLE), password = password)
         )
         return when (userRegistrationResponse) {
             is SignupError -> ApiFieldError(
@@ -60,7 +58,10 @@ class AuthenticationService(
                 fieldErrors = userRegistrationResponse.fieldErrors.mapKeys { it.key.name.lowercase() }
             )
 
-            is SignupSuccess -> ApiSuccess("Client created successfully")
+            is SignupSuccess -> ApiSignupSuccess(
+                successMessage = "Client created successfully",
+                emailConfirmationRequired = userRegistrationResponse.emailConfirmationRequired
+            )
         }
     }
 
@@ -95,6 +96,11 @@ class AuthenticationService(
             EVENT_INSERT -> processAuthInsert(payload)
             EVENT_UPDATE -> processAuthUpdate(payload)
         }
+    }
+
+    /** Records that the owner of an account made by email confirmed the address. */
+    suspend fun recordConfirmedEmail(userId: String) {
+        userUpdateUseCase(ConfirmEmailCommand(userId))
     }
 
     private suspend fun processAuthInsert(payload: SupabaseWebhookPayload) {

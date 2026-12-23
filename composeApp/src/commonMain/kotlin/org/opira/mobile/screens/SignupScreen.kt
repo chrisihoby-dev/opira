@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import compose.icons.FeatherIcons
@@ -96,155 +97,199 @@ fun SignupScreen(
             },
         )
     }) { paddingValues ->
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(Dimens.lg)
-                .verticalScroll(rememberScrollState())
-                .testTag("signup_scroll"),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Top,
-        ) {
-            Image(
-                painter = painterResource(Res.drawable.opira_logo),
-                contentDescription = "Opira logo",
-                modifier = Modifier.size(LOGO_SIZE_DP.dp),
+        val confirmationSentTo = uiState.confirmationSentTo
+        if (confirmationSentTo != null) {
+            CheckYourEmail(
+                address = confirmationSentTo,
+                onLogin = { navController.navigate(Login) },
+                modifier = Modifier.padding(paddingValues),
             )
-            Spacer(modifier = Modifier.height(Dimens.xs))
-            Text(
-                text = "Join Opira",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = "Create your account to explore and download books",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(modifier = Modifier.height(Dimens.lg))
-
-            uiState.formError?.let {
-                FieldErrorMessage(it)
-                Spacer(modifier = Modifier.height(Dimens.md))
-            }
-
-            AppCard(modifier = Modifier.fillMaxWidth()) {
-                ProfileInputField(
-                    value = uiState.username,
-                    onValueChange = { signupViewModel.onIntent(SignupIntent.UpdateUsername(it)) },
-                    label = "Username",
-                    icon = FeatherIcons.User,
-                    modifier = Modifier
-                        .testTag("signup_username")
-                        .onFocusChanged { signupViewModel.onIntent(SignupIntent.UsernameFocusChanged(it.isFocused)) },
-                    config = ProfileInputFieldConfig(
-                        imeAction = ImeAction.Next,
-                        isError = uiState.usernameError != null,
-                        errorMessage = uiState.usernameError,
-                        keyboardActions = KeyboardActions(
-                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                        ),
-                    ),
-                )
-
-                Spacer(modifier = Modifier.height(Dimens.md))
-
-                ProfileInputField(
-                    value = uiState.email,
-                    onValueChange = { signupViewModel.onIntent(SignupIntent.UpdateEmail(it)) },
-                    label = "Email address",
-                    icon = FeatherIcons.Mail,
-                    modifier = Modifier
-                        .testTag("signup_email")
-                        .onFocusChanged { signupViewModel.onIntent(SignupIntent.EmailFocusChanged(it.isFocused)) },
-                    config = ProfileInputFieldConfig(
-                        keyboardType = KeyboardType.Email,
-                        imeAction = ImeAction.Next,
-                        isError = uiState.emailError != null,
-                        errorMessage = uiState.emailError,
-                        keyboardActions = KeyboardActions(
-                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                        ),
-                    ),
-                )
-
-                Spacer(modifier = Modifier.height(Dimens.md))
-
-                PasswordInputField(
-                    value = uiState.password,
-                    onValueChange = { signupViewModel.onIntent(SignupIntent.UpdatePassword(it)) },
-                    label = "Password",
-                    icon = FeatherIcons.Lock,
-                    hidden = uiState.hidePwd,
-                    onToggleHidden = { signupViewModel.onIntent(SignupIntent.TogglePasswordVisibility) },
-                    onDone = { signupViewModel.onIntent(SignupIntent.SubmitSignup) },
-                    modifier = Modifier.testTag("signup_password"),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(Dimens.lg))
-
-            Button(
-                onClick = { signupViewModel.onIntent(SignupIntent.SubmitSignup) },
+        } else {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(Dimens.buttonHeight)
-                    .testTag("signup_continue"),
-                enabled = !uiState.isLoading,
-                shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(),
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(Dimens.lg)
+                    .verticalScroll(rememberScrollState())
+                    .testTag("signup_scroll"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Top,
             ) {
-                Text("Sign up", style = MaterialTheme.typography.labelLarge)
-            }
-
-            Spacer(modifier = Modifier.height(Dimens.md))
-
-            if (uiState.googleSignInEnabled) {
-                Text(
-                    "Or continue with",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Image(
+                    painter = painterResource(Res.drawable.opira_logo),
+                    contentDescription = "Opira logo",
+                    modifier = Modifier.size(LOGO_SIZE_DP.dp),
                 )
-                Spacer(modifier = Modifier.height(Dimens.md))
-
-                OutlinedButton(
-                    onClick = { signupViewModel.onIntent(SignupIntent.SubmitSsoLogin(OAuthProviderType.GOOGLE)) },
-                    modifier = Modifier.fillMaxWidth().height(Dimens.buttonHeight),
-                    enabled = !uiState.isLoading,
-                    shape = MaterialTheme.shapes.medium,
-                ) {
-                    Image(
-                        painter = painterResource(Res.drawable.ic_google),
-                        contentDescription = "Google",
-                        modifier = Modifier.size(Dimens.iconSizeSmall),
-                    )
-                    Spacer(modifier = Modifier.width(Dimens.xs))
-                    Text("Google")
-                }
-            }
-
-            Spacer(modifier = Modifier.height(Dimens.lg))
-
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Spacer(modifier = Modifier.height(Dimens.xs))
                 Text(
-                    "Already have an account? ",
+                    text = "Join Opira",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "Create your account to explore and download books",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                TextButton(
-                    onClick = { navController.navigate(Login) },
-                    modifier = Modifier.testTag("login_button"),
-                ) {
-                    Text(
-                        text = "Login",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
+
+                Spacer(modifier = Modifier.height(Dimens.lg))
+
+                (uiState.formError ?: uiState.checkError)?.let {
+                    FieldErrorMessage(it)
+                    Spacer(modifier = Modifier.height(Dimens.md))
+                }
+
+                AppCard(modifier = Modifier.fillMaxWidth()) {
+                    ProfileInputField(
+                        value = uiState.username,
+                        onValueChange = { signupViewModel.onIntent(SignupIntent.UpdateUsername(it)) },
+                        label = "Username",
+                        icon = FeatherIcons.User,
+                        modifier = Modifier
+                            .testTag("signup_username")
+                            .onFocusChanged { signupViewModel.onIntent(SignupIntent.UsernameFocusChanged(it.isFocused)) },
+                        config = ProfileInputFieldConfig(
+                            imeAction = ImeAction.Next,
+                            isError = uiState.usernameError != null,
+                            errorMessage = uiState.usernameError,
+                            keyboardActions = KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                            ),
+                        ),
+                    )
+
+                    Spacer(modifier = Modifier.height(Dimens.md))
+
+                    ProfileInputField(
+                        value = uiState.email,
+                        onValueChange = { signupViewModel.onIntent(SignupIntent.UpdateEmail(it)) },
+                        label = "Email address",
+                        icon = FeatherIcons.Mail,
+                        modifier = Modifier
+                            .testTag("signup_email")
+                            .onFocusChanged { signupViewModel.onIntent(SignupIntent.EmailFocusChanged(it.isFocused)) },
+                        config = ProfileInputFieldConfig(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Next,
+                            isError = uiState.emailError != null,
+                            errorMessage = uiState.emailError,
+                            keyboardActions = KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                            ),
+                        ),
+                    )
+
+                    Spacer(modifier = Modifier.height(Dimens.md))
+
+                    PasswordInputField(
+                        value = uiState.password,
+                        onValueChange = { signupViewModel.onIntent(SignupIntent.UpdatePassword(it)) },
+                        label = "Password",
+                        icon = FeatherIcons.Lock,
+                        hidden = uiState.hidePwd,
+                        onToggleHidden = { signupViewModel.onIntent(SignupIntent.TogglePasswordVisibility) },
+                        onDone = { signupViewModel.onIntent(SignupIntent.SubmitSignup) },
+                        modifier = Modifier.testTag("signup_password"),
                     )
                 }
+
+                Spacer(modifier = Modifier.height(Dimens.lg))
+
+                Button(
+                    onClick = { signupViewModel.onIntent(SignupIntent.SubmitSignup) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(Dimens.buttonHeight)
+                        .testTag("signup_continue"),
+                    enabled = !uiState.isLoading,
+                    shape = MaterialTheme.shapes.medium,
+                    colors = ButtonDefaults.buttonColors(),
+                ) {
+                    Text("Sign up", style = MaterialTheme.typography.labelLarge)
+                }
+
+                Spacer(modifier = Modifier.height(Dimens.md))
+
+                if (uiState.googleSignInEnabled) {
+                    Text(
+                        "Or continue with",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(Dimens.md))
+
+                    OutlinedButton(
+                        onClick = { signupViewModel.onIntent(SignupIntent.SubmitSsoLogin(OAuthProviderType.GOOGLE)) },
+                        modifier = Modifier.fillMaxWidth().height(Dimens.buttonHeight),
+                        enabled = !uiState.isLoading,
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        Image(
+                            painter = painterResource(Res.drawable.ic_google),
+                            contentDescription = "Google",
+                            modifier = Modifier.size(Dimens.iconSizeSmall),
+                        )
+                        Spacer(modifier = Modifier.width(Dimens.xs))
+                        Text("Google")
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(Dimens.lg))
+
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                    Text(
+                        "Already have an account? ",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(
+                        onClick = { navController.navigate(Login) },
+                        modifier = Modifier.testTag("login_button"),
+                    ) {
+                        Text(
+                            text = "Login",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
             }
+        }
+    }
+}
+
+/** What the screen shows once the sign-up is accepted, when the account opens only after its email is confirmed. */
+@Composable
+private fun CheckYourEmail(address: String, onLogin: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(Dimens.lg)
+            .testTag("signup_check_email"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(FeatherIcons.Mail, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(modifier = Modifier.height(Dimens.md))
+        Text(
+            text = "Check your email",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(modifier = Modifier.height(Dimens.xs))
+        Text(
+            text = "We sent a link to $address. Open it to confirm the address, then log in.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(Dimens.lg))
+        Button(
+            onClick = onLogin,
+            modifier = Modifier.fillMaxWidth().height(Dimens.buttonHeight),
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            Text("Go to login", style = MaterialTheme.typography.labelLarge)
         }
     }
 }

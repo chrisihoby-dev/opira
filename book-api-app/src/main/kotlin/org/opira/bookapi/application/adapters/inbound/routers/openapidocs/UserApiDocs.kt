@@ -9,7 +9,7 @@ import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.http.HttpStatusCode.Companion.Unauthorized
 import org.opira.common.adapters.outbound.user.dtos.ApiError
 import org.opira.common.adapters.outbound.user.dtos.ApiFieldError
-import org.opira.common.adapters.outbound.user.dtos.ApiSuccess
+import org.opira.common.adapters.outbound.user.dtos.ApiSignupSuccess
 import org.opira.common.adapters.outbound.user.dtos.RegistrationPayload
 import org.opira.common.adapters.outbound.user.dtos.UserDto
 import org.opira.common.adapters.outbound.user.dtos.UserSearchPagedResponse
@@ -200,10 +200,10 @@ fun RouteConfig.registrationDoc() {
     response {
         OK to {
             description = "User creation success"
-            body<ApiSuccess> {
+            body<ApiSignupSuccess> {
                 example("user creation success example") {
-                    description = "Creation success response"
-                    value = ApiSuccess("Client created successfully")
+                    description = "Creation success response. The account opens once its email is confirmed, if required"
+                    value = ApiSignupSuccess("Client created successfully", emailConfirmationRequired = true)
                 }
             }
         }
@@ -222,6 +222,7 @@ fun RouteConfig.registrationDoc() {
                 }
             }
         }
+        tooManyAttempts()
         InternalServerError to {
             body<ApiError> {
                 example(INTERNAL_SERVER_ERROR_EXAMPLE) {
@@ -284,7 +285,7 @@ private fun ResponsesConfig.buildOkPair() {
  */
 fun RouteConfig.userUpdateDoc() {
     summary = "Update user profile"
-    description = "Updates the authenticated user's profile data."
+    description = "Updates the authenticated user's profile data. The email is not part of it: only an admin changes it."
     securitySchemeNames("JwtBearer")
     request {
         body<UpdateProfilePayload> {
@@ -293,7 +294,6 @@ fun RouteConfig.userUpdateDoc() {
                 description = "User update content"
                 value = UpdateProfilePayload(
                     username = "new-username",
-                    email = "new-email@example.com",
                     lastName = "NewName",
                     firstName = "NewFirstName",
                     phoneNumber = "987654321",
@@ -314,7 +314,7 @@ fun RouteConfig.userUpdateDoc() {
                         errorMessages = listOf("Validation failed"),
                         fieldErrors = mapOf(
                             "USERNAME" to listOf("User name cannot be null, empty or blank"),
-                            "MAIL" to listOf("Invalid email format")
+                            "EMAIL" to listOf("Invalid email format")
                         )
                     )
                 }

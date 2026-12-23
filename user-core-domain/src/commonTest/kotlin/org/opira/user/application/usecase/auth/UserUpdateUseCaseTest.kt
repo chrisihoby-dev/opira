@@ -4,10 +4,12 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
+import org.opira.user.application.ports.outbound.auth.EmailVerificationMarker
 import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
 import org.opira.user.application.ports.outbound.search.UserFinder
 import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
+import org.opira.user.domain.core.ConfirmEmailCommand
 import org.opira.user.domain.core.RegistrationError
 import org.opira.user.domain.core.UniquenessCheckResult
 import org.opira.user.domain.core.User
@@ -169,7 +171,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 val result = executeUpdate(userFinder, persistUser, syncUserAuth, validationData)
 
                 result.shouldBeInstanceOf<UserUpdateError> {
-                    it.messageErrors shouldBe listOf("auth server unreachable")
+                    it.messageErrors shouldBe listOf("The profile could not be saved. Try again later.")
                 }
                 persisted.map { it.email } shouldBe listOf("new@example.com", "old@example.com")
             }
@@ -308,13 +310,55 @@ class UserUpdateUseCaseTest : BehaviorSpec({
 
     Given("an SSO update whose sync fails") {
         val ssoData = SsoUpdateUserCommand(userId = "uid-123", email = "sso.updated@example.com")
-        val syncSsoUser = SsoUserSyncer { error("email already used") }
+        val syncSsoUser = SsoUserSyncer { error("database unreachable") }
 
         When("ssoUpdateUser is executed") {
             val result = ssoUpdateUser(syncSsoUser = syncSsoUser, command = ssoData)
 
-            Then("it answers with the failure's message") {
-                result shouldBe UserUpdateError(messageErrors = listOf("email already used"))
+            Then("it answers with the failure, without its cause") {
+                result shouldBe UserUpdateError(listOf("The profile could not be saved. Try again later."))
+            }
+        }
+    }
+
+    Given("a user who confirmed their email") {
+        val command = ConfirmEmailCommand("uid-123")
+        val storedUser = UserEntity(
+            userId = "uid-123", email = "reader@example.com", username = "reader", roles = listOf("user"),
+        )
+
+        When("the user is stored") {
+            val marked = mutableListOf<String>()
+            val result = confirmEmail(
+                markEmailVerified = EmailVerificationMarker { userId ->
+                    marked += userId
+                    storedUser
+                },
+                command = command,
+            )
+
+            Then("the email of that user is marked, and the answer is the user as stored") {
+                marked shouldBe listOf("uid-123")
+                result shouldBe UserUpdateSuccess(storedUser)
+            }
+        }
+
+        When("no such user is stored") {
+            val result = confirmEmail(markEmailVerified = EmailVerificationMarker { null }, command = command)
+
+            Then("it says so") {
+                result shouldBe UserUpdateError(listOf("User with id uid-123 not found"))
+            }
+        }
+
+        When("the store fails") {
+            val result = confirmEmail(
+                markEmailVerified = EmailVerificationMarker { error("database unreachable") },
+                command = command,
+            )
+
+            Then("it answers with the failure, without its cause") {
+                result shouldBe UserUpdateError(listOf("The profile could not be saved. Try again later."))
             }
         }
     }

@@ -2,10 +2,12 @@ package org.opira.bookapi.application.adapters.outbound.auth
 
 import arrow.core.raise.catch
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthErrorCode
 import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.exceptions.NotFoundRestException
+import io.ktor.http.HttpStatusCode.Companion.InternalServerError
 import io.ktor.util.logging.error
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
@@ -23,23 +25,58 @@ import org.slf4j.LoggerFactory.getLogger
 /**
  * Outbound adapter delegating user sign-up to Supabase Admin API.
  *
- * Provides a minimal abstraction returning domain-level signup responses
- * ([SignupSuccess] or [SignupError]) while confirming the email immediately.
+ * Provides a minimal abstraction returning domain-level signup responses ([SignupSuccess] or [SignupError]).
+ *
+ * @property autoConfirmEmail whether a sign-up counts as confirmed at once, without a mail. It must say the same as the
+ * auth server's own setting, and be off when Google sign-in is on: the auth server links a Google sign-in to the account
+ * that has the same email, so an address nobody proved is theirs would give the account away.
  */
-class SupabaseAuthRepository(private val supabase: SupabaseClient) {
+class SupabaseAuthRepository(
+    private val supabase: SupabaseClient,
+    private val autoConfirmEmail: Boolean,
+) {
     private val logger = getLogger(SupabaseAuthRepository::class.java)
 
     /**
-     * Creates a user with [email], [password] and [roles] using Supabase Admin endpoints.
-     *
-     * On success, marks the email as confirmed and returns [SignupSuccess]; otherwise wraps
-     * the error message into [SignupError].
+     * Creates the account of someone signing up. Unless [autoConfirmEmail] is on, the auth server then mails them a link
+     * and the account opens only once they follow it.
      */
     suspend fun signUp(email: String, username: String, password: String, roles: List<String>): SignupBaseResponse =
+        when (val created = createAccount(email, username, password, roles, confirmed = autoConfirmEmail)) {
+            is SignupSuccess if !autoConfirmEmail -> {
+                mailConfirmationLink(email)
+                created.copy(emailConfirmationRequired = true)
+            }
+            else -> created
+        }
+
+    /** Creates an account the operator vouches for, such as the bootstrap admin: confirmed at once, without a mail. */
+    suspend fun createConfirmedAccount(
+        email: String,
+        username: String,
+        password: String,
+        roles: List<String>
+    ): SignupBaseResponse = createAccount(email, username, password, roles, confirmed = true)
+
+    /** An account created through the admin endpoints gets no mail by itself, so its first one is asked for here. */
+    private suspend fun mailConfirmationLink(email: String) =
+        catch({ supabase.auth.resendEmail(OtpType.Email.SIGNUP, email) }) { error ->
+            // The account stands, unconfirmed: its owner can ask for the mail again on the login page.
+            logger.warn("The confirmation mail of a new account could not be sent: {}", error.message)
+        }
+
+    private suspend fun createAccount(
+        email: String,
+        username: String,
+        password: String,
+        roles: List<String>,
+        confirmed: Boolean
+    ): SignupBaseResponse =
         catch({
             val createdUser = supabase.auth.admin.createUserWithEmail {
                 this.email = email
                 this.password = password
+                autoConfirm = confirmed
                 appMetadata = buildJsonObject {
                     putJsonArray("roles") {
                         roles.forEach { add(it) }
@@ -49,12 +86,10 @@ class SupabaseAuthRepository(private val supabase: SupabaseClient) {
                     put("username", username)
                 }
             }
-            supabase.auth.admin.updateUserById(createdUser.id) {
-                emailConfirm = true
-            }
             SignupSuccess(createdUser.id, email)
         }) { error ->
-            SignupError(listOf(error.message ?: "Unknown error"))
+            logger.error("The auth server did not create an account", error)
+            SignupError(listOf(error.refusalOr("The account could not be created. Try again later.")))
         }
 
     /**
@@ -75,8 +110,15 @@ class SupabaseAuthRepository(private val supabase: SupabaseClient) {
             user
         }) { exception ->
             logger.error(exception)
-            RegistrationError(listOf(exception.message ?: "Unknown error when updating Supabase user"))
+            RegistrationError(listOf(exception.refusalOr("The account could not be updated. Try again later.")))
         }
+
+    /**
+     * The reason the auth server gives for a refusal, such as an address already used, or [otherwise] when it failed or could
+     * not be reached. Never the message of the exception: it also holds the internal address and the request.
+     */
+    private fun Throwable.refusalOr(otherwise: String): String =
+        if (this is AuthRestException && statusCode < InternalServerError.value) errorDescription else otherwise
 
     private fun buildUserJsonObject(newUser: UserEntity): JsonObject = buildJsonObject {
         put("username", newUser.username.orEmpty())

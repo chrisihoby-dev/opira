@@ -44,7 +44,6 @@ import org.opira.bookapi.application.adapters.outbound.persistence.model.BrutBoo
 import org.slf4j.LoggerFactory
 
 private const val INFRA_ERROR = "Infra error"
-private const val UNKNOWN_ERROR = "Unknown error"
 private const val SOURCE_SCRAP = "SCRAP"
 private const val SOURCE_API = "API"
 private const val PAGE_PARSING_ERROR_TYPE = "PAGE_PARSING_ERROR"
@@ -95,7 +94,8 @@ class MongoCollectedBookRepository(database: MongoDatabase) {
     } catch (e: CancellationException) {
         throw e
     } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-        GenericExternalError(INFRA_ERROR, e.message ?: UNKNOWN_ERROR)
+        logger.error("Error searching erroneous books", e)
+        GenericExternalError(INFRA_ERROR)
     }
 
     private suspend fun findErroneousBooksInternal(

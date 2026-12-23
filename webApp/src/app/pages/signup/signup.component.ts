@@ -24,6 +24,9 @@ export class SignupComponent {
   readonly oauthLoading = signal<'google' | null>(null);
   readonly submitted = signal<boolean>(false);
 
+  /** The address a confirmation link was mailed to; the page then says so instead of showing the form. */
+  readonly confirmationSentTo = signal<string | null>(null);
+
   /** Off when the auth server has no Google provider: the button would only fail (as on the login page). */
   readonly googleSignInEnabled = environment.googleSignInEnabled;
 
@@ -74,9 +77,13 @@ export class SignupComponent {
     this.loading.set(true);
     const {email: emailVal, password, username} = this.signupModel();
     try {
-      await lastValueFrom(
+      const result = await lastValueFrom(
         this.authService.signUp(emailVal, password, username.trim() || undefined),
       );
+      if (result.emailConfirmationRequired) {
+        this.confirmationSentTo.set(emailVal);
+        return;
+      }
       await this.router.navigateByUrl('/home');
     } catch (err: unknown) {
       this.errorMsg.set(this.extractErrorMessage(err, 'Sign up failed'));

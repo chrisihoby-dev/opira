@@ -5,6 +5,7 @@ import io.github.smiley4.ktoropenapi.config.AuthScheme.BEARER
 import io.github.smiley4.ktoropenapi.config.AuthType.HTTP
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
+import io.ktor.server.plugins.ratelimit.RateLimitRouteSelector
 
 /**
  * Opira's version, from this module's jar manifest (the root build writes it from gradle.properties), or "development"
@@ -14,6 +15,8 @@ private val apiVersion: String = AppConfig::class.java.`package`?.implementation
 
 fun Application.configureFrameworks(config: AppConfig) {
     install(OpenApi) {
+        // Otherwise the name of the limit becomes part of the documented path.
+        ignoredRouteSelectors = setOf(RateLimitRouteSelector::class)
         info {
             title = "Opira Book API"
             version = apiVersion

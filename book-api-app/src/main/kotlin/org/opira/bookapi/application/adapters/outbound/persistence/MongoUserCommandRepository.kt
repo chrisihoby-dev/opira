@@ -96,6 +96,14 @@ class MongoUserCommandRepository(database: MongoDatabase) {
         return checkNotNull(stored) { "Storing SSO user ${sync.userId} returned no document" }.toUserEntity()
     }
 
+    /** Marks the email of the user [userId] as verified and returns the user, or `null` when it is not stored. */
+    suspend fun markEmailVerified(userId: String): UserEntity? =
+        usersCollection.findOneAndUpdate(
+            eq(MongoUser::authUserId.name, userId),
+            set(MongoUser::emailVerified.name, true),
+            FindOneAndUpdateOptions().returnDocument(ReturnDocument.AFTER)
+        )?.toUserEntity()
+
     /**
      * Deletes all users.
      */

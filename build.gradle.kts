@@ -294,6 +294,7 @@ abstract class KoverAreaSummary : DefaultTask() {
             add(rule)
             add(total.console(width))
             add("Floor: $floor%  |  margin: $marginText points  |  $status")
+            add(NOT_COUNTED)
             add("")
         }
         logger.lifecycle(lines.joinToString("\n"))
@@ -306,7 +307,7 @@ abstract class KoverAreaSummary : DefaultTask() {
             rows.forEach { add("| ${it.label} | ${it.lines.grouped()} | ${it.covered.grouped()} | ${it.percentText()} |") }
             add("| **Total** | **${total.lines.grouped()}** | **${total.covered.grouped()}** | **${total.percentText()}** |")
             add("")
-            add("Floor **$floor%**, margin **$marginText points**: **$status**.")
+            add("Floor **$floor%**, margin **$marginText points**: **$status**. $NOT_COUNTED")
             add("")
         }
         markdownReport.get().asFile.apply { parentFile.mkdirs() }.writeText(markdown.joinToString("\n"))
@@ -329,6 +330,9 @@ abstract class KoverAreaSummary : DefaultTask() {
 
     private companion object {
         const val OTHER_AREA = "other"
+
+        // The Kover filters below leave the package org.opira.mobile out.
+        const val NOT_COUNTED = "Not counted: the mobile app's screens and view models (composeApp)."
         const val AREA_HEADER = "Area"
         const val BAR_WIDTH = 20
         const val COUNT_WIDTH = 8

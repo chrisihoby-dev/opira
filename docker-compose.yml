@@ -111,12 +111,31 @@ services:
       retries: 20
       start_period: 5s
 
+  # Catches the mails of the auth server and shows them at http://localhost:8025: nothing leaves this machine. Only with
+  # COMPOSE_PROFILES=mail, for when sign-ups must confirm their address (STACK_EMAIL_AUTOCONFIRM=false).
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    profiles: [mail]
+    restart: unless-stopped
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+    ports:
+      # Always this machine only, never STACK_BIND: whoever can read these mails can confirm any address.
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    networks:
+      - opira-net
+
   supabase-auth:
     image: supabase/gotrue:v2.198.0
+    # Refuses Google sign-in together with auto-confirm, warns when confirmation mails cannot be sent, then starts the
+    # auth server.
+    command: ["sh", "/opira/auth-start.sh"]
     restart: unless-stopped
     depends_on:
       supabase-db:
         condition: service_healthy
+    volumes:
+      - ./docker/supabase/auth-start.sh:/opira/auth-start.sh:ro
     environment:
       GOTRUE_API_HOST: 0.0.0.0
       GOTRUE_API_PORT: 9999
@@ -132,7 +151,6 @@ services:
       GOTRUE_JWT_SECRET: ${STACK_JWT_SECRET:-opira-demo-only-jwt-secret-never-use-outside-localhost}
       # Only compared as text by the backends (common-jvm `supabaseIssuer`): it must equal SUPABASE_DOMAIN + /auth/v1.
       GOTRUE_JWT_ISSUER: http://supabase-gateway:8000/auth/v1
-      # No SMTP in the demo: sign-ups are confirmed at once. Other OAuth providers are off.
       # Where a sign-in may send the user back to: the web app, and the mobile app's callback.
       GOTRUE_URI_ALLOW_LIST: ${STACK_PUBLIC_URL:-http://localhost:${WEB_PORT:-4200}}/**,opira://login-callback
       # Google sign-in is OFF unless STACK_GOOGLE_SIGNIN=true, together with the client id and secret of your own
@@ -143,7 +161,18 @@ services:
       GOTRUE_EXTERNAL_GOOGLE_SECRET: ${STACK_GOOGLE_CLIENT_SECRET:-}
       GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${STACK_PUBLIC_URL:-http://localhost:${WEB_PORT:-4200}}/auth/v1/callback
       GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
-      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      # true: a sign-up is confirmed at once and no mail is sent. Must be false with Google sign-in (auth-start.sh).
+      GOTRUE_MAILER_AUTOCONFIRM: ${STACK_EMAIL_AUTOCONFIRM:-true}
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify
+      GOTRUE_SMTP_HOST: ${STACK_SMTP_HOST:-mailpit}
+      GOTRUE_SMTP_PORT: ${STACK_SMTP_PORT:-1025}
+      GOTRUE_SMTP_USER: ${STACK_SMTP_USER:-}
+      GOTRUE_SMTP_PASS: ${STACK_SMTP_PASSWORD:-}
+      GOTRUE_SMTP_ADMIN_EMAIL: ${STACK_SMTP_SENDER:-no-reply@opira.example}
+      GOTRUE_SMTP_SENDER_NAME: Opira
+      # Mails an hour, for everybody together. Empty: auth-start.sh chooses, by the mail server.
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: ${STACK_EMAILS_PER_HOUR:-}
       GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
       GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
     networks:
@@ -193,7 +222,7 @@ services:
   # The paths the Supabase SDKs expect (/auth/v1, /storage/v1). Backends call it directly; browsers and the mobile app
   # go through the web app's nginx.
   supabase-gateway:
-    image: nginx:alpine
+    image: nginx:1.31-alpine
     restart: unless-stopped
     volumes:
       - ./docker/supabase/gateway.conf:/etc/nginx/conf.d/default.conf:ro
@@ -225,8 +254,10 @@ services:
       SERVICE_ROLE_KEY: ${STACK_SERVICE_ROLE_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtZGVtbyIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjo0MTAyNDQ0ODAwfQ.N2Igc9BftmeWP5cjvYSjVHCdSAFSemeZrFdsvagnhSU}
       SCRAPER_MAIL: ${STACK_SCRAPER_MAIL:-scraper@example.com}
       SCRAPER_PASSWORD: ${STACK_SCRAPER_PASSWORD:-opira-demo-only-scraper-password}
-      # An OAuth user is copied into the book API's database by this trigger: on with Google sign-in, unless set otherwise.
-      ENABLE_AUTH_SYNC_WEBHOOK: ${ENABLE_AUTH_SYNC_WEBHOOK:-${STACK_GOOGLE_SIGNIN:-false}}
+      GOOGLE_SIGNIN: ${STACK_GOOGLE_SIGNIN:-false}
+      EMAIL_AUTOCONFIRM: ${STACK_EMAIL_AUTOCONFIRM:-true}
+      # Tells the book API about Google users and confirmed addresses. Empty: on with Google sign-in or confirmation mails.
+      ENABLE_AUTH_SYNC_WEBHOOK: ${ENABLE_AUTH_SYNC_WEBHOOK:-}
       AUTH_SYNC_WEBHOOK_URL: http://book-api:8083/api/v1/webhooks/auth-sync
       AUTH_SYNC_WEBHOOK_SECRET: ${STACK_WEBHOOK_SECRET:-opira-demo-only-webhook-secret}
     volumes:
@@ -258,6 +289,7 @@ services:
       SUPABASE_SERVICE_ROLE: ${STACK_SERVICE_ROLE_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIiwiaXNzIjoic3VwYWJhc2UtZGVtbyIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjo0MTAyNDQ0ODAwfQ.N2Igc9BftmeWP5cjvYSjVHCdSAFSemeZrFdsvagnhSU}
       SUPABASE_SIGNING_SECRET: ${STACK_JWT_SECRET:-opira-demo-only-jwt-secret-never-use-outside-localhost}
       SUPABASE_WEBHOOK_SECRET: ${STACK_WEBHOOK_SECRET:-opira-demo-only-webhook-secret}
+      SUPABASE_EMAIL_AUTOCONFIRM: ${STACK_EMAIL_AUTOCONFIRM:-true}
       GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_MODEL: ${OPENROUTER_MODEL:-deepseek/deepseek-chat-v3-0324}
@@ -267,7 +299,10 @@ services:
       FIX_DAILY_CAP: ${FIX_DAILY_CAP:-500}
       FIX_CACHE_TTL_MINUTES: ${FIX_CACHE_TTL_MINUTES:-10}
       FIREBASE_SERVICE_ACCOUNT_JSON: ${FIREBASE_SERVICE_ACCOUNT_JSON:-}
-      APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-http://localhost,http://localhost:80,http://localhost:4200,http://localhost:8080,http://localhost:8081,http://localhost:8083,http://127.0.0.1:80,http://127.0.0.1:4200}
+      # The web container passes on its visitors' addresses: without this, they would all share one allowance of sign-ups.
+      APP_TRUSTED_PROXY: web-app
+      ACCOUNT_RATE_LIMIT_PER_MINUTE: ${ACCOUNT_RATE_LIMIT_PER_MINUTE:-20}
+      APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-${STACK_PUBLIC_URL:-http://localhost:${WEB_PORT:-4200}},http://localhost:${WEB_PORT:-4200},http://127.0.0.1:${WEB_PORT:-4200},http://localhost,http://localhost:80,http://localhost:4200,http://localhost:8080,http://localhost:8081,http://localhost:8083,http://127.0.0.1:80,http://127.0.0.1:4200}
       OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
       # A fresh stack starts with about 35 public-domain books (book-api-app/src/main/resources/seed/catalog.json), saved once
       # per database through the validated save path. Set to false for an empty catalogue.
@@ -318,7 +353,7 @@ services:
       SCRAPER_MAIL: ${STACK_SCRAPER_MAIL:-scraper@example.com}
       SCRAPER_PASSWORD: ${STACK_SCRAPER_PASSWORD:-opira-demo-only-scraper-password}
       GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
-      APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-http://localhost,http://localhost:80,http://localhost:4200,http://localhost:8080,http://localhost:8081,http://localhost:8083,http://127.0.0.1:80,http://127.0.0.1:4200}
+      APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-${STACK_PUBLIC_URL:-http://localhost:${WEB_PORT:-4200}},http://localhost:${WEB_PORT:-4200},http://127.0.0.1:${WEB_PORT:-4200},http://localhost,http://localhost:80,http://localhost:4200,http://localhost:8080,http://localhost:8081,http://localhost:8083,http://127.0.0.1:80,http://127.0.0.1:4200}
       OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
     ports:
       - "${STACK_BIND:-127.0.0.1}:8081:8081"
@@ -345,6 +380,7 @@ services:
       # value means off: `${KEY:+true}` is "true" only while KEY is set.
       GOOGLE_SIGNIN_ENABLED: ${STACK_GOOGLE_SIGNIN:-false}
       GOOGLE_BOOKS_ENABLED: ${GOOGLE_BOOKS_API_KEY:+true}
+      ACCOUNT_RATE_LIMIT_PER_MINUTE: ${ACCOUNT_RATE_LIMIT_PER_MINUTE:-20}
     ports:
       - "${STACK_BIND:-127.0.0.1}:${WEB_PORT:-4200}:80"
     networks:

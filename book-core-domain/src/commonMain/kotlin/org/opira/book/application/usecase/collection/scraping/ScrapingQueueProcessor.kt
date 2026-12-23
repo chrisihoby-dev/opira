@@ -14,7 +14,9 @@ import org.opira.book.application.ports.outbound.collection.observer.ScrapingEng
 import org.opira.book.application.ports.outbound.collection.scraping.UrlToScrapedItemConverter
 import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
 import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.domain.model.book.model.ProcessReportModel
+import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
+import org.opira.book.application.usecase.collection.session.stillOwnsSession
+import org.opira.book.application.usecase.utils.notStoredPauseReason
 import org.opira.book.domain.model.book.scraped.BookInfo.ApiBookInfo
 import org.opira.book.domain.model.book.scraped.BookInfo.ScrapedBookInfo
 import org.opira.book.domain.model.book.scraped.CollectedBookInfos
@@ -55,18 +57,19 @@ private val ACTIVE_STATUSES = setOf(
  * and handles fatal error transitions by pausing the session safely.
  *
  * @param sessionId The identifier of the collection session.
+ * @param workerId The worker that holds the lease of the session; the loop stops once it no longer does.
  */
 context(
     statePorts: ScrapingStatePorts,
     executionPorts: ScrapingExecutionPorts,
     engineObserver: ScrapingEngineObserver
 )
-suspend fun processScrapingQueue(sessionId: String) {
+suspend fun processScrapingQueue(sessionId: String, workerId: String) {
     logger.i { "Starting queue processing for session $sessionId" }
 
     while (true) {
         val shouldContinue = catch({
-            processNextBatch(sessionId)
+            processNextBatch(sessionId, workerId)
         }) { error ->
             logger.e(error) { "Fatal error processing session $sessionId." }
             pauseAndStop(sessionId, "Fatal error: ${error.message ?: error::class.simpleName}")
@@ -87,10 +90,14 @@ context(
     executionPorts: ScrapingExecutionPorts,
     engineObserver: ScrapingEngineObserver
 )
-private suspend fun processNextBatch(sessionId: String): Boolean {
+private suspend fun processNextBatch(sessionId: String, workerId: String): Boolean {
     val session = statePorts.sessionRepository.getSession(sessionId)
     if (session !is WebScrape || session.status !in ACTIVE_STATUSES) {
         logger.i { "Stopping queue processing for session $sessionId because status is ${session?.status}" }
+        return false
+    }
+    if (!stillOwnsSession(sessionId, workerId, leases = statePorts.leaseManager)) {
+        logger.w { "Worker $workerId lost session $sessionId. Leaving its queue to the worker that has it now." }
         return false
     }
 
@@ -98,7 +105,7 @@ private suspend fun processNextBatch(sessionId: String): Boolean {
     return if (pending.isEmpty()) {
         handleEmptyQueue(session)
     } else {
-        handleBatchScraping(session, pending)
+        handleBatchScraping(session, pending, workerId)
     }
 }
 
@@ -142,7 +149,7 @@ context(
     executionPorts: ScrapingExecutionPorts,
     engineObserver: ScrapingEngineObserver
 )
-private suspend fun handleBatchScraping(session: WebScrape, pending: List<ScrapeUrl>): Boolean {
+private suspend fun handleBatchScraping(session: WebScrape, pending: List<ScrapeUrl>, workerId: String): Boolean {
     // Atomic: if the session was paused (or failed) since the loop read it, keep that status, hand the batch back and stop.
     if (session.status == HARVESTED &&
         !statePorts.sessionRepository.compareAndSetStatus(session.id, expected = HARVESTED, newStatus = IN_PROGRESS)
@@ -163,8 +170,13 @@ private suspend fun handleBatchScraping(session: WebScrape, pending: List<Scrape
         }
     } catch (cancelled: CancellationException) {
         // Paused or shut down mid-batch: hand back every item not yet stored, scraped or not, so a resume does not
-        // skip it.
-        withContext(NonCancellable) { statePorts.queueRepository.revertProcessingItems(session.id) }
+        // skip it. Not after losing the session: the items in flight are then those of the worker that took it over, and that
+        // worker already returned this batch.
+        withContext(NonCancellable) {
+            if (stillOwnsSession(session.id, workerId, leases = statePorts.leaseManager)) {
+                statePorts.queueRepository.revertProcessingItems(session.id)
+            }
+        }
         throw cancelled
     }
 }
@@ -182,7 +194,7 @@ context(
     statePorts: ScrapingStatePorts,
     engineObserver: ScrapingEngineObserver
 )
-private suspend fun pauseAndStop(sessionId: String, reason: String): Boolean {
+internal suspend fun pauseAndStop(sessionId: String, reason: String): Boolean {
     if (statePorts.sessionRepository.compareAndPause(sessionId, expectedAnyOf = PAUSABLE_STATUSES, pauseReason = reason)) {
         engineObserver.onSessionPaused(sessionId)
     } else {
@@ -213,10 +225,15 @@ private suspend fun executeScrapingAndIntegration(
         }
     }
 
-    val report = if (scrapedResults.isNotEmpty()) {
-        executionPorts.bookStorer(scrapedResults)
-    } else {
-        ProcessReportModel()
+    val report = when (val outcome = executionPorts.bookStorer(scrapedResults)) {
+        is StoreOutcome.Stored -> outcome.report
+        is StoreOutcome.NotStored -> {
+            // Nothing was saved, the refused and failed URLs neither: the whole batch is collected again on a resume, and
+            // counted then.
+            logger.w { "Session ${session.id}: batch of ${pending.size} URLs not stored (${outcome.reason}). Returning it to PENDING." }
+            pending.forEach { statePorts.queueRepository.updateItemStatus(it.id, PENDING, null) }
+            return pauseAndStop(session.id, notStoredPauseReason(scrapedResults.count { it is CollectedBook }, outcome.reason))
+        }
     }
 
     // A book is done only once stored. Until this line it stays PROCESSING, so a stop or a crash mid-batch hands it

@@ -8,8 +8,12 @@ import arrow.resilience.Schedule
 import arrow.resilience.retry
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode.Companion.Forbidden
@@ -21,6 +25,7 @@ import kotlin.time.Duration.Companion.seconds
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchQuery
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
+import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult.FatalError.GenericError
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult.FatalError.RateLimitExceeded
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult.FatalError.Unauthorized as FatalUnauthorized
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult.PageError
@@ -29,6 +34,9 @@ import org.opira.scrapapi.scraper.adapters.outbound.shared.volumeToCollectedBook
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import org.opira.scrapapi.scraper.adapters.outbound.shared.stopOnCancellation
+
+/** Google reads the key from this header too. In the address, it would be in the log line and the trace of every request. */
+private const val API_KEY_HEADER = "X-Goog-Api-Key"
 
 private const val OFFSET = 10
 private const val SERVER_ERROR_STATUS = 500
@@ -110,14 +118,14 @@ class ResilientGoogleApiBooksPageFetcher(
     private suspend fun executeRequestWithRetry(query: ApiFetchQuery.LabelValueIndexedQuery): HttpResponse = retrySchedule.retry {
         val response = httpClient.get(url) {
             expectSuccess = false
+            if (apiKey.isNotBlank()) {
+                header(API_KEY_HEADER, apiKey)
+            }
             url {
                 parameters.append("q", "${query.searchLabel}:${query.searchValue}")
                 parameters.append("maxResults", "10")
                 parameters.append("printType", "BOOKS")
                 parameters.append("projection", "FULL")
-                if (apiKey.isNotBlank()) {
-                    parameters.append("key", apiKey)
-                }
                 parameters.append("startIndex", (query.pageIndex * OFFSET).toString())
             }
         }
@@ -176,6 +184,11 @@ class ResilientGoogleApiBooksPageFetcher(
         }
     }
 
+    /**
+     * No answer after the retries: Google is down or too slow, not the page wrong, so the session pauses and a resume
+     * asks for the page again. The message is shown to the user and never repeats the error's own text, which can hold
+     * the request address.
+     */
     private fun handleFailure(error: Throwable, pageIndex: Int): ApiFetchResult {
         if (error is ExecutionRejected) {
             val rejectionMsg = "Google Books API Circuit Breaker is OPEN. Fail-fast active."
@@ -184,7 +197,11 @@ class ResilientGoogleApiBooksPageFetcher(
         }
 
         logger.error("All $API_RETRY_MAX_ATTEMPTS retry attempts exhausted for Google API request at page index $pageIndex: ${error.message}", error)
-        val msg = error.message ?: "Unknown error"
-        return PageError(msg)
+        return when (error) {
+            is TransientGoogleApiException -> GenericError("Google Books kept failing (${error.statusCode})")
+            is HttpRequestTimeoutException, is SocketTimeoutException, is ConnectTimeoutException ->
+                GenericError("Google Books did not answer in time")
+            else -> GenericError("Google Books could not be reached (${error::class.simpleName})")
+        }
     }
 }

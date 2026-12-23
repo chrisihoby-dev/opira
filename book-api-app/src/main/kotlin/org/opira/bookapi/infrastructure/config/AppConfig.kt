@@ -12,6 +12,7 @@ private const val DEFAULT_LOOKUP_TIMEOUT_SECONDS = 8L
 private const val DEFAULT_FIX_RATE_LIMIT_PER_MINUTE = 10
 private const val DEFAULT_FIX_DAILY_CAP = 500
 private const val DEFAULT_FIX_CACHE_TTL_MINUTES = 10L
+private const val DEFAULT_ACCOUNT_RATE_LIMIT_PER_MINUTE = 20
 private const val DEFAULT_STORAGE_BUCKET = "images"
 private const val DEFAULT_COVER_FOLDER = "books-cover"
 private const val DEFAULT_COVER_COPY_TIMEOUT_SECONDS = 10L
@@ -46,6 +47,10 @@ private fun ApplicationConfig.text(path: String, default: String): String =
 private fun ApplicationConfig.positiveLong(path: String, default: Long): Long =
     propertyOrNull(path)?.getString()?.toLongOrNull()?.takeIf { it > 0 } ?: default
 
+/** As [positiveLong], for a setting read as an [Int]. */
+private fun ApplicationConfig.positiveInt(path: String, default: Int): Int =
+    propertyOrNull(path)?.getString()?.toIntOrNull()?.takeIf { it > 0 } ?: default
+
 data class AppConfig(
     val openRouterApiKey: String,
     val openRouterModel: String,
@@ -57,9 +62,15 @@ data class AppConfig(
     val fixRateLimitPerMinute: Int,
     val fixDailyCap: Int,
     val fixCacheTtlMinutes: Long,
+    /** Sign-ups and account checks one address may ask for in a minute. */
+    val accountRateLimitPerMinute: Int = DEFAULT_ACCOUNT_RATE_LIMIT_PER_MINUTE,
+    /** Host name of the reverse proxy in front of the API, blank for none (see `configureAccountRequestLimit`). */
+    val trustedProxy: String = EMPTY_STRING,
     val databaseEndpoint: String,
     val supabaseDomain: String,
     val supabaseServiceRoleKey: String,
+    /** Whether a sign-up counts as confirmed at once, without a mail (see `SupabaseAuthRepository`). */
+    val autoConfirmEmail: Boolean = false,
     /** The public Storage bucket covers are stored in, and the folder inside it. */
     val storageBucket: String = DEFAULT_STORAGE_BUCKET,
     val coverFolder: String = DEFAULT_COVER_FOLDER,
@@ -91,9 +102,13 @@ data class AppConfig(
                 fixDailyCap = config.propertyOrNull("fix.dailyCap")?.getString()?.toIntOrNull() ?: DEFAULT_FIX_DAILY_CAP,
                 fixCacheTtlMinutes = config.propertyOrNull("fix.cacheTtlMinutes")?.getString()?.toLongOrNull()
                     ?: DEFAULT_FIX_CACHE_TTL_MINUTES,
+                accountRateLimitPerMinute =
+                    config.positiveInt("accounts.rateLimitPerMinute", DEFAULT_ACCOUNT_RATE_LIMIT_PER_MINUTE),
+                trustedProxy = config.text("http.trustedProxy", EMPTY_STRING),
                 databaseEndpoint = config.property("database.endpoint").getString(),
                 supabaseDomain = config.propertyOrNull("supabase.domain")?.getString() ?: EMPTY_STRING,
                 supabaseServiceRoleKey = config.propertyOrNull("supabase.auth.serviceRole")?.getString() ?: EMPTY_STRING,
+                autoConfirmEmail = config.flag("supabase.auth.autoConfirmEmail"),
                 storageBucket = config.text("supabase.storage.bucket-name", DEFAULT_STORAGE_BUCKET),
                 coverFolder = config.text("supabase.storage.books-image-folder", DEFAULT_COVER_FOLDER),
                 coverCopySources = parseCoverSources(config.text("cover-copy.sources", EMPTY_STRING)),

@@ -1,6 +1,7 @@
 package org.opira.user.application.usecase.search
 
 import arrow.core.raise.catch
+import co.touchlab.kermit.Logger
 import org.opira.user.application.ports.outbound.search.UserFinder
 import org.opira.user.domain.core.EmailFound
 import org.opira.user.domain.core.EmailNotFound
@@ -10,26 +11,34 @@ import org.opira.user.domain.core.SearchResponse
 import org.opira.user.domain.core.UsernameFound
 import org.opira.user.domain.core.UsernameNotFound
 
+private val logger = Logger.withTag("UserSearchUseCase")
+
+/** The cause goes to the log only: a database error names the internal server, and these searches are public. */
+private fun searchFailed(cause: Throwable): SearchResponse {
+    logger.e(cause) { "A user search failed" }
+    return SearchInfraError("The user search failed. Try again later.")
+}
+
 class UserSearchUseCase(private val userFinder: UserFinder) {
     suspend fun findUserById(id: String): SearchResponse =
         catch({
             userFinder.findUserById(id) ?: IdNotFound
         }) {
-            return SearchInfraError(it.message.orEmpty())
+            searchFailed(it)
         }
 
     suspend fun findUserByEmail(email: String): SearchResponse =
         catch({
             userFinder.findUserByEmail(email) ?: EmailNotFound
         }) {
-            return SearchInfraError(it.message.orEmpty())
+            searchFailed(it)
         }
 
     suspend fun findUserByUsername(username: String): SearchResponse =
         catch({
             userFinder.findUserByUsername(username) ?: UsernameNotFound
         }) {
-            return SearchInfraError(it.message.orEmpty())
+            searchFailed(it)
         }
 
     suspend fun doesUsernameExist(username: String): SearchResponse =
@@ -40,7 +49,7 @@ class UserSearchUseCase(private val userFinder: UserFinder) {
                 UsernameNotFound
             }
         }) {
-            return SearchInfraError(it.message.orEmpty())
+            searchFailed(it)
         }
 
     suspend fun doesEmailExist(email: String): SearchResponse =
@@ -51,6 +60,6 @@ class UserSearchUseCase(private val userFinder: UserFinder) {
                 EmailNotFound
             }
         }) {
-            return SearchInfraError(it.message.orEmpty())
+            searchFailed(it)
         }
 }

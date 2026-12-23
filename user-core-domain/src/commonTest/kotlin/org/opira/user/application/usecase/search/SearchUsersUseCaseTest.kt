@@ -49,16 +49,15 @@ class SearchUsersUseCaseTest : BehaviorSpec({
         }
 
         When("the searcher throws an Exception") {
-            val exceptionMessage = "Network timeout"
-            val mockSearcher = UserSearcher { _, _, _ -> error(exceptionMessage) }
+            val mockSearcher = UserSearcher { _, _, _ -> error("Timed out on server mongo:27017") }
             val useCase = SearchUsersUseCase(mockSearcher)
 
             val result = useCase.execute("crash")
 
-            Then("it should catch the exception and return a UserSearchError") {
+            Then("it should catch the exception and return a UserSearchError that does not repeat it") {
                 result.shouldBeInstanceOf<UserSearchError>()
                 result.message shouldBe "An unexpected error occurred while searching for users"
-                result.cause shouldBe exceptionMessage
+                result.cause shouldBe null
             }
         }
 

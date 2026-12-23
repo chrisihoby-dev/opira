@@ -1,10 +1,5 @@
 package org.opira.scrapapi.scraper.infrastructure.config
 
-import io.ktor.client.plugins.resources.post
-import io.ktor.client.request.setBody
-import io.ktor.client.call.body
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
 import io.ktor.server.plugins.di.DependencyRegistry
 import io.ktor.server.plugins.di.DependencyResolver
 import io.ktor.server.plugins.di.resolve
@@ -23,13 +18,13 @@ import org.opira.book.application.ports.outbound.collection.session.SessionRunti
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.domain.model.book.scraped.PAUSABLE_STATUSES
 import org.opira.book.domain.model.book.scraped.toPauseMessage
-import org.opira.common.routes.BookProcessing.CollectedBooksIntegration
 import org.opira.scrapapi.scraper.adapters.inbound.collection.strategy.scraping.ScrapingCollectionStrategy
 import org.opira.scrapapi.scraper.adapters.outbound.bookstoscrape.BooksToScrapeCatalogHarvester
 import org.opira.scrapapi.scraper.adapters.outbound.bookstoscrape.createBooksToScrapeScopedUrlConverter
 import org.opira.scrapapi.scraper.adapters.outbound.bookstoscrape.createBooksToScrapeTargetCheck
 import org.opira.scrapapi.scraper.adapters.outbound.bookstoscrape.createBooksToScrapeUrlFinder
 import org.opira.scrapapi.scraper.adapters.outbound.shared.CollectedBookCollector
+import org.opira.scrapapi.scraper.adapters.outbound.shared.integrationPost
 import org.opira.scrapapi.scraper.adapters.outbound.shared.telemetry.withSpan
 import org.opira.scrapapi.scraper.application.ports.outbound.catalog.CollectionTargetCheck
 import org.slf4j.Logger
@@ -42,12 +37,7 @@ private const val QUALIFIER_BOOKS_TO_SCRAPE = "books-to-scrape"
 
 fun DependencyRegistry.scrapingCollectionModule(config: AppConfig) {
     provide<CollectedBookStorer>(QUALIFIER_SCRAP) {
-        CollectedBookCollector(authenticatedClient = resolve()) { dtos ->
-            post(CollectedBooksIntegration(source = "SCRAP")) {
-                contentType(ContentType.Application.Json)
-                setBody(dtos)
-            }.body()
-        }
+        CollectedBookCollector(authenticatedClient = resolve(), executeIntegrationPost = integrationPost("SCRAP"))
     }
 
     // Scraping given addresses (the "Retry Scrape" button) must use the scraper of each address's site: a page read

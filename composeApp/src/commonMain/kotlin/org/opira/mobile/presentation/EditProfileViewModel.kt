@@ -20,7 +20,6 @@ import org.opira.mobile.services.PictureUploadException
 import org.opira.mobile.services.ProfilePictureUploader
 import org.opira.user.domain.core.UserFieldErrorSource
 import org.opira.user.domain.core.UserFieldErrorSource.ADDRESS
-import org.opira.user.domain.core.UserFieldErrorSource.EMAIL
 import org.opira.user.domain.core.UserFieldErrorSource.FIRSTNAME
 import org.opira.user.domain.core.UserFieldErrorSource.LASTNAME
 import org.opira.user.domain.core.UserFieldErrorSource.PHONE_NUMBER
@@ -34,8 +33,8 @@ data class EditProfileUiState(
     val firstNameError: String? = null,
     val lastName: String = "",
     val lastNameError: String? = null,
+    /** Shown, never edited: only an admin changes it. */
     val email: String = "",
-    val emailError: String? = null,
     val username: String = "",
     val usernameError: String? = null,
     val phoneNumber: String = "",
@@ -50,7 +49,6 @@ data class EditProfileUiState(
 sealed interface EditProfileIntent {
     data class UpdateFirstName(val value: String) : EditProfileIntent
     data class UpdateLastName(val value: String) : EditProfileIntent
-    data class UpdateEmail(val value: String) : EditProfileIntent
     data class UpdateUsername(val value: String) : EditProfileIntent
     data class UpdatePhoneNumber(val value: String) : EditProfileIntent
     data class UpdateAddress(val value: String) : EditProfileIntent
@@ -101,7 +99,6 @@ class EditProfileViewModel(
         when (intent) {
             is EditProfileIntent.UpdateFirstName -> updateFirstName(intent.value)
             is EditProfileIntent.UpdateLastName -> updateLastName(intent.value)
-            is EditProfileIntent.UpdateEmail -> updateEmail(intent.value)
             is EditProfileIntent.UpdateUsername -> updateUsername(intent.value)
             is EditProfileIntent.UpdatePhoneNumber -> updatePhoneNumber(intent.value)
             is EditProfileIntent.UpdateAddress -> updateAddress(intent.value)
@@ -112,7 +109,6 @@ class EditProfileViewModel(
 
     fun updateFirstName(value: String) = uiState.update { it.copy(firstName = value) }
     fun updateLastName(value: String) = uiState.update { it.copy(lastName = value) }
-    fun updateEmail(value: String) = uiState.update { it.copy(email = value) }
     fun updateUsername(value: String) = uiState.update { it.copy(username = value) }
     fun updatePhoneNumber(value: String) = uiState.update { it.copy(phoneNumber = value) }
     fun updateAddress(value: String) = uiState.update { it.copy(address = value) }
@@ -125,7 +121,6 @@ class EditProfileViewModel(
                 errorMessage = null,
                 firstNameError = null,
                 lastNameError = null,
-                emailError = null,
                 usernameError = null,
                 phoneNumberError = null,
                 addressError = null,
@@ -162,14 +157,13 @@ class EditProfileViewModel(
     }
 
     private fun buildPayload(pictureUrl: String?): UpdateProfilePayload {
-        val current = uiState.value
+        (val username, val lastName, val firstName, val phoneNumber, val address) = uiState.value
         return UpdateProfilePayload(
-            username = current.username.ifBlank { null },
-            email = current.email.ifBlank { null },
-            lastName = current.lastName.ifBlank { null },
-            firstName = current.firstName.ifBlank { null },
-            phoneNumber = current.phoneNumber.ifBlank { null },
-            address = current.address.ifBlank { null },
+            username = username.ifBlank { null },
+            lastName = lastName.ifBlank { null },
+            firstName = firstName.ifBlank { null },
+            phoneNumber = phoneNumber.ifBlank { null },
+            address = address.ifBlank { null },
             picture = pictureUrl,
         )
     }
@@ -193,7 +187,6 @@ class EditProfileViewModel(
             when (field) {
                 FIRSTNAME -> state.copy(firstNameError = error)
                 LASTNAME -> state.copy(lastNameError = error)
-                EMAIL -> state.copy(emailError = error)
                 USERNAME -> state.copy(usernameError = error)
                 PHONE_NUMBER -> state.copy(phoneNumberError = error)
                 ADDRESS -> state.copy(addressError = error)

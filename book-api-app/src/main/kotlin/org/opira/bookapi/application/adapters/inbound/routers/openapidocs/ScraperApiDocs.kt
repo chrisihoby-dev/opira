@@ -5,6 +5,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode.Companion.BadRequest
 import io.ktor.http.HttpStatusCode.Companion.InternalServerError
 import io.ktor.http.HttpStatusCode.Companion.PayloadTooLarge
+import io.ktor.http.HttpStatusCode.Companion.ServiceUnavailable
 import io.ktor.http.HttpStatusCode.Companion.TooManyRequests
 import io.ktor.http.HttpStatusCode.Companion.UnprocessableEntity
 import io.ktor.http.HttpStatusCode.Companion.NotFound
@@ -20,6 +21,7 @@ import org.opira.common.adapters.outbound.book.dtos.BookDto
 import org.opira.common.adapters.outbound.book.dtos.BookSummaryDto
 import org.opira.common.adapters.outbound.book.dtos.BookSearchErrorDto
 import org.opira.common.adapters.outbound.book.dtos.BookSearchResponse
+import org.opira.common.adapters.outbound.user.dtos.ApiError
 import org.opira.common.adapters.outbound.book.dtos.ErroneousBookSearchResponse
 import org.opira.common.dtos.AiFixFieldOrigin
 import org.opira.common.dtos.AiFixResponse
@@ -442,7 +444,7 @@ fun RouteConfig.bookSearchDoc() {
                     description = "Example of error response when search fails"
                     value = BookSearchErrorDto(
                         error = "External API error",
-                        cause = "Connection timeout while connecting to book database"
+                        cause = ""
                     )
                 }
             }
@@ -533,7 +535,7 @@ fun RouteConfig.erroneousBookSearchDoc() {
                     description = "Example of error response when search fails"
                     value = BookSearchErrorDto(
                         error = "External API error",
-                        cause = "Connection timeout while connecting to book database"
+                        cause = ""
                     )
                 }
             }
@@ -609,6 +611,10 @@ fun RouteConfig.collectedBooksIntegrationDoc() {
                     )
                 }
             }
+        }
+        ServiceUnavailable to {
+            description = "The valid books could not be saved. Send the batch again: a book sent twice is stored once."
+            body<ApiError>()
         }
 
         InternalServerError to {

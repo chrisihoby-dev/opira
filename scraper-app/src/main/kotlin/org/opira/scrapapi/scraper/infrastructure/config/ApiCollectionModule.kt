@@ -1,16 +1,12 @@
 package org.opira.scrapapi.scraper.infrastructure.config
 
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
-import io.ktor.client.plugins.resources.post
-import io.ktor.client.request.setBody
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.http.ContentType
-import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.plugins.di.DependencyRegistry
 import io.ktor.server.plugins.di.resolve
@@ -29,13 +25,13 @@ import org.opira.book.domain.model.book.scraped.DataSource
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
-import org.opira.common.routes.BookProcessing.CollectedBooksIntegration
 import org.opira.scrapapi.scraper.adapters.inbound.collection.strategy.api.ApiCollectionStrategy
 import org.opira.scrapapi.scraper.adapters.outbound.crossref.ResilientCrossrefApiBooksPageFetcher
 import org.opira.scrapapi.scraper.adapters.outbound.google.ResilientGoogleApiBooksPageFetcher
 import org.opira.common.extensions.CRAWLER_USER_AGENT
 import org.opira.scrapapi.scraper.adapters.outbound.gutendex.ResilientGutendexApiBooksPageFetcher
 import org.opira.scrapapi.scraper.adapters.outbound.shared.CollectedBookCollector
+import org.opira.scrapapi.scraper.adapters.outbound.shared.integrationPost
 import org.opira.scrapapi.scraper.adapters.outbound.shared.CompositeApiBooksPageFetcher
 import org.opira.scrapapi.scraper.adapters.outbound.shared.telemetry.withSpan
 
@@ -61,12 +57,7 @@ private const val QUALIFIER_API = "api"
 
 fun DependencyRegistry.apiCollectionModule(config: AppConfig) {
     provide<CollectedBookStorer>(QUALIFIER_API) {
-        CollectedBookCollector(authenticatedClient = resolve()) { dtos ->
-            post(CollectedBooksIntegration(source = "API")) {
-                contentType(ContentType.Application.Json)
-                setBody(dtos)
-            }.body()
-        }
+        CollectedBookCollector(authenticatedClient = resolve(), executeIntegrationPost = integrationPost("API"))
     }
 
     provide<ApiBooksPageFetcher> {

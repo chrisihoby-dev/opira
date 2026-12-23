@@ -19,7 +19,7 @@ import org.opira.common.routes.BookProcessing.CollectedBooksIntegration
  * - POST `/process/collected-books` with query parameter `source` and body [List] of [org.opira.common.dtos.CollectedBookDto] →
  *   triggers integration for collected books. Responds with an [org.opira.bookapi.application.adapters.inbound.collection.service.dtos.IntegrationProcessReport].
  *
- * Returns 200 OK with the execution report.
+ * Returns 200 OK with the execution report, or 503 when the valid books could not be saved and the batch must be sent again.
  *
  * @param integrationProcessService Service orchestrating the processing and validation of raw collected books.
  */

@@ -5,6 +5,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.bookapi.application.adapters.inbound.auth.service.AuthenticationService
 import org.opira.common.adapters.outbound.user.dtos.ApiError
+import org.opira.common.adapters.outbound.user.dtos.ApiSignupSuccess
 import org.opira.common.adapters.outbound.user.dtos.ApiSuccess
 import org.opira.user.application.ports.inbound.auth.RevokeTokenUseCase
 import org.opira.user.application.ports.inbound.auth.UserSignupUseCase
@@ -92,28 +93,38 @@ class AuthenticationServiceTest : BehaviorSpec({
 
     Given("an AuthenticationService handling sign up") {
         var capturedCommand: StandardSignupCommand? = null
+        var confirmationRequired = false
         val signupUseCase = UserSignupUseCase { command ->
             if (command is StandardSignupCommand) {
                 capturedCommand = command
             }
-            SignupSuccess(userId = "new-id", email = "test@example.com")
+            SignupSuccess(userId = "new-id", email = "test@example.com", emailConfirmationRequired = confirmationRequired)
         }
         val dummyUpdate = UserUpdateUseCase { error("Not needed") }
         val dummyRevoke = RevokeTokenUseCase { error("Not needed") }
         val service = AuthenticationService(signupUseCase, dummyUpdate, dummyRevoke)
+        val signupPayload = RegistrationPayload(
+            username = "testuser",
+            email = "test@example.com",
+            password = "password123",
+            userId = "new-id"
+        )
 
         When("signUpClient is called with a RegistrationPayload") {
-            val payload = RegistrationPayload(
-                username = "testuser",
-                email = "test@example.com",
-                password = "password123",
-                userId = "new-id"
-            )
-            val response = service.signUpClient(payload)
+            val response = service.signUpClient(signupPayload)
 
-            Then("it forces role to be 'user' and returns ApiSuccess") {
-                response.shouldBeInstanceOf<ApiSuccess>()
+            Then("it forces role to be 'user' and says that nothing is left to confirm") {
+                response shouldBe ApiSignupSuccess("Client created successfully", emailConfirmationRequired = false)
                 capturedCommand?.roles shouldBe listOf("user")
+            }
+        }
+
+        When("the auth server wants the email confirmed") {
+            confirmationRequired = true
+            val response = service.signUpClient(signupPayload)
+
+            Then("the client is told so") {
+                response shouldBe ApiSignupSuccess("Client created successfully", emailConfirmationRequired = true)
             }
         }
     }

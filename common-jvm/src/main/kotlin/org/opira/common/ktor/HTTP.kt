@@ -34,6 +34,7 @@ private const val TIMEOUT_MILLIS = 30000L
  *   to handle request/response bodies.
  * - Resources: enables type-safe routing using `@Resource` classes from the shared module.
  * - WebSockets: sets ping/timeout parameters and JSON serialization converter.
+ * - Unhandled errors: logged, and answered without their message ([hideUnhandledErrors]).
  */
 fun Application.configureHTTPConf() {
     val rawAllowedOrigins = environment.config.propertyOrNull("cors.allowedOrigins")?.getString()
@@ -68,6 +69,8 @@ fun Application.configureHTTPConf() {
     }
 
     install(SecurityHeaders)
+
+    hideUnhandledErrors()
 
     install(ContentNegotiation) {
         json(apiJsonConfig)

@@ -6,8 +6,21 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandler
+import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondOk
+import io.ktor.client.plugins.auth.Auth
+import io.ktor.client.plugins.auth.providers.BearerTokens
+import io.ktor.client.plugins.auth.providers.bearer
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.resources.Resources
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CancellationException
+import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.domain.model.book.model.ProcessReportModel
 import org.opira.book.domain.model.book.scraped.BookInfo.ApiBookInfo
 import org.opira.book.domain.model.book.scraped.BookInfo.ScrapedBookInfo
@@ -15,6 +28,7 @@ import org.opira.book.domain.model.book.scraped.CollectedBookInfos.AccessRefused
 import org.opira.book.domain.model.book.scraped.CollectedBookInfos.BookPageError
 import org.opira.book.domain.model.book.scraped.CollectedBookInfos.CollectedBook
 import org.opira.book.domain.model.book.scraped.CollectedBookInfos.CollectionProcessError
+import org.opira.common.config.apiJsonConfig
 import org.opira.common.dtos.CollectedBookDto
 import org.opira.common.dtos.CollectedBookDto.ApiBook
 import org.opira.common.dtos.CollectedBookDto.Error
@@ -22,6 +36,20 @@ import org.opira.common.dtos.CollectedBookDto.ScrapedBook
 import org.opira.common.dtos.IntegrationProcessReport
 
 private fun idleHttpClient() = HttpClient(MockEngine { respondOk() })
+
+private val JSON_ANSWER = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+
+/** A client set up like the scraper's own (JSON, typed routes, a bearer token it can renew) in front of a fake book API. */
+private fun bookApiClient(answer: MockRequestHandler) = HttpClient(MockEngine(answer)) {
+    install(ContentNegotiation) { json(apiJsonConfig) }
+    install(Resources)
+    install(Auth) {
+        bearer {
+            loadTokens { BearerTokens("expired", null) }
+            refreshTokens { BearerTokens("renewed", null) }
+        }
+    }
+}
 
 class CollectedBookCollectorTest : BehaviorSpec({
 
@@ -185,11 +213,13 @@ class CollectedBookCollectorTest : BehaviorSpec({
             }
 
             Then("the integration report is mapped field by field to the domain report") {
-                report shouldBe ProcessReportModel(
-                    bookProcessedCount = 3,
-                    bookProcessSuccessCount = 2,
-                    bookProcessFailureCount = 1,
-                    externalErrorsCount = 4,
+                report shouldBe StoreOutcome.Stored(
+                    ProcessReportModel(
+                        bookProcessedCount = 3,
+                        bookProcessSuccessCount = 2,
+                        bookProcessFailureCount = 1,
+                        externalErrorsCount = 4,
+                    )
                 )
             }
         }
@@ -203,23 +233,55 @@ class CollectedBookCollectorTest : BehaviorSpec({
         )
 
         When("a batch is stored") {
-            val report = collector(batch)
+            val outcome = collector(batch)
 
-            Then("no exception escapes and every item is counted as an external error") {
-                report shouldBe ProcessReportModel(
-                    bookProcessedCount = 2,
-                    bookProcessSuccessCount = 0,
-                    bookProcessFailureCount = 0,
-                    externalErrorsCount = 2,
-                )
+            Then("no exception escapes and the batch is reported as not stored, without the error's own text") {
+                outcome shouldBe StoreOutcome.NotStored("the call to the book service failed (IllegalStateException)")
+            }
+        }
+    }
+
+    Given("the real call to the book API") {
+        val batch = listOf(CollectedBook(ScrapedBookInfo(id = "a")))
+        suspend fun store(answer: MockRequestHandler) = CollectedBookCollector(bookApiClient(answer), integrationPost("SCRAP"))(batch)
+
+        When("the book API stores the batch") {
+            val outcome = store { respond("""{"bookProcessedCount":1,"bookProcessSuccessCount":1}""", HttpStatusCode.OK, JSON_ANSWER) }
+
+            Then("its report is returned") {
+                outcome shouldBe StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = 1, bookProcessSuccessCount = 1))
             }
         }
 
-        When("an empty batch is stored") {
-            val report = collector(emptyList())
+        When("the book API refuses the token with a JSON body") {
+            val outcome = store {
+                respond("""{"code":401,"errorMessages":["Token is not valid or has expired"]}""", HttpStatusCode.Unauthorized, JSON_ANSWER)
+            }
 
-            Then("the fallback report is all zeros") {
-                report shouldBe ProcessReportModel()
+            Then("the refusal is not read as a report without errors") {
+                outcome shouldBe StoreOutcome.NotStored("the book service refused them (HTTP 401)")
+            }
+        }
+
+        When("the token has expired and the renewed one is accepted") {
+            val outcome = store { request ->
+                if (request.headers[HttpHeaders.Authorization] == "Bearer renewed") {
+                    respond("""{"bookProcessedCount":1}""", HttpStatusCode.OK, JSON_ANSWER)
+                } else {
+                    respond("{}", HttpStatusCode.Unauthorized, JSON_ANSWER)
+                }
+            }
+
+            Then("the batch is stored") {
+                outcome shouldBe StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = 1))
+            }
+        }
+
+        When("the book API fails") {
+            val outcome = store { respond("", HttpStatusCode.InternalServerError) }
+
+            Then("the batch is reported as not stored") {
+                outcome shouldBe StoreOutcome.NotStored("the book service refused them (HTTP 500)")
             }
         }
     }

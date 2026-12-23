@@ -25,6 +25,7 @@ import org.opira.mobile.theme.Dimens
  * @property keyboardActions The keyboard actions to be performed in response to users' interaction with the keyboard.
  * @property isError Whether the input field is in an error state.
  * @property errorMessage An optional error message to display below the input field.
+ * @property enabled Whether the user can change the value; off for one that is only shown.
  */
 data class ProfileInputFieldConfig(
     val keyboardType: KeyboardType = KeyboardType.Text,
@@ -33,6 +34,7 @@ data class ProfileInputFieldConfig(
     val keyboardActions: KeyboardActions = KeyboardActions.Default,
     val isError: Boolean = false,
     val errorMessage: String? = null,
+    val enabled: Boolean = true,
 )
 
 @Composable
@@ -47,6 +49,7 @@ fun ProfileInputField(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
+        enabled = config.enabled,
         label = { Text(label) },
         leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(Dimens.iconSizeSmall)) },
         trailingIcon = config.trailingIcon,

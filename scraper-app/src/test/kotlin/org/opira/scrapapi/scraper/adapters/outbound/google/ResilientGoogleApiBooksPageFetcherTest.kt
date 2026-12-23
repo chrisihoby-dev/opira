@@ -128,12 +128,12 @@ class ResilientGoogleApiBooksPageFetcherTest : BehaviorSpec({
 
                 // 1st failure (Count = 1, Circuit is CLOSED)
                 val res1 = fetcher(query)
-                res1.shouldBeInstanceOf<ApiFetchResult.PageError>()
+                res1.shouldBeInstanceOf<ApiFetchResult.FatalError.GenericError>()
                 requestCount.get() shouldBe 1
 
                 // 2nd failure (Count = 2 > 1, trips Circuit to OPEN)
                 val res2 = fetcher(query)
-                res2.shouldBeInstanceOf<ApiFetchResult.PageError>()
+                res2.shouldBeInstanceOf<ApiFetchResult.FatalError.GenericError>()
                 requestCount.get() shouldBe 2
 
                 // 3rd call: Circuit Breaker is OPEN -> fails fast with RateLimitExceeded without hitting network
@@ -267,7 +267,7 @@ class ResilientGoogleApiBooksPageFetcherTest : BehaviorSpec({
         }
 
         When("Google Books API returns 500 Internal Server Error") {
-            Then("it should retry according to the retrySchedule and return PageError when retries are exhausted") {
+            Then("it should retry according to the retrySchedule and return a fatal error when retries are exhausted") {
                 val requestCount = AtomicInteger(0)
                 val mockEngine = MockEngine { _ ->
                     requestCount.incrementAndGet()
@@ -292,7 +292,7 @@ class ResilientGoogleApiBooksPageFetcherTest : BehaviorSpec({
                 )
 
                 val result = fetcher(query)
-                result.shouldBeInstanceOf<ApiFetchResult.PageError>()
+                result.shouldBeInstanceOf<ApiFetchResult.FatalError.GenericError>()
                 requestCount.get() shouldBe 3 // 1 initial + 2 retries
             }
         }

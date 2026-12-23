@@ -2,111 +2,154 @@ package org.opira.book.adapters.outbound.auth
 
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
-import io.github.jan.supabase.auth.admin.AdminApi
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.auth.user.UserInfo
+import io.github.jan.supabase.auth.MemoryCodeVerifierCache
+import io.github.jan.supabase.auth.MemorySessionManager
+import io.github.jan.supabase.createSupabaseClient
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.collections.shouldBeSingleton
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
-import io.mockk.clearAllMocks
-import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
-import kotlinx.coroutines.test.runTest
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.opira.bookapi.application.adapters.outbound.auth.SupabaseAuthRepository
+import org.opira.user.domain.core.SignupBaseResponse
 import org.opira.user.domain.core.SignupError
 import org.opira.user.domain.core.SignupSuccess
 
+private const val EMAIL = "reader@example.org"
+private const val CREATE_ACCOUNT = "/auth/v1/admin/users"
+private const val SEND_MAIL_AGAIN = "/auth/v1/resend"
+
+private class SentRequest(val path: String, val body: JsonObject)
+
+/**
+ * An auth server that keeps what it is asked, so the tests check the requests that really leave the book API: a real
+ * [SupabaseClient], with only the network replaced.
+ */
+private class FakeAuthServer(
+    private val createStatus: HttpStatusCode = HttpStatusCode.OK,
+    private val mailStatus: HttpStatusCode = HttpStatusCode.OK,
+) {
+    val requests = mutableListOf<SentRequest>()
+
+    val client: SupabaseClient = createSupabaseClient(supabaseUrl = "http://auth.test", supabaseKey = "service-role") {
+        httpEngine = MockEngine { request ->
+            val path = request.url.encodedPath
+            requests += SentRequest(path, Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject)
+            val (status, answer) = when (path) {
+                CREATE_ACCOUNT if createStatus == HttpStatusCode.OK -> createStatus to """{"id":"user-123","aud":"authenticated"}"""
+                CREATE_ACCOUNT if createStatus == HttpStatusCode.InternalServerError ->
+                    createStatus to """{"code":500,"error_code":"unexpected_failure","msg":"Database error creating new user"}"""
+                CREATE_ACCOUNT -> createStatus to """{"code":422,"error_code":"email_exists","msg":"Email already registered"}"""
+                else -> mailStatus to "{}"
+            }
+            respond(answer, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
+        }
+        install(Auth) {
+            autoLoadFromStorage = false
+            autoSaveToStorage = false
+            alwaysAutoRefresh = false
+            sessionManager = MemorySessionManager()
+            codeVerifierCache = MemoryCodeVerifierCache()
+        }
+    }
+}
+
+private fun SentRequest.confirmsTheEmail() = body.getValue("email_confirm").jsonPrimitive.boolean
+
+private suspend fun SupabaseAuthRepository.signUpReader(): SignupBaseResponse =
+    signUp(EMAIL, "reader", "password123", listOf("user"))
+
 class SupabaseAuthRepositoryTest : BehaviorSpec({
 
-    Given("a SupabaseAuthRepository with mocked Supabase client and Auth admin API") {
-        val supabaseClient = mockk<SupabaseClient>()
-        val authPlugin = mockk<Auth>()
-        val adminApi = mockk<AdminApi>()
+    Given("an auth server that wants emails confirmed") {
+        When("someone signs up") {
+            val server = FakeAuthServer()
+            val result = SupabaseAuthRepository(server.client, autoConfirmEmail = false).signUpReader()
 
-        // Mock the extension property SupabaseClient.auth
-        mockkStatic("io.github.jan.supabase.auth.AuthKt")
-        every { supabaseClient.auth } returns authPlugin
-        every { authPlugin.admin } returns adminApi
+            Then("the account is created unconfirmed, with its role and username") {
+                val created = server.requests.first()
+                created.path shouldBe CREATE_ACCOUNT
+                created.confirmsTheEmail() shouldBe false
+                created.body.getValue("email").jsonPrimitive.content shouldBe EMAIL
+                created.body.getValue("app_metadata").jsonObject.getValue("roles").jsonArray
+                    .map { it.jsonPrimitive.content } shouldContainExactly listOf("user")
+                created.body.getValue("user_metadata").jsonObject.getValue("username").jsonPrimitive.content shouldBe "reader"
+            }
 
-        val repository = SupabaseAuthRepository(supabaseClient)
+            Then("the confirmation link is mailed, once") {
+                val mail = server.requests.drop(1).shouldBeSingleton().single()
+                mail.path shouldBe SEND_MAIL_AGAIN
+                mail.body.getValue("type").jsonPrimitive.content shouldBe "signup"
+                mail.body.getValue("email").jsonPrimitive.content shouldBe EMAIL
+            }
 
-        // Reset call counters between tests to avoid cross-test interference
-        beforeTest {
-            io.mockk.clearMocks(adminApi)
-        }
-
-        afterSpec {
-            unmockkStatic("io.github.jan.supabase.auth.AuthKt")
-            clearAllMocks()
-        }
-
-        When("signUp succeeds and user is created and email confirmed") {
-            Then("it should return SignupSuccess and call updateUserById with the created user id") {
-                runTest {
-                    val createdUser = mockk<UserInfo> {
-                        every { id } returns "user-123"
-                    }
-                    coEvery { adminApi.createUserWithEmail(any()) } returns createdUser
-                    // updateUserById returns updated UserInfo in supabase-kt; but we don't use it here
-                    coEvery { adminApi.updateUserById("user-123", any()) } returns createdUser
-
-                    val result =
-                        repository.signUp("test@example.com", "testuser", "password123", listOf("user", "admin"))
-
-                    result shouldBe SignupSuccess(userId = "user-123", email = "test@example.com")
-
-                    coVerify(exactly = 1) { adminApi.createUserWithEmail(any()) }
-                    coVerify(exactly = 1) { adminApi.updateUserById("user-123", any()) }
-                }
+            Then("the caller learns that the email must be confirmed") {
+                result shouldBe SignupSuccess("user-123", EMAIL, emailConfirmationRequired = true)
             }
         }
 
-        When("createUserWithEmail throws an exception") {
-            Then("it should return SignupError with the exception message and not call updateUserById") {
-                runTest {
-                    coEvery { adminApi.createUserWithEmail(any()) } throws RuntimeException("creation failed")
+        When("the mail cannot be sent") {
+            val server = FakeAuthServer(mailStatus = HttpStatusCode.TooManyRequests)
+            val result = SupabaseAuthRepository(server.client, autoConfirmEmail = false).signUpReader()
 
-                    val result = repository.signUp("fail@example.com", "failuser", "password", listOf("user"))
-
-                    result shouldBe SignupError(listOf("creation failed"))
-
-                    coVerify(exactly = 1) { adminApi.createUserWithEmail(any()) }
-                    coVerify(exactly = 0) { adminApi.updateUserById(any(), any()) }
-                }
+            Then("the account stands, still to be confirmed: the login page sends the mail again") {
+                result shouldBe SignupSuccess("user-123", EMAIL, emailConfirmationRequired = true)
+                server.requests.map { it.path } shouldContainExactly listOf(CREATE_ACCOUNT, SEND_MAIL_AGAIN)
             }
         }
 
-        When("updateUserById throws an exception after user creation") {
-            Then("it should return SignupError with the exception message") {
-                runTest {
-                    val createdUser = mockk<UserInfo> {
-                        every { id } returns "user-456"
-                    }
-                    coEvery { adminApi.createUserWithEmail(any()) } returns createdUser
-                    coEvery { adminApi.updateUserById("user-456", any()) } throws IllegalStateException("update failed")
+        When("the auth server refuses the account") {
+            val server = FakeAuthServer(createStatus = HttpStatusCode.UnprocessableEntity)
+            val result = SupabaseAuthRepository(server.client, autoConfirmEmail = false).signUpReader()
 
-                    val result = repository.signUp("user2@example.com", "user2", "password", listOf("user"))
-
-                    result shouldBe SignupError(listOf("update failed"))
-
-                    coVerify(exactly = 1) { adminApi.createUserWithEmail(any()) }
-                    coVerify(exactly = 1) { adminApi.updateUserById("user-456", any()) }
-                }
+            Then("only its reason is returned, without the address of the auth server, and no mail is asked for") {
+                result.shouldBeInstanceOf<SignupError>().messageErrors shouldContainExactly listOf("Email already registered")
+                server.requests.map { it.path } shouldContainExactly listOf(CREATE_ACCOUNT)
             }
         }
 
-        When("an exception with null message is thrown during sign up") {
-            Then("it should return SignupError with 'Unknown error'") {
-                runTest {
-                    coEvery { adminApi.createUserWithEmail(any()) } throws Exception()
+        When("the auth server itself fails") {
+            val server = FakeAuthServer(createStatus = HttpStatusCode.InternalServerError)
+            val result = SupabaseAuthRepository(server.client, autoConfirmEmail = false).signUpReader()
 
-                    val result = repository.signUp("user3@example.com", "user3", "password", listOf("user"))
+            Then("the answer says that no account was created, without the server's own error") {
+                result shouldBe SignupError(listOf("The account could not be created. Try again later."))
+            }
+        }
 
-                    result shouldBe SignupError(listOf("Unknown error"))
-                }
+        When("the operator creates the bootstrap admin") {
+            val server = FakeAuthServer()
+            val result = SupabaseAuthRepository(server.client, autoConfirmEmail = false)
+                .createConfirmedAccount(EMAIL, "admin", "password123", listOf("admin", "user"))
+
+            Then("the account is confirmed at once and no mail is sent") {
+                server.requests.shouldBeSingleton().single().confirmsTheEmail() shouldBe true
+                result shouldBe SignupSuccess("user-123", EMAIL)
+            }
+        }
+    }
+
+    Given("an auth server that confirms sign-ups at once") {
+        When("someone signs up") {
+            val server = FakeAuthServer()
+            val result = SupabaseAuthRepository(server.client, autoConfirmEmail = true).signUpReader()
+
+            Then("the account is confirmed and no mail is asked for") {
+                server.requests.shouldBeSingleton().single().confirmsTheEmail() shouldBe true
+                result shouldBe SignupSuccess("user-123", EMAIL)
             }
         }
     }

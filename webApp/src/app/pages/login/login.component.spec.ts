@@ -2,6 +2,7 @@ import {TestBed} from '@angular/core/testing';
 import {provideRouter, Router} from '@angular/router';
 import {provideHttpClient} from '@angular/common/http';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {AuthApiError} from '@supabase/supabase-js';
 import {of, throwError} from 'rxjs';
 import {LoginComponent} from './login.component';
 import {SupabaseService} from '../../services/supabase.service';
@@ -11,6 +12,7 @@ import {environment} from '../../../environments/environment';
 describe('LoginComponent', () => {
   let mockSupabase: {
     signIn: ReturnType<typeof vi.fn>;
+    resendConfirmation: ReturnType<typeof vi.fn>;
     session: ReturnType<typeof vi.fn>;
     user: ReturnType<typeof vi.fn>;
   };
@@ -25,6 +27,7 @@ describe('LoginComponent', () => {
   beforeEach(async () => {
     mockSupabase = {
       signIn: vi.fn(),
+      resendConfirmation: vi.fn(),
       session: vi.fn(() => null),
       user: vi.fn(() => null),
     };
@@ -93,6 +96,53 @@ describe('LoginComponent', () => {
 
     expect(component.errorMsg()).toBe('Popup closed');
     expect(component.oauthLoading()).toBeNull();
+  });
+
+  describe('an account whose email is not confirmed', () => {
+    async function signIn(refusal: Error) {
+      mockSupabase.signIn.mockRejectedValue(refusal);
+      const fixture = TestBed.createComponent(LoginComponent);
+      fixture.componentInstance.loginModel.set({email: 'reader@example.org', password: 'secret123', rememberMe: false});
+      await fixture.componentInstance.onSubmit();
+      fixture.detectChanges();
+      const page = fixture.nativeElement as HTMLElement;
+      return {fixture, page, resend: () => page.querySelector<HTMLButtonElement>('.link-btn')};
+    }
+    const notConfirmed = new AuthApiError('Email not confirmed', 400, 'email_not_confirmed');
+
+    it('is told so and can have the link sent again', async () => {
+      mockSupabase.resendConfirmation.mockResolvedValue(undefined);
+      const {fixture, page, resend} = await signIn(notConfirmed);
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain('not confirmed yet');
+
+      resend()?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(mockSupabase.resendConfirmation).toHaveBeenCalledWith('reader@example.org');
+      expect(page.querySelector('[role="status"]')?.textContent).toContain('reader@example.org');
+      expect(page.querySelector('[role="alert"]')).toBeNull();
+      expect(resend()).toBeNull();
+    });
+
+    it('sees why the link was not sent, and can try again', async () => {
+      mockSupabase.resendConfirmation.mockRejectedValue(new Error('You can only request this after 59 seconds.'));
+      const {fixture, page, resend} = await signIn(notConfirmed);
+
+      resend()?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain('59 seconds');
+      expect(resend()).toBeTruthy();
+    });
+
+    it('is not offered the link for any other refusal', async () => {
+      const {page, resend} = await signIn(new AuthApiError('Invalid login credentials', 400, 'invalid_credentials'));
+
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain('Invalid login credentials');
+      expect(resend()).toBeNull();
+    });
   });
 
   describe('Google sign-in button', () => {

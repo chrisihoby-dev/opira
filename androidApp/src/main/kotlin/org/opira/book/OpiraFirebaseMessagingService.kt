@@ -19,7 +19,7 @@ class OpiraFirebaseMessagingService : FirebaseMessagingService() {
     @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        logger.i { "Refreshed FCM token received: $token" }
+        logger.i { "Refreshed FCM token received" }
         sendTokenToBackend(token)
     }
 

@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.jsonObject
 import org.opira.common.adapters.outbound.user.dtos.ApiError
 import org.opira.common.adapters.outbound.user.dtos.ApiFieldError
+import org.opira.common.adapters.outbound.user.dtos.ApiSignupSuccess
 import org.opira.common.adapters.outbound.user.dtos.ApiSingleResponse
 import org.opira.common.adapters.outbound.user.dtos.ApiSuccess
 import org.opira.common.adapters.outbound.user.dtos.UserDto
@@ -17,9 +18,10 @@ import org.opira.common.adapters.outbound.user.dtos.UserDto
 /**
  * Custom polymorphic serializer for the sealed transport type `ApiSingleResponse`.
  *
- * The backend returns one of three shapes for a user-related request:
+ * The backend returns one of these shapes for a user-related request:
  * - `ApiError` when an operation fails (contains `errorMessages` field)
  * - `ApiFieldError` when an operation fails with field-specific errors (contains `fieldErrors` field)
+ * - `ApiSignupSuccess` when a sign-up is accepted (contains `emailConfirmationRequired` field)
  * - `ApiSuccess` when an operation succeeds with a message (contains `successMessage` field)
  * - `UserDto` when the payload is a concrete user
  *
@@ -38,6 +40,8 @@ object ApiSingleResponseSerializer : KSerializer<ApiSingleResponse> {
             jsonDecoder.json.decodeFromString(ApiFieldError.serializer(), jsonObject.toString())
         } ?: jsonObject["errorMessages"]?.let {
             jsonDecoder.json.decodeFromString(ApiError.serializer(), jsonObject.toString())
+        } ?: jsonObject["emailConfirmationRequired"]?.let {
+            jsonDecoder.json.decodeFromString(ApiSignupSuccess.serializer(), jsonObject.toString())
         } ?: run {
             jsonObject["successMessage"]?.let {
                 jsonDecoder.json.decodeFromString(ApiSuccess.serializer(), jsonObject.toString())
@@ -50,6 +54,7 @@ object ApiSingleResponseSerializer : KSerializer<ApiSingleResponse> {
             is ApiError -> encoder.encodeSerializableValue(ApiError.serializer(), value)
             is ApiFieldError -> encoder.encodeSerializableValue(ApiFieldError.serializer(), value)
             is UserDto -> encoder.encodeSerializableValue(UserDto.serializer(), value)
+            is ApiSignupSuccess -> encoder.encodeSerializableValue(ApiSignupSuccess.serializer(), value)
             is ApiSuccess -> encoder.encodeSerializableValue(ApiSuccess.serializer(), value)
         }
     }

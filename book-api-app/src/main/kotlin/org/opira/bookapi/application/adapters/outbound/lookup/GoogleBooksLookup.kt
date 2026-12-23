@@ -2,6 +2,7 @@ package org.opira.bookapi.application.adapters.outbound.lookup
 
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import kotlinx.serialization.Serializable
 import org.opira.book.application.ports.outbound.errorFixer.BookMetadataLookup
 import org.opira.book.domain.model.book.model.BookCandidate
@@ -9,6 +10,9 @@ import org.opira.book.domain.model.book.model.EvidenceSource
 import org.opira.book.domain.model.book.model.LookupQuery
 import org.opira.book.domain.model.book.model.LookupResult
 import org.opira.common.utils.secureGoogleCoverUrl
+
+/** Google reads the key from this header too. In the address, it would be in the trace of every request. */
+private const val API_KEY_HEADER = "X-Goog-Api-Key"
 
 private const val MAX_RESULTS = "5"
 private const val FIELDS =
@@ -32,12 +36,12 @@ internal class GoogleBooksLookup(
     override suspend fun invoke(query: LookupQuery): LookupResult {
         val search = query.toGoogleSearch() ?: return LookupResult()
         val volumes = client.get(baseUrl) {
+            header(API_KEY_HEADER, apiKey)
             url {
                 parameters.append("q", search)
                 parameters.append("maxResults", MAX_RESULTS)
                 parameters.append("printType", "BOOKS")
                 parameters.append("fields", FIELDS)
-                parameters.append("key", apiKey)
             }
         }.decodeOrNull<GoogleVolumes>()
         return LookupResult(volumes?.items.orEmpty().mapNotNull(GoogleVolume::toCandidate))

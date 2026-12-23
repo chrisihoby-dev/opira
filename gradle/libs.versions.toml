@@ -121,6 +121,8 @@ ktor-logging-client = { module = "io.ktor:ktor-client-logging", version.ref = "k
 ktor-content-negotiation-client = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor-version" }
 ktor-client-resources = { module = "io.ktor:ktor-client-resources", version.ref = "ktor-version" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor-version" }
+ktor-server-status-pages = { module = "io.ktor:ktor-server-status-pages", version.ref = "ktor-version" }
+ktor-server-rate-limit = { module = "io.ktor:ktor-server-rate-limit", version.ref = "ktor-version" }
 ktor-server-resources = { module = "io.ktor:ktor-server-resources", version.ref = "ktor-version" }
 
 

@@ -9,6 +9,7 @@ import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlTo
 import org.opira.book.application.ports.outbound.collection.scraping.UrlScraperSelector
 import org.opira.book.application.ports.outbound.collection.scraping.UrlToScrapedItemConverter
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
+import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.getCollectedItemsFromUrls
 import org.opira.book.domain.model.book.model.ProcessReportModel
 import org.opira.book.domain.model.book.scraped.BookInfo.ScrapedBookInfo
@@ -47,10 +48,10 @@ private class FakeSites {
 
     val storer = CollectedBookStorer { books ->
         stored += books
-        ProcessReportModel(bookProcessedCount = books.size)
+        StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size))
     }
 
-    suspend fun run(vararg urls: String): List<CollectedBookInfos> =
+    suspend fun run(vararg urls: String, storer: CollectedBookStorer = this.storer): List<CollectedBookInfos> =
         getCollectedItemsFromUrls(selectScraper = selector, collectedBookStorer = storer, urls = urls.toList())
 }
 
@@ -111,6 +112,16 @@ class GetCollectedItemsFromUrlsTest : BehaviorSpec({
             Then("no scraper is opened at all") {
                 results.single().shouldBeInstanceOf<BookPageError>()
                 sites.opened.shouldBeEmpty()
+            }
+        }
+    }
+
+    Given("a store that cannot be reached") {
+        When("an address is scraped") {
+            val results = FakeSites().run("https://books.example/p/1", storer = { StoreOutcome.NotStored("down") })
+
+            Then("the caller still gets the book it asked for") {
+                results.single().shouldBeInstanceOf<CollectedBook>()
             }
         }
     }

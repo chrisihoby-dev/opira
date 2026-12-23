@@ -99,13 +99,11 @@ fun DependencyRegistry.sharedCollectionModule() {
     provide<PauseCollectionUseCase> {
         val sessionRepository = resolve<CollectionSessionRepository>()
         val scrapingEngineObserver = resolve<ScrapingEngineObserver>()
-        val leaseRepository = resolve<ActiveSessionLeaseRepository>()
         PauseCollectionUseCase { sessionId ->
             pauseStatefulScraping(
                 sessionId = sessionId,
                 sessionRepository = sessionRepository,
-                scrapingEngineObserver = scrapingEngineObserver,
-                leaseRevoker = leaseRepository
+                scrapingEngineObserver = scrapingEngineObserver
             )
         }
     }

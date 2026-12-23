@@ -13,11 +13,13 @@ import arrow.resilience.saga
 import arrow.resilience.transact
 import co.touchlab.kermit.Logger
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
+import org.opira.user.application.ports.outbound.auth.EmailVerificationMarker
 import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
 import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
 import org.opira.user.application.ports.outbound.search.UserFinder
 import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
+import org.opira.user.domain.core.ConfirmEmailCommand
 import org.opira.user.domain.core.DomainError
 import org.opira.user.domain.core.RegistrationError
 import org.opira.user.domain.core.RegistrationResponse
@@ -80,7 +82,7 @@ suspend fun standardUpdateUser(
                     recover = { error: RegistrationError -> error.toUserUpdateError() },
                     transform = { it },
                 )
-            }) { failure -> UserUpdateError(listOf(failure.message.orEmpty())) }
+            }) { failure -> updateFailed(failure) }
         },
         recover = { domainErrors ->
             UserUpdateError(
@@ -121,7 +123,7 @@ suspend fun ssoUpdateUser(
     fold(
         block = {
             val sync = ssoUserSync(command)
-            catch({ UserUpdateSuccess(syncSsoUser(sync)) }) { failure -> UserUpdateError(listOf(failure.message.orEmpty())) }
+            catch({ UserUpdateSuccess(syncSsoUser(sync)) }) { failure -> updateFailed(failure) }
         },
         recover = { domainErrors ->
             UserUpdateError(
@@ -131,6 +133,16 @@ suspend fun ssoUpdateUser(
         },
         transform = { it }
     )
+
+/** Records a confirmed email. Nothing else of the user changes, and a user that is not stored is not created. */
+context(markEmailVerified: EmailVerificationMarker)
+suspend fun confirmEmail(
+    command: ConfirmEmailCommand
+): UserUpdateResponse =
+    catch({
+        markEmailVerified(command.userId)?.let(::UserUpdateSuccess)
+            ?: UserUpdateError(listOf("User with id ${command.userId} not found"))
+    }) { failure -> updateFailed(failure) }
 
 @OptIn(ExperimentalRaiseAccumulateApi::class)
 context(_: Raise<Nel<DomainError>>, emailUniquenessChecker: EmailUniquenessChecker, usernameUniquenessChecker: UsernameUniquenessChecker)
@@ -208,6 +220,12 @@ private suspend fun putBack(oldUser: UserEntity) {
     if (restored is RegistrationError) {
         logger.e { "Could not put back user ${oldUser.userId} after a failed update: ${restored.messageErrors}" }
     }
+}
+
+/** The cause goes to the log only: a database error names the internal server. */
+private fun updateFailed(cause: Throwable): UserUpdateError {
+    logger.e(cause) { "A profile update failed" }
+    return UserUpdateError(listOf("The profile could not be saved. Try again later."))
 }
 
 private fun RegistrationError.toUserUpdateError() = UserUpdateError(messageErrors = messageErrors, fieldErrors = fieldErrors)

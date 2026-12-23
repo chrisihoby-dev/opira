@@ -36,6 +36,7 @@ import org.opira.user.application.ports.inbound.notification.NotifyUserUseCase
 import org.opira.user.application.ports.outbound.auth.AuthAccountChecker
 import org.opira.user.application.ports.outbound.auth.AuthRegistrationPorts
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
+import org.opira.user.application.ports.outbound.auth.EmailVerificationMarker
 import org.opira.user.application.ports.outbound.auth.SignupCanceler
 import org.opira.user.application.ports.outbound.auth.SignupHandler
 import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
@@ -67,7 +68,9 @@ import org.opira.user.application.usecase.search.UserSearchUseCase
 import org.opira.user.application.usecase.auth.standardSignUp
 import org.opira.user.application.usecase.auth.ssoSignUp
 import org.opira.user.application.usecase.auth.standardUpdateUser
+import org.opira.user.application.usecase.auth.confirmEmail
 import org.opira.user.application.usecase.auth.ssoUpdateUser
+import org.opira.user.domain.core.ConfirmEmailCommand
 import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.domain.core.SsoSignupCommand
 import org.opira.user.domain.core.StandardSignupCommand
@@ -75,16 +78,21 @@ import org.opira.user.domain.core.StandardUpdateUserCommand
 import org.opira.user.domain.core.SsoUpdateUserCommand
 import org.opira.user.domain.core.UniquenessCheckError
 import org.opira.user.domain.core.UniquenessCheckResult
+import org.slf4j.LoggerFactory
+
+private val uniquenessLogger = LoggerFactory.getLogger("UniquenessCheck")
 
 private fun mongoBackedEmailChecker(userFinder: UserFinder) = EmailUniquenessChecker { email ->
     catch({ UniquenessCheckResult(userFinder.doesEmailExist(email)) }) {
-        UniquenessCheckError(it.message ?: "Failed to verify email uniqueness")
+        uniquenessLogger.error("Email uniqueness check failed", it)
+        UniquenessCheckError("Failed to verify email uniqueness")
     }
 }
 
 private fun mongoBackedUsernameChecker(userFinder: UserFinder) = UsernameUniquenessChecker { username ->
     catch({ UniquenessCheckResult(userFinder.doesUsernameExist(username)) }) {
-        UniquenessCheckError(it.message ?: "Failed to verify username uniqueness")
+        uniquenessLogger.error("Username uniqueness check failed", it)
+        UniquenessCheckError("Failed to verify username uniqueness")
     }
 }
 
@@ -92,6 +100,7 @@ private const val TEST_EMAIL_SUFFIX = "@opira.test"
 private const val MOCK_USER_ID_PREFIX = "mock-"
 
 fun DependencyRegistry.userModule(
+    autoConfirmEmail: Boolean,
     signupHandler: SignupHandler? = null,
     userSearcher: UserSearcher? = null
 ) {
@@ -99,7 +108,7 @@ fun DependencyRegistry.userModule(
     provide { MongoUserFinder(resolve()) }
     provide<UserFinder> { resolve<MongoUserFinder>() }
     provide<UserSearcher> { resolve<MongoUserFinder>() }
-    provide { SupabaseAuthRepository(resolve()) }
+    provide { SupabaseAuthRepository(resolve(), autoConfirmEmail) }
     provide { MongoTokenRevocationRepository(resolve()) }
     provide<TokenRevoker> { resolve<MongoTokenRevocationRepository>() }
     provide<TokenRevocationChecker> { resolve<MongoTokenRevocationRepository>() }
@@ -124,7 +133,7 @@ fun DependencyRegistry.userModule(
             if (email.endsWith(TEST_EMAIL_SUFFIX)) {
                 SignupSuccess(userId = "$MOCK_USER_ID_PREFIX$email", email = email)
             } else {
-                supabaseAuthRepository.signUp(email, username, password, roles)
+                supabaseAuthRepository.createConfirmedAccount(email, username, password, roles)
             }
         }
 
@@ -219,6 +228,10 @@ fun DependencyRegistry.userModule(
                 )
                 is SsoUpdateUserCommand -> ssoUpdateUser(
                     syncSsoUser = SsoUserSyncer(mongoUserCommandRepository::syncSsoUser),
+                    command = command
+                )
+                is ConfirmEmailCommand -> confirmEmail(
+                    markEmailVerified = EmailVerificationMarker(mongoUserCommandRepository::markEmailVerified),
                     command = command
                 )
             }

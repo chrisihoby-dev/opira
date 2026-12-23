@@ -42,7 +42,8 @@ channels:
       **Flow:**
       1. Client connects to the WebSocket endpoint at `/collection/session/{sessionId}/progress`
       2. Server streams StatefulCollectionProgress messages every second (or upon changes)
-      3. Connection closes normally (status 1000) when the session transitions to COMPLETED, PARTIALLY_COMPLETED, PAUSED, or FAILED, or on error.
+      3. Connection closes normally (status 1000) when the session transitions to COMPLETED, PARTIALLY_COMPLETED, or FAILED.
+         It stays open while the session is PAUSED, so the client sees it go on after a resume. On an error it closes with status 1011.
 
 operations:
   receiveCollectionSessionProgress:
@@ -171,7 +172,7 @@ components:
         harvestError:
           type: string
           nullable: true
-          description: Error details if catalog harvesting failed, if applicable.
+          description: Error details if catalog harvesting failed, or if pages of an API source could not be read, if applicable.
           examples:
             - Network connection timeout
         build:

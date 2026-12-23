@@ -1,11 +1,15 @@
 package org.opira.book.domain.usecase
 
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.ints.shouldBeExactly
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCase
 import org.opira.book.application.ports.inbound.book.BooksValidationUseCase
 import org.opira.book.application.ports.inbound.collection.CollectedBooksIntegrationUseCase
+import org.opira.book.application.ports.inbound.collection.IntegrationOutcome
 import org.opira.book.application.ports.inbound.collection.invoke
 import org.opira.book.application.ports.outbound.book.BookEntitiesSaver
 import org.opira.book.application.ports.outbound.book.ArchivedCoverFinder
@@ -18,13 +22,14 @@ import org.opira.book.application.usecase.collection.integrateCollectedBooks
 import org.opira.book.application.usecase.book.saveAndValidateBooks
 import org.opira.book.application.usecase.book.validateBooks
 import org.opira.book.domain.model.book.model.CoverSource
-import org.opira.book.domain.model.book.model.ProcessReportModel
 
 import org.opira.book.domain.model.book.response.BooksOperationResponse
 import org.opira.book.domain.model.book.response.BooksOperationResponse.Failure
 import org.opira.book.domain.model.book.scraped.BookInfo
 import org.opira.book.domain.model.book.scraped.CollectedBookInfos
 import org.opira.book.domain.model.book.entity.BookEntity
+import org.opira.book.domain.model.book.model.BaseBookDomainError
+import org.opira.book.domain.model.book.model.PageParsingError
 
 
 class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
@@ -137,8 +142,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         )
 
         When("All dependencies are valid") {
-            val report: ProcessReportModel =
-                collectedBooksIntegrationUseCase(validscrapedBooks)
+            val report = collectedBooksIntegrationUseCase(validscrapedBooks).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
             Then("should return a process report with 9 success books") {
                 report.bookProcessedCount shouldBeExactly 9
                 report.bookProcessSuccessCount shouldBeExactly 9
@@ -160,8 +164,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         )
 
         When("All dependencies are valid") {
-            val report: ProcessReportModel =
-                collectedBooksIntegrationUseCase(invalidscrapedBooks)
+            val report = collectedBooksIntegrationUseCase(invalidscrapedBooks).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
             Then("should return a process report with 9 failed books") {
                 report.bookProcessedCount shouldBeExactly 9
                 report.bookProcessSuccessCount shouldBeExactly 0
@@ -184,8 +187,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         )
 
         When("All dependencies are valid") {
-            val report: ProcessReportModel =
-                collectedBooksIntegrationUseCase(mixedscrapedBooks)
+            val report = collectedBooksIntegrationUseCase(mixedscrapedBooks).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
             Then("should return a process report with 5 failed books and 4 success") {
                 report.bookProcessedCount shouldBeExactly 9
                 report.bookProcessSuccessCount shouldBeExactly 5
@@ -198,26 +200,37 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
 
 
     }
-    Given("Scraped books with valid data and erroneous dependencies") {
-        val bookEntitiesSaver: BookEntitiesSaver = { Failure("Error on saving") }
-        val booksValidationStorageUseCase = createBooksValidationStorageUseCase(bookEntitiesSaver)
-
-        val collectedBooksIntegrationUseCase = createCollectedBooksIntegrationUseCase(
+    Given("valid books and a page that failed, while the books cannot be saved") {
+        var saved = emptyList<BookEntity>()
+        var databaseIsDown = true
+        val recordedFailures = mutableListOf<BaseBookDomainError>()
+        val integrate = createCollectedBooksIntegrationUseCase(
             collectedBookSaver = {},
-            booksValidatorSaver = booksValidationStorageUseCase,
-            bookErrorsSaver = {}
+            booksValidatorSaver = createBooksValidationStorageUseCase { entities ->
+                if (databaseIsDown) Failure("down") else BooksOperationResponse.Success.also { saved = entities }
+            },
+            bookErrorsSaver = { recordedFailures += it },
         )
+        val batch = validscrapedBooks + CollectedBookInfos.BookPageError("bad page", "https://example.com/broken")
 
-        When("Exception thrown during book saving") {
-            val report: ProcessReportModel =
-                collectedBooksIntegrationUseCase(validscrapedBooks)
-            Then("should return a process report with 1 external Error") {
-                report.bookProcessedCount shouldBeExactly 1
-                report.bookProcessSuccessCount shouldBeExactly 0
-                report.bookProcessFailureCount shouldBeExactly 0
+        When("the batch is integrated") {
+            val outcome = integrate(batch)
+
+            Then("it is not taken for saved, and leaves no failure behind") {
+                outcome shouldBe IntegrationOutcome.NotSaved
+                recordedFailures.shouldBeEmpty()
+            }
+        }
+
+        When("the database is back and the same batch is sent again") {
+            databaseIsDown = false
+            val report = integrate(batch).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
+
+            Then("the books are saved, and the failed page is recorded and counted once") {
+                saved.size shouldBeExactly 9
+                report.bookProcessSuccessCount shouldBeExactly 9
                 report.externalErrorsCount shouldBeExactly 1
-
-
+                recordedFailures shouldContainExactly listOf(PageParsingError("bad page", "https://example.com/broken"))
             }
         }
     }
@@ -250,7 +263,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         )
 
         When("it is integrated") {
-            val report = integrate(listOf(book))
+            val report = integrate(listOf(book)).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
 
             Then("the collected record and the saved book both have the copy, and the record keeps the link") {
                 report.bookProcessSuccessCount shouldBeExactly 1

@@ -19,6 +19,7 @@ import org.opira.book.application.ports.outbound.collection.scraping.ScrapingSta
 import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
+import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.resumeStatefulApiIntegration
 import org.opira.book.application.usecase.collection.scraping.processScrapingQueue
 import org.opira.book.application.usecase.collection.scraping.resumeStatefulScraping
@@ -60,7 +61,7 @@ private fun scrapingStatePorts(repo: FakeCollectionSessionRepository): ScrapingS
 private fun scrapingExecutionPorts(
     converter: ScopedUrlToScrapedItemConverter,
     bookStorer: CollectedBookStorer = CollectedBookStorer { books ->
-        ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size)
+        StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size))
     },
 ): ScrapingExecutionPorts =
     object : ScrapingExecutionPorts {
@@ -151,6 +152,7 @@ class InFlightItemRecoveryTest : BehaviorSpec({
             val thrown = shouldThrow<CancellationException> {
                 processScrapingQueue(
                     sessionId = session.id,
+                    workerId = "worker",
                     statePorts = scrapingStatePorts(repo),
                     executionPorts = scrapingExecutionPorts(cancellingConverter),
                     engineObserver = NO_OP_OBSERVER,
@@ -177,7 +179,7 @@ class InFlightItemRecoveryTest : BehaviorSpec({
         val stored = mutableListOf<String>()
         val recordingStorer = CollectedBookStorer { books ->
             stored += books.filterIsInstance<CollectedBook>().map { it.bookInfo.id.substringAfterLast("/") }
-            ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size)
+            StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size))
         }
         var statusesWhileScrapingThird = emptyMap<String, QueuedItemStatus>()
         val stoppingConverter = ScopedUrlToScrapedItemConverter { scrape ->
@@ -195,6 +197,7 @@ class InFlightItemRecoveryTest : BehaviorSpec({
             shouldThrow<CancellationException> {
                 processScrapingQueue(
                     sessionId = session.id,
+                    workerId = "worker",
                     statePorts = scrapingStatePorts(repo),
                     executionPorts = scrapingExecutionPorts(stoppingConverter, recordingStorer),
                     engineObserver = NO_OP_OBSERVER,
@@ -251,7 +254,7 @@ class InFlightItemRecoveryTest : BehaviorSpec({
         }
         val executionPorts = object : ApiIntegrationExecutionPorts {
             override val fetcher = pageFetcher
-            override val storer = CollectedBookStorer { ProcessReportModel() }
+            override val storer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
         }
 
         When("the API session is resumed") {

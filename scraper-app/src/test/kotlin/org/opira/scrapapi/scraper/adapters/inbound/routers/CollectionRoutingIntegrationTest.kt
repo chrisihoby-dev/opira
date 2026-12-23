@@ -50,9 +50,9 @@ import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlTo
 import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.scraping.UrlToScrapedItemConverter
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
+import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.scraping.pauseStatefulScraping
 import org.opira.book.domain.model.book.model.ProcessReportModel
 import org.opira.book.domain.model.book.scraped.BookInfo
@@ -166,12 +166,12 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
         }
 
         val mockCollectedBookStorer = CollectedBookStorer { books ->
-            ProcessReportModel(
+            StoreOutcome.Stored(ProcessReportModel(
                 bookProcessedCount = books.size,
                 bookProcessSuccessCount = books.size,
                 bookProcessFailureCount = 0,
                 externalErrorsCount = 0
-            )
+            ))
         }
 
         val mockApiBooksPageFetcher = ApiBooksPageFetcher { query ->
@@ -1073,7 +1073,6 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                             dependencies.provide<PauseCollectionUseCase> {
                                 val repository = resolve<CollectionSessionRepository>()
                                 val observer = resolve<ScrapingEngineObserver>()
-                                val leases = resolve<ActiveSessionLeaseRepository>()
                                 PauseCollectionUseCase { sessionId ->
                                     transaction(database) {
                                         CollectionSessionsTable.update({ CollectionSessionsTable.id eq sessionId }) {
@@ -1083,8 +1082,7 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                                     pauseStatefulScraping(
                                         sessionId = sessionId,
                                         sessionRepository = repository,
-                                        scrapingEngineObserver = observer,
-                                        leaseRevoker = leases
+                                        scrapingEngineObserver = observer
                                     )
                                 }
                             }

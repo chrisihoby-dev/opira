@@ -21,6 +21,7 @@ import io.ktor.http.contentType
 import io.ktor.server.config.ApplicationConfigurationException
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonPrimitive
 import org.opira.bookapi.application.adapters.inbound.auth.dtos.SupabaseAuthRecord
 import org.opira.bookapi.application.adapters.inbound.auth.dtos.SupabaseWebhookPayload
@@ -51,6 +52,7 @@ private const val TEST_FIRST_NAME = "John"
 private const val TEST_LAST_NAME = "Doe"
 private const val TEST_AVATAR_URL = "https://lh3.googleusercontent.com/a/test-avatar"
 private const val TEST_CONFIRMED_AT = "2026-12-22T12:48:16.774Z"
+private const val TEST_MAILED_AT = "2026-12-22T12:41:03.112Z"
 
 /**
  * One event as the auth server's trigger sends it: the whole `auth.users` row as JSON (here the columns the book API
@@ -64,6 +66,22 @@ private fun googleSignInEvent(type: String, emailConfirmedAt: String?): String {
                     "email_confirmed_at": $confirmedAt,
                     "raw_app_meta_data": {"provider": "google", "providers": ["google"]},
                     "raw_user_meta_data": {"full_name": "$TEST_FULL_NAME", "avatar_url": "$TEST_AVATAR_URL"}}}
+    """.trimIndent()
+}
+
+/**
+ * An update of an account made by email, as the trigger sends it. The auth server sets [confirmationSentAt] when it mails
+ * the link and [emailConfirmedAt] when the link is followed, or at once with auto-confirm, which mails nothing.
+ */
+private fun emailAccountUpdate(confirmationSentAt: String?, emailConfirmedAt: String?): String {
+    fun quoted(value: String?) = value?.let { "\"$it\"" } ?: "null"
+    return """
+        {"type": "UPDATE", "table": "users", "schema": "auth", "old_record": null,
+         "record": {"id": "$TEST_AUTH_ID", "aud": "authenticated", "role": "authenticated", "email": "$TEST_EMAIL",
+                    "confirmation_sent_at": ${quoted(confirmationSentAt)},
+                    "email_confirmed_at": ${quoted(emailConfirmedAt)},
+                    "raw_app_meta_data": {"provider": "email", "providers": ["email"], "roles": ["user", "admin"]},
+                    "raw_user_meta_data": {"username": "from_the_event", "full_name": "$TEST_FULL_NAME"}}}
     """.trimIndent()
 }
 
@@ -352,6 +370,77 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
 
                         val nonExistentUser = userFinder.findUserByEmail(TEST_EMAIL)
                         nonExistentUser shouldBe null
+                    }
+                }
+            }
+
+            listOf(
+                Triple("followed the mailed link", emailAccountUpdate(TEST_MAILED_AT, TEST_CONFIRMED_AT), true),
+                Triple("was mailed a link and has not followed it", emailAccountUpdate(TEST_MAILED_AT, null), false),
+                Triple("was confirmed without a mail", emailAccountUpdate(null, TEST_CONFIRMED_AT), false),
+            ).forEach { (case, event, verified) ->
+                When("the owner of an account made by email $case") {
+                    Then("the stored user has emailVerified = $verified, and nothing else of it changes") {
+                        testApplication {
+                            val client = createHttpClientForTesting()
+                            environment {
+                                config = createTestConfig(mongoConnectionString, "dummy-role", "dummy-secret")
+                            }
+                            application {
+                                dependencies.provide { mongoDatabase }
+                                dependencies.provide { mongoUserCommandRepository }
+                                dependencies.provide<UserFinder> { userFinder }
+
+                                configureContext()
+                                configureUserApiRouting()
+                            }
+                            mongoUserCommandRepository.saveUser(
+                                UserEntity(
+                                    userId = TEST_AUTH_ID, email = TEST_EMAIL, username = "reader", roles = listOf("user")
+                                )
+                            )
+                            val users = mongoDatabase.getCollection<Document>("users")
+                            val before = users.find(eq("authUserId", TEST_AUTH_ID)).first()
+
+                            // Twice: the auth server sends the whole account again at every later login.
+                            repeat(2) {
+                                client.post(WEBHOOK_PATH) {
+                                    header(SECRET_HEADER, VALID_SECRET)
+                                    contentType(Json)
+                                    setBody(event)
+                                } shouldHaveStatus OK
+                            }
+
+                            val after = users.find(eq("authUserId", TEST_AUTH_ID)).first()
+                            after shouldBe Document(before).append("emailVerified", verified)
+                        }
+                    }
+                }
+            }
+
+            When("an email is confirmed for an account the book API does not hold") {
+                Then("no user is created") {
+                    testApplication {
+                        val client = createHttpClientForTesting()
+                        environment {
+                            config = createTestConfig(mongoConnectionString, "dummy-role", "dummy-secret")
+                        }
+                        application {
+                            dependencies.provide { mongoDatabase }
+                            dependencies.provide { mongoUserCommandRepository }
+                            dependencies.provide<UserFinder> { userFinder }
+
+                            configureContext()
+                            configureUserApiRouting()
+                        }
+
+                        client.post(WEBHOOK_PATH) {
+                            header(SECRET_HEADER, VALID_SECRET)
+                            contentType(Json)
+                            setBody(emailAccountUpdate(TEST_MAILED_AT, TEST_CONFIRMED_AT))
+                        } shouldHaveStatus OK
+
+                        mongoDatabase.getCollection<Document>("users").countDocuments() shouldBe 0
                     }
                 }
             }

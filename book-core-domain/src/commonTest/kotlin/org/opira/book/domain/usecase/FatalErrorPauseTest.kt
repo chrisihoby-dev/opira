@@ -110,6 +110,7 @@ private class FatalErrorRun(
         )
         processScrapingQueue(
             sessionId = sessionId,
+            workerId = "worker",
             statePorts = state,
             executionPorts = ports,
             engineObserver = fatalErrorObserver,

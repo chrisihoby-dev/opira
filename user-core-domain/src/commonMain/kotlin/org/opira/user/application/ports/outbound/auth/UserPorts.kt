@@ -56,6 +56,11 @@ fun interface SsoUserSyncer {
     suspend operator fun invoke(sync: SsoUserSync): UserEntity
 }
 
+/** Marks the email of a stored user as verified and returns the user, or `null` when no such user is stored. */
+fun interface EmailVerificationMarker {
+    suspend operator fun invoke(userId: String): UserEntity?
+}
+
 fun interface SignupCanceler {
     suspend operator fun invoke(id: String)
 }

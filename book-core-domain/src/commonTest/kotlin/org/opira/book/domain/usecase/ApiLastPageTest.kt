@@ -11,6 +11,7 @@ import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationSt
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
+import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.startStatefulApiIntegration
 import org.opira.book.domain.model.book.model.ProcessReportModel
 import org.opira.book.domain.model.book.scraped.BookInfo
@@ -68,7 +69,7 @@ private suspend fun runSession(isLastPageAt: Int?, pages: Int): Pair<List<Int>, 
             }
         }
         override val storer = CollectedBookStorer { books ->
-            ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size)
+            StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size))
         }
     }
     startStatefulApiIntegration(session, statePorts = statePorts, executionPorts = executionPorts, engineObserver = QUIET_OBSERVER)

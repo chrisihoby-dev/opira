@@ -58,6 +58,9 @@ export class CollectionProgressService {
    *
    * Connects to the WebSocket endpoint and streams CollectionSessionProgressPayload messages
    * until the server closes the connection or the client unsubscribes.
+   *
+   * The address holds the session token, because a browser cannot add a header to a WebSocket. So neither the address nor
+   * the error event, whose target holds it too, may be logged.
    */
   streamProgress(sessionId: string): Observable<CollectionSessionProgressPayload> {
     return new Observable<CollectionSessionProgressPayload>((subscriber) => {
@@ -66,14 +69,11 @@ export class CollectionProgressService {
       if (token) {
         wsUrl += `?token=${encodeURIComponent(token)}`;
       }
-      console.log('[CollectionProgressService] Connecting to', wsUrl);
       const ws = new WebSocket(wsUrl);
 
       ws.onmessage = (event) => {
-        console.log('[CollectionProgressService] Raw message received:', event.data);
         try {
           const data: CollectionSessionProgressPayload = JSON.parse(event.data);
-          console.log('[CollectionProgressService] Parsed message:', data);
           subscriber.next(data);
         } catch (e) {
           console.error('[CollectionProgressService] Failed to parse message:', e);
@@ -81,8 +81,7 @@ export class CollectionProgressService {
         }
       };
 
-      ws.onerror = (event) => {
-        console.error('[CollectionProgressService] Error event:', event);
+      ws.onerror = () => {
         subscriber.error(new Error('WebSocket connection error'));
       };
 

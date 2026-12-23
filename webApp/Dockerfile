@@ -21,7 +21,7 @@ COPY src ./src
 RUN npm run build
 
 # ── Stage 2: Hardened Nginx Static Server ──────────────────────────────────────
-FROM nginx:alpine AS runtime
+FROM nginx:1.31-alpine AS runtime
 
 # Remove default Nginx welcome page
 RUN rm -rf /usr/share/nginx/html/*
@@ -30,7 +30,12 @@ RUN rm -rf /usr/share/nginx/html/*
 COPY --from=builder /app/dist/book-ui/browser /usr/share/nginx/html
 
 # Copy custom Nginx configuration with SPA routing and API reverse proxy
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# It is a template: at start, the nginx image writes it to conf.d with this one variable filled in (nginx's own
+# $variables are left alone).
+ENV ACCOUNT_RATE_LIMIT_PER_MINUTE=20 \
+    NGINX_ENVSUBST_FILTER=^ACCOUNT_RATE_LIMIT_PER_MINUTE$
+RUN rm /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 
 # Writes /config.json from the container's environment at start (anon key, optional addresses): see the script.
 COPY docker-entrypoint.d/40-runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh

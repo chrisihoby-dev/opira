@@ -1,5 +1,5 @@
 import {TestBed} from '@angular/core/testing';
-import {provideRouter} from '@angular/router';
+import {provideRouter, Router} from '@angular/router';
 import {of} from 'rxjs';
 import {SignupComponent} from './signup.component';
 import {AuthenticationService} from '../../services/authentication.service';
@@ -21,6 +21,35 @@ describe('SignupComponent', () => {
       imports: [SignupComponent],
       providers: [{provide: AuthenticationService, useValue: mockAuthService}, provideRouter([])],
     }).compileComponents();
+  });
+
+  describe('a sign-up', () => {
+    async function signUp(emailConfirmationRequired: boolean) {
+      mockAuthService.signUp.mockReturnValue(of({successMessage: 'created', emailConfirmationRequired}));
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      const fixture = TestBed.createComponent(SignupComponent);
+      fixture.componentInstance.signupModel.set({username: 'reader', email: 'reader@example.org', password: 'secret123'});
+      await fixture.componentInstance.onSubmit();
+      fixture.detectChanges();
+      return {page: fixture.nativeElement as HTMLElement, navigate};
+    }
+
+    it('says where the confirmation link went, instead of opening the home page as if the account worked', async () => {
+      const {page, navigate} = await signUp(true);
+
+      expect(page.querySelector('[role="status"]')?.textContent).toContain('reader@example.org');
+      expect(page.querySelector('form')).toBeNull();
+      expect(page.querySelector('.oauth-btn')).toBeNull();
+      expect(page.querySelector('a[href="/login"]')).toBeTruthy();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('opens the home page when nothing is left to confirm', async () => {
+      const {page, navigate} = await signUp(false);
+
+      expect(navigate).toHaveBeenCalledWith('/home');
+      expect(page.querySelector('[role="status"]')).toBeNull();
+    });
   });
 
   describe('Google sign-up button', () => {

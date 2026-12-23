@@ -24,6 +24,7 @@ import io.ktor.http.contentType
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.testing.testApplication
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import java.io.IOException
 import kotlin.time.Clock
@@ -40,7 +41,6 @@ import org.opira.bookapi.infrastructure.config.configureContext
 import org.opira.bookapi.infrastructure.config.createMongoDatabase
 import org.opira.common.adapters.outbound.user.dtos.ApiError
 import org.opira.common.adapters.outbound.user.dtos.ApiFieldError
-import org.opira.common.adapters.outbound.user.dtos.UpdateProfilePayload
 import org.opira.common.adapters.outbound.user.dtos.UserDto
 import org.opira.common.adapters.outbound.user.dtos.UserSearchErrorDto
 import org.opira.common.adapters.outbound.user.dtos.UserSearchPagedResponse
@@ -79,6 +79,7 @@ class UserRoutingTest : BehaviorSpec({
 
     val mongoUserCommandRepository = MongoUserCommandRepository(mongoDatabase)
     val mongoUserFinder = MongoUserFinder(mongoDatabase)
+    val notificationsCollection = mongoDatabase.getCollection<MongoNotification>("notifications")
     val signupSuccessFn: SignupHandler = { _, _, _, _ -> SignupSuccess("09012019", "iaikoAdryel@gmail.com") }
 
     // This matches withSubject("some-subject") in TestUtils.accessToken
@@ -105,24 +106,28 @@ class UserRoutingTest : BehaviorSpec({
     }
     afterEach {
         mongoUserCommandRepository.deleteAll()
+        notificationsCollection.drop()
     }
 
     Given("the User update route") {
 
-        val updatePayload = UpdateProfilePayload(
-            username = "new_username",
-            email = "new@mail.com",
-            firstName = "NewFirst",
-            lastName = "NewLast",
-            phoneNumber = "999",
-            address = "New Address"
-        )
+        // Written by hand: UpdateProfilePayload has no email, but any client can still send one.
+        val updatePayload = """
+            {
+                "username": "new_username",
+                "email": "someone-else@mail.com",
+                "firstName": "NewFirst",
+                "lastName": "NewLast",
+                "phoneNumber": "999",
+                "address": "New Address"
+            }
+        """.trimIndent()
 
         When("the update is successful in both primary and secondary storages") {
             val mockSupabase = mockk<SupabaseAuthRepository>()
             coEvery { mockSupabase.saveUser(any()) } answers { firstArg() }
 
-            Then("it should return 200 OK and update MongoDB") {
+            Then("it should return 200 OK and update MongoDB, but never move the account to another email") {
                 testApplication {
                     val clientTest = createHttpClientForTesting()
                     environment {
@@ -147,8 +152,42 @@ class UserRoutingTest : BehaviorSpec({
                     response shouldHaveStatus OK
                     val updatedUser = mongoUserFinder.findUserById(testAuthUserId)
                     updatedUser?.username shouldBe "new_username"
-                    updatedUser?.email shouldBe "new@mail.com"
+                    updatedUser?.email shouldBe "old@mail.com"
+                    coVerify(exactly = 1) { mockSupabase.saveUser(match { it.email == "old@mail.com" }) }
                     updatedUser?.address shouldBe "New Address"
+                }
+            }
+        }
+
+        When("an admin moves the account to another email") {
+            val mockSupabase = mockk<SupabaseAuthRepository>()
+            coEvery { mockSupabase.saveUser(any()) } answers { firstArg() }
+
+            Then("it should be stored and passed to the auth server: that is the one way left to change it") {
+                testApplication {
+                    val clientTest = createHttpClientForTesting()
+                    environment {
+                        config = createTestConfig(mongoConnectionString, supabaseServiceRole, supabaseSigningSecret)
+                    }
+                    application {
+                        dependencies.provide { mongoDatabase }
+                        dependencies.provide { mongoUserCommandRepository }
+                        dependencies.provide { mockSupabase }
+                        configureContext(signupHandler = signupSuccessFn)
+                        configureUserApiRouting()
+                    }
+
+                    val response = clientTest.put("/admin/users/$testAuthUserId") {
+                        contentType(Json)
+                        headers {
+                            append(Authorization, "Bearer $accessToken")
+                        }
+                        setBody(updatePayload)
+                    }
+
+                    response shouldHaveStatus OK
+                    mongoUserFinder.findUserById(testAuthUserId)?.email shouldBe "someone-else@mail.com"
+                    coVerify(exactly = 1) { mockSupabase.saveUser(match { it.email == "someone-else@mail.com" }) }
                 }
             }
         }
@@ -568,11 +607,6 @@ class UserRoutingTest : BehaviorSpec({
 
     Given("the Notification History endpoints") {
         val notificationRepository = MongoNotificationRepository(mongoDatabase)
-        val notificationsCollection = mongoDatabase.getCollection<MongoNotification>("notifications")
-
-        afterEach {
-            notificationsCollection.drop()
-        }
 
         When("fetching notification history") {
             Then("it should return paginated sorted notifications") {

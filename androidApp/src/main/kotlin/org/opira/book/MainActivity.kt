@@ -23,6 +23,9 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.getKoin
 import org.koin.android.ext.android.inject
 import org.opira.common.notifications.PushTokenManager
+import org.opira.common.notifier.GlobalNotifier
+import org.opira.common.notifier.MessageType
+import org.opira.common.services.signInLinkFailureMessage
 import org.opira.mobile.App
 import org.opira.mobile.navigation.DeepLinkEvent
 import org.opira.mobile.navigation.DeepLinkManager
@@ -31,6 +34,7 @@ class MainActivity : ComponentActivity() {
 
     private val deepLinkManager: DeepLinkManager by inject()
     private val supabase: SupabaseClient by inject()
+    private val globalNotifier: GlobalNotifier by inject()
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -61,14 +65,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent) {
+        // Only where the link points, never the link: after a sign-in it carries a one-time code.
         Logger.withTag("MainActivity").i {
-            "handleIntent called, extras: ${intent.extras?.keySet()?.toList()}, data: ${intent.data}"
+            "handleIntent called, extras: ${intent.extras?.keySet()?.toList()}, link to: ${intent.data?.host}"
         }
 
         supabase.handleDeeplinks(
             intent = intent,
-            onSessionSuccess = { session ->
-                Logger.withTag("MainActivity").i { "Supabase SSO login successful for user: ${session.user?.email}" }
+            onSessionSuccess = {
+                Logger.withTag("MainActivity").i { "Supabase SSO login successful" }
                 deepLinkManager.emit(
                     DeepLinkEvent(
                         route = "Home",
@@ -78,7 +83,9 @@ class MainActivity : ComponentActivity() {
                 )
             },
             onError = { error ->
-                Logger.withTag("MainActivity").e(error) { "Supabase SSO login error" }
+                // Only the kind of error: the message of an answer that cannot be read repeats it, session tokens included.
+                Logger.withTag("MainActivity").e { "Supabase SSO login error: ${error::class.simpleName}" }
+                signInLinkFailureMessage(error)?.let { globalNotifier.showMessage(it, MessageType.ERROR) }
             }
         )
 

@@ -198,14 +198,10 @@ fun EditProfileScreen(
                 )
                 ProfileInputField(
                     value = uiState.email,
-                    onValueChange = { viewModel.onIntent(EditProfileIntent.UpdateEmail(it)) },
+                    onValueChange = { },
                     label = "Email Address",
                     icon = FeatherIcons.Mail,
-                    config = ProfileInputFieldConfig(
-                        keyboardType = KeyboardType.Email,
-                        isError = uiState.emailError != null,
-                        errorMessage = uiState.emailError,
-                    ),
+                    config = ProfileInputFieldConfig(enabled = false),
                 )
             }
 

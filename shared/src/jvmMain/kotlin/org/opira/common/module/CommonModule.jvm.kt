@@ -6,13 +6,9 @@ import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.plugin
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.logging.LogLevel.ALL
-import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.resources.Resources
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
-import io.ktor.http.URLProtocol
 import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 import org.opira.common.types.BearerTokenBuilder
@@ -25,6 +21,7 @@ actual fun provideHttpClient(
     needAuth: Boolean,
     apiHost: String,
     apiPort: Int,
+    apiHttps: Boolean,
     bearerTokenBuilder: BearerTokenBuilder
 ): HttpClient =
     HttpClient(provideHttpEngine()) {
@@ -34,17 +31,10 @@ actual fun provideHttpClient(
             connectTimeoutMillis = CONNECT_TIMEOUT_MS
             socketTimeoutMillis = SOCKET_TIMEOUT_MS
         }
-        defaultRequest {
-            host = apiHost
-            port = apiPort
-            url { protocol = URLProtocol.HTTP }
-        }
+        sendToApi(apiHost, apiPort, apiHttps)
         install(ContentNegotiation) {
             json(searchApiJsonConfig)
             ignoreType<DefaultClientWebSocketSession>()
-        }
-        install(Logging) {
-            level = ALL
         }
     }.apply {
         if (needAuth) {

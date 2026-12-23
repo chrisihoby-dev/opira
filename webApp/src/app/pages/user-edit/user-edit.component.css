@@ -265,6 +265,17 @@ label {
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
 }
 
+.form-control:disabled {
+  color: var(--muted, #64748b);
+  background: rgba(241, 245, 249, 0.85);
+  cursor: not-allowed;
+}
+
+.hint-text {
+  font-size: 0.75rem;
+  color: var(--muted, #64748b);
+}
+
 .error-text {
   font-size: 0.75rem;
   color: #ef4444;
