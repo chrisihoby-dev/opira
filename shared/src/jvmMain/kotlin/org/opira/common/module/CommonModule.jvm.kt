@@ -7,8 +7,6 @@ import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.plugin
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.logging.LogLevel.ALL
-import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.resources.Resources
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.http.HttpHeaders
@@ -37,9 +35,6 @@ actual fun provideHttpClient(
         install(ContentNegotiation) {
             json(searchApiJsonConfig)
             ignoreType<DefaultClientWebSocketSession>()
-        }
-        install(Logging) {
-            level = ALL
         }
     }.apply {
         if (needAuth) {

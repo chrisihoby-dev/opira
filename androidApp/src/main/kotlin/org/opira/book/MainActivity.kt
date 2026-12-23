@@ -61,14 +61,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent) {
+        // Only where the link points, never the link: after a sign-in it carries the session tokens.
         Logger.withTag("MainActivity").i {
-            "handleIntent called, extras: ${intent.extras?.keySet()?.toList()}, data: ${intent.data}"
+            "handleIntent called, extras: ${intent.extras?.keySet()?.toList()}, link to: ${intent.data?.host}"
         }
 
         supabase.handleDeeplinks(
             intent = intent,
-            onSessionSuccess = { session ->
-                Logger.withTag("MainActivity").i { "Supabase SSO login successful for user: ${session.user?.email}" }
+            onSessionSuccess = {
+                Logger.withTag("MainActivity").i { "Supabase SSO login successful" }
                 deepLinkManager.emit(
                     DeepLinkEvent(
                         route = "Home",

@@ -43,7 +43,6 @@ kotlin {
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.content.negotiation.client)
             implementation(libs.ktor.client.serialization)
-            implementation(libs.ktor.logging.client)
             implementation(libs.ktor.client.auth)
             implementation(libs.ktor.client.websockets)
             implementation(libs.arrow.core)

@@ -7,8 +7,6 @@ import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.plugin
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.logging.LogLevel.ALL
-import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.plugins.resources.Resources
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
@@ -43,9 +41,6 @@ actual fun provideHttpClient(
             ignoreType<DefaultClientWebSocketSession>()
         }
         install(WebSockets)
-        install(Logging) {
-            level = ALL
-        }
     }.apply {
         if (needAuth) {
             plugin(HttpSend).intercept { request ->
