@@ -220,7 +220,7 @@ class CollectionService(
             throw e
         } catch (e: Exception) {
             logger.error("Error while streaming progress for session '{}', closing WebSocket", sessionId, e)
-            closeSession(CloseReason(INTERNAL_ERROR, e.message ?: "Unknown error"))
+            closeSession(CloseReason(INTERNAL_ERROR, "The progress could not be read"))
         }
     }
 }

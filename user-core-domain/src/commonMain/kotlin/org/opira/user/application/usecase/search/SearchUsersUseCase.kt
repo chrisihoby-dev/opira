@@ -1,9 +1,12 @@
 package org.opira.user.application.usecase.search
 
 import arrow.core.raise.catch
+import co.touchlab.kermit.Logger
 import org.opira.user.application.ports.outbound.search.UserSearcher
 import org.opira.user.domain.core.UserSearchError
 import org.opira.user.domain.core.UserSearchResultModel
+
+private val logger = Logger.withTag("SearchUsersUseCase")
 
 class SearchUsersUseCase(private val userSearcher: UserSearcher) {
     suspend fun execute(
@@ -14,9 +17,7 @@ class SearchUsersUseCase(private val userSearcher: UserSearcher) {
         catch({
             userSearcher(searchTerm, page, pageSize)
         }) {
-            UserSearchError(
-                message = "An unexpected error occurred while searching for users",
-                cause = it.message
-            )
+            logger.e(it) { "A search of users failed" }
+            UserSearchError(message = "An unexpected error occurred while searching for users")
         }
 }

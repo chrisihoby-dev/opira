@@ -7,6 +7,7 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthErrorCode
 import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.exceptions.NotFoundRestException
+import io.ktor.http.HttpStatusCode.Companion.InternalServerError
 import io.ktor.util.logging.error
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
@@ -87,7 +88,8 @@ class SupabaseAuthRepository(
             }
             SignupSuccess(createdUser.id, email)
         }) { error ->
-            SignupError(listOf(error.message ?: "Unknown error"))
+            logger.error("The auth server did not create an account", error)
+            SignupError(listOf(error.refusalOr("The account could not be created. Try again later.")))
         }
 
     /**
@@ -108,8 +110,15 @@ class SupabaseAuthRepository(
             user
         }) { exception ->
             logger.error(exception)
-            RegistrationError(listOf(exception.message ?: "Unknown error when updating Supabase user"))
+            RegistrationError(listOf(exception.refusalOr("The account could not be updated. Try again later.")))
         }
+
+    /**
+     * The reason the auth server gives for a refusal, such as an address already used, or [otherwise] when it failed or could
+     * not be reached. Never the message of the exception: it also holds the internal address and the request.
+     */
+    private fun Throwable.refusalOr(otherwise: String): String =
+        if (this is AuthRestException && statusCode < InternalServerError.value) errorDescription else otherwise
 
     private fun buildUserJsonObject(newUser: UserEntity): JsonObject = buildJsonObject {
         put("username", newUser.username.orEmpty())

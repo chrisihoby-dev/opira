@@ -68,7 +68,7 @@ class MongoUserFinder(database: MongoDatabase) : UserFinder, UserSearcher {
             )
         }) {
             logger.error("Error occurred while searching users with term '$searchTerm': ${it.message}", it)
-            UserSearchError("Failed to search users from database", it.message)
+            UserSearchError("Failed to search users from database")
         }
 
     /**

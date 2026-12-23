@@ -15,6 +15,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.opira.bookapi.application.adapters.inbound.auth.dtos.SupabaseWebhookPayload
 import org.opira.bookapi.application.adapters.inbound.auth.service.AuthenticationService
 import org.opira.common.utils.constantTimeEquals
+import org.slf4j.LoggerFactory
+
+private val webhookLogger = LoggerFactory.getLogger("AuthWebhook")
 
 private const val WEBHOOK_SECRET_HEADER = "X-Webhook-Secret"
 private const val EMAIL_PROVIDER = "email"
@@ -48,7 +51,8 @@ fun Route.authWebhookRouting(
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                call.respond(BadRequest, "Failed to process webhook: ${e.message}")
+                webhookLogger.error("An auth webhook could not be processed", e)
+                call.respond(BadRequest, "Failed to process webhook")
             }
         }
     }

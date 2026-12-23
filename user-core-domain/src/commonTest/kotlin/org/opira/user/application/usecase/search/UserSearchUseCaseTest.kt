@@ -48,7 +48,7 @@ class UserSearchUseCaseTest : BehaviorSpec({
                 userFinder.findUserByIdResult = { throw IOException("infra error") }
                 val response = userSearchUseCase.findUserById(userId)
                 response.shouldBeInstanceOf<SearchInfraError> {
-                    it.error shouldBe "infra error"
+                    it.error shouldBe "The user search failed. Try again later."
                 }
             }
 
@@ -97,7 +97,7 @@ class UserSearchUseCaseTest : BehaviorSpec({
                 userFinder.findUserByEmailResult = { throw IOException("infra error") }
                 val response = userSearchUseCase.findUserByEmail(email)
                 response.shouldBeInstanceOf<SearchInfraError> {
-                    it.error shouldBe "infra error"
+                    it.error shouldBe "The user search failed. Try again later."
                 }
             }
             And("email doesn't exist") {
@@ -105,7 +105,7 @@ class UserSearchUseCaseTest : BehaviorSpec({
                     userFinder.doesEmailExistResult = { throw IOException("infra error") }
                     val response = userSearchUseCase.doesEmailExist(email)
                     response.shouldBeInstanceOf<SearchInfraError> {
-                        it.error shouldBe "infra error"
+                        it.error shouldBe "The user search failed. Try again later."
                     }
                 }
             }
@@ -155,7 +155,7 @@ class UserSearchUseCaseTest : BehaviorSpec({
                 userFinder.findUserByUsernameResult = { throw IOException("infra error") }
                 val response = userSearchUseCase.findUserByUsername(username)
                 response.shouldBeInstanceOf<SearchInfraError> {
-                    it.error shouldBe "infra error"
+                    it.error shouldBe "The user search failed. Try again later."
                 }
             }
             And("username doesn't exist") {
@@ -163,7 +163,7 @@ class UserSearchUseCaseTest : BehaviorSpec({
                     userFinder.doesUsernameExistResult = { throw IOException("infra error") }
                     val response = userSearchUseCase.doesUsernameExist(username)
                     response.shouldBeInstanceOf<SearchInfraError> {
-                        it.error shouldBe "infra error"
+                        it.error shouldBe "The user search failed. Try again later."
                     }
                 }
             }

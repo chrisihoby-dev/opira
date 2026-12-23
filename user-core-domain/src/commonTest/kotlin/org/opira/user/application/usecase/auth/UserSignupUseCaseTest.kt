@@ -414,7 +414,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
             )
 
             Then("it answers with the failure and stores no user") {
-                result shouldBe SignupError(listOf("auth server unreachable"))
+                result shouldBe SignupError(listOf("The account could not be created. Try again later."))
                 saveCalls shouldBe 0
             }
         }
@@ -435,7 +435,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
             )
 
             Then("it answers with the failure and deletes the account the auth server created") {
-                result shouldBe SignupError(listOf("database unreachable"))
+                result shouldBe SignupError(listOf("The account could not be created. Try again later."))
                 canceledUserId shouldBe "t-1"
             }
         }
@@ -475,13 +475,13 @@ class UserSignupUseCaseTest : BehaviorSpec({
     }
 
     Given("an SSO sign-up whose sync fails") {
-        val syncSsoUser = SsoUserSyncer { error("email already used") }
+        val syncSsoUser = SsoUserSyncer { error("database unreachable") }
 
         When("ssoSignUp is executed") {
             val result = ssoSignUp(syncSsoUser = syncSsoUser, command = SsoSignupCommand(id = "sso-1", email = "sso@example.com"))
 
-            Then("it answers with the failure's message") {
-                result shouldBe SignupError(messageErrors = listOf("email already used"))
+            Then("it answers with the failure, without its cause") {
+                result shouldBe SignupError(listOf("The account could not be created. Try again later."))
             }
         }
     }

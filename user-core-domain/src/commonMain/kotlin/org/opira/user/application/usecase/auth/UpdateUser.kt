@@ -80,7 +80,7 @@ suspend fun standardUpdateUser(
                     recover = { error: RegistrationError -> error.toUserUpdateError() },
                     transform = { it },
                 )
-            }) { failure -> UserUpdateError(listOf(failure.message.orEmpty())) }
+            }) { failure -> updateFailed(failure) }
         },
         recover = { domainErrors ->
             UserUpdateError(
@@ -121,7 +121,7 @@ suspend fun ssoUpdateUser(
     fold(
         block = {
             val sync = ssoUserSync(command)
-            catch({ UserUpdateSuccess(syncSsoUser(sync)) }) { failure -> UserUpdateError(listOf(failure.message.orEmpty())) }
+            catch({ UserUpdateSuccess(syncSsoUser(sync)) }) { failure -> updateFailed(failure) }
         },
         recover = { domainErrors ->
             UserUpdateError(
@@ -208,6 +208,12 @@ private suspend fun putBack(oldUser: UserEntity) {
     if (restored is RegistrationError) {
         logger.e { "Could not put back user ${oldUser.userId} after a failed update: ${restored.messageErrors}" }
     }
+}
+
+/** The cause goes to the log only: a database error names the internal server. */
+private fun updateFailed(cause: Throwable): UserUpdateError {
+    logger.e(cause) { "A profile update failed" }
+    return UserUpdateError(listOf("The profile could not be saved. Try again later."))
 }
 
 private fun RegistrationError.toUserUpdateError() = UserUpdateError(messageErrors = messageErrors, fieldErrors = fieldErrors)

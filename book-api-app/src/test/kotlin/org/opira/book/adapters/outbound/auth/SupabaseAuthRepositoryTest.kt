@@ -9,7 +9,6 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldBeSingleton
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -51,6 +50,8 @@ private class FakeAuthServer(
             requests += SentRequest(path, Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject)
             val (status, answer) = when (path) {
                 CREATE_ACCOUNT if createStatus == HttpStatusCode.OK -> createStatus to """{"id":"user-123","aud":"authenticated"}"""
+                CREATE_ACCOUNT if createStatus == HttpStatusCode.InternalServerError ->
+                    createStatus to """{"code":500,"error_code":"unexpected_failure","msg":"Database error creating new user"}"""
                 CREATE_ACCOUNT -> createStatus to """{"code":422,"error_code":"email_exists","msg":"Email already registered"}"""
                 else -> mailStatus to "{}"
             }
@@ -114,9 +115,18 @@ class SupabaseAuthRepositoryTest : BehaviorSpec({
             val server = FakeAuthServer(createStatus = HttpStatusCode.UnprocessableEntity)
             val result = SupabaseAuthRepository(server.client, autoConfirmEmail = false).signUpReader()
 
-            Then("the refusal is returned and no mail is asked for") {
-                result.shouldBeInstanceOf<SignupError>().messageErrors.single() shouldContain "Email already registered"
+            Then("only its reason is returned, without the address of the auth server, and no mail is asked for") {
+                result.shouldBeInstanceOf<SignupError>().messageErrors shouldContainExactly listOf("Email already registered")
                 server.requests.map { it.path } shouldContainExactly listOf(CREATE_ACCOUNT)
+            }
+        }
+
+        When("the auth server itself fails") {
+            val server = FakeAuthServer(createStatus = HttpStatusCode.InternalServerError)
+            val result = SupabaseAuthRepository(server.client, autoConfirmEmail = false).signUpReader()
+
+            Then("the answer says that no account was created, without the server's own error") {
+                result shouldBe SignupError(listOf("The account could not be created. Try again later."))
             }
         }
 

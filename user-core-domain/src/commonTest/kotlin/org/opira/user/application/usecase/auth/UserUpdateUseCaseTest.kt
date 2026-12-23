@@ -169,7 +169,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 val result = executeUpdate(userFinder, persistUser, syncUserAuth, validationData)
 
                 result.shouldBeInstanceOf<UserUpdateError> {
-                    it.messageErrors shouldBe listOf("auth server unreachable")
+                    it.messageErrors shouldBe listOf("The profile could not be saved. Try again later.")
                 }
                 persisted.map { it.email } shouldBe listOf("new@example.com", "old@example.com")
             }
@@ -308,13 +308,13 @@ class UserUpdateUseCaseTest : BehaviorSpec({
 
     Given("an SSO update whose sync fails") {
         val ssoData = SsoUpdateUserCommand(userId = "uid-123", email = "sso.updated@example.com")
-        val syncSsoUser = SsoUserSyncer { error("email already used") }
+        val syncSsoUser = SsoUserSyncer { error("database unreachable") }
 
         When("ssoUpdateUser is executed") {
             val result = ssoUpdateUser(syncSsoUser = syncSsoUser, command = ssoData)
 
-            Then("it answers with the failure's message") {
-                result shouldBe UserUpdateError(messageErrors = listOf("email already used"))
+            Then("it answers with the failure, without its cause") {
+                result shouldBe UserUpdateError(listOf("The profile could not be saved. Try again later."))
             }
         }
     }

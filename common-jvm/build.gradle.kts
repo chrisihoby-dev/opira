@@ -16,6 +16,7 @@ dependencies {
     implementation(libs.ktor.serialization)
     implementation(libs.ktor.cors)
     implementation(libs.ktor.server.resources)
+    implementation(libs.ktor.server.status.pages)
     implementation(libs.ktor.server.websockets)
     implementation(libs.ktor.server.auth.core)
     implementation(libs.ktor.server.auth.jwt)

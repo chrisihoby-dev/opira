@@ -44,7 +44,7 @@ import java.time.Instant.ofEpochMilli
 import kotlin.time.Clock.System.now
 
 private const val INFRA_ERROR = "Infra error"
-private const val UNKNOWN_ERROR = "Unknown error"
+private const val SAVE_FAILED = "The books could not be saved. Try again later."
 
 private val SUMMARY_PROJECTION: Bson = Projections.include(
     "_id", "title", "cover", "categories", "isbn", "authors", "publishedDate", "pageCount", "source", "downloadLinks",
@@ -82,7 +82,10 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
         val result: BooksOperationResponse = catch({
             bookCollection.bulkWrite(books.map(::bookEntityToUpdateModel))
             BooksOperationResponse.Success
-        }) { BooksOperationResponse.Failure(it.message ?: "Unknown error") }
+        }) {
+            validatedBookLogger.error("Saving {} validated books failed", books.size, it)
+            BooksOperationResponse.Failure(SAVE_FAILED)
+        }
         validatedBookLogger.debug("Saved ${books.size} validated books to DB")
         return result
     }
@@ -230,7 +233,7 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
      * text score and paged by offset. Without one, the books are listed in id order, by offset or, with
      * [BookSearchQuery.afterId], after that book; [BookResult.nextCursor] then names where to continue.
      *
-     * Infrastructure failures are returned as [GenericExternalError].
+     * Infrastructure failures are logged and returned as a [GenericExternalError] without their cause: this search is public.
      */
     suspend fun findBooksBySearchTerm(
         query: BookSearchQuery
@@ -260,7 +263,7 @@ class MongoValidatedBookRepository(database: MongoDatabase) {
         )
     }) {
         validatedBookLogger.error("Error searching books: ${it.message}", it)
-        GenericExternalError(INFRA_ERROR, it.message ?: UNKNOWN_ERROR)
+        GenericExternalError(INFRA_ERROR)
     }
 
     /** The books of a text search, best match first, by offset. */

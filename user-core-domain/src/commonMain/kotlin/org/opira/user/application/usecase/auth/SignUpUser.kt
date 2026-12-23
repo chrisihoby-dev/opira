@@ -10,6 +10,7 @@ import arrow.core.raise.context.raise
 import arrow.core.raise.fold
 import arrow.resilience.saga
 import arrow.resilience.transact
+import co.touchlab.kermit.Logger
 import org.opira.user.application.ports.outbound.auth.AuthRegistrationPorts
 import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
 import org.opira.user.application.ports.outbound.auth.UserStoragePorts
@@ -26,6 +27,8 @@ import org.opira.user.domain.core.StandardSignupCommand
 import org.opira.user.domain.core.UserEntity
 import org.opira.user.domain.core.UserEntity.Companion.validate
 import org.opira.user.domain.core.domainErrorsToSignupErrors
+
+private val logger = Logger.withTag("SignUpUser")
 
 context(
     uniqueness: UserUniquenessPorts,
@@ -44,7 +47,7 @@ suspend fun standardSignUp(
                 recover = { error: RegistrationError -> error.toSignupError() },
                 transform = { it },
             )
-        }) { failure -> SignupError(listOf(failure.message.orEmpty())) }
+        }) { failure -> signUpFailed(failure) }
     }, ::domainErrorsToSignupErrors) { it }
 
 /**
@@ -72,7 +75,13 @@ suspend fun ssoSignUp(
             )
         )
         SignupSuccess(userId = command.id, email = command.email)
-    }) { failure -> SignupError(listOf(failure.message.orEmpty())) }
+    }) { failure -> signUpFailed(failure) }
+
+/** The cause goes to the log only: a database error names the internal server, and anyone can sign up. */
+private fun signUpFailed(cause: Throwable): SignupError {
+    logger.e(cause) { "A sign-up failed" }
+    return SignupError(listOf("The account could not be created. Try again later."))
+}
 
 /**
  * Creates the account on the auth server, then stores the user. When storing is refused, the step raises the

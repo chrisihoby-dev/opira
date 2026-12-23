@@ -75,16 +75,21 @@ import org.opira.user.domain.core.StandardUpdateUserCommand
 import org.opira.user.domain.core.SsoUpdateUserCommand
 import org.opira.user.domain.core.UniquenessCheckError
 import org.opira.user.domain.core.UniquenessCheckResult
+import org.slf4j.LoggerFactory
+
+private val uniquenessLogger = LoggerFactory.getLogger("UniquenessCheck")
 
 private fun mongoBackedEmailChecker(userFinder: UserFinder) = EmailUniquenessChecker { email ->
     catch({ UniquenessCheckResult(userFinder.doesEmailExist(email)) }) {
-        UniquenessCheckError(it.message ?: "Failed to verify email uniqueness")
+        uniquenessLogger.error("Email uniqueness check failed", it)
+        UniquenessCheckError("Failed to verify email uniqueness")
     }
 }
 
 private fun mongoBackedUsernameChecker(userFinder: UserFinder) = UsernameUniquenessChecker { username ->
     catch({ UniquenessCheckResult(userFinder.doesUsernameExist(username)) }) {
-        UniquenessCheckError(it.message ?: "Failed to verify username uniqueness")
+        uniquenessLogger.error("Username uniqueness check failed", it)
+        UniquenessCheckError("Failed to verify username uniqueness")
     }
 }
 
