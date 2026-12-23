@@ -32,6 +32,7 @@ class OpiraApp : Application() {
                 supabaseKey = BuildConfig.SUPABASE_KEY,
                 apiHost = BuildConfig.API_HOST,
                 apiPort = BuildConfig.API_PORT,
+                apiHttps = BuildConfig.API_HTTPS,
                 googleSignInEnabled = BuildConfig.GOOGLE_SIGN_IN,
                 appVersion = BuildConfig.VERSION_NAME,
             )

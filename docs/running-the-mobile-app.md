@@ -31,7 +31,9 @@ API_PORT=8083
 - **Google sign-in is off** unless you add `GOOGLE_SIGN_IN=true`: the stack has no Google provider until you set one up
   (`STACK_GOOGLE_SIGNIN` in `.env.example`), and the button would only fail. Add the line once you have; the login and
   sign-up screens then both offer Google.
-- The build is plain HTTP on purpose for local use: the app allows cleartext traffic (`network_security_config.xml`).
+- **Plain HTTP works in the debug build only**, because the stack is plain HTTP (`network_security_config.xml` in
+  `androidApp/src/debug`). A release build refuses it: it needs an `https://` address in `SUPABASE_URL`, and
+  `API_HTTPS=true` for a book API behind HTTPS (`API_PORT` is then usually 443).
 
 Then build and install: `./gradlew :androidApp:assembleDebug`, then `adb install -r -t androidApp/build/outputs/apk/debug/androidApp-debug.apk`
 (or run the `androidApp` configuration from Android Studio).

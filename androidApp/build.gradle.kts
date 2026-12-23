@@ -74,6 +74,11 @@ android {
             ?: providers.environmentVariable("API_PORT").orNull
             ?: defaultApiPort.toString()).toIntOrNull() ?: defaultApiPort
 
+        // The book API is plain HTTP on the local stack. A release build refuses plain HTTP, so it needs API_HTTPS=true.
+        val apiHttpsValue = (localProperties.getProperty("API_HTTPS")
+            ?: providers.environmentVariable("API_HTTPS").orNull)
+            ?.trim()?.lowercase() == "true"
+
         // Google sign-in is offered only with GOOGLE_SIGN_IN=true, like the stack's STACK_GOOGLE_SIGNIN: the stack's auth
         // server has no Google provider until one is configured, and a button that can only fail is worse than none.
         val googleSignInValue = (localProperties.getProperty("GOOGLE_SIGN_IN")
@@ -84,6 +89,7 @@ android {
         buildConfigField("String", "SUPABASE_KEY", "\"$supabaseKeyValue\"")
         buildConfigField("String", "API_HOST", "\"$apiHostValue\"")
         buildConfigField("int", "API_PORT", "$apiPortValue")
+        buildConfigField("boolean", "API_HTTPS", "$apiHttpsValue")
         buildConfigField("boolean", "GOOGLE_SIGN_IN", "$googleSignInValue")
     }
     packaging {

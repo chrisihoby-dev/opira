@@ -5,7 +5,10 @@ import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.storage.Storage
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.http.URLProtocol
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -70,8 +73,16 @@ expect fun provideHttpClient(
     needAuth: Boolean,
     apiHost: String,
     apiPort: Int,
+    apiHttps: Boolean,
     bearerTokenBuilder: BearerTokenBuilder,
 ): HttpClient
+
+/** Sends every request that names no host of its own to the book API. */
+internal fun HttpClientConfig<*>.sendToApi(apiHost: String, apiPort: Int, apiHttps: Boolean) = defaultRequest {
+    host = apiHost
+    port = apiPort
+    url { protocol = if (apiHttps) URLProtocol.HTTPS else URLProtocol.HTTP }
+}
 
 /**
  * Expect declaration that provides a platform-specific [HttpClientEngine].
@@ -91,6 +102,8 @@ data class AppConfig(
     val supabaseKey: String,
     val apiHost: String,
     val apiPort: Int,
+    /** Whether the book API is reached over HTTPS and WSS. The local stack is plain HTTP; an Android release build refuses it. */
+    val apiHttps: Boolean = false,
     /** Whether login and sign-up offer Google: off when the auth server has no Google provider (the button would fail). */
     val googleSignInEnabled: Boolean = true,
     /** Opira's version as the app was built with it (the Android app passes its `versionName`); blank when unknown. */
@@ -119,6 +132,7 @@ val authModule = module {
             needAuth = false,
             apiHost = config.apiHost,
             apiPort = config.apiPort,
+            apiHttps = config.apiHttps,
             bearerTokenBuilder = { null }
         )
     }
@@ -128,6 +142,7 @@ val authModule = module {
             needAuth = true,
             apiHost = config.apiHost,
             apiPort = config.apiPort,
+            apiHttps = config.apiHttps,
             bearerTokenBuilder = {
                 get<SupabaseClient>().getCurrentBearerToken()
             }
@@ -176,6 +191,13 @@ val servicesModule = module {
     single<SignupHandler> { createSignupHandler(get<UserRepository>()) }
     singleOf(::GlobalNotifier)
     single { NotificationRepository(get(named("authClientHttp"))) }
-    single { NotificationClient(get(named("authClientHttp")), get(), get(named("appScope"))) }
+    single {
+        NotificationClient(
+            httpClient = get(named("authClientHttp")),
+            notificationRepository = get(),
+            appScope = get(named("appScope")),
+            secure = get<AppConfig>().apiHttps,
+        )
+    }
     single { PushTokenManager(get(), get(), get(named("appScope"))) }
     }
