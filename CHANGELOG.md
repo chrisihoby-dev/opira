@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.11](https://github.com/chrisihoby-dev/opira/compare/v2.1.10...v2.1.11) (2026-12-24)
+
+
+### Documentation
+
+* **site:** let Google Search Console verify the site ([1abd017](https://github.com/chrisihoby-dev/opira/commit/1abd0175a6e725cccb2dfca3892bc911a914137c))
+
 ## [2.1.10](https://github.com/chrisihoby-dev/opira/compare/v2.1.9...v2.1.10) (2026-12-24)
 
 
