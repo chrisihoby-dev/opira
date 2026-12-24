@@ -51,7 +51,7 @@
 
     <section class="concept" aria-labelledby="ports">
       <h2 id="ports"><span class="number">1.</span> Single-method ports, bound with <code>::</code></h2>
-      <p>A port is an interface with one function. Its implementation is usually a method on an ordinary class, such as a Mongo repository, bound in the wiring with a function reference.</p>
+      <p>A functional port is an interface with one function. Its implementation is usually a method on an ordinary class, such as a Mongo repository, bound in the wiring with a function reference.</p>
       <pre><code><span class="t-k">fun</span> <span class="t-k">interface</span> <span class="t-t">BookDetailsFetcher</span> {
     <span class="t-k">suspend</span> <span class="t-k">operator</span> <span class="t-k">fun</span> <span class="t-f">invoke</span>(id: <span class="t-t">String</span>): <span class="t-t">BookItem</span>?
 }</code></pre>
@@ -151,7 +151,7 @@
             <li>What a use case depends on is visible in its signature, and so is every function it calls inside the domain: the flow states which ports it reaches at each step, a function that needs less declares less, and the compiler checks the whole chain.</li>
             <li>Such a use case is a function, not a class to instantiate. A test calls it with lambdas.</li>
             <li>Lifecycles stay with the container, so context parameters only carry the ports.</li>
-            <li>The domain does not depend on the container: Opira wires it with Ktor&rsquo;s dependency injection on the server and with Koin on Android. Spring has not been tried, but only the wiring would change.</li>
+            <li>The domain does not depend on the container: Opira wires it with Ktor&rsquo;s dependency injection on the server and with Koin on Android. Spring has not been tried, but only the wiring should have to change.</li>
           </ul>
         </section>
         <section class="card neutral" aria-label="Drawbacks">
@@ -264,6 +264,7 @@ ensureOrAccumulate(
     usernameFinder: <span class="t-t">UserByUsernameFinder</span> = <span class="t-t">UserByUsernameFinder</span> { <span class="t-k">null</span> },
     userSaver: <span class="t-t">UserSaver</span> = <span class="t-t">UserSaver</span> { it },
     signupHandler: <span class="t-t">SignupHandler</span> = <span class="t-t">SignupHandler</span> { email, _, _, _ -> <span class="t-t">SignupSuccess</span>(<span class="t-s">"mock-uid"</span>, email) },
+    accountChecker: <span class="t-t">AuthAccountChecker</span> = <span class="t-t">AuthAccountChecker</span> { <span class="t-k">true</span> },
     command: <span class="t-t">BootstrapAdminCommand</span>
 ) = bootstrapAdmin(<span class="t-c">...</span>)</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonTest/kotlin/org/opira/user/application/usecase/auth/BootstrapAdminTest.kt"><code>BootstrapAdminTest.kt</code></a> (call shortened)</p>
