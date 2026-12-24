@@ -250,7 +250,7 @@ body {
 }
 
 /* ---- Header and navigation ----
-   On a wide screen the links sit in the header. Below 50rem they open from the Menu button, as a popover: no
+   On a wide screen the links sit in the header. Below 58rem they open from the Menu button, as a popover: no
    JavaScript. A browser without popovers shows the links in the header at every width, without the button. */
 .site-header {
   position: sticky;
@@ -324,7 +324,7 @@ body {
 .menu-btn {
   display: none;
 }
-@media (min-width: 50rem) and (pointer: coarse) {
+@media (min-width: 58rem) and (pointer: coarse) {
   .site-header nav a {
     display: flex;
     align-items: center;
@@ -365,7 +365,7 @@ body {
     box-shadow: inset 3px 0 0 var(--link);
   }
   /* Closed, on a wide screen: plain links in the header, without the browser's popover styles. */
-  @media (min-width: 50rem) {
+  @media (min-width: 58rem) {
     .site-header nav:not(:popover-open) {
       display: block;
       position: static;
@@ -379,7 +379,7 @@ body {
       background: none;
     }
   }
-  @media (max-width: 49.99rem) {
+  @media (max-width: 57.99rem) {
     .site-header .bar {
       flex-wrap: nowrap;
       justify-content: space-between;
@@ -429,7 +429,7 @@ body {
   }
 }
 @supports not selector(:popover-open) {
-  @media (max-width: 49.99rem) {
+  @media (max-width: 57.99rem) {
     html {
       scroll-padding-top: 9rem;
     }
@@ -801,6 +801,7 @@ main:has(> .band.last) {
    rules, adapters plugged into ports with one more arriving, a change the build stops ---- */
 .principles {
   display: grid;
+  max-width: 46rem; /* one column: short enough lines */
   margin: 1.5rem 0 2.5rem;
   padding: 0;
   list-style: none;
@@ -831,6 +832,7 @@ main:has(> .band.last) {
 @container (min-width: 56rem) {
   .principles {
     grid-template-columns: repeat(3, 1fr);
+    max-width: none;
   }
   .principles li {
     padding: 2rem 1.9rem;

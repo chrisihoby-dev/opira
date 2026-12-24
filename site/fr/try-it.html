@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Architecture hexagonale en Kotlin&nbsp;: cinq exercices | Opira</title>
+  <meta name="description" content="Cinq exercices sur le code Kotlin d&rsquo;Opira&nbsp;: suivre une collecte, tester avec des fakes, enfreindre une règle Konsist, en écrire une et ajouter une source.">
+  <link rel="canonical" href="https://chrisihoby-dev.github.io/opira/fr/try-it.html">
+  <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/try-it.html">
+  <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/try-it.html">
+  <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/try-it.html">
+  <meta name="translation-of" content="7c24b5b79a0c">
+  <meta property="og:site_name" content="Opira">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://chrisihoby-dev.github.io/opira/fr/try-it.html">
+  <meta property="og:title" content="Architecture hexagonale en Kotlin&nbsp;: cinq exercices">
+  <meta property="og:description" content="Cinq exercices sur le code Kotlin d&rsquo;Opira&nbsp;: suivre une collecte, tester avec des fakes, enfreindre une règle Konsist, en écrire une et ajouter une source.">
+  <meta property="og:image" content="https://chrisihoby-dev.github.io/opira/img/opira-social-fr.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Architecture hexagonale en Kotlin, style fonctionnel&nbsp;: le domaine au centre, les ports autour, les adapters à l&rsquo;extérieur.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script src="../js/language.js"></script>
+  <link rel="icon" type="image/svg+xml" href="../img/opira-mark.svg">
+  <link rel="stylesheet" href="../css/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Aller au contenu</a>
+
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html"><img src="../img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
+      <button class="menu-btn" type="button" popovertarget="menu" data-ui>Menu</button>
+      <nav id="menu" popover aria-label="Pages">
+        <ul>
+          <li><a href="index.html">Accueil</a></li>
+          <li><a href="idea.html">L&rsquo;idée</a></li>
+          <li><a href="concepts.html">Concepts</a></li>
+          <li><a href="evidence.html">Constats</a></li>
+          <li><a href="worth-it.html">À quel prix&nbsp;?</a></li>
+          <li><a href="try-it.html" aria-current="page">Essayer</a></li>
+          <li><a href="../try-it.html" lang="en" hreflang="en">English</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <p class="eyebrow">Essayer</p>
+    <h1>Vérifiez par vous-même</h1>
+    <p class="lead">Ces cinq exercices vous permettent de vérifier dans le code ce qu&rsquo;affirment les autres pages. Vous commencerez par regarder l&rsquo;application fonctionner&nbsp;; plus loin, vous écrirez votre propre règle.</p>
+    <p>Comptez quelques minutes pour chacun des exercices 2 à 4. Le premier démarrage d&rsquo;Opira prend environ 10&nbsp;minutes, et ajouter une source (exercice 5) demande plus de temps. Les exercices 2 à 4 ont été refaits sur ce code le 23&nbsp;décembre 2026&nbsp;; les durées indiquées ont été relevées sur la machine de développement, avec Gradle déjà lancé.</p>
+    <p>Il vous faut Docker pour le premier exercice et un JDK 25 pour les autres. Sous Windows, remplacez <code>./gradlew</code> par <code>gradlew.bat</code> dans les commandes.</p>
+
+    <nav class="toc" aria-labelledby="toc-title">
+      <h2 id="toc-title">Sur cette page</h2>
+      <ol>
+        <li><a href="#see-it">Voir Opira fonctionner</a></li>
+        <li><a href="#fakes">Tester une règle avec vos propres fakes</a></li>
+        <li><a href="#break">Enfreindre une règle exprès</a></li>
+        <li><a href="#own-rule">Écrire votre propre règle</a></li>
+        <li><a href="#add-source">Ajouter une source</a></li>
+      </ol>
+    </nav>
+
+    <section class="concept" aria-labelledby="see-it">
+      <h2 id="see-it"><span class="number">1.</span> Voir Opira fonctionner</h2>
+      <p>Ici, aucun code à écrire.</p>
+      <ol>
+        <li>Lancez Opira avec <code>docker compose up</code>, puis connectez-vous avec le compte administrateur de démonstration (le <a href="https://github.com/chrisihoby-dev/opira/blob/main/README.md">README</a>, en anglais, donne les identifiants).</li>
+        <li>Ouvrez <code>http://localhost:4200/<wbr>books-integration</code> (<strong>Books Integration</strong>), choisissez <strong>Books to Scrape</strong>, saisissez la catégorie <code>Poetry</code>, puis cliquez sur <strong>Run Integration</strong> pour lancer la collecte.</li>
+        <li>Regardez les compteurs avancer&nbsp;: un WebSocket transmet la progression en direct.</li>
+        <li>Ouvrez <code>/erroneous-books</code> (<strong>Erroneous Books Triage</strong>), la liste de triage.</li>
+      </ol>
+      <div class="note">
+        <p><strong>À observer.</strong> Les 19 livres sont tous dans la liste de triage, avec les raisons du refus&nbsp;: «&nbsp;Isbn should be provided&nbsp;» (il manque l&rsquo;ISBN) et «&nbsp;Authors should be provided and not empty&nbsp;» (il manque les auteurs). Le site ne donne aucune de ces informations. Les livres refusés sont conservés au lieu d&rsquo;être perdus (voir <a href="concepts.html#errors">les erreurs typées</a>).</p>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="fakes">
+      <h2 id="fakes"><span class="number">2.</span> Tester une règle avec vos propres fakes</h2>
+      <ol>
+        <li>Créez <code>user-core-domain/<wbr>src/<wbr>commonTest/<wbr>kotlin/<wbr>org/<wbr>opira/<wbr>user/<wbr>application/<wbr>usecase/<wbr>auth/<wbr>MyBootstrapExerciseTest.kt</code>&nbsp;:</li>
+      </ol>
+      <pre><code><span class="t-k">package</span> org.opira.user.application.usecase.auth
+
+<span class="t-k">import</span> io.kotest.core.spec.style.<span class="t-t">BehaviorSpec</span>
+<span class="t-k">import</span> io.kotest.matchers.shouldBe
+<span class="t-k">import</span> io.kotest.matchers.types.shouldBeInstanceOf
+<span class="t-k">import</span> org.opira.user.application.ports.outbound.auth.<span class="t-t">AuthAccountChecker</span>
+<span class="t-k">import</span> org.opira.user.application.ports.outbound.auth.<span class="t-t">SignupHandler</span>
+<span class="t-k">import</span> org.opira.user.application.ports.outbound.auth.<span class="t-t">UserByEmailFinder</span>
+<span class="t-k">import</span> org.opira.user.application.ports.outbound.auth.<span class="t-t">UserByUsernameFinder</span>
+<span class="t-k">import</span> org.opira.user.application.ports.outbound.auth.<span class="t-t">UserSaver</span>
+<span class="t-k">import</span> org.opira.user.domain.core.<span class="t-t">BootstrapAdminCommand</span>
+<span class="t-k">import</span> org.opira.user.domain.core.<span class="t-t">BootstrapAdminCreatedWithoutAuthAccount</span>
+<span class="t-k">import</span> org.opira.user.domain.core.<span class="t-t">SignupError</span>
+
+<span class="t-k">class</span> <span class="t-t">MyBootstrapExerciseTest</span> : <span class="t-t">BehaviorSpec</span>({
+    <span class="t-t">Given</span>(<span class="t-s">"an auth server that refuses every signup"</span>) {
+        <span class="t-k">val</span> refusingAuthServer = <span class="t-t">SignupHandler</span> { _, _, _, _ -> <span class="t-t">SignupError</span>(listOf(<span class="t-s">"Signups are disabled"</span>)) }
+
+        <span class="t-t">When</span>(<span class="t-s">"the admin is bootstrapped"</span>) {
+            <span class="t-k">val</span> result = bootstrapAdmin(
+                findUserByEmail = <span class="t-t">UserByEmailFinder</span> { <span class="t-k">null</span> },
+                findUserByUsername = <span class="t-t">UserByUsernameFinder</span> { <span class="t-k">null</span> },
+                saveUser = <span class="t-t">UserSaver</span> { it },
+                signUpAuth = refusingAuthServer,
+                authAccountExists = <span class="t-t">AuthAccountChecker</span> { <span class="t-k">true</span> }, <span class="t-c">// asked only about an admin that already exists</span>
+                command = <span class="t-t">BootstrapAdminCommand</span>(email = <span class="t-s">"admin@example.org"</span>, password = <span class="t-s">"Secret123!"</span>, username = <span class="t-s">"admin"</span>)
+            )
+
+            <span class="t-t">Then</span>(<span class="t-s">"it reports an admin without an auth account, with the server's reason"</span>) {
+                result.shouldBeInstanceOf&lt;<span class="t-t">BootstrapAdminCreatedWithoutAuthAccount</span>&gt;()
+                result.reason shouldBe <span class="t-s">"Signups are disabled"</span>
+            }
+        }
+    }
+})</code></pre>
+      <ol start="2">
+        <li>Lancez ce test&nbsp;:</li>
+      </ol>
+      <pre class="cmd"><code><span class="t-t">./gradlew</span> :user-core-domain:jvmTest --tests <span class="t-s">"org.opira.user.application.usecase.auth.MyBootstrapExerciseTest"</span></code></pre>
+      <ol start="3">
+        <li>Faites maintenant accepter l&rsquo;inscription par le faux serveur d&rsquo;authentification&nbsp;: remplacez le <code>SignupHandler</code> par <code>SignupHandler { email, _, _, _ -&gt; SignupSuccess("auth-id-1", email) }</code>, importez <code>org.<wbr>opira.<wbr>user.<wbr>domain.<wbr>core.<wbr>SignupSuccess</code>, puis relancez le test.</li>
+      </ol>
+      <div class="note">
+        <p><strong>À observer.</strong> Ni base de données ni serveur, et environ 20&nbsp;secondes d&rsquo;attente. Le test réussit la première fois. La seconde, il échoue avec le message «&nbsp;BootstrapAdminCreated(&hellip;) is of type org.<wbr>opira.<wbr>user.<wbr>domain.<wbr>core.<wbr>BootstrapAdminCreated but expected org.<wbr>opira.<wbr>user.<wbr>domain.<wbr>core.<wbr>BootstrapAdminCreatedWithoutAuthAccount&nbsp;» (le résultat n&rsquo;est pas du type attendu)&nbsp;: la réponse du port a changé, donc le résultat de la règle aussi.</p>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="break">
+      <h2 id="break"><span class="number">3.</span> Enfreindre une règle exprès</h2>
+      <ol>
+        <li>Dans <code>book-core-domain/<wbr>src/<wbr>commonMain/<wbr>kotlin/<wbr>org/<wbr>opira/<wbr>book/<wbr>domain/<wbr>model/<wbr>book/<wbr>scraped/<wbr>CollectionModels.kt</code>, ajoutez cette ligne sous la ligne <code>package</code>&nbsp;:
+          <pre><code><span class="t-k">import</span> io.ktor.http.<span class="t-t">HttpStatusCode</span></code></pre>
+        </li>
+        <li>Lancez les tests d&rsquo;architecture&nbsp;:
+          <pre class="cmd"><code><span class="t-t">./gradlew</span> :architecture-check:test</code></pre>
+        </li>
+        <li>Annulez votre modification.</li>
+      </ol>
+      <div class="note">
+        <p><strong>À observer.</strong> Deux des 17 tests échouent et indiquent le fichier en cause&nbsp;: «&nbsp;domain modules do not import framework or SDK packages&nbsp;» (les modules du domaine n&rsquo;importent ni framework ni SDK) et «&nbsp;no unused imports&nbsp;» (aucun import inutile), car rien n&rsquo;utilise l&rsquo;import ajouté. Vous trouverez les messages complets dans <code>architecture-check/<wbr>build/<wbr>reports/<wbr>tests/<wbr>test/<wbr>index.html</code>. Comptez environ 15&nbsp;secondes.</p>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="own-rule">
+      <h2 id="own-rule"><span class="number">4.</span> Écrire votre propre règle</h2>
+      <ol>
+        <li>Créez <code>architecture-check/<wbr>src/<wbr>test/<wbr>kotlin/<wbr>org/<wbr>opira/<wbr>architecture/<wbr>MyRulesTest.kt</code>&nbsp;:</li>
+      </ol>
+      <pre><code><span class="t-k">package</span> org.opira.architecture
+
+<span class="t-k">import</span> com.lemonappdev.konsist.api.<span class="t-t">Konsist</span>
+<span class="t-k">import</span> com.lemonappdev.konsist.api.verify.assertFalse
+<span class="t-k">import</span> org.junit.jupiter.api.<span class="t-t">Test</span>
+
+<span class="t-k">class</span> <span class="t-t">MyRulesTest</span> {
+
+    <span class="t-k">@Test</span>
+    <span class="t-k">fun</span> <span class="t-f">`domain modules do not call runBlocking`</span>() {
+        <span class="t-k">val</span> domainScope = <span class="t-t">Konsist</span>.scopeFromProduction(<span class="t-s">"book-core-domain"</span>) +
+            <span class="t-t">Konsist</span>.scopeFromProduction(<span class="t-s">"user-core-domain"</span>)
+
+        domainScope
+            .files
+            .assertFalse { file -&gt; file.hasImport { it.name == <span class="t-s">"kotlinx.coroutines.runBlocking"</span> } }
+    }
+}</code></pre>
+      <ol start="2">
+        <li>Lancez votre règle. Elle réussit&nbsp;:
+          <pre class="cmd"><code><span class="t-t">./gradlew</span> :architecture-check:test --tests <span class="t-s">"org.opira.architecture.MyRulesTest"</span></code></pre>
+        </li>
+        <li>Ajoutez <code>import kotlinx.coroutines.runBlocking</code> sous la ligne <code>package</code> de <code>user-core-domain/<wbr>src/<wbr>commonMain/<wbr>kotlin/<wbr>org/<wbr>opira/<wbr>user/<wbr>application/<wbr>usecase/<wbr>auth/<wbr>SignUpUser.kt</code>, relancez la règle, puis annulez votre modification.</li>
+      </ol>
+      <div class="note">
+        <p><strong>À observer.</strong> Le message «&nbsp;Assert &lsquo;domain modules do not call runBlocking&rsquo; was violated (1 time)&nbsp;» (la règle a été enfreinte une fois), avec le nom du fichier. Jusque-là, rien ne vérifiait cette règle&nbsp;; maintenant, le build la fait respecter. Comptez environ 10&nbsp;secondes.</p>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="add-source">
+      <h2 id="add-source"><span class="number">5.</span> Ajouter une source</h2>
+      <p>Voici les grandes lignes plutôt qu&rsquo;une recette. Prenez modèle sur une source existante.</p>
+      <div class="cards two">
+        <section class="card fits" aria-labelledby="scrape-source">
+          <h3 id="scrape-source">Une source par scraping</h3>
+          <p>Modèle&nbsp;: Books to Scrape.</p>
+          <ul>
+            <li>De nouveaux adapters dans <code>adapters/<wbr>outbound/</code>, pour trouver les URL, convertir les livres et parcourir le catalogue, ainsi que les sélecteurs de page.</li>
+            <li>L&rsquo;assemblage dans <code>ScrapingCollectionModule.kt</code> et une entrée dans le registre des stratégies.</li>
+          </ul>
+        </section>
+        <section class="card fits" aria-labelledby="api-source">
+          <h3 id="api-source">Une source par API</h3>
+          <p>Modèle&nbsp;: Gutendex.</p>
+          <ul>
+            <li>Un adapter qui implémente le port <code>ApiBooksPageFetcher</code>.</li>
+            <li>Une entrée dans la map qui associe chaque source à son fetcher (<code>ApiCollectionModule.kt</code>).</li>
+          </ul>
+        </section>
+      </div>
+      <p>Dans les deux cas, il faut aussi une valeur dans l&rsquo;enum <code>DataSource</code>, sa correspondance dans les DTO de requête et une option dans le formulaire web. Le compilateur vous signale les <code>when</code> exhaustifs où traiter la nouvelle valeur, par exemple à la lecture d&rsquo;une session en base.</p>
+      <div class="note">
+        <p><strong>À observer.</strong> Aucun cas d&rsquo;usage ni aucun port ne change, tant que la source par API se contente d&rsquo;une des deux formes de requête existantes (un simple texte, ou un libellé et une valeur). Si elle en demande une autre, il faut l&rsquo;ajouter au port. Le <a href="evidence.html#demo">changement de démonstration</a> donne un exemple complet&nbsp;: Crossref, une source par API qui attend un simple texte.</p>
+      </div>
+    </section>
+
+    <section class="band raised last">
+    <h2 id="next">Pour continuer</h2>
+    <ul class="next">
+      <li><a href="concepts.html">Concepts<small>Ports, contexte, types, erreurs, règles de build</small></a></li>
+      <li><a href="evidence.html">Constats<small>Gains et coûts</small></a></li>
+    </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Opira est open source. <a href="https://github.com/chrisihoby-dev/opira">Le code source et la licence sont dans le dépôt</a>. Par <a href="https://github.com/chrisihoby-dev">chrisihoby-dev</a>.</p>
+  </footer>
+</body>
+</html>

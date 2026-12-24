@@ -125,9 +125,10 @@ def main():
     if subprocess.run(["git", "rev-parse", "--verify", "--quiet", reference], capture_output=True).returncode:
         print(f"No such git reference: {reference}")
         return 1
-    listed = subprocess.run(["git", "ls-tree", "--name-only", f"{reference}:site"], capture_output=True, check=True)
+    tree = ["git", "ls-tree", "-r", "--name-only", f"{reference}:site"]
+    listed = subprocess.run(tree, capture_output=True, check=True)
     before_names = {name for name in listed.stdout.decode("utf-8").split() if name.endswith(".html")}
-    after_names = {page.name for page in SITE.glob("*.html")}
+    after_names = {page.relative_to(SITE).as_posix() for page in SITE.rglob("*.html")}
 
     problems = 0
     for name in sorted(before_names ^ after_names):

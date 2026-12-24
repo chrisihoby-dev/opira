@@ -6,6 +6,7 @@ Crossref, and Google Books with your own key), checks them, keeps the incomplete
 instead of dropping them, and serves them through search to a web app and an Android app.
 
 **[The Opira site](https://chrisihoby-dev.github.io/opira/)** explains the architecture, what it bought and what it did not.
+Le site existe aussi [en français](https://chrisihoby-dev.github.io/opira/fr/).
 
 ## Run it
 

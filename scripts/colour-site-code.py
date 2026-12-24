@@ -46,7 +46,7 @@ def colour(block):
 
 def main():
     changed = 0
-    for page in sorted(SITE.glob("*.html")):
+    for page in sorted(SITE.rglob("*.html")):
         before = page.read_bytes().decode("utf-8")
         after = BLOCK.sub(colour, before)
         if after != before:

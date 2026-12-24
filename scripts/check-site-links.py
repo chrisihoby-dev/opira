@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks every link of the static site in site/, and what its pages tell search engines.
 
-For each href and src in site/*.html:
+For each href and src in the pages of site/, the French ones in site/fr/ included:
 - a page, stylesheet or image of the site: the file exists, and so does the #anchor of a page link;
 - a link into the repository (<repository>/blob/<branch>/<path> or /tree/<branch>/<path>): git tracks that file or
   folder, so a renamed or deleted source file breaks the build instead of a reader's click;
@@ -21,6 +21,7 @@ The repository address may still be REPO_URL_PLACEHOLDER (before the public repo
 Run from the repository root:  python3 scripts/check-site-links.py   (exit code 1 lists every broken link)
 """
 
+import posixpath
 import re
 import subprocess
 import sys
@@ -79,6 +80,29 @@ class PageScan(HTMLParser):
             self.title += data
 
 
+def site_pages():
+    """The pages of the site, as paths from site/: "idea.html", "fr/idea.html"."""
+    return sorted(page.relative_to(SITE).as_posix() for page in SITE.rglob("*.html"))
+
+
+def address_of(name):
+    """The address a page is published at. An index.html is known by the address of its folder."""
+    return PUBLISHED + (name.removesuffix("index.html") if posixpath.basename(name) == "index.html" else name)
+
+
+def file_of(name, target):
+    """The file that a link of the page `name` leads to, as a path from site/. A folder stands for its index.html."""
+    if not target:
+        return name
+    if target.startswith(SITE_PATH):
+        path = target.removeprefix(SITE_PATH)
+    else:
+        path = posixpath.join(posixpath.dirname(name), target)
+    if not path or path.endswith("/"):
+        path += "index.html"
+    return posixpath.normpath(unquote(path))
+
+
 def tracked_paths():
     """The files git tracks, and every folder that holds one."""
     output = subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True).stdout
@@ -95,7 +119,7 @@ def search_problems(pages):
     """What the pages and the sitemap tell search engines and sharing previews, where it is wrong."""
     problems = []
     listed = {name: scan for name, scan in pages.items() if "noindex" not in scan.meta.get("robots", "")}
-    addresses = {name: PUBLISHED + ("" if name == "index.html" else name) for name in listed}
+    addresses = {name: address_of(name) for name in listed}
     seen = {}
     for name, scan in listed.items():
         title = scan.head_title
@@ -139,10 +163,10 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     pages = {}
-    for page in sorted(SITE.glob("*.html")):
+    for name in site_pages():
         scan = PageScan()
-        scan.feed(page.read_text(encoding="utf-8"))
-        pages[page.name] = scan
+        scan.feed((SITE / name).read_text(encoding="utf-8"))
+        pages[name] = scan
     files, folders = tracked_paths()
 
     broken = []
@@ -160,13 +184,13 @@ def main():
                 continue
             else:
                 target, _, anchor = link.partition("#")
-                if target.startswith(SITE_PATH):
-                    target = target.removeprefix(SITE_PATH) or "index.html"
-                elif target and name == NOT_FOUND:
+                if target and name == NOT_FOUND and not target.startswith(SITE_PATH):
                     broken.append(f"{where}  (must start with {SITE_PATH}: this page is shown at any address)")
                     continue
-                target_name = target or name
-                if target and not (SITE / unquote(target)).is_file():
+                target_name = file_of(name, target)
+                if target_name.startswith(("../", "/")):
+                    broken.append(f"{where}  (outside of site/)")
+                elif not (SITE / target_name).is_file():
                     broken.append(f"{where}  (no such file in site/)")
                 elif anchor and target_name.endswith(".html"):
                     target_scan = pages.get(target_name)
