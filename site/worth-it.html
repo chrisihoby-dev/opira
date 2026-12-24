@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Is it worth it? | Opira</title>
-  <meta name="description" content="What Opira's functional variant of ports and adapters costs, especially in a company, why we think it is still worth paying, and why it fits working with an LLM coding assistant.">
+  <meta name="description" content="What Opira's functional variant of ports and adapters costs, especially in a company, why it can still be worth paying, and why it fits working with an LLM coding assistant.">
   <link rel="icon" type="image/svg+xml" href="img/opira-mark.svg">
   <link rel="stylesheet" href="css/site.css">
 </head>
@@ -32,16 +32,16 @@
   <main id="content">
     <p class="eyebrow">Is it worth it?</p>
     <h1>Its advantages come at a cost</h1>
-    <p class="lead">Most of what this site shows has a price, and in a company the price shows first. This page says what the cost buys, why we think it is still worth paying, and why working with an LLM coding assistant changes the balance. As on the other pages, this is reasoning about mechanisms you can check in Opira&rsquo;s code, not a measured result.</p>
+    <p class="lead">Most of what this site shows has a price, and in a company the price shows first. This page says what the cost buys, why it can still be worth paying, and why working with an LLM coding assistant changes the balance. As on the other pages, this is reasoning about mechanisms you can check in Opira&rsquo;s code, not a measured result.</p>
 
     <nav class="toc" aria-labelledby="toc-title">
       <h2 id="toc-title">On this page</h2>
       <ol>
         <li><a href="#costs">What the advantages cost, especially in a company</a></li>
-        <li><a href="#still-worth">Why we think it is still worth paying</a></li>
+        <li><a href="#still-worth">Why it can still be worth paying</a></li>
         <li><a href="#llm">Why it fits working with an LLM</a></li>
         <li><a href="#limits">What it does not do for you</a></li>
-        <li><a href="#not-measured">What we did not measure, and how you could</a></li>
+        <li><a href="#not-measured">What was not measured, and how you could measure it</a></li>
       </ol>
     </nav>
 
@@ -53,7 +53,7 @@
     </ul>
     <p>Not every advantage costs something: sealed commands and responses, and building from the domain outward, showed no drawback in Opira&rsquo;s code (<a href="concepts.html#commands">Concepts 3</a> and <a href="concepts.html#inside-out">5</a>).</p>
 
-    <h2 id="still-worth"><span class="number">2.</span> Why we think it is still worth paying</h2>
+    <h2 id="still-worth"><span class="number">2.</span> Why it can still be worth paying</h2>
     <ul>
       <li><strong>The idea is older than the style.</strong> Keeping business rules apart from databases and devices is Cockburn&rsquo;s ports and adapters (2005); deciding in pure functions and doing the I/O at the edge is Bernhardt&rsquo;s functional core, imperative shell (2012) (<a href="concepts.html#related">related work</a>). The style on this site is one way to write them in Kotlin today; the separation outlives any one way of writing it.</li>
       <li><strong>It can be adopted in pieces.</strong> The <a href="index.html#pieces">four pieces on Home</a> work alone in an ordinary project. The cheapest are sealed commands and responses, which need no library, and a test that fails the build when the domain imports a framework.</li>
@@ -93,14 +93,14 @@
       <li><strong>It does not review the code.</strong> A small change that the rules have checked is easier to review, but someone still has to read it.</li>
     </ul>
 
-    <h2 id="not-measured"><span class="number">5.</span> What we did not measure, and how you could</h2>
-    <p>Section 3 says why the style should help an assistant; it does not show that it does. Each measurement it would take needs a comparison that one code base cannot give, so we left them out rather than publish a number that means little.</p>
+    <h2 id="not-measured"><span class="number">5.</span> What was not measured, and how you could measure it</h2>
+    <p>Section 3 says why the style should help an assistant; it does not show that it does. Each measurement it would take needs a comparison that one code base cannot give, so this site gives no number rather than one that means little.</p>
     <div class="cards">
       <section class="card todo" aria-label="Not measured">
         <ul>
-          <li><strong>Whether an assistant makes better or faster changes in this style than in another.</strong> That needs the same changes made in two code bases that differ in style, and Opira exists in one. To try it on your own code: take a few changes like those on this site (a source added, a rule changed), make them with the same assistant in a project in this style and in one built the usual way, and note for each change how many builds failed before it passed, what the build caught, and what review still found. The two projects will differ in more than style, so read the result as an illustration, as ours is.</li>
+          <li><strong>Whether an assistant makes better or faster changes in this style than in another.</strong> That needs the same changes made in two code bases that differ in style, and Opira exists in one. To try it on your own code: take a few changes like those on this site (a source added, a rule changed), make them with the same assistant in a project in this style and in one built the usual way, and note for each change how many builds failed before it passed, what the build caught, and what review still found. The two projects will differ in more than style, so read the result as an illustration, like the results on this site.</li>
           <li><strong>How long changes take to review, with or without the architecture.</strong> Review time depends on the reviewer and on the change as much as on the code, so it needs many changes and several reviewers. One author reviewing their own code measures nothing.</li>
-          <li><strong>The rest.</strong> What we did not measure about the architecture itself, from runtime performance to development speed, is listed on <a href="evidence.html#not-measured">Evidence</a>.</li>
+          <li><strong>The rest.</strong> What was not measured about the architecture itself, from runtime performance to development speed, is listed on <a href="evidence.html#not-measured">Evidence</a>.</li>
         </ul>
       </section>
     </div>

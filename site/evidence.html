@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Evidence | Opira</title>
-  <meta name="description" content="What changing sources and the auth server touched in Opira, what the architecture bought and cost, and what we did not measure.">
+  <meta name="description" content="What changing sources and the auth server touched in Opira, what the architecture bought and cost, and what was not measured.">
   <link rel="icon" type="image/svg+xml" href="img/opira-mark.svg">
   <link rel="stylesheet" href="css/site.css">
 </head>
@@ -31,7 +31,7 @@
 
   <main id="content">
     <p class="eyebrow">Evidence</p>
-    <h1>What we saw, and what we didn&rsquo;t measure</h1>
+    <h1>What the history shows, and what wasn&rsquo;t measured</h1>
     <p class="lead">These numbers come from this code base&rsquo;s own history. They are an illustration, not proof: one code base, one author, and no version built another way to compare with.</p>
 
     <nav class="toc" aria-labelledby="toc-title" data-ui>
@@ -40,7 +40,7 @@
         <li><a href="#adding">Adding a source: Books to Scrape</a></li>
         <li><a href="#replacing">Replacing two sources: Gutendex</a></li>
         <li><a href="#auth">Moving to a self-hosted auth server</a></li>
-        <li><a href="#limit">A limit we found while writing this site, and fixed</a></li>
+        <li><a href="#limit">A limit found while writing this site, and fixed</a></li>
         <li><a href="#unchecked">A boundary nobody checked</a></li>
         <li><a href="#green-test">A test that passed while the code was wrong</a></li>
         <li><a href="#swapped">Two ports that could be swapped</a></li>
@@ -49,7 +49,7 @@
       </ol>
       <ul>
         <li><a href="#bought-cost">What it bought, what it cost</a></li>
-        <li><a href="#not-measured">What we did not measure</a></li>
+        <li><a href="#not-measured">What was not measured</a></li>
         <li><a href="#demo">A demonstration you can check</a></li>
       </ul>
     </nav>
@@ -102,7 +102,7 @@
       <li><strong>The lesson.</strong> It was not a bug the tests missed. It was a tested decision that turned out to be wrong for a real deployment, and only the real server showed it.</li>
     </ul>
 
-    <h2 id="limit"><span class="number">4.</span> A limit we found while writing this site, and fixed</h2>
+    <h2 id="limit"><span class="number">4.</span> A limit found while writing this site, and fixed</h2>
     <p>While checking the &ldquo;add a source&rdquo; exercise, we found that a third API source could not be added locally. The adapter that chooses between API sources picked one by the shape of the query: a label and a value went to Google Books, plain text to Gutendex. A new source taking plain text could not be told apart from Gutendex.</p>
     <p>The fix put the source in the query:</p>
     <div class="table-wrap">
@@ -185,14 +185,14 @@
     </div>
     </section>
 
-    <h2 id="not-measured">What we did not measure</h2>
+    <h2 id="not-measured">What was not measured</h2>
     <div class="cards">
       <section class="card todo" aria-label="Not measured">
         <ul>
-          <li>Runtime performance, beyond one load run of book search on one machine (<a href="index.html#checked">what we checked</a>).</li>
+          <li>Runtime performance, beyond one load run of book search on one machine (<a href="index.html#checked">what was checked</a>).</li>
           <li>Behaviour under load: the multi-instance design was checked with two instances for correctness, not load-tested.</li>
           <li>Development speed, with or without the architecture.</li>
-          <li>How much of the build time the architecture adds, as opposed to Kotlin Multiplatform. The full quality gate takes about 2 minutes on a warm cache on our machine, and a cold Docker build of both backends about 10 minutes.</li>
+          <li>How much of the build time the architecture adds, as opposed to Kotlin Multiplatform. The full quality gate takes about 2 minutes on a warm cache on the author&rsquo;s machine, and a cold Docker build of both backends about 10 minutes.</li>
           <li>Any comparison with another architecture.</li>
         </ul>
       </section>
