@@ -30,7 +30,7 @@ const SCREENS = [
   { width: 320, height: 568 },
   { width: 390, height: 844 },
   { width: 768, height: 1024 },
-  { width: 928, height: 1000 }, // the narrowest with every link in the header: 58rem in site.css
+  { width: 960, height: 1000 }, // the narrowest with every link in the header: 60rem in site.css
   { width: 1024, height: 768 },
   { width: 1280, height: 720 },
   { width: 1440, height: 900 },
