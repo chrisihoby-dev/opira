@@ -5,7 +5,7 @@ in Kotlin. It collects books from public sources (Books to Scrape, Project Guten
 Crossref, and Google Books with your own key), checks them, keeps the incomplete ones in a triage list
 instead of dropping them, and serves them through search to a web app and an Android app.
 
-**[The Opira site](https://chrisihoby-dev.github.io/opira/)** explains the architecture and what it did, and did not, buy us.
+**[The Opira site](https://chrisihoby-dev.github.io/opira/)** explains the architecture, what it bought and what it did not.
 
 ## Run it
 
@@ -13,7 +13,7 @@ You need Docker.
 
     docker compose up
 
-The first start builds the images (about 10 minutes on our machine). Then open http://localhost:4200
+The first start builds the images (about 10 minutes on the author's machine). Then open http://localhost:4200
 and sign in as the demo administrator: `admin@opira.org`, password `Admin123456!`. The catalogue
 starts with 36 public-domain books.
 

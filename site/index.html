@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>A functional variant of ports and adapters | Opira</title>
-  <meta name="description" content="Opira is a book catalogue platform, a worked example of a functional variant of ports and adapters. This site shows what that idea did, and did not, buy us.">
+  <meta name="description" content="Opira is a book catalogue platform, a worked example in Kotlin of a functional variant of ports and adapters. This site shows what that idea bought, and what it did not.">
   <link rel="icon" type="image/svg+xml" href="img/opira-mark.svg">
   <link rel="stylesheet" href="css/site.css">
 </head>
@@ -41,6 +41,7 @@
           <a class="btn" href="#run-it">Run it</a>
           <a class="btn secondary" href="evidence.html">What it bought and cost</a>
         </p>
+        <p class="hero-how">Opira is written in Kotlin: a catalogue service (Ktor, MongoDB), a collection service (Ktor, PostgreSQL) and an Android app (Compose Multiplatform). The web app is in Angular. The README lists <a href="https://github.com/chrisihoby-dev/opira/blob/main/README.md#architecture-in-brief">every module</a>.</p>
       </div>
 
       <figure class="figure">
@@ -81,6 +82,19 @@
       <li><svg class="scene" viewBox="0 0 360 170" aria-hidden="true"><path class="s-line" d="M80 43h72M206 43h62M80 127h64"/><path class="s-stopped" d="M206 127h62"/><path class="s-line" d="M263 37l7 6-7 6"/><g transform="translate(24 20)"><rect class="s-change" width="46" height="46" rx="9"/><path class="s-line" d="M11 14h15M11 23h24M11 32h19"/></g><g transform="translate(24 104)"><rect class="s-change" width="46" height="46" rx="9"/><path class="s-line" d="M11 14h15M11 23h24M11 32h12"/><path class="s-mistake" d="M28 32h8"/></g><rect class="s-gate" x="152" y="14" width="54" height="142" rx="17"/><circle class="s-pass" cx="179" cy="43" r="15"/><path class="s-white" d="M172 43.5l5 5 9-10"/><circle class="s-fail" cx="179" cy="127" r="15"/><path class="s-white" d="M173.5 121.5l11 11M184.5 121.5l-11 11"/><path class="s-line" d="M170 78h18M170 85h18M170 92h18"/><g transform="translate(280 20)"><rect class="s-built" width="46" height="46" rx="11"/><path class="s-built" d="M23 11l12 6v12l-12 6-12-6V17zM11 17l12 6 12-6M23 23v12"/></g><rect class="s-gap" x="281" y="105" width="44" height="44" rx="11"/></svg><strong>Make the build enforce what matters.</strong> Some <a href="concepts.html#rules">build rules</a> are strict on purpose: a change that breaks one fails the build, whoever wrote it, a developer or an assistant. What no rule checks is still read by people: <a href="evidence.html#unconditioned">two of Opira&rsquo;s races</a> compiled and passed every test until someone read them against the design.</li>
     </ul>
     <p>The functional variant of ports and adapters is how Opira does the first two in Kotlin. Ports and adapters itself is not new: Alistair Cockburn described it in 2005, and it is much written about. The variant takes from functional programming what Kotlin supports directly: business rules as types, typed errors, and single-function ports that a use case lists <a href="concepts.html#context">in its signature</a>. It keeps the tools of object-oriented practice: interfaces, a dependency injection container, and ordinary classes for most adapters and the thinnest use cases. There is no monad in the domain&rsquo;s signatures: Arrow&rsquo;s <code>Raise</code> carries the errors as a context parameter, beside the ports.</p>
+    <p>Here is the signature of one use case. It cleans up after a scraper instance that died: a running collection is paused, so that any instance can resume it, and one that had not begun is marked as failed.</p>
+    <pre><code><span class="t-k">context</span>(
+    fetchActiveSessions: <span class="t-t">ActiveCollectionSessionsFetcher</span>,
+    pauser: <span class="t-t">CollectionSessionPauseCasUpdater</span>,
+    recordFailure: <span class="t-t">CollectionSessionFailureRecorder</span>,
+    leaseRevoker: <span class="t-t">SessionLeaseRevoker</span>
+)
+<span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">reconcileOrphanedSessions</span>(
+    currentInstant: <span class="t-t">Instant</span> = <span class="t-c">...</span>,
+    pauseReason: <span class="t-t">String</span> = <span class="t-c">...</span>
+): <span class="t-t">ReconciliationSummary</span></code></pre>
+    <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/session/ReconcileOrphanedSessions.kt"><code>ReconcileOrphanedSessions.kt</code></a> (default values left out)</p>
+    <p>The four entries in <code>context(...)</code> are its ports, with one method each. In the application, PostgreSQL is behind all four; in its unit tests, lambdas are. There is no <code>Raise</code> here: <a href="concepts.html#errors">Concepts 4</a> shows one.</p>
     <p>To some readers this will look too functional, to others not functional enough. <a href="idea.html#flow">The idea</a> follows one real request through the code. <a href="worth-it.html">Is it worth it?</a> weighs the price, and says <a href="worth-it.html#llm">why the style fits working with an assistant</a>.</p>
     </section>
 
@@ -91,10 +105,10 @@
     </section>
 
     <section class="band plain">
-    <h2 id="fit">When we expect it to fit, and when we don&rsquo;t</h2>
+    <h2 id="fit">When it is likely to fit, and when it isn&rsquo;t</h2>
     <div class="cards two">
       <section class="card fits" aria-labelledby="fit-yes">
-        <h3 id="fit-yes">We expect it to pay when</h3>
+        <h3 id="fit-yes">It is likely to pay when</h3>
         <ul>
           <li>the business rules are complex, as Opira&rsquo;s are (see <a href="#before-code">What comes before the code</a>);</li>
           <li>a wrong business rule is costly, as with payments, insurance or health records, so it pays when the compiler lists every case a change must handle and each rule can be tested on its own;</li>
@@ -102,15 +116,15 @@
           <li>the code is long-lived, so enforced boundaries matter more than speed on day one;</li>
           <li>many people change the code, with or without an assistant, and few of them know all of it, so boundaries that fail the build are worth more than ones each person has to remember;</li>
           <li>several integrations change independently, or one may have to be replaced, such as a vendor or a database (Opira has four collection sources and works with a hosted or a self-hosted auth server);</li>
-          <li>several clients share one domain (two backends, a web app and an Android app).</li>
+          <li>several applications share one domain (two backends and an Android app).</li>
         </ul>
       </section>
       <section class="card neutral" aria-labelledby="fit-no">
-        <h3 id="fit-no">We would not expect it to pay when</h3>
+        <h3 id="fit-no">It is unlikely to pay when</h3>
         <ul>
           <li>the application is simple CRUD: there is little to swap or to test on its own, so it buys little. In Opira the cost per capability is small (a single-method port and a binding line), but the concepts still have to be learned. Opira&rsquo;s own user profile and notification settings are such parts;</li>
           <li>the project is short-lived or a prototype;</li>
-          <li>the team&rsquo;s standards mandate a coding style. The approach does not need a particular framework (the same domain is wired with Ktor&rsquo;s and Koin&rsquo;s dependency injection), but it does bring a style: single-method ports, context parameters, typed errors. Departing from an agreed style costs onboarding, hiring, tooling and review, and that can outweigh the benefit. This is the cost a company feels first; <a href="worth-it.html">Is it worth it?</a> says why we still think it is worth paying.</li>
+          <li>the team&rsquo;s standards mandate a coding style. The approach does not need a particular framework (the same domain is wired with Ktor&rsquo;s and Koin&rsquo;s dependency injection), but it does bring a style: single-method ports, context parameters, typed errors. Departing from an agreed style costs onboarding, hiring, tooling and review, and that can outweigh the benefit. This is the cost a company feels first; <a href="worth-it.html">Is it worth it?</a> says why it can still be worth paying.</li>
         </ul>
       </section>
     </div>
@@ -126,7 +140,7 @@
     </section>
 
     <section class="band raised">
-    <h2 id="checked">What we checked, and what we didn&rsquo;t</h2>
+    <h2 id="checked">What was checked, and what wasn&rsquo;t</h2>
     <div class="cards two">
       <section class="card ok" aria-labelledby="checked-yes">
         <h3 id="checked-yes">Checked</h3>
@@ -142,7 +156,7 @@
       <section class="card todo" aria-labelledby="checked-no">
         <h3 id="checked-no">Not checked</h3>
         <ul>
-          <li>A Gutenberg collection end to end (its source, Gutendex, was failing or too slow on the days we tried).</li>
+          <li>A Gutenberg collection end to end (its source, Gutendex, was failing or too slow on the days it was tried).</li>
           <li>Scale: more than two scraper instances, or more traffic than one machine sends to itself.</li>
         </ul>
       </section>
@@ -151,7 +165,7 @@
 
     <section class="band plain titled">
     <h2 id="claims">What this site does not claim</h2>
-    <p>That the approach is popular, that it is faster to write, that it scales better than another, or how many mistakes it catches (see <a href="worth-it.html#limits">what it does not do for you</a>). Opira is one code base by one author, and nothing here was compared with a version built another way. The pages that follow show what we saw, including what it cost.</p>
+    <p>That the approach is popular, that it is faster to write, that it scales better than another, or how many mistakes it catches (see <a href="worth-it.html#limits">what it does not do for you</a>). Opira is one code base by one author, and nothing here was compared with a version built another way. The pages that follow show what the approach did in Opira, including what it cost.</p>
     </section>
 
     <section class="band raised last">

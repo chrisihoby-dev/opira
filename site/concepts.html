@@ -151,7 +151,7 @@
             <li>What a use case depends on is visible in its signature, and so is every function it calls inside the domain: the flow states which ports it reaches at each step, a function that needs less declares less, and the compiler checks the whole chain.</li>
             <li>Such a use case is a function, not a class to instantiate. A test calls it with lambdas.</li>
             <li>Lifecycles stay with the container, so context parameters only carry the ports.</li>
-            <li>The domain does not depend on the container: Opira wires it with Ktor&rsquo;s dependency injection on the server and with Koin on Android. We have not tried Spring, but only the wiring would change.</li>
+            <li>The domain does not depend on the container: Opira wires it with Ktor&rsquo;s dependency injection on the server and with Koin on Android. Spring has not been tried, but only the wiring would change.</li>
           </ul>
         </section>
         <section class="card neutral" aria-label="Drawbacks">
@@ -335,7 +335,7 @@ ensureOrAccumulate(
           </ul>
         </section>
       </div>
-      <p>This was tried once, by hand, with two instances: one was killed mid-collection, and the other recovered the session without losing a book (<a href="index.html#checked">what we checked</a>). No test in the build runs two instances.</p>
+      <p>This was tried once, by hand, with two instances: one was killed mid-collection, and the other recovered the session without losing a book (<a href="index.html#checked">what was checked</a>). No test in the build runs two instances.</p>
     </section>
 
     <section class="concept" aria-labelledby="rules">
