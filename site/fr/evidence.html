@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Architecture hexagonale&nbsp;: ses gains et ses coûts | Opira</title>
+  <meta name="description" content="Nouvelles sources, nouveau serveur d&rsquo;authentification&nbsp;: l&rsquo;effet sur un projet Kotlin hexagonal, ce que ses tests ont manqué, ce qui n&rsquo;a pas été mesuré.">
+  <link rel="canonical" href="https://chrisihoby-dev.github.io/opira/fr/evidence.html">
+  <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/evidence.html">
+  <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/evidence.html">
+  <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/evidence.html">
+  <meta name="translation-of" content="84b7e6b6e3c7">
+  <meta property="og:site_name" content="Opira">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://chrisihoby-dev.github.io/opira/fr/evidence.html">
+  <meta property="og:title" content="Architecture hexagonale&nbsp;: ses gains et ses coûts">
+  <meta property="og:description" content="Nouvelles sources, nouveau serveur d&rsquo;authentification&nbsp;: l&rsquo;effet sur un projet Kotlin hexagonal, ce que ses tests ont manqué, ce qui n&rsquo;a pas été mesuré.">
+  <meta property="og:image" content="https://chrisihoby-dev.github.io/opira/img/opira-social-fr.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Architecture hexagonale en Kotlin, style fonctionnel&nbsp;: le domaine au centre, les ports autour, les adapters à l&rsquo;extérieur.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script src="../js/language.js"></script>
+  <link rel="icon" type="image/svg+xml" href="../img/opira-mark.svg">
+  <link rel="stylesheet" href="../css/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Aller au contenu</a>
+
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html"><img src="../img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
+      <button class="menu-btn" type="button" popovertarget="menu" data-ui>Menu</button>
+      <nav id="menu" popover aria-label="Pages">
+        <ul>
+          <li><a href="index.html">Accueil</a></li>
+          <li><a href="idea.html">L&rsquo;idée</a></li>
+          <li><a href="concepts.html">Concepts</a></li>
+          <li><a href="evidence.html" aria-current="page">Constats</a></li>
+          <li><a href="worth-it.html">À quel prix&nbsp;?</a></li>
+          <li><a href="try-it.html">Essayer</a></li>
+          <li><a href="../evidence.html" lang="en" hreflang="en">English</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <p class="eyebrow">Constats</p>
+    <h1>Ce que montre l&rsquo;historique, et ce qui n&rsquo;a pas été mesuré</h1>
+    <p class="lead">Ces chiffres viennent de l&rsquo;historique du code d&rsquo;Opira. Ils servent d&rsquo;exemple, pas de preuve&nbsp;: ils portent sur un seul projet, développé par une seule personne, et il n&rsquo;en existe pas de version conçue autrement pour faire la comparaison.</p>
+
+    <nav class="toc" aria-labelledby="toc-title" data-ui>
+      <h2 id="toc-title">Sur cette page</h2>
+      <ol>
+        <li><a href="#adding">Ajouter une source&nbsp;: Books to Scrape</a></li>
+        <li><a href="#replacing">Remplacer deux sources&nbsp;: Gutendex</a></li>
+        <li><a href="#auth">Passer à un serveur d&rsquo;authentification auto-hébergé</a></li>
+        <li><a href="#limit">Une limite découverte en écrivant ce site, puis corrigée</a></li>
+        <li><a href="#unchecked">Une frontière que personne ne vérifiait</a></li>
+        <li><a href="#green-test">Un test au vert alors que le code était faux</a></li>
+        <li><a href="#swapped">Deux ports qu&rsquo;on pouvait intervertir</a></li>
+        <li><a href="#could-not-fail">Une règle sur les couches qui ne pouvait pas échouer</a></li>
+        <li><a href="#unconditioned">Deux changements de statut sans condition</a></li>
+      </ol>
+      <ul>
+        <li><a href="#bought-cost">Gains et coûts</a></li>
+        <li><a href="#not-measured">Ce qui n&rsquo;a pas été mesuré</a></li>
+        <li><a href="#demo">Une démonstration à vérifier vous-même</a></li>
+      </ul>
+    </nav>
+
+    <div class="note">
+      <p><strong>À propos de l&rsquo;historique.</strong> Les chiffres des sections 1 à 5 viennent de l&rsquo;historique du projet avant sa publication. Le dépôt public ne contient pas cet historique&nbsp;: ces commits ne sont donc pas consultables. Les sections 6 à 9 portent sur des changements plus récents, faits dans ce dépôt. Vous pouvez aussi examiner vous-même un ajout de source&nbsp;: c&rsquo;est le <a href="#demo">changement de démonstration</a>, le premier fait après la publication.</p>
+    </div>
+
+    <h2 id="adding"><span class="number">1.</span> Ajouter une source&nbsp;: Books to Scrape</h2>
+    <p>Voici, couche par couche, les fichiers modifiés pour ajouter Books to Scrape aux sources de collecte&nbsp;:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Couche</th><th scope="col" class="num">Fichiers</th><th scope="col" class="num">Lignes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="tag adapter">Adapters</span>La nouvelle source</td><td class="num">7</td><td class="num">311</td></tr>
+          <tr><td>Assemblage et configuration</td><td class="num">5</td><td class="num">140</td></tr>
+          <tr class="key"><td><span class="tag domain">Domaine</span>Une nouvelle valeur dans l&rsquo;enum <code>DataSource</code></td><td class="num">1</td><td class="num">1</td></tr>
+          <tr><td><span class="tag port">Ports</span></td><td class="num">0</td><td class="num">0</td></tr>
+          <tr><td>Tests et données de test (surtout des pages web enregistrées)</td><td class="num">7</td><td class="num">environ 7&nbsp;000</td></tr>
+          <tr><td>Application web (la nouvelle option du formulaire)</td><td class="num">8</td><td class="num">82</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Il n&rsquo;a fallu modifier aucun cas d&rsquo;usage ni aucun port.</p>
+
+    <h2 id="replacing"><span class="number">2.</span> Remplacer deux sources&nbsp;: Gutendex</h2>
+    <p>Gutendex a remplacé à la fois le scraper du site de Gutenberg et Open Library. Le commit contenait aussi trois corrections sans rapport&nbsp;: nous avons donc distingué ce qui était nécessaire au remplacement et ce qui ne l&rsquo;était pas.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Changement</th><th scope="col">Nécessaire au remplacement&nbsp;?</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Nouvel adapter Gutendex, anciens adapters supprimés, assemblage</td><td>Oui</td></tr>
+          <tr class="key"><td>Un paramètre de plus dans le constructeur d&rsquo;<code>ApiBookInfo</code>, pour les liens de téléchargement (l&rsquo;interface déclarait déjà ce champ)</td><td>Oui, une ligne</td></tr>
+          <tr><td>Un nouveau port, <code>CollectionTargetCheck</code></td><td>Non&nbsp;: il sert à Books to Scrape</td></tr>
+          <tr><td>Un message de pause plus clair dans un cas d&rsquo;usage</td><td>Non&nbsp;: c&rsquo;est une amélioration à part</td></tr>
+          <tr><td><code>OPEN_LIBRARY</code> retiré d&rsquo;un enum</td><td>Non&nbsp;: du ménage après la suppression de cette source</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Aucun port existant n&rsquo;a été modifié.</p>
+
+    <h2 id="auth"><span class="number">3.</span> Passer à un serveur d&rsquo;authentification auto-hébergé</h2>
+    <ul>
+      <li><strong>Ce qui a changé.</strong> L&rsquo;adapter qui appelle Supabase n&rsquo;a pas bougé, car le serveur auto-hébergé propose la même API. Il a surtout fallu de la configuration (Docker, scripts et assemblage) et une vérification plus stricte de l&rsquo;émetteur du token.</li>
+      <li><strong>Ce que cela a révélé.</strong> Au démarrage, Opira peut créer un compte administrateur. Quand le serveur d&rsquo;authentification refusait l&rsquo;inscription, Opira se rabattait volontairement sur un compte local, et des tests vérifiaient ce comportement. Avec un vrai serveur d&rsquo;authentification, personne ne pouvait se connecter avec ce compte. La correction s&rsquo;est faite dans le domaine&nbsp;: Opira signale maintenant un compte administrateur créé sans compte d&rsquo;authentification.</li>
+      <li><strong>À retenir.</strong> Les tests n&rsquo;avaient pas laissé passer un bug&nbsp;: ils vérifiaient une décision, qui s&rsquo;est révélée mauvaise pour un vrai déploiement. Il a fallu un vrai serveur pour s&rsquo;en apercevoir.</li>
+    </ul>
+
+    <h2 id="limit"><span class="number">4.</span> Une limite découverte en écrivant ce site, puis corrigée</h2>
+    <p>En vérifiant l&rsquo;exercice «&nbsp;ajouter une source&nbsp;», nous avons découvert qu&rsquo;on ne pouvait pas ajouter une troisième source par API sans toucher au reste. L&rsquo;adapter qui choisit la source se fiait à la forme de la requête&nbsp;: avec un libellé et une valeur, elle partait vers Google Books&nbsp;; avec un simple texte, vers Gutendex. Impossible, donc, de distinguer de Gutendex une nouvelle source qui attendrait elle aussi un simple texte.</p>
+    <p>Depuis la correction, la requête indique elle-même la source. Voici ce qu&rsquo;il a fallu modifier&nbsp;:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Couche</th><th scope="col" class="num">Fichiers</th><th scope="col" class="num">Lignes</th></tr>
+        </thead>
+        <tbody>
+          <tr class="key"><td><span class="tag port">Port</span><code>dataSource</code> ajouté à <code>ApiFetchQuery</code></td><td class="num">1</td><td class="num">8</td></tr>
+          <tr><td><span class="tag domain">Domaine</span>Le moteur remplit ce champ à partir de la session, qui connaissait déjà la source</td><td class="num">1</td><td class="num">2</td></tr>
+          <tr><td><span class="tag adapter">Adapter</span>La source est retrouvée grâce à une map</td><td class="num">1</td><td class="num">17</td></tr>
+          <tr><td>Assemblage&nbsp;: la map qui associe chaque source à son fetcher</td><td class="num">1</td><td class="num">7</td></tr>
+          <tr><td>Tests&nbsp;: deux nouveaux, quatre mis à jour</td><td class="num">6</td><td class="num">173</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Cette correction a donc bien modifié un port du domaine. Depuis, ajouter une source par API demande un adapter, une entrée dans cette map et une valeur dans l&rsquo;enum <code>DataSource</code>, comme pour une source par scraping. Ce que montrent les sections 1 et 2 était donc exact pour les sources en question, mais ne valait pas pour toutes celles que nous aurions pu ajouter.</p>
+
+    <h2 id="unchecked"><span class="number">5.</span> Une frontière que personne ne vérifiait</h2>
+    <p>Dans Opira, une route ne devait jamais appeler directement un adapter de base de données&nbsp;: elle devait passer par un cas d&rsquo;usage, pour que les règles qu&rsquo;il contient ne puissent pas être contournées. Une relecture du code a fait apparaître 16 imports d&rsquo;adapters sortants dans 8 fichiers du côté entrant de l&rsquo;API du catalogue. Comme rien ne vérifiait cette règle, le build passait sans rien signaler.</p>
+    <p>Certains imports venaient de fichiers mal rangés&nbsp;; d&rsquo;autres révélaient un vrai manque. L&rsquo;historique des notifications et le suivi de présence n&rsquo;avaient aucun port&nbsp;: les routes appelaient directement les repositories MongoDB.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Changement</th><th scope="col" class="num">Imports</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Fichiers déplacés du côté qui les utilise</td><td class="num">7</td></tr>
+          <tr><td>Une tâche de démarrage déplacée dans le code d&rsquo;assemblage de l&rsquo;application</td><td class="num">3</td></tr>
+          <tr class="key"><td><span class="tag port">Ports</span>Nouveaux ports, pour l&rsquo;historique des notifications et le suivi de présence</td><td class="num">6</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Depuis, une règle Konsist, «&nbsp;book-api-app - inbound and outbound adapters do not depend on each other&nbsp;» (les adapters entrants et sortants ne dépendent pas les uns des autres), fait échouer le build dès qu&rsquo;un tel import réapparaît (<a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a>).</p>
+    <p><strong>À retenir.</strong> Une règle qui n&rsquo;existe que sur le papier finit par ne plus être respectée, quelle que soit la personne qui modifie le code.</p>
+
+    <h2 id="green-test"><span class="number">6.</span> Un test au vert alors que le code était faux</h2>
+    <p>L&rsquo;API du catalogue utilise des upserts pour enregistrer les livres collectés, ainsi que les motifs de refus des livres non valides. Un test lance 24 workers qui enregistrent les mêmes 30 pages en même temps, pour montrer que des enregistrements simultanés n&rsquo;échouent jamais. Pendant cinq semaines, il est passé sans problème&nbsp;; puis, après une mise à jour de dépendances, il a échoué une fois, sur une erreur de clé dupliquée dans la collection MongoDB des échecs.</p>
+    <p>La cause était dans le code. L&rsquo;upsert des échecs cherchait un document avec le seul identifiant du livre, alors que l&rsquo;index unique porte sur la source et l&rsquo;identifiant. MongoDB ne règle lui-même un conflit entre deux upserts que si le filtre compare, par égalité, tous les champs de l&rsquo;index unique et eux seuls (<a href="https://www.mongodb.com/docs/manual/reference/method/db.collection.update/">manuel de MongoDB</a>, en anglais, «&nbsp;Upsert with Duplicate Values&nbsp;»). Le conflit remontait donc jusqu&rsquo;au code, qui ne réessayait qu&rsquo;une fois, et cette seconde tentative pouvait échouer elle aussi. L&rsquo;upsert des livres, lui, indiquait les deux champs et n&rsquo;a jamais échoué.</p>
+    <p><strong>Vérification.</strong> Nous avons retiré la seconde tentative du code et rejoué l&rsquo;accès concurrent 20 fois de suite&nbsp;: le filtre corrigé a réussi les 20 fois, l&rsquo;ancien a échoué dès la troisième. La correction indique les deux champs (<a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/application/adapters/outbound/persistence/MongoBookFailureRepository.kt"><code>MongoBookFailureRepository.kt</code></a>).</p>
+    <p><strong>À retenir.</strong> Le test était bon, mais la plupart du temps il réussissait, que le code soit juste ou non. Il a fallu le faire échouer exprès pour savoir ce qu&rsquo;il vérifie.</p>
+
+    <h2 id="swapped"><span class="number">7.</span> Deux ports qu&rsquo;on pouvait intervertir</h2>
+    <p>La mise à jour du profil enregistre l&rsquo;utilisateur dans MongoDB, puis envoie le profil au serveur d&rsquo;authentification&nbsp;; si l&rsquo;envoi échoue, elle rétablit l&rsquo;ancien utilisateur. Les deux étapes étaient des ports du même type, <code>UserSaver</code>. Une fois ces ports intervertis dans l&rsquo;assemblage, le code compilait toujours, et les 17 tests des routes utilisateur réussissaient, y compris les deux tests de mise à jour. Dans le test d&rsquo;une mise à jour réussie, l&rsquo;utilisateur était quand même enregistré dans MongoDB, mais par le port destiné au serveur d&rsquo;authentification. Dans celui d&rsquo;un échec, tout s&rsquo;arrêtait au serveur d&rsquo;authentification, avant même d&rsquo;atteindre MongoDB.</p>
+    <p>Depuis la correction, l&rsquo;envoi a son propre type, <code>UserAuthSyncer</code> (<a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/ports/outbound/auth/UserPorts.kt"><code>UserPorts.kt</code></a>)&nbsp;: le compilateur refuse maintenant l&rsquo;inversion, dans un sens comme dans l&rsquo;autre. Une règle Konsist, «&nbsp;no function takes two context parameters of the same type&nbsp;» (aucune fonction ne reçoit deux paramètres de contexte du même type), fait échouer le build si le cas se reproduit (<a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a>).</p>
+    <p><strong>À retenir.</strong> Une <code>fun interface</code> ne protège contre l&rsquo;inversion de deux ports que si leurs types sont différents. Ce style en donne le moyen&nbsp;; encore faut-il que quelqu&rsquo;un décide de donner à chaque rôle son propre type.</p>
+
+    <h2 id="could-not-fail"><span class="number">8.</span> Une règle sur les couches qui ne pouvait pas échouer</h2>
+    <p>La règle du scraper, «&nbsp;scraper-app - application layer does not depend on adapters or infrastructure&nbsp;» (la couche application ne dépend ni des adapters ni de l&rsquo;infrastructure), indique pour chaque couche celles qu&rsquo;elle peut utiliser. Avec Konsist 0.18.1, ces listes n&rsquo;étaient pas vérifiées&nbsp;: un import d&rsquo;adapter ajouté exprès dans un port du scraper laissait la règle au vert. Une autre règle, «&nbsp;application ports carry no SDK, adapter or infrastructure types&nbsp;» (les ports ne contiennent aucun type de SDK, d&rsquo;adapter ou d&rsquo;infrastructure), échouait sur ce même import. Comme la couche application du scraper ne contient que des ports, aucune erreur n&rsquo;aurait pu passer inaperçue.</p>
+    <p>Konsist 1.0.0-beta.1 vérifie ces listes et exige que chaque fichier contrôlé appartienne à une couche. Dès la première exécution, il a trouvé un port du scraper qui utilisait un type du domaine des livres absent de la liste, et 23 fichiers qui n&rsquo;appartenaient à aucune couche&nbsp;: les points d&rsquo;entrée des deux services et les outils de maintenance de l&rsquo;API du catalogue. Tous figurent maintenant dans les règles (<a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a>), et le même import ajouté exprès fait échouer le build.</p>
+    <p><strong>À retenir.</strong> Une règle qui n&rsquo;a jamais échoué en est peut-être incapable. Pour le savoir, il faut commettre exprès l&rsquo;erreur qu&rsquo;elle interdit&nbsp;; cela vaut pour une règle comme pour un test (<a href="#green-test">section 6</a>).</p>
+
+    <h2 id="unconditioned"><span class="number">9.</span> Deux changements de statut sans condition</h2>
+    <p>Plusieurs instances se partagent les sessions&nbsp;: leurs changements de statut sont donc des mises à jour conditionnelles (<a href="concepts.html#leases">Concepts 7</a>). Deux ne l&rsquo;étaient pas. La récupération des sessions abandonnées marque comme échouées celles qui sont restées au statut <code>PENDING</code> (en attente). Si un worker lançait une de ces sessions entre la lecture et l&rsquo;écriture, c&rsquo;est une session en cours qui risquait d&rsquo;être marquée ainsi. La collecte trouvait alors sa session au statut <code>FAILED</code> et s&rsquo;arrêtait&nbsp;; le code chargé de gérer cet arrêt la mettait ensuite en pause, sans condition. Une session que la récupération avait marquée comme échouée pouvait ainsi être de nouveau proposée à la reprise.</p>
+    <p>Pour que l&rsquo;une ou l&rsquo;autre de ces erreurs se produise, il faut qu&rsquo;une session en attente depuis plus d&rsquo;une minute démarre pendant la récupération&nbsp;; nous ne l&rsquo;avons jamais observé. C&rsquo;est en relisant le code, pour vérifier deux phrases de ce site, que nous les avons trouvées.</p>
+    <p><strong>Vérification.</strong> Chaque cas a maintenant son test, sur une vraie base Postgres, et les deux tests échouaient avec l&rsquo;ancien code&nbsp;: la session lancée se retrouvait <code>FAILED</code> au lieu de <code>HARVESTING</code>, et la session échouée, <code>PAUSED</code> au lieu de <code>FAILED</code>. Les deux changements sont maintenant conditionnels, comme les autres (<a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/outbound/shared/db/PostgresCollectionSessionRepository.kt"><code>PostgresCollectionSessionRepository.kt</code></a>, <a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/infrastructure/config/ScrapingCollectionModule.kt"><code>ScrapingCollectionModule.kt</code></a>).</p>
+    <p><strong>À retenir.</strong> Les mises à jour atomiques sont un principe de conception que l&rsquo;on applique à la main. Le build ne vérifie pas qu&rsquo;un changement de statut est bien conditionnel&nbsp;: ces deux-là compilaient et passaient tous les tests, jusqu&rsquo;à ce que quelqu&rsquo;un confronte le code à ce principe.</p>
+
+    <section class="band raised">
+    <h2 id="bought-cost">Gains et coûts</h2>
+    <div class="cards two">
+      <section class="card fits" aria-labelledby="bought">
+        <h3 id="bought">Les gains</h3>
+        <ul>
+          <li><strong>Ajouter une source ne touche presque pas au domaine&nbsp;:</strong> il faut de nouveaux fichiers d&rsquo;adapter, de l&rsquo;assemblage et, au plus, une ligne dans le domaine (sections 1 et 2). C&rsquo;est vrai aussi des sources par API, depuis la correction de la section 4.</li>
+          <li><strong>Le domaine ne dépend d&rsquo;aucun conteneur d&rsquo;injection&nbsp;:</strong> le même module est assemblé avec l&rsquo;injection de dépendances de Ktor côté serveur, et avec Koin sur Android.</li>
+          <li><strong>Les règles se testent vite&nbsp;:</strong> les tests du domaine s&rsquo;exécutent en mémoire, sans conteneur Docker.</li>
+          <li><strong>Le build fait respecter les frontières&nbsp;:</strong> 17 tests Konsist le font échouer quand, par exemple, un module du domaine importe un framework.</li>
+          <li><strong>Aucun échec ne se perd&nbsp;:</strong> les livres refusés à la validation vont dans une liste de triage, avec les raisons du refus. Les 19 livres d&rsquo;une collecte de Books to Scrape (la catégorie Poetry) s&rsquo;y retrouvent tous, car le site ne donne ni auteur ni ISBN.</li>
+        </ul>
+      </section>
+      <section class="card neutral" aria-labelledby="cost">
+        <h3 id="cost">Les coûts</h3>
+        <ul>
+          <li><strong>Plus d&rsquo;éléments à écrire&nbsp;:</strong> chaque fonctionnalité passe par un port, un adapter et une ligne dans l&rsquo;assemblage, et le plus souvent par un cas d&rsquo;usage, même quand il ne s&rsquo;agit que de CRUD (profil utilisateur, réglages de notification).</li>
+          <li><strong>Des concepts à apprendre&nbsp;:</strong> les ports à une seule méthode reliés avec <code>::</code>, les context parameters, les erreurs typées d&rsquo;Arrow (une partie de son API est encore expérimentale).</li>
+          <li><strong>Des outils en retard&nbsp;:</strong> tous ne gèrent pas encore les context parameters. La règle qui interdit deux ports du même type exige Konsist 1.0.0-beta.1, la première version à les prendre en charge.</li>
+        </ul>
+      </section>
+    </div>
+    </section>
+
+    <h2 id="not-measured">Ce qui n&rsquo;a pas été mesuré</h2>
+    <div class="cards">
+      <section class="card todo" aria-label="Non mesuré">
+        <ul>
+          <li>Les performances à l&rsquo;exécution, à part un test de charge de la recherche de livres, sur une seule machine (<a href="index.html#checked">ce qui a été vérifié</a>).</li>
+          <li>Le comportement en charge&nbsp;: l&rsquo;essai avec deux instances portait sur l&rsquo;exactitude du résultat, pas sur la charge.</li>
+          <li>La vitesse de développement, avec ou sans cette architecture.</li>
+          <li>La part de l&rsquo;architecture dans la durée du build, par rapport à celle de Kotlin Multiplatform. Sur la machine de développement, l&rsquo;ensemble des vérifications prend environ 2&nbsp;minutes quand le cache est déjà rempli&nbsp;; construire les images Docker des deux backends sans cache prend environ 10&nbsp;minutes.</li>
+          <li>La comparaison avec une autre architecture, quelle qu&rsquo;elle soit.</li>
+        </ul>
+      </section>
+    </div>
+
+    <h2 id="demo">Une démonstration à vérifier vous-même</h2>
+    <p>Le premier changement après la publication ajoute une source de collecte, Crossref (des métadonnées ouvertes sur des livres et des articles, fournies par les maisons d&rsquo;édition)&nbsp;: <a href="https://github.com/chrisihoby-dev/opira/commit/6e40c2d7620179cb7a558cbebc5375834e2880c7">voir le diff</a>. Dans le domaine, il n&rsquo;ajoute qu&rsquo;une valeur, <code>CROSSREF</code>&nbsp;; aucun cas d&rsquo;usage ni aucun port ne change. Le reste du changement concerne l&rsquo;adapter et ses tests, l&rsquo;assemblage et l&rsquo;URL de la source dans la configuration, les DTO de requête et de réponse et les limites appliquées à la reprise, la lecture de la session en base, le formulaire, le suivi en direct et l&rsquo;historique de l&rsquo;application web, et deux phrases du README.</p>
+    <p>Une conséquence que nous n&rsquo;avions pas prévue&nbsp;: Crossref ne fournit ni couverture ni résumé, et le catalogue n&rsquo;accepte que les livres qui ont les deux. Tous les livres de Crossref vont donc dans la liste de triage. La règle s&rsquo;est appliquée telle quelle à une source qu&rsquo;elle ne connaissait pas.</p>
+
+    <section class="band raised last">
+    <h2 id="next">Pour continuer</h2>
+    <ul class="next">
+      <li><a href="try-it.html">Essayer<small>Exercices</small></a></li>
+      <li><a href="concepts.html">Concepts<small>Ports, contexte, types, erreurs, règles de build</small></a></li>
+    </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Opira est open source. <a href="https://github.com/chrisihoby-dev/opira">Le code source et la licence sont dans le dépôt</a>. Par <a href="https://github.com/chrisihoby-dev">chrisihoby-dev</a>.</p>
+  </footer>
+</body>
+</html>

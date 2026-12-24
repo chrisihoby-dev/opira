@@ -4,8 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Is it worth it? | Opira</title>
-  <meta name="description" content="What Opira's functional variant of ports and adapters costs, especially in a company, why it can still be worth paying, and why it fits working with an LLM coding assistant.">
+  <title>Is hexagonal architecture worth its cost? | Opira</title>
+  <meta name="description" content="What ports, context parameters and typed errors cost a team, why they can still be worth it, and why they fit working with an LLM assistant.">
+  <link rel="canonical" href="https://chrisihoby-dev.github.io/opira/worth-it.html">
+  <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/worth-it.html">
+  <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/worth-it.html">
+  <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/worth-it.html">
+  <meta property="og:site_name" content="Opira">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:url" content="https://chrisihoby-dev.github.io/opira/worth-it.html">
+  <meta property="og:title" content="Is hexagonal architecture worth its cost?">
+  <meta property="og:description" content="What ports, context parameters and typed errors cost a team, why they can still be worth it, and why they fit working with an LLM assistant.">
+  <meta property="og:image" content="https://chrisihoby-dev.github.io/opira/img/opira-social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Functional hexagonal architecture in Kotlin: the domain at the centre, ports around it, adapters outside.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script src="js/language.js"></script>
   <link rel="icon" type="image/svg+xml" href="img/opira-mark.svg">
   <link rel="stylesheet" href="css/site.css">
 </head>
@@ -24,6 +40,7 @@
           <li><a href="evidence.html">Evidence</a></li>
           <li><a href="worth-it.html" aria-current="page">Is it worth it?</a></li>
           <li><a href="try-it.html">Try it</a></li>
+          <li><a href="fr/worth-it.html" lang="fr" hreflang="fr">Français</a></li>
         </ul>
       </nav>
     </div>
@@ -49,7 +66,7 @@
     <ul>
       <li><strong>A style to learn.</strong> Single-method ports, context parameters and typed errors are not what most Kotlin teams write. Every reviewer and every new hire has to learn them, and a company that has agreed on a coding style pays for each departure from it: onboarding, hiring, tooling and review.</li>
       <li><strong>The cost comes first, the benefit later.</strong> Every capability goes through a port, an adapter and a wiring line, plain CRUD included (<a href="evidence.html#cost">what it cost</a>). The benefit shows when something changes, such as a source added or replaced (<a href="evidence.html#bought">what it bought</a>). A team judged on features delivered sees the cost long before the benefit.</li>
-      <li><strong>Recent tools.</strong> Context parameters became stable in Kotlin 2.4 (July 2026), and passing them by name in the wiring uses a compiler option that is still experimental (<code>-Xexplicit-context-arguments</code>); JetBrains plans to make it stable in Kotlin 2.6. Part of Arrow&rsquo;s accumulation API is experimental, and the first Konsist version that reads context parameters is a beta.</li>
+      <li><strong>Recent tools.</strong> Context parameters became stable in Kotlin 2.4 (June 2026), and passing them by name in the wiring uses a compiler option that is still experimental (<code>-Xexplicit-context-arguments</code>); JetBrains plans to make it stable in Kotlin 2.6. Part of Arrow&rsquo;s accumulation API is experimental, and the first Konsist version that reads context parameters is a beta.</li>
     </ul>
     <p>Not every advantage costs something: sealed commands and responses, and building from the domain outward, showed no drawback in Opira&rsquo;s code (<a href="concepts.html#commands">Concepts 3</a> and <a href="concepts.html#inside-out">5</a>).</p>
 
@@ -57,7 +74,7 @@
     <ul>
       <li><strong>The idea is older than the style.</strong> Keeping business rules apart from databases and devices is Cockburn&rsquo;s ports and adapters (2005); deciding in pure functions and doing the I/O at the edge is Bernhardt&rsquo;s functional core, imperative shell (2012) (<a href="concepts.html#related">related work</a>). The style on this site is one way to write them in Kotlin today; the separation outlives any one way of writing it.</li>
       <li><strong>It can be adopted in pieces.</strong> The <a href="index.html#pieces">four pieces on Home</a> work alone in an ordinary project. The cheapest are sealed commands and responses, which need no library, and a test that fails the build when the domain imports a framework.</li>
-      <li><strong>The ceremony is the cheap part to write.</strong> Ports, adapters and binding lines follow a model: adding a source is the same few files each time (<a href="try-it.html#add-source">exercise 5</a>). Code that repetitive is what a coding assistant writes well from an existing example. That moves most of the style&rsquo;s cost from writing the code to reviewing it.</li>
+      <li><strong>The ceremony is the cheap part to write.</strong> Ports, adapters and binding lines follow a model: adding a source is the same few files each time (<a href="try-it.html#add-source">exercise 5</a>). Code that repetitive is what a coding assistant writes well from an existing example. That is likely to move most of the style&rsquo;s cost from writing the code to reviewing it.</li>
     </ul>
 
     <h2 id="llm"><span class="number">3.</span> Why it fits working with an LLM</h2>
@@ -79,7 +96,7 @@
 ): <span class="t-t">SignupBaseResponse</span></code></pre>
         <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>SignUpUser.kt</code></a> (bodies left out)</p>
       </li>
-      <li><strong>A port is one function.</strong> It is small enough to read whole, and a fake is a lambda (<a href="concepts.html#ports">Concepts 1</a>). A repository interface with dozens of methods is neither.</li>
+      <li><strong>A functional port is one function.</strong> It is small enough to read whole, and a fake is a lambda (<a href="concepts.html#ports">Concepts 1</a>). A repository interface with dozens of methods is neither.</li>
       <li><strong>The rules that matter fail the build.</strong> A rule in a document can be missed by whoever changes the code, and in Opira one was (<a href="evidence.html#unchecked">a boundary nobody checked</a>). A Konsist test cannot be missed: when a domain file imports a framework, the build fails and names the rule and the file (<a href="try-it.html#break">exercise 3</a>). For an assistant, that is an instruction it can act on, not a convention it has to remember.</li>
       <li><strong>The compiler gives the to-do list.</strong> Commands and responses are sealed types, and data sources an enum, all handled by exhaustive <code>when</code> expressions (<a href="concepts.html#commands">Concepts 3</a>). Add a value to <code>DataSource</code>, and the compiler stops at the three places that must handle a new source: reading a session back from the database, the pace limits of a resumed session, and the session&rsquo;s response. Giving the response an API value then stops it at the request. Exhaustive <code>when</code> over an enum is common Kotlin; this style makes commands and responses sealed too. Add an outcome to the profile update&rsquo;s <code>UserUpdateResponse</code>, and the compiler stops at the two places that answer it: the book API route and the mobile app&rsquo;s edit-profile screen. What the compiler does not list is a new API source&rsquo;s fetcher, an entry in a map: left out, the source compiles, and its sessions pause on their first page with &ldquo;No API fetcher is wired for&rdquo; the source as their reason.</li>
       <li><strong>What can fail is in the signature.</strong> With typed errors, the failures a function can report are declared (<code>Raise&lt;Nel&lt;DomainError&gt;&gt;</code>), and its caller decides what to do with them (<a href="concepts.html#errors">Concepts 4</a>). An exception thrown past its caller is easy to write and hard to see in review; a typed error is neither.</li>
@@ -115,7 +132,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>Opira is open source. <a href="https://github.com/chrisihoby-dev/opira">Source and licence in the repository</a>.</p>
+    <p>Opira is open source. <a href="https://github.com/chrisihoby-dev/opira">Source and licence in the repository</a>. Written by <a href="https://github.com/chrisihoby-dev">chrisihoby-dev</a>.</p>
   </footer>
 </body>
 </html>

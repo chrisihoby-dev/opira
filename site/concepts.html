@@ -4,8 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Concepts | Opira</title>
-  <meta name="description" content="The eight ideas Opira's code relies on, each with its advantages, its drawbacks and a snippet from the real code.">
+  <title>Kotlin context parameters, ports, typed errors | Opira</title>
+  <meta name="description" content="Eight ideas behind a hexagonal Kotlin code base, from context parameters to Arrow's typed errors and Konsist rules, with their drawbacks and real code.">
+  <link rel="canonical" href="https://chrisihoby-dev.github.io/opira/concepts.html">
+  <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/concepts.html">
+  <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/concepts.html">
+  <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/concepts.html">
+  <meta property="og:site_name" content="Opira">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:url" content="https://chrisihoby-dev.github.io/opira/concepts.html">
+  <meta property="og:title" content="Kotlin context parameters, ports, typed errors">
+  <meta property="og:description" content="Eight ideas behind a hexagonal Kotlin code base, from context parameters to Arrow's typed errors and Konsist rules, with their drawbacks and real code.">
+  <meta property="og:image" content="https://chrisihoby-dev.github.io/opira/img/opira-social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Functional hexagonal architecture in Kotlin: the domain at the centre, ports around it, adapters outside.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script src="js/language.js"></script>
   <link rel="icon" type="image/svg+xml" href="img/opira-mark.svg">
   <link rel="stylesheet" href="css/site.css">
 </head>
@@ -24,6 +40,7 @@
           <li><a href="evidence.html">Evidence</a></li>
           <li><a href="worth-it.html">Is it worth it?</a></li>
           <li><a href="try-it.html">Try it</a></li>
+          <li><a href="fr/concepts.html" lang="fr" hreflang="fr">Français</a></li>
         </ul>
       </nav>
     </div>
@@ -51,7 +68,7 @@
 
     <section class="concept" aria-labelledby="ports">
       <h2 id="ports"><span class="number">1.</span> Single-method ports, bound with <code>::</code></h2>
-      <p>A port is an interface with one function. Its implementation is usually a method on an ordinary class, such as a Mongo repository, bound in the wiring with a function reference.</p>
+      <p>A functional port is an interface with one function. Its implementation is usually a method on an ordinary class, such as a Mongo repository, bound in the wiring with a function reference.</p>
       <pre><code><span class="t-k">fun</span> <span class="t-k">interface</span> <span class="t-t">BookDetailsFetcher</span> {
     <span class="t-k">suspend</span> <span class="t-k">operator</span> <span class="t-k">fun</span> <span class="t-f">invoke</span>(id: <span class="t-t">String</span>): <span class="t-t">BookItem</span>?
 }</code></pre>
@@ -151,7 +168,7 @@
             <li>What a use case depends on is visible in its signature, and so is every function it calls inside the domain: the flow states which ports it reaches at each step, a function that needs less declares less, and the compiler checks the whole chain.</li>
             <li>Such a use case is a function, not a class to instantiate. A test calls it with lambdas.</li>
             <li>Lifecycles stay with the container, so context parameters only carry the ports.</li>
-            <li>The domain does not depend on the container: Opira wires it with Ktor&rsquo;s dependency injection on the server and with Koin on Android. Spring has not been tried, but only the wiring would change.</li>
+            <li>The domain does not depend on the container: Opira wires it with Ktor&rsquo;s dependency injection on the server and with Koin on Android. Spring has not been tried, but only the wiring should have to change.</li>
           </ul>
         </section>
         <section class="card neutral" aria-label="Drawbacks">
@@ -264,6 +281,7 @@ ensureOrAccumulate(
     usernameFinder: <span class="t-t">UserByUsernameFinder</span> = <span class="t-t">UserByUsernameFinder</span> { <span class="t-k">null</span> },
     userSaver: <span class="t-t">UserSaver</span> = <span class="t-t">UserSaver</span> { it },
     signupHandler: <span class="t-t">SignupHandler</span> = <span class="t-t">SignupHandler</span> { email, _, _, _ -> <span class="t-t">SignupSuccess</span>(<span class="t-s">"mock-uid"</span>, email) },
+    accountChecker: <span class="t-t">AuthAccountChecker</span> = <span class="t-t">AuthAccountChecker</span> { <span class="t-k">true</span> },
     command: <span class="t-t">BootstrapAdminCommand</span>
 ) = bootstrapAdmin(<span class="t-c">...</span>)</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonTest/kotlin/org/opira/user/application/usecase/auth/BootstrapAdminTest.kt"><code>BootstrapAdminTest.kt</code></a> (call shortened)</p>
@@ -398,7 +416,7 @@ domainScope
   </main>
 
   <footer class="site-footer">
-    <p>Opira is open source. <a href="https://github.com/chrisihoby-dev/opira">Source and licence in the repository</a>.</p>
+    <p>Opira is open source. <a href="https://github.com/chrisihoby-dev/opira">Source and licence in the repository</a>. Written by <a href="https://github.com/chrisihoby-dev">chrisihoby-dev</a>.</p>
   </footer>
 </body>
 </html>

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>L&rsquo;architecture hexagonale en vaut-elle la peine&nbsp;? | Opira</title>
+  <meta name="description" content="Ce que les ports, les context parameters et les erreurs typées coûtent à une équipe, ce qu&rsquo;ils rapportent et leur intérêt avec un assistant LLM.">
+  <link rel="canonical" href="https://chrisihoby-dev.github.io/opira/fr/worth-it.html">
+  <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/worth-it.html">
+  <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/worth-it.html">
+  <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/worth-it.html">
+  <meta name="translation-of" content="932415356149">
+  <meta property="og:site_name" content="Opira">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://chrisihoby-dev.github.io/opira/fr/worth-it.html">
+  <meta property="og:title" content="L&rsquo;architecture hexagonale en vaut-elle la peine&nbsp;?">
+  <meta property="og:description" content="Ce que les ports, les context parameters et les erreurs typées coûtent à une équipe, ce qu&rsquo;ils rapportent et leur intérêt avec un assistant LLM.">
+  <meta property="og:image" content="https://chrisihoby-dev.github.io/opira/img/opira-social-fr.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Architecture hexagonale en Kotlin, style fonctionnel&nbsp;: le domaine au centre, les ports autour, les adapters à l&rsquo;extérieur.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script src="../js/language.js"></script>
+  <link rel="icon" type="image/svg+xml" href="../img/opira-mark.svg">
+  <link rel="stylesheet" href="../css/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Aller au contenu</a>
+
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html"><img src="../img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
+      <button class="menu-btn" type="button" popovertarget="menu" data-ui>Menu</button>
+      <nav id="menu" popover aria-label="Pages">
+        <ul>
+          <li><a href="index.html">Accueil</a></li>
+          <li><a href="idea.html">L&rsquo;idée</a></li>
+          <li><a href="concepts.html">Concepts</a></li>
+          <li><a href="evidence.html">Constats</a></li>
+          <li><a href="worth-it.html" aria-current="page">À quel prix&nbsp;?</a></li>
+          <li><a href="try-it.html">Essayer</a></li>
+          <li><a href="../worth-it.html" lang="en" hreflang="en">English</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <p class="eyebrow">À quel prix&nbsp;?</p>
+    <h1>Des avantages qui ont un coût</h1>
+    <p class="lead">La plupart des avantages présentés sur ce site ont un prix et, en entreprise, c&rsquo;est le prix qui se voit d&rsquo;abord. Cette page explique ce qu&rsquo;on obtient en échange, pourquoi l&rsquo;effort peut quand même en valoir la peine et en quoi un assistant de code LLM change la donne. Comme sur les autres pages, il s&rsquo;agit d&rsquo;un raisonnement fondé sur des mécanismes que vous pouvez vérifier dans le code d&rsquo;Opira, pas d&rsquo;un résultat mesuré.</p>
+
+    <nav class="toc" aria-labelledby="toc-title">
+      <h2 id="toc-title">Sur cette page</h2>
+      <ol>
+        <li><a href="#costs">Ce que coûtent ces avantages, surtout en entreprise</a></li>
+        <li><a href="#still-worth">Pourquoi l&rsquo;effort peut quand même en valoir la peine</a></li>
+        <li><a href="#llm">Pourquoi ce style se prête au travail avec un LLM</a></li>
+        <li><a href="#limits">Ce que l&rsquo;approche ne fait pas à votre place</a></li>
+        <li><a href="#not-measured">Ce qui n&rsquo;a pas été mesuré, et comment le mesurer vous-même</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="costs"><span class="number">1.</span> Ce que coûtent ces avantages, surtout en entreprise</h2>
+    <ul>
+      <li><strong>Un style à apprendre.</strong> La plupart des équipes Kotlin n&rsquo;écrivent ni ports à une seule méthode, ni context parameters, ni erreurs typées. Toutes les personnes qui relisent le code ou qui rejoignent l&rsquo;équipe doivent donc apprendre à s&rsquo;en servir. Et dans une entreprise qui a choisi un style de code commun, chaque écart se paie&nbsp;: accueil des nouvelles recrues, recrutement, outillage et relecture.</li>
+      <li><strong>On paie d&rsquo;abord, on y gagne ensuite.</strong> Chaque fonctionnalité passe par un port, un adapter et une ligne dans l&rsquo;assemblage, même pour du simple CRUD (voir <a href="evidence.html#cost">les coûts</a>). Les gains apparaissent quand il faut changer quelque chose, par exemple ajouter ou remplacer une source (voir <a href="evidence.html#bought">les gains</a>). Une équipe jugée sur les fonctionnalités livrées voit donc le coût bien avant les gains.</li>
+      <li><strong>Des outils récents.</strong> Les context parameters ne sont stables que depuis Kotlin 2.4 (juin 2026). Les passer par leur nom, comme le fait l&rsquo;assemblage, demande une option du compilateur encore expérimentale (<code>-Xexplicit-context-arguments</code>)&nbsp;; JetBrains prévoit de la rendre stable dans Kotlin 2.6. Une partie de l&rsquo;API d&rsquo;accumulation d&rsquo;Arrow est expérimentale, et la première version de Konsist à prendre en charge les context parameters est une bêta.</li>
+    </ul>
+    <p>Tous les avantages ne se paient pas&nbsp;: dans le code d&rsquo;Opira, ni les commandes et réponses <code>sealed</code> ni le développement à partir du domaine n&rsquo;ont montré d&rsquo;inconvénient (<a href="concepts.html#commands">Concepts 3</a> et <a href="concepts.html#inside-out">5</a>).</p>
+
+    <h2 id="still-worth"><span class="number">2.</span> Pourquoi l&rsquo;effort peut quand même en valoir la peine</h2>
+    <ul>
+      <li><strong>L&rsquo;idée est plus ancienne que le style.</strong> Séparer les règles métier des bases de données et des périphériques, c&rsquo;est le modèle ports and adapters de Cockburn (2005). Prendre les décisions dans des fonctions pures et laisser les entrées-sorties à l&rsquo;extérieur, c&rsquo;est le «&nbsp;functional core, imperative shell&nbsp;» de Bernhardt (2012&nbsp;; voir <a href="concepts.html#related">Origines et outils</a>). Le style de ce site n&rsquo;est qu&rsquo;une façon d&rsquo;écrire ces idées en Kotlin aujourd&rsquo;hui&nbsp;; les styles passent, la séparation reste.</li>
+      <li><strong>On peut l&rsquo;adopter petit à petit.</strong> Les <a href="index.html#pieces">quatre éléments de la page d&rsquo;accueil</a> s&rsquo;utilisent chacun seul, dans un projet classique. Les moins coûteux sont les commandes et réponses <code>sealed</code>, qui ne demandent aucune bibliothèque, et un test qui fait échouer le build quand le domaine importe un framework.</li>
+      <li><strong>Le code répétitif est le moins cher à écrire.</strong> Les ports, les adapters et l&rsquo;assemblage suivent un modèle&nbsp;: ajouter une source demande chaque fois les mêmes fichiers, peu nombreux (<a href="try-it.html#add-source">exercice 5</a>). C&rsquo;est justement le genre de code qu&rsquo;un assistant écrit bien à partir d&rsquo;un exemple existant. L&rsquo;essentiel du coût de ce style se déplacera donc probablement de l&rsquo;écriture vers la relecture.</li>
+    </ul>
+
+    <h2 id="llm"><span class="number">3.</span> Pourquoi ce style se prête au travail avec un LLM</h2>
+    <p>Parmi les <a href="index.html#before-code">trois principes de la page d&rsquo;accueil</a>, le premier, savoir ce que le code doit faire, ne peut venir que d&rsquo;une personne. Les deux autres, une fois en place, fixent le cadre dans lequel travaille l&rsquo;assistant. Pour modifier du code, il doit savoir quoi lire, ce qui lui est interdit et, sans attendre, si son changement fonctionne. Chaque concept de ce site répond à l&rsquo;un de ces besoins.</p>
+    <ol>
+      <li><strong>La signature indique ce qu&rsquo;il faut lire.</strong> Un cas d&rsquo;usage déclare dans <code>context(...)</code> tous les ports qu&rsquo;il utilise&nbsp;; s&rsquo;il en utilise peu, il en déclare peu (<a href="concepts.html#context">Concepts 2</a>). Dans Opira, l&rsquo;inscription par SSO ne déclare qu&rsquo;un port, celui qui enregistre l&rsquo;utilisateur&nbsp;: elle ne peut donc pas appeler le serveur d&rsquo;authentification. L&rsquo;assistant à qui on demande de la modifier voit d&rsquo;un coup d&rsquo;œil tout ce dont elle dépend, sans ouvrir les classes qui se trouvent derrière ce port.
+        <pre><code><span class="t-k">context</span>(
+    uniqueness: <span class="t-t">UserUniquenessPorts</span>,
+    storage: <span class="t-t">UserStoragePorts</span>,
+    auth: <span class="t-t">AuthRegistrationPorts</span>
+)
+<span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">standardSignUp</span>(
+    command: <span class="t-t">StandardSignupCommand</span>,
+): <span class="t-t">SignupBaseResponse</span>
+
+<span class="t-k">context</span>(syncSsoUser: <span class="t-t">SsoUserSyncer</span>)
+<span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">ssoSignUp</span>(
+    command: <span class="t-t">SsoSignupCommand</span>,
+): <span class="t-t">SignupBaseResponse</span></code></pre>
+        <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>SignUpUser.kt</code></a> (sans le corps des fonctions)</p>
+      </li>
+      <li><strong>Un port fonctionnel se résume à une fonction.</strong> Il est assez court pour être lu en entier, et une lambda suffit à le remplacer dans un test (<a href="concepts.html#ports">Concepts 1</a>). Une interface de repository avec des dizaines de méthodes n&rsquo;offre ni l&rsquo;un ni l&rsquo;autre.</li>
+      <li><strong>Enfreindre une règle importante fait échouer le build.</strong> Une règle écrite dans un document peut échapper à quiconque modifie le code, et c&rsquo;est arrivé dans Opira (<a href="evidence.html#unchecked">Constats 5</a>). Un test Konsist, lui, ne passe pas inaperçu&nbsp;: quand un fichier du domaine importe un framework, le build échoue et indique la règle et le fichier (<a href="try-it.html#break">exercice 3</a>). Pour un assistant, c&rsquo;est une consigne directement applicable, et non une convention à retenir.</li>
+      <li><strong>Le compilateur dresse la liste de ce qu&rsquo;il reste à faire.</strong> Les commandes et les réponses sont des types <code>sealed</code>, les sources de données forment un enum, et des <code>when</code> exhaustifs en traitent tous les cas (<a href="concepts.html#commands">Concepts 3</a>). Si on ajoute une valeur à <code>DataSource</code>, la compilation s&rsquo;arrête aux trois endroits qui doivent prendre en compte la nouvelle source&nbsp;: la lecture d&rsquo;une session en base, les limites de rythme d&rsquo;une session reprise et la réponse qui décrit la session. Une fois la source ajoutée aux valeurs que l&rsquo;API peut renvoyer, la compilation s&rsquo;arrête ensuite au code qui traite la requête. Un <code>when</code> exhaustif sur un enum est courant en Kotlin&nbsp;; dans ce style, les commandes et les réponses en profitent aussi. Dès qu&rsquo;on ajoute un résultat possible à <code>UserUpdateResponse</code>, la réponse à une mise à jour de profil, la compilation s&rsquo;arrête aux deux endroits qui doivent le traiter&nbsp;: la route de l&rsquo;API du catalogue et l&rsquo;écran mobile de modification du profil. En revanche, le compilateur ne dit rien si on oublie d&rsquo;associer un fetcher à une nouvelle source par API, car il ne s&rsquo;agit que d&rsquo;une entrée dans une map&nbsp;: le code compile, et les sessions de cette source se mettent en pause dès la première page, avec pour raison «&nbsp;No API fetcher is wired for&nbsp;» (aucun fetcher n&rsquo;est relié à), suivi du nom de la source.</li>
+      <li><strong>La signature indique aussi ce qui peut échouer.</strong> Avec les erreurs typées, une fonction déclare les erreurs qu&rsquo;elle peut signaler (<code>Raise&lt;Nel&lt;DomainError&gt;&gt;</code>), et l&rsquo;appelant décide quoi en faire (<a href="concepts.html#errors">Concepts 4</a>). Une exception que l&rsquo;appelant n&rsquo;attrape pas s&rsquo;écrit facilement et se repère mal à la relecture&nbsp;; une erreur typée ne pose pas ce problème.</li>
+      <li><strong>Quelques secondes suffisent pour vérifier.</strong> Les tests du domaine s&rsquo;exécutent en mémoire, avec des lambdas à la place des ports&nbsp;: l&rsquo;<a href="try-it.html#fakes">exercice 2</a> prend environ 20&nbsp;secondes, sans base de données. L&rsquo;assistant peut donc vérifier chaque étape avec les tests des règles et réserver aux adapters les tests plus lents, sur de vraies bases de données.</li>
+    </ol>
+
+    <h2 id="limits"><span class="number">4.</span> Ce que l&rsquo;approche ne fait pas à votre place</h2>
+    <ul>
+      <li><strong>Elle n&rsquo;écrit pas les règles.</strong> Le build ne fait respecter que ce que quelqu&rsquo;un a traduit en test. Une règle qui n&rsquo;existe que dans un document reste un vœu pieux. Dans Opira, rien n&rsquo;interdisait deux ports du même type, jusqu&rsquo;au jour où deux d&rsquo;entre eux ont été intervertis sans qu&rsquo;aucun test n&rsquo;échoue (<a href="evidence.html#swapped">Constats 7</a>).</li>
+      <li><strong>Elle ne garantit pas qu&rsquo;un test au vert prouve quelque chose.</strong> Un test d&rsquo;Opira a réussi pendant cinq semaines alors que le code qu&rsquo;il couvrait était faux (<a href="evidence.html#green-test">Constats 6</a>). Pour savoir ce qu&rsquo;un test vérifie, il faut le faire échouer exprès. C&rsquo;est vrai aussi pour une règle (<a href="evidence.html#could-not-fail">Constats 8</a>).</li>
+      <li><strong>Elle ne remplace pas la relecture.</strong> Un petit changement déjà contrôlé par les règles est plus facile à relire, mais il faut toujours que quelqu&rsquo;un le lise.</li>
+    </ul>
+
+    <h2 id="not-measured"><span class="number">5.</span> Ce qui n&rsquo;a pas été mesuré, et comment le mesurer vous-même</h2>
+    <p>La section 3 explique pourquoi ce style devrait aider un assistant&nbsp;; elle ne prouve pas qu&rsquo;il l&rsquo;aide. Pour le mesurer, il faudrait des comparaisons impossibles à faire avec une seule base de code. Ce site préfère donc ne donner aucun chiffre plutôt qu&rsquo;un chiffre peu parlant.</p>
+    <div class="cards">
+      <section class="card todo" aria-label="Non mesuré">
+        <ul>
+          <li><strong>Un assistant travaille-t-il mieux, ou plus vite, avec ce style qu&rsquo;avec un autre&nbsp;?</strong> Pour le savoir, il faudrait faire les mêmes changements dans deux bases de code de styles différents, et Opira n&rsquo;existe que dans un seul. Vous pouvez faire l&rsquo;essai sur votre propre code&nbsp;: choisissez quelques changements semblables à ceux de ce site (ajouter une source, modifier une règle), puis confiez-les au même assistant, dans un projet qui suit ce style et dans un projet plus classique. Pour chaque changement, notez combien de fois le build a échoué avant de réussir, ce qu&rsquo;il a détecté et ce que la relecture a trouvé ensuite. Comme le style ne sera pas la seule différence entre les deux projets, le résultat servira d&rsquo;exemple, pas de preuve, tout comme ceux de ce site.</li>
+          <li><strong>Combien de temps prend la relecture, avec ou sans cette architecture&nbsp;?</strong> Cela dépend autant de la personne qui relit et du changement que du code&nbsp;: il faudrait donc beaucoup de changements, relus par plusieurs personnes. Relire son propre code ne permet de rien mesurer.</li>
+          <li><strong>Et le reste&nbsp;?</strong> La page <a href="evidence.html#not-measured">Constats</a> dresse la liste de ce qui n&rsquo;a pas été mesuré sur l&rsquo;architecture elle-même, des performances à l&rsquo;exécution à la vitesse de développement.</li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="band raised last">
+    <h2 id="next">Pour continuer</h2>
+    <ul class="next">
+      <li><a href="concepts.html">Concepts<small>Ports, contexte, types, erreurs, règles de build</small></a></li>
+      <li><a href="try-it.html">Essayer<small>Exercices</small></a></li>
+    </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Opira est open source. <a href="https://github.com/chrisihoby-dev/opira">Le code source et la licence sont dans le dépôt</a>. Par <a href="https://github.com/chrisihoby-dev">chrisihoby-dev</a>.</p>
+  </footer>
+</body>
+</html>

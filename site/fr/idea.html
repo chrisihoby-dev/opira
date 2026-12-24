@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Architecture hexagonale en Kotlin, pas à pas | Opira</title>
+  <meta name="description" content="L&rsquo;architecture hexagonale dans un vrai projet Kotlin&nbsp;: trois couches, une règle et le parcours d&rsquo;une requête, de la route web aux adapters.">
+  <link rel="canonical" href="https://chrisihoby-dev.github.io/opira/fr/idea.html">
+  <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/idea.html">
+  <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/idea.html">
+  <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/idea.html">
+  <meta name="translation-of" content="a03a672093e8">
+  <meta property="og:site_name" content="Opira">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://chrisihoby-dev.github.io/opira/fr/idea.html">
+  <meta property="og:title" content="Architecture hexagonale en Kotlin, pas à pas">
+  <meta property="og:description" content="L&rsquo;architecture hexagonale dans un vrai projet Kotlin&nbsp;: trois couches, une règle et le parcours d&rsquo;une requête, de la route web aux adapters.">
+  <meta property="og:image" content="https://chrisihoby-dev.github.io/opira/img/opira-social-fr.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Architecture hexagonale en Kotlin, style fonctionnel&nbsp;: le domaine au centre, les ports autour, les adapters à l&rsquo;extérieur.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script src="../js/language.js"></script>
+  <link rel="icon" type="image/svg+xml" href="../img/opira-mark.svg">
+  <link rel="stylesheet" href="../css/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Aller au contenu</a>
+
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html"><img src="../img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
+      <button class="menu-btn" type="button" popovertarget="menu" data-ui>Menu</button>
+      <nav id="menu" popover aria-label="Pages">
+        <ul>
+          <li><a href="index.html">Accueil</a></li>
+          <li><a href="idea.html" aria-current="page">L&rsquo;idée</a></li>
+          <li><a href="concepts.html">Concepts</a></li>
+          <li><a href="evidence.html">Constats</a></li>
+          <li><a href="worth-it.html">À quel prix&nbsp;?</a></li>
+          <li><a href="try-it.html">Essayer</a></li>
+          <li><a href="../idea.html" lang="en" hreflang="en">English</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <p class="eyebrow">L&rsquo;idée</p>
+    <h1>Trois couches, une règle</h1>
+    <p class="lead">Opira s&rsquo;organise en trois couches et suit une règle&nbsp;: les dépendances pointent vers l&rsquo;intérieur. La variante fonctionnelle change la façon dont les couches communiquent. Cette page les présente, puis suit une vraie requête de l&rsquo;une à l&rsquo;autre.</p>
+
+    <nav class="toc" aria-labelledby="toc-title" data-ui>
+      <h2 id="toc-title">Sur cette page</h2>
+      <ul>
+        <li><a href="#layers">Trois couches</a></li>
+        <li><a href="#flow">Le parcours d&rsquo;une requête&nbsp;: lancer une collecte Gutenberg</a></li>
+        <li><a href="#never-sees">Ce que le domaine ne voit jamais</a></li>
+        <li><a href="#parts">Ce qu&rsquo;apporte chaque élément</a></li>
+        <li><a href="#pragmatic">Des choix pragmatiques</a></li>
+      </ul>
+    </nav>
+
+    <h2 id="layers">Trois couches</h2>
+
+    <div class="layers-row">
+    <figure class="figure inline">
+      <svg viewBox="0 0 360 360" role="img" aria-labelledby="layers-title layers-desc">
+        <title id="layers-title">Trois couches imbriquées</title>
+        <desc id="layers-desc">Le domaine, qui contient les règles métier, est au centre. Autour de lui se trouvent les ports, des interfaces à une seule méthode. Autour des ports se trouvent les adapters&nbsp;: bases de données, serveurs web, sources de livres et serveur d&rsquo;authentification. Des flèches vont des couches extérieures vers le centre.</desc>
+        <defs>
+          <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path class="svg-arrowhead" d="M0 0 L10 5 L0 10 z"/>
+          </marker>
+        </defs>
+        <rect class="svg-ring-adapters" x="10" y="10" width="340" height="340" rx="40"/>
+        <rect class="svg-ring-ports" x="66" y="66" width="228" height="228" rx="30"/>
+        <rect class="svg-domain" x="126" y="126" width="108" height="108" rx="20"/>
+        <text class="svg-title t-adapters" x="180" y="35" text-anchor="middle">Adapters</text>
+        <text class="svg-sub t-adapters" x="180" y="52" text-anchor="middle">bases de données, web, sources, auth</text>
+        <text class="svg-title t-ports" x="180" y="91" text-anchor="middle">Ports</text>
+        <text class="svg-sub t-ports" x="180" y="108" text-anchor="middle">interfaces à une méthode</text>
+        <text class="svg-title t-domain" x="180" y="176" text-anchor="middle">Domaine</text>
+        <text class="svg-sub t-domain" x="180" y="195" text-anchor="middle">les règles</text>
+        <line class="svg-arrow" x1="24" y1="180" x2="58" y2="180" marker-end="url(#arrowhead)"/>
+        <line class="svg-arrow" x1="336" y1="180" x2="302" y2="180" marker-end="url(#arrowhead)"/>
+        <line class="svg-arrow" x1="76" y1="180" x2="118" y2="180" marker-end="url(#arrowhead)"/>
+        <line class="svg-arrow" x1="284" y1="180" x2="242" y2="180" marker-end="url(#arrowhead)"/>
+      </svg>
+      <figcaption>Les dépendances pointent vers l&rsquo;intérieur&nbsp;: les couches extérieures connaissent les couches intérieures, jamais l&rsquo;inverse.</figcaption>
+    </figure>
+
+    <div class="layers">
+      <section class="card l-domain" aria-labelledby="l-domain">
+        <h3 id="l-domain"><span class="tag domain">Domaine</span>Les règles</h3>
+        <p>Ce qu&rsquo;est une session de collecte, quand elle peut se mettre en pause, comment les pages sont mises en file d&rsquo;attente, ce qui est considéré comme une erreur. Ni HTTP, ni SQL, ni framework. Un test Konsist fait échouer le build si le domaine importe du code des couches extérieures.</p>
+      </section>
+      <section class="card l-ports" aria-labelledby="l-ports">
+        <h3 id="l-ports"><span class="tag port">Ports</span>Ce dont les règles ont besoin</h3>
+        <p>De petites interfaces qui décrivent ce que le domaine attend de l&rsquo;extérieur. Dans la variante fonctionnelle, la plupart n&rsquo;ont qu&rsquo;une fonction&nbsp;: un port revient presque à «&nbsp;une fonction fournie au domaine&nbsp;».</p>
+      </section>
+      <section class="card l-adapters" aria-labelledby="l-adapters">
+        <h3 id="l-adapters"><span class="tag adapter">Adapters</span>Le monde extérieur</h3>
+        <p>Le code qui communique avec l&rsquo;extérieur&nbsp;: les routes web, Postgres, MongoDB, l&rsquo;API de Gutendex, le serveur d&rsquo;authentification Supabase. Chaque adapter implémente un port ou appelle un cas d&rsquo;usage.</p>
+      </section>
+    </div>
+    </div>
+
+    <p>Dans la variante fonctionnelle, les règles reçoivent les ports dont elles ont besoin via <code>context(...)</code>&nbsp;: ce sont les <em>context parameters</em> (paramètres de contexte) de Kotlin. Les échecs prévus sont des valeurs (les erreurs typées), et non des exceptions.</p>
+
+    <h2 id="flow">Le parcours d&rsquo;une requête&nbsp;: lancer une collecte Gutenberg</h2>
+    <p>Chaque étape porte le nom de sa couche et renvoie au fichier concerné.</p>
+
+    <ol class="flow">
+      <li>
+        <div class="step-body">
+          <span class="step-title"><span class="tag adapter">Adapter</span>La route</span>
+          <p><code>POST /<wbr>collection/<wbr>session/<wbr>start</code> transforme la requête en <code>CollectionTarget</code> et appelle le service. On n&rsquo;y trouve aucune règle métier.</p>
+          <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/inbound/collection/handler/CollectionHandler.kt"><code>CollectionHandler.kt</code></a></p>
+        </div>
+      </li>
+      <li>
+        <div class="step-body">
+          <span class="step-title"><span class="tag adapter">Adapter</span>La vérification</span>
+          <p>Avant tout lancement, le service vérifie, via le port <code>CollectionTargetCheck</code>, que la source peut répondre à la demande. Sinon, la réponse est une erreur 422, avec la raison du refus. À ce jour, seule la source Books to Scrape fait l&rsquo;objet d&rsquo;une telle vérification.</p>
+          <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/inbound/collection/service/CollectionService.kt"><code>CollectionService.kt</code></a></p>
+        </div>
+      </li>
+      <li>
+        <div class="step-body">
+          <span class="step-title"><span class="tag port">Port</span>Le lancement</span>
+          <p><code>StartCollectionUseCase</code> est un port à une seule fonction. Son implémentation crée la session via le port <code>CollectionSessionRepository</code> (qui s&rsquo;appuie sur Postgres), lance le travail en arrière-plan et renvoie aussitôt l&rsquo;identifiant de la session.</p>
+          <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/infrastructure/config/SharedCollectionModule.kt"><code>SharedCollectionModule.kt</code></a></p>
+        </div>
+      </li>
+      <li>
+        <div class="step-body">
+          <span class="step-title"><span class="tag adapter">Adapter</span>L&rsquo;aiguillage</span>
+          <p>Un registre choisit la stratégie qui correspond à la session (scraping ou API). Celle-ci appelle le moteur du domaine en lui passant les ports dont il a besoin.</p>
+          <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/inbound/collection/strategy/CollectionStrategyRegistry.kt"><code>CollectionStrategyRegistry.kt</code></a></p>
+        </div>
+      </li>
+      <li class="highlight">
+        <div class="step-body">
+          <span class="step-title"><span class="tag domain">Domaine</span>Le moteur</span>
+          <p><code>startStatefulApiIntegration</code> est une simple fonction <code>suspend</code> qui déclare ses ports dans <code>context(...)</code>. Le moteur&nbsp;:</p>
+          <ul>
+            <li>prend, via un port, un <em>lease</em> sur la session (un bail à durée limitée), pour qu&rsquo;un seul worker l&rsquo;exécute&nbsp;;</li>
+            <li>met les pages en file d&rsquo;attente et les traite par lots&nbsp;;</li>
+            <li>appelle le port <code>ApiBooksPageFetcher</code> pour chaque page, puis confie les livres au port <code>CollectedBookStorer</code>&nbsp;;</li>
+            <li>met la session en pause, en notant la raison, quand la source est indisponible ou que les livres ne peuvent pas être enregistrés&nbsp;: ils seront collectés de nouveau à la reprise&nbsp;;</li>
+            <li>passe à la suite quand la source refuse une page&nbsp;: la session finit alors «&nbsp;partiellement terminée&nbsp;» et indique la page en cause et la réponse de la source.</li>
+          </ul>
+          <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/StatefulApiIntegrationEngine.kt"><code>StatefulApiIntegrationEngine.kt</code></a>, <a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/ApiIntegrationQueueProcessor.kt"><code>ApiIntegrationQueueProcessor.kt</code></a></p>
+        </div>
+      </li>
+      <li>
+        <div class="step-body">
+          <span class="step-title"><span class="tag adapter">Adapters</span>Derrière les ports</span>
+          <p>Les pages viennent de l&rsquo;adapter de Gutendex&nbsp;; Google Books et Crossref ont chacun le leur. Les livres passent par un adapter qui les envoie en HTTP à l&rsquo;API du catalogue, où la validation décide de ce qui est enregistré et de ce qui va dans la liste de triage. Les leases sont stockés dans une table Postgres.</p>
+          <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/outbound/gutendex/ResilientGutendexApiBooksPageFetcher.kt"><code>ResilientGutendexApiBooksPageFetcher.kt</code></a>, <a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/outbound/shared/CollectedBookCollector.kt"><code>CollectedBookCollector.kt</code></a>, <a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/outbound/shared/db/PostgresActiveSessionLeaseRepository.kt"><code>PostgresActiveSessionLeaseRepository.kt</code></a></p>
+        </div>
+      </li>
+    </ol>
+
+    <p>Voici le port que le moteur appelle pour chaque page&nbsp;:</p>
+    <pre><code><span class="t-k">fun</span> <span class="t-k">interface</span> <span class="t-t">ApiBooksPageFetcher</span> {
+    <span class="t-k">suspend</span> <span class="t-k">operator</span> <span class="t-k">fun</span> <span class="t-f">invoke</span>(query: <span class="t-t">ApiFetchQuery</span>): <span class="t-t">ApiFetchResult</span>
+}</code></pre>
+    <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/ports/outbound/collection/api/ApiBooksPageFetcher.kt"><code>ApiBooksPageFetcher.kt</code></a></p>
+
+    <p>Et voici la signature du moteur, sans le corps de la fonction&nbsp;:</p>
+    <pre><code><span class="t-k">context</span>(
+    statePorts: <span class="t-t">ApiIntegrationStatePorts</span>,
+    executionPorts: <span class="t-t">ApiIntegrationExecutionPorts</span>,
+    engineObserver: <span class="t-t">ApiIntegrationEngineObserver</span>
+)
+<span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">startStatefulApiIntegration</span>(session: <span class="t-t">ApiCollection</span>) { <span class="t-c">...</span> }</code></pre>
+    <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/StatefulApiIntegrationEngine.kt"><code>StatefulApiIntegrationEngine.kt</code></a></p>
+
+    <h2 id="never-sees">Ce que le domaine ne voit jamais</h2>
+    <p>Ktor, les clients HTTP, le JSON de Gutendex, le SQL et l&rsquo;endroit où les livres sont enregistrés. Remplacer Gutendex, c&rsquo;est écrire un autre adapter pour le même port et modifier l&rsquo;assemblage, c&rsquo;est-à-dire le code qui relie les adapters aux ports. La page <a href="evidence.html">Constats</a> mesure ce que coûte ce genre de changement.</p>
+    <p>Le build du domaine ne déclare que quelques dépendances&nbsp;: Arrow, les bibliothèques kotlinx de JetBrains (coroutines, dates, entrées-sorties) et un logger. Ktor, Exposed, le driver MongoDB et Koin relèvent des adapters et de l&rsquo;assemblage&nbsp;: si un fichier du domaine importe l&rsquo;un d&rsquo;eux, il ne compile pas. Arrow est la seule bibliothèque dont ce style dépend, pour les erreurs typées (<a href="concepts.html#errors">Concepts 4</a>).</p>
+
+    <h2 id="parts">Ce qu&rsquo;apporte chaque élément</h2>
+    <p>Ce style réunit plusieurs éléments. Chacun permet au compilateur ou au build de repérer un type d&rsquo;erreur différent, et chacun peut s&rsquo;utiliser sans les autres.</p>
+    <div class="table-wrap">
+      <table class="stack" role="table">
+        <thead role="rowgroup">
+          <tr role="row"><th scope="col" role="columnheader">Élément</th><th scope="col" role="columnheader">Ce qui bloque la compilation ou le build</th><th scope="col" role="columnheader">Dans Opira</th></tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr role="row"><td role="cell" data-label="Élément">Des ports déclarés dans <code>context(...)</code></td><td role="cell" data-label="Ce qui bloque la compilation ou le build">Une fonction qui utilise un port sans le déclarer</td><td role="cell" data-label="Dans Opira">L&rsquo;inscription par SSO ne déclare qu&rsquo;un port, celui qui enregistre l&rsquo;utilisateur&nbsp;: elle ne peut donc pas appeler le serveur d&rsquo;authentification (<a href="concepts.html#context">Concepts 2</a>)</td></tr>
+          <tr role="row"><td role="cell" data-label="Élément">Une <code>fun interface</code> par rôle</td><td role="cell" data-label="Ce qui bloque la compilation ou le build">Un port branché à la place d&rsquo;un autre</td><td role="cell" data-label="Dans Opira">L&rsquo;enregistrement en base et l&rsquo;envoi au serveur d&rsquo;authentification&nbsp;: on pouvait les intervertir tant que chacun n&rsquo;avait pas son propre type (<a href="evidence.html#swapped">Constats 7</a>)</td></tr>
+          <tr role="row"><td role="cell" data-label="Élément">Des commandes et des réponses <code>sealed</code></td><td role="cell" data-label="Ce qui bloque la compilation ou le build">Une commande ou un résultat qu&rsquo;on a oublié de traiter</td><td role="cell" data-label="Dans Opira">Dès qu&rsquo;on ajoute un résultat possible à la mise à jour d&rsquo;un profil, la compilation s&rsquo;arrête aux deux endroits qui doivent le traiter&nbsp;: la route de l&rsquo;API du catalogue et l&rsquo;écran mobile de modification du profil (<a href="concepts.html#commands">Concepts 3</a>)</td></tr>
+          <tr role="row"><td role="cell" data-label="Élément">Des erreurs typées avec <code>Raise</code></td><td role="cell" data-label="Ce qui bloque la compilation ou le build">Appeler une fonction qui peut échouer sans traiter ses erreurs ni les déclarer</td><td role="cell" data-label="Dans Opira">Pour un livre qui a trois problèmes, les trois sont signalés (<a href="concepts.html#errors">Concepts 4</a>). En revanche, un <code>throw</code> dans une telle fonction passe inaperçu&nbsp;: rien dans son type n&rsquo;indique qu&rsquo;elle peut lever une exception</td></tr>
+          <tr role="row"><td role="cell" data-label="Élément">Konsist et Detekt</td><td role="cell" data-label="Ce qui bloque la compilation ou le build">Une frontière franchie, deux ports du même type, un import inutile, les problèmes relevés par Detekt</td><td role="cell" data-label="Dans Opira">17 règles Konsist (<a href="concepts.html#rules">Concepts 8</a>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Toutes les lignes, sauf la dernière, correspondent à des erreurs de compilation. Les commandes et les réponses <code>sealed</code> ne dépendent ni d&rsquo;une bibliothèque ni de cette architecture&nbsp;: un service classique peut recevoir les unes et renvoyer les autres. C&rsquo;est donc l&rsquo;élément le moins coûteux à adopter (voir <a href="index.html#pieces">Si vous ne pouvez pas tout adopter</a>).</p>
+
+    <h2 id="pragmatic">Des choix pragmatiques</h2>
+    <div class="cards">
+      <section class="card neutral" aria-label="Des choix pragmatiques">
+        <ul>
+          <li><strong>Les ports sont regroupés pour garder des signatures courtes.</strong> Presque tous les ports n&rsquo;ont qu&rsquo;une fonction. Quand un cas d&rsquo;usage a besoin de beaucoup de ports, et toujours des mêmes, il les reçoit par groupes (<code>ApiIntegrationStatePorts</code>, <code>ApiIntegrationExecutionPorts</code>). C&rsquo;est un compromis&nbsp;: un cas d&rsquo;usage peut ainsi recevoir des ports dont il ne se sert pas. Le repository des sessions, dans le groupe du moteur, réunit dix petits ports, et la collecte par API n&rsquo;en utilise que sept.</li>
+          <li><strong>Un petit cas d&rsquo;usage peut rester dans l&rsquo;assemblage.</strong> Lancer une session, c&rsquo;est seulement la créer et démarrer le travail&nbsp;: une courte lambda dans le module d&rsquo;injection de dépendances suffit, inutile d&rsquo;en faire une fonction du domaine. Elle ne contient aucune règle à tester isolément.</li>
+          <li><strong>Les cas d&rsquo;usage les plus simples restent des classes.</strong> Quand un cas d&rsquo;usage n&rsquo;est qu&rsquo;un point d&rsquo;entrée vers un port, sans règles ni enchaînement d&rsquo;appels, c&rsquo;est une classe qui reçoit ce port dans son constructeur. La recherche d&rsquo;utilisateurs s&rsquo;appuie sur le même <code>UserFinder</code> pour ses cinq types de recherche&nbsp;: la dépendance n&rsquo;est ainsi déclarée qu&rsquo;une fois, au lieu de cinq. Les context parameters sont réservés aux cas d&rsquo;usage qui ont des règles et plusieurs étapes, là où il est utile de voir les ports de chacune.</li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="band raised last">
+    <h2 id="next">Pour continuer</h2>
+    <ul class="next">
+      <li><a href="concepts.html">Concepts<small>Ports, contexte, types, erreurs, règles de build</small></a></li>
+      <li><a href="evidence.html">Constats<small>Gains et coûts</small></a></li>
+    </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Opira est open source. <a href="https://github.com/chrisihoby-dev/opira">Le code source et la licence sont dans le dépôt</a>. Par <a href="https://github.com/chrisihoby-dev">chrisihoby-dev</a>.</p>
+  </footer>
+</body>
+</html>

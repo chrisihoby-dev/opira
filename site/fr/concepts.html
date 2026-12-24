@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Context parameters, ports, erreurs typées en Kotlin | Opira</title>
+  <meta name="description" content="Les huit idées d&rsquo;un projet Kotlin hexagonal (context parameters, erreurs typées avec Arrow, règles Konsist…), avec leurs inconvénients et du vrai code.">
+  <link rel="canonical" href="https://chrisihoby-dev.github.io/opira/fr/concepts.html">
+  <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/concepts.html">
+  <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/concepts.html">
+  <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/concepts.html">
+  <meta name="translation-of" content="802913c3b664">
+  <meta property="og:site_name" content="Opira">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://chrisihoby-dev.github.io/opira/fr/concepts.html">
+  <meta property="og:title" content="Context parameters, ports, erreurs typées en Kotlin">
+  <meta property="og:description" content="Les huit idées d&rsquo;un projet Kotlin hexagonal (context parameters, erreurs typées avec Arrow, règles Konsist…), avec leurs inconvénients et du vrai code.">
+  <meta property="og:image" content="https://chrisihoby-dev.github.io/opira/img/opira-social-fr.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Architecture hexagonale en Kotlin, style fonctionnel&nbsp;: le domaine au centre, les ports autour, les adapters à l&rsquo;extérieur.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script src="../js/language.js"></script>
+  <link rel="icon" type="image/svg+xml" href="../img/opira-mark.svg">
+  <link rel="stylesheet" href="../css/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Aller au contenu</a>
+
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html"><img src="../img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
+      <button class="menu-btn" type="button" popovertarget="menu" data-ui>Menu</button>
+      <nav id="menu" popover aria-label="Pages">
+        <ul>
+          <li><a href="index.html">Accueil</a></li>
+          <li><a href="idea.html">L&rsquo;idée</a></li>
+          <li><a href="concepts.html" aria-current="page">Concepts</a></li>
+          <li><a href="evidence.html">Constats</a></li>
+          <li><a href="worth-it.html">À quel prix&nbsp;?</a></li>
+          <li><a href="try-it.html">Essayer</a></li>
+          <li><a href="../concepts.html" lang="en" hreflang="en">English</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <p class="eyebrow">Concepts</p>
+    <h1>Les huit idées à la base du code</h1>
+    <p class="lead">Pour chacune&nbsp;: en quoi elle consiste, ce qu&rsquo;elle apporte, ce qu&rsquo;elle coûte et où la voir dans Opira. Les extraits viennent directement du code.</p>
+    <p>Ces idées mettent en pratique les <a href="index.html#before-code">trois principes de la page d&rsquo;accueil</a>&nbsp;: les concepts 3 à 5 traduisent le métier en code, les concepts 1, 2 et 6 prévoient une place pour chaque élément, et le concept 8 fait respecter l&rsquo;essentiel par le build. Le concept 7, lui, s&rsquo;applique à la main&nbsp;: rien dans le build ne le vérifie (<a href="evidence.html#unconditioned">Constats 9</a>).</p>
+
+    <nav class="toc" aria-labelledby="toc-title">
+      <h2 id="toc-title">Sur cette page</h2>
+      <ol>
+        <li><a href="#ports">Ports à une seule méthode, reliés avec <code>::</code></a></li>
+        <li><a href="#context">Context parameters</a></li>
+        <li><a href="#commands">Commandes et réponses <code>sealed</code></a></li>
+        <li><a href="#errors">Erreurs typées et sagas avec Arrow</a></li>
+        <li><a href="#inside-out">Développer du domaine vers l&rsquo;extérieur, tester en mémoire</a></li>
+        <li><a href="#when-port">Quel outil choisir, et quand</a></li>
+        <li><a href="#leases">Leases et mises à jour atomiques</a></li>
+        <li><a href="#rules">Règles qui font échouer le build</a></li>
+      </ol>
+    </nav>
+
+    <section class="concept" aria-labelledby="ports">
+      <h2 id="ports"><span class="number">1.</span> Ports à une seule méthode, reliés avec <code>::</code></h2>
+      <p>Un port fonctionnel est une interface qui n&rsquo;a qu&rsquo;une seule fonction. Son implémentation est en général une méthode d&rsquo;une classe ordinaire, comme un repository Mongo. L&rsquo;assemblage, c&rsquo;est-à-dire le code qui relie les adapters aux ports, fait le lien entre les deux avec une référence de fonction.</p>
+      <pre><code><span class="t-k">fun</span> <span class="t-k">interface</span> <span class="t-t">BookDetailsFetcher</span> {
+    <span class="t-k">suspend</span> <span class="t-k">operator</span> <span class="t-k">fun</span> <span class="t-f">invoke</span>(id: <span class="t-t">String</span>): <span class="t-t">BookItem</span>?
+}</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/ports/outbound/book/BooksSearcher.kt"><code>BooksSearcher.kt</code></a></p>
+      <pre><code>bookDetailsFetcher = <span class="t-t">BookDetailsFetcher</span>(
+    mongoValidatedBookRepository::findBookById
+),</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/infrastructure/config/BookModule.kt"><code>BookModule.kt</code></a> (une seule ligne dans le code, coupée ici)</p>
+      <p><strong>Pourquoi une <code>fun interface</code> plutôt qu&rsquo;un <code>typealias</code>&nbsp;?</strong> Un typealias n&rsquo;est qu&rsquo;un autre nom donné à un type de fonction&nbsp;: une valeur acceptée pour un alias l&rsquo;est aussi pour tous ceux qui ont la même forme. Une <code>fun interface</code> est un type à part entière&nbsp;: le compilateur refuse un <code>UserSaver</code> là où il attend un <code>UserByEmailFinder</code>, et le port a sa propre documentation. Cette protection ne joue qu&rsquo;entre types différents&nbsp;: deux ports du même type peuvent être intervertis. Chaque rôle a donc son type, et une règle Konsist le vérifie (<a href="evidence.html#swapped">Constats 7</a>). Les ports du domaine, et les callbacks qu&rsquo;il fournit aux adapters, sont des <code>fun interface</code>, parfois combinées par héritage (<a href="#when-port">concept 6</a>). Deux exceptions regroupent volontairement quelques opérations&nbsp;: <code>UserPresenceTracker</code>, dont les trois opérations vont toujours de pair, et <code>UserFinder</code>, dont les cinq méthodes servent toutes à la recherche d&rsquo;utilisateurs. Il ne reste de typealias de ce genre que dans quelques fonctions utilitaires des adapters, écrites à la manière de Ktor, avec un receiver.</p>
+      <div class="cards two">
+        <section class="card fits" aria-label="Avantages">
+          <h3>Avantages</h3>
+          <ul>
+            <li>Le domaine ne voit que la fonction dont il a besoin.</li>
+            <li>Les ports partent des besoins de chaque cas d&rsquo;usage, et non de la forme d&rsquo;un repository&nbsp;: c&rsquo;est la ségrégation des interfaces et la responsabilité unique mises en pratique. Quand un traitement a besoin de plusieurs ports à la fois, ils sont regroupés (voir le <a href="#context">concept 2</a>).</li>
+            <li>Le repository garde des méthodes ordinaires, avec leur propre nom.</li>
+            <li>Dans un test, une lambda suffit.</li>
+          </ul>
+        </section>
+        <section class="card neutral" aria-label="Inconvénients">
+          <h3>Inconvénients</h3>
+          <ul>
+            <li>Il faut une ligne par port pour le relier à son implémentation&nbsp;: l&rsquo;assemblage grandit donc avec le nombre de ports.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="context">
+      <h2 id="context"><span class="number">2.</span> Context parameters</h2>
+      <p>Un cas d&rsquo;usage qui contient des règles est une fonction <code>suspend</code>, déclarée hors de toute classe. Elle énumère les ports dont elle a besoin dans <code>context(...)</code>&nbsp;: ce sont ses <em>context parameters</em> (paramètres de contexte). Les cas d&rsquo;usage les plus simples restent des classes (voir <a href="idea.html#pragmatic">Des choix pragmatiques</a>). Un conteneur d&rsquo;injection de dépendances crée les adapters et gère leur cycle de vie. L&rsquo;assemblage, dans les fichiers de module, relie leurs méthodes aux ports, puis passe ces ports à la fonction sous forme d&rsquo;arguments nommés.</p>
+      <pre><code><span class="t-k">context</span>(
+    uniqueness: <span class="t-t">UserUniquenessPorts</span>,
+    storage: <span class="t-t">UserStoragePorts</span>,
+    auth: <span class="t-t">AuthRegistrationPorts</span>
+)
+<span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">standardSignUp</span>(
+    command: <span class="t-t">StandardSignupCommand</span>,
+): <span class="t-t">SignupBaseResponse</span></code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>SignUpUser.kt</code></a></p>
+      <figure class="figure wiring" aria-labelledby="wiring-caption">
+        <div class="phase">
+          <div class="phase-label">
+            <p class="phase-name">Une seule fois</p>
+            <p>Au démarrage de l&rsquo;application, le conteneur crée les adapters. L&rsquo;assemblage relie leurs méthodes aux ports, répartis en trois groupes.</p>
+          </div>
+          <ul class="phase-columns">
+            <li>
+              <p class="box adapter"><span class="tag adapter">Adapter</span> <svg viewBox="9 8 28 30" aria-hidden="true"><path d="M13 15c0-5 20-5 20 0v16c0 5-20 5-20 0zM13 15c0 5 20 5 20 0M13 23c0 5 20 5 20 0"/></svg> <code>MongoUser<wbr>Finder</code></p>
+              <p class="box port"><span class="tag port">Ports</span> <code class="group">UserUniqueness<wbr>Ports</code> <code>EmailUniqueness<wbr>Checker</code> <code>UsernameUniqueness<wbr>Checker</code></p>
+            </li>
+            <li>
+              <p class="box adapter"><span class="tag adapter">Adapter</span> <svg viewBox="9 8 28 30" aria-hidden="true"><path d="M13 15c0-5 20-5 20 0v16c0 5-20 5-20 0zM13 15c0 5 20 5 20 0M13 23c0 5 20 5 20 0"/></svg> <code>MongoUser<wbr>Command<wbr>Repository</code></p>
+              <p class="box port"><span class="tag port">Ports</span> <code class="group">UserStorage<wbr>Ports</code> <code>UserSaver</code></p>
+            </li>
+            <li>
+              <p class="box adapter"><span class="tag adapter">Adapter</span> <svg viewBox="9 8 28 30" aria-hidden="true"><path d="M18 17a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM24 23h11v5M30 23v4"/></svg> <code>SupabaseAuth<wbr>Repository</code></p>
+              <p class="box port"><span class="tag port">Ports</span> <code class="group">AuthRegistration<wbr>Ports</code> <code>SignupHandler</code> <code>SignupCanceler</code></p>
+            </li>
+          </ul>
+        </div>
+        <div class="phase">
+          <div class="phase-label">
+            <p class="phase-name">À chaque appel</p>
+            <p><code>UserSignupUseCase</code> transmet la commande et les trois groupes à la fonction, qui déclare ces groupes dans <code>context(...)</code>.</p>
+          </div>
+          <div class="call">
+            <p class="call-name"><span class="tag domain">Domaine</span> <code>standardSignUp</code></p>
+            <ul class="phase-columns">
+              <li><code>uniqueness</code> vérifie l&rsquo;email et le nom d&rsquo;utilisateur</li>
+              <li><code>storage</code> enregistre l&rsquo;utilisateur</li>
+              <li><code>auth</code> crée le compte, et le supprime si l&rsquo;enregistrement échoue</li>
+            </ul>
+            <p class="call-ends"><span><b>Entrée</b> <code>StandardSignup<wbr>Command</code></span> <span><b>Sortie</b> <code>SignupSuccess</code> ou <code>SignupError</code></span></p>
+          </div>
+        </div>
+        <figcaption id="wiring-caption">Le conteneur crée ces objets une seule fois. Les context parameters, eux, donnent à une fonction les ports qu&rsquo;elle déclare, à chaque appel. Chacun répond à un problème différent. Le code de l&rsquo;assemblage est au <a href="#commands">concept 3</a>, et les actions d&rsquo;annulation de l&rsquo;inscription au <a href="#errors">concept 4</a>.</figcaption>
+      </figure>
+      <p>Le domaine ne contient aucun code d&rsquo;injection de dépendances&nbsp;: on peut donc changer de conteneur. Le même module, <code>user-core-domain</code>, est assemblé avec l&rsquo;injection de dépendances de Ktor dans l&rsquo;API du catalogue (voir le <a href="#commands">concept 3</a>), et avec Koin dans le code partagé de l&rsquo;application Android&nbsp;:</p>
+      <pre><code>single&lt;<span class="t-t">UserLoginUseCase</span>&gt; {
+    <span class="t-k">val</span> authRepo = get&lt;<span class="t-t">AuthenticationRepository</span>&gt;()
+    <span class="t-k">val</span> standardHandler = <span class="t-t">LoginHandler</span>(authRepo::login)
+    <span class="t-k">val</span> ssoHandler = <span class="t-t">SsoHandler</span>(authRepo::ssoLogin)
+
+    <span class="t-t">UserLoginUseCase</span> { command ->
+        <span class="t-k">when</span> (command) {
+            <span class="t-k">is</span> <span class="t-t">StandardLoginCommand</span> -> standardLogin(loginHandler = standardHandler, command = command)
+            <span class="t-k">is</span> <span class="t-t">SsoLoginCommand</span> -> ssoLogin(ssoHandler = ssoHandler, command = command)
+        }
+    }
+}</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/shared/src/commonMain/kotlin/org/opira/common/module/CommonModule.kt"><code>CommonModule.kt</code></a> (Koin)</p>
+      <div class="cards two">
+        <section class="card fits" aria-label="Avantages">
+          <h3>Avantages</h3>
+          <ul>
+            <li>Les dépendances d&rsquo;un cas d&rsquo;usage se lisent dans sa signature, et il en va de même pour chaque fonction du domaine qu&rsquo;il appelle&nbsp;: on voit à chaque étape quels ports sont utilisés, une fonction qui a besoin de moins de ports en déclare moins, et le compilateur vérifie toute la chaîne.</li>
+            <li>Un tel cas d&rsquo;usage est une fonction&nbsp;: il n&rsquo;y a pas de classe à instancier. Un test l&rsquo;appelle avec des lambdas.</li>
+            <li>Les cycles de vie restent gérés par le conteneur&nbsp;: les context parameters ne transportent que les ports.</li>
+            <li>Le domaine ne dépend pas du conteneur&nbsp;: Opira l&rsquo;assemble avec l&rsquo;injection de dépendances de Ktor côté serveur, et avec Koin sur Android. Spring n&rsquo;a pas été essayé, mais seul l&rsquo;assemblage devrait changer.</li>
+          </ul>
+        </section>
+        <section class="card neutral" aria-label="Inconvénients">
+          <h3>Inconvénients</h3>
+          <ul>
+            <li>Cette transparence a un prix&nbsp;: quand une fonction appelée en bout de chaîne a besoin d&rsquo;un nouveau port, toutes les fonctions du domaine qui mènent à elle l&rsquo;ajoutent à leur <code>context(...)</code>, même celles qui ne font que le transmettre. Quand un observateur a été ajouté à la collecte par API, cinq fonctions l&rsquo;ont déclaré, et deux d&rsquo;entre elles ne faisaient que le transmettre. Le regroupement des ports a réglé le problème&nbsp;: ajouter un port à un groupe ne change aucune signature de fonction (voir <a href="idea.html#pragmatic">Des choix pragmatiques</a>).</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="commands">
+      <h2 id="commands"><span class="number">3.</span> Commandes et réponses <code>sealed</code></h2>
+      <p>Un cas d&rsquo;usage entrant reçoit une commande <code>sealed</code> et renvoie une réponse <code>sealed</code>. L&rsquo;assemblage associe chaque type de commande à une fonction du domaine.</p>
+      <pre><code><span class="t-k">sealed</span> <span class="t-k">interface</span> <span class="t-t">SignupCommand</span>
+
+<span class="t-k">data</span> <span class="t-k">class</span> <span class="t-t">StandardSignupCommand</span>(<span class="t-c">...</span>) : <span class="t-t">SignupCommand</span>
+
+<span class="t-k">data</span> <span class="t-k">class</span> <span class="t-t">SsoSignupCommand</span>(<span class="t-c">...</span>) : <span class="t-t">SignupCommand</span></code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/domain/core/UserDomain.kt"><code>UserDomain.kt</code></a> (champs omis)</p>
+      <pre><code><span class="t-t">UserSignupUseCase</span> { command ->
+    <span class="t-k">when</span> (command) {
+        <span class="t-k">is</span> <span class="t-t">StandardSignupCommand</span> -> standardSignUp(
+            uniqueness = uniquenessPorts,
+            storage = storagePorts,
+            auth = authPorts,
+            command = command
+        )
+        <span class="t-k">is</span> <span class="t-t">SsoSignupCommand</span> -> ssoSignUp(
+            syncSsoUser = <span class="t-t">SsoUserSyncer</span>(mongoUserCommandRepository::syncSsoUser),
+            command = command
+        )
+    }
+}</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/infrastructure/config/UserModule.kt"><code>UserModule.kt</code></a></p>
+      <div class="cards two">
+        <section class="card fits" aria-label="Avantages">
+          <h3>Avantages</h3>
+          <ul>
+            <li>Le <code>when</code> est exhaustif&nbsp;: si on ajoute un type de commande, le code ne compile plus tant que ce type n&rsquo;est pas traité.</li>
+            <li>Les réponses aussi en profitent. Dès qu&rsquo;on ajoute un résultat possible à <code>UserUpdateResponse</code>, la réponse à une mise à jour de profil, la compilation s&rsquo;arrête aux deux endroits qui doivent le traiter&nbsp;: la route de l&rsquo;API du catalogue et l&rsquo;écran mobile de modification du profil.</li>
+          </ul>
+        </section>
+        <section class="card neutral" aria-label="Inconvénients">
+          <h3>Inconvénients</h3>
+          <p>Aucun constaté dans le code d&rsquo;Opira.</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="errors">
+      <h2 id="errors"><span class="number">4.</span> Erreurs typées et sagas avec Arrow</h2>
+      <p>La validation ne lève pas d&rsquo;exception, et aucun <code>Either</code> n&rsquo;apparaît dans les signatures du domaine. Le <code>Raise</code> d&rsquo;Arrow est un context parameter, déclaré à côté des ports, comme dans <code>context(_: Raise&lt;Nel&lt;DomainError&gt;&gt;, uniqueness: UserUniquenessPorts)</code> (<a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>SignUpUser.kt</code></a>). Son type indique quelles erreurs le cas d&rsquo;usage peut signaler&nbsp;; le <code>Result</code> de Kotlin ne le permet pas, car un échec y est toujours une exception, un <code>Throwable</code>. Quand une vérification peut trouver plusieurs problèmes, comme pour un livre ou un formulaire d&rsquo;inscription, ils sont tous réunis et renvoyés comme des valeurs, parce que l&rsquo;appelant a besoin de la liste complète. Ailleurs, une seule erreur suffit&nbsp;: dans la saga ci-dessous, une étape s&rsquo;arrête à sa première erreur, puisque la suivante dépend d&rsquo;elle. Réunir les erreurs est un choix fait pour ces vérifications, pas une règle générale. À la sortie du cas d&rsquo;usage d&rsquo;inscription, <code>fold</code> transforme les erreurs en <code>SignupError</code>, l&rsquo;une des réponses <code>sealed</code> du <a href="#commands">concept 3</a>&nbsp;: l&rsquo;appelant ne voit donc aucun type d&rsquo;Arrow.</p>
+      <pre><code>ensureOrAccumulate(
+    isTextFilled(bookInfo.isbn),
+    buildErrorWithId(bookInfo.id, <span class="t-t">ValidationMessages</span>.ISBN_MISSING)
+)
+ensureOrAccumulate(
+    isTextFilled(bookInfo.title),
+    buildErrorWithId(bookInfo.id, <span class="t-t">ValidationMessages</span>.TITLE_MISSING)
+)</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/domain/model/book/entity/BookEntity.kt"><code>BookEntity.kt</code></a></p>
+      <p><strong>Tout annuler si une étape échoue.</strong> Une inscription crée le compte sur le serveur d&rsquo;authentification, puis enregistre l&rsquo;utilisateur. Si l&rsquo;enregistrement échoue, il ne faut pas laisser un compte orphelin. La <code>saga</code> d&rsquo;Arrow place chaque étape à côté de l&rsquo;action qui l&rsquo;annule&nbsp;; si une étape échoue, <code>transact</code> annule celles qui la précèdent. Un enregistrement refusé est signalé avec <code>raise</code>, comme une erreur de validation, sans lever d&rsquo;exception&nbsp;: les actions d&rsquo;annulation s&rsquo;exécutent avant que l&rsquo;erreur n&rsquo;atteigne l&rsquo;appelant. La mise à jour du profil suit le même principe&nbsp;: si l&rsquo;envoi au serveur d&rsquo;authentification échoue, l&rsquo;ancien utilisateur est rétabli.</p>
+      <pre><code><span class="t-k">context</span>(_: <span class="t-t">Raise</span>&lt;<span class="t-t">RegistrationError</span>&gt;, storage: <span class="t-t">UserStoragePorts</span>, auth: <span class="t-t">AuthRegistrationPorts</span>)
+<span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">handleUserRegistration</span>(
+    user: <span class="t-t">UserEntity</span>,
+    password: <span class="t-t">String</span>?,
+): <span class="t-t">SignupBaseResponse</span> = saga {
+    <span class="t-k">val</span> signupResponse: <span class="t-t">SignupBaseResponse</span> = saga({
+        auth.handler(
+            email = user.email,
+            <span class="t-c">...</span>
+        )
+    }) { <span class="t-k">if</span> (it <span class="t-k">is</span> <span class="t-t">SignupSuccess</span>) auth.canceler(it.userId) }
+    <span class="t-k">if</span> (signupResponse <span class="t-k">is</span> <span class="t-t">SignupSuccess</span>) {
+        saga({
+            <span class="t-k">val</span> result = storage.saver(
+                user.copy(<span class="t-c">...</span>)
+            )
+            <span class="t-k">if</span> (result <span class="t-k">is</span> <span class="t-t">RegistrationError</span>) raise(result)
+        }) { }
+    }
+
+    signupResponse
+}.transact()</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>SignUpUser.kt</code></a> (abrégé)</p>
+      <div class="cards two">
+        <section class="card fits" aria-label="Avantages">
+          <h3>Avantages</h3>
+          <ul>
+            <li>Pour un livre qui a trois problèmes, les trois sont signalés, et pas seulement le premier.</li>
+            <li>Comme les erreurs sont des valeurs, le livre rejoint la liste de triage avec les raisons du refus, au lieu d&rsquo;être perdu. Ceux de Books to Scrape y arrivent avec les messages «&nbsp;Isbn should be provided&nbsp;» (il manque l&rsquo;ISBN) et «&nbsp;Authors should be provided and not empty&nbsp;» (il manque les auteurs).</li>
+            <li>Si l&rsquo;enregistrement d&rsquo;un nouvel utilisateur échoue, le compte tout juste créé sur le serveur d&rsquo;authentification est supprimé&nbsp;; un test en mémoire le vérifie.</li>
+          </ul>
+        </section>
+        <section class="card neutral" aria-label="Inconvénients">
+          <h3>Inconvénients</h3>
+          <ul>
+            <li>L&rsquo;API d&rsquo;accumulation utilisée ici est marquée comme expérimentale depuis Arrow 2.0 (décembre 2024)&nbsp;: le fichier doit l&rsquo;accepter explicitement, avec <code>ExperimentalRaiseAccumulateApi</code>. Le guide d&rsquo;Arrow sur les erreurs typées l&rsquo;enseigne malgré tout.</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="inside-out">
+      <h2 id="inside-out"><span class="number">5.</span> Développer du domaine vers l&rsquo;extérieur, tester en mémoire</h2>
+      <p>Une fonctionnalité se construit en partant du centre&nbsp;: d&rsquo;abord les types du domaine, puis les ports, le cas d&rsquo;usage et ses tests, les adapters, les routes, et enfin les tests d&rsquo;intégration. Les tests du domaine s&rsquo;exécutent en mémoire, avec des lambdas à la place des ports.</p>
+      <pre><code><span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">executeBootstrap</span>(
+    emailFinder: <span class="t-t">UserByEmailFinder</span> = <span class="t-t">UserByEmailFinder</span> { <span class="t-k">null</span> },
+    usernameFinder: <span class="t-t">UserByUsernameFinder</span> = <span class="t-t">UserByUsernameFinder</span> { <span class="t-k">null</span> },
+    userSaver: <span class="t-t">UserSaver</span> = <span class="t-t">UserSaver</span> { it },
+    signupHandler: <span class="t-t">SignupHandler</span> = <span class="t-t">SignupHandler</span> { email, _, _, _ -> <span class="t-t">SignupSuccess</span>(<span class="t-s">"mock-uid"</span>, email) },
+    accountChecker: <span class="t-t">AuthAccountChecker</span> = <span class="t-t">AuthAccountChecker</span> { <span class="t-k">true</span> },
+    command: <span class="t-t">BootstrapAdminCommand</span>
+) = bootstrapAdmin(<span class="t-c">...</span>)</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonTest/kotlin/org/opira/user/application/usecase/auth/BootstrapAdminTest.kt"><code>BootstrapAdminTest.kt</code></a> (appel abrégé)</p>
+      <div class="cards two">
+        <section class="card fits" aria-label="Avantages">
+          <h3>Avantages</h3>
+          <ul>
+            <li>On peut écrire et tester les règles avant même d&rsquo;avoir une base de données ou un serveur.</li>
+            <li>Les tests du domaine se passent de conteneurs Docker.</li>
+            <li>Seuls les adapters demandent des tests sur de vraies bases de données (Opira utilise Testcontainers)&nbsp;; les règles, non.</li>
+          </ul>
+        </section>
+        <section class="card neutral" aria-label="Inconvénients">
+          <h3>Inconvénients</h3>
+          <p>Aucun constaté dans le code d&rsquo;Opira.</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="when-port">
+      <h2 id="when-port"><span class="number">6.</span> Quel outil choisir, et quand</h2>
+      <p>Opira utilise tous les outils de ce tableau. Les choix les moins évidents sont expliqués dans <a href="idea.html#pragmatic">Des choix pragmatiques</a>.</p>
+      <div class="table-wrap">
+        <table class="stack" role="table">
+          <thead role="rowgroup">
+            <tr role="row"><th scope="col" role="columnheader">Outil</th><th scope="col" role="columnheader">Quand l&rsquo;utiliser</th><th scope="col" role="columnheader">Dans Opira</th></tr>
+          </thead>
+          <tbody role="rowgroup">
+            <tr role="row"><td role="cell" data-label="Outil">Une simple fonction</td><td role="cell" data-label="Quand l&rsquo;utiliser">Le résultat ne dépend que des arguments</td><td role="cell" data-label="Dans Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/ApiIntegrationQueueProcessor.kt"><code>apiPauseReason</code></a> rédige la raison affichée pour une session en pause</td></tr>
+            <tr role="row"><td role="cell" data-label="Outil">Une fonction avec des context parameters</td><td role="cell" data-label="Quand l&rsquo;utiliser">Un cas d&rsquo;usage contient des règles et appelle des ports au fil des étapes</td><td role="cell" data-label="Dans Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/SignUpUser.kt"><code>standardSignUp</code></a> vérifie le formulaire, crée le compte et enregistre l&rsquo;utilisateur (<a href="#context">concept&nbsp;2</a>)</td></tr>
+            <tr role="row"><td role="cell" data-label="Outil">Une classe</td><td role="cell" data-label="Quand l&rsquo;utiliser">Il faut garder un état entre les appels, ou le cas d&rsquo;usage n&rsquo;est qu&rsquo;un point d&rsquo;entrée vers un port</td><td role="cell" data-label="Dans Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/application/adapters/websocket/NotificationSessionRegistry.kt"><code>NotificationSessionRegistry</code></a> garde les connexions WebSocket ouvertes&nbsp;; <a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/search/UserSearchUseCase.kt"><code>UserSearchUseCase</code></a> se contente de rechercher des utilisateurs</td></tr>
+            <tr role="row"><td role="cell" data-label="Outil">Un port à une seule méthode</td><td role="cell" data-label="Quand l&rsquo;utiliser">Une capacité métier qu&rsquo;on voudra peut-être remplacer, ou simuler dans un test&nbsp;: sources de livres, stockage, serveur d&rsquo;authentification, notifications</td><td role="cell" data-label="Dans Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/ports/outbound/auth/UserPorts.kt"><code>UserSaver</code></a> est une méthode d&rsquo;un repository Mongo dans l&rsquo;application, et une lambda dans les tests</td></tr>
+            <tr role="row"><td role="cell" data-label="Outil">Un port à plusieurs méthodes</td><td role="cell" data-label="Quand l&rsquo;utiliser">Ses opérations vont toujours de pair</td><td role="cell" data-label="Dans Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/ports/outbound/notification/UserPresenceTracker.kt"><code>UserPresenceTracker</code></a> suit la connexion d&rsquo;un utilisateur&nbsp;: ouverte, toujours active, puis fermée</td></tr>
+            <tr role="row"><td role="cell" data-label="Outil">Un groupe de ports à une seule méthode</td><td role="cell" data-label="Quand l&rsquo;utiliser">Un traitement a besoin de plusieurs ports à la fois, mais chacun peut encore être déclaré seul</td><td role="cell" data-label="Dans Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/ports/outbound/auth/UserPorts.kt"><code>UserUniquenessPorts</code></a> fournit à l&rsquo;inscription les vérifications de l&rsquo;email et du nom d&rsquo;utilisateur&nbsp;; la mise à jour du profil déclare les deux séparément</td></tr>
+            <tr role="row"><td role="cell" data-label="Outil">Un port qui hérite de ports à une seule méthode</td><td role="cell" data-label="Quand l&rsquo;utiliser">Plusieurs opérations portent sur le même objet&nbsp;: le traitement complet a besoin de toutes, une étape n&rsquo;en utilise qu&rsquo;une</td><td role="cell" data-label="Dans Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/ports/outbound/collection/session/ActiveSessionLeaseRepository.kt"><code>ActiveSessionLeaseManager</code></a> permet à un worker de prendre, de renouveler et de rendre son lease&nbsp;; l&rsquo;étape qui le renouvelle ne déclare que <code>SessionLeaseRenewer</code></td></tr>
+            <tr role="row"><td role="cell" data-label="Outil">Le conteneur d&rsquo;injection de dépendances</td><td role="cell" data-label="Quand l&rsquo;utiliser">Un objet est créé une fois, partagé, puis fermé à l&rsquo;arrêt de l&rsquo;application</td><td role="cell" data-label="Dans Opira">Les recherches dans les catalogues de livres partagent un même client HTTP, fermé à l&rsquo;arrêt (<a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/infrastructure/config/BookModule.kt"><code>BookModule.kt</code></a>)</td></tr>
+            <tr role="row"><td role="cell" data-label="Outil"><code>expect</code>/<code>actual</code></td><td role="cell" data-label="Quand l&rsquo;utiliser">Les plateformes diffèrent à bas niveau&nbsp;: moteur HTTP ou enregistrement d&rsquo;un fichier sur un téléphone</td><td role="cell" data-label="Dans Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/shared/src/commonMain/kotlin/org/opira/common/module/CommonModule.kt"><code>provideHttpEngine</code></a> choisit le moteur Darwin sur iOS, et CIO sur Android et sur la JVM</td></tr>
+            <tr role="row"><td role="cell" data-label="Outil">Des erreurs typées</td><td role="cell" data-label="Quand l&rsquo;utiliser">Une vérification peut échouer, et l&rsquo;appelant a besoin de savoir pourquoi</td><td role="cell" data-label="Dans Opira">La validation d&rsquo;un livre collecté renvoie tous les problèmes trouvés, pas seulement le premier (<a href="#errors">concept&nbsp;4</a>)</td></tr>
+            <tr role="row"><td role="cell" data-label="Outil">Une saga</td><td role="cell" data-label="Quand l&rsquo;utiliser">Deux systèmes doivent changer ensemble, et le second peut échouer</td><td role="cell" data-label="Dans Opira">Si le serveur d&rsquo;authentification refuse la mise à jour d&rsquo;un profil, l&rsquo;ancien profil est rétabli (<a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/usecase/auth/UpdateUser.kt"><code>UpdateUser.kt</code></a>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="leases">
+      <h2 id="leases"><span class="number">7.</span> Leases et mises à jour atomiques</h2>
+      <p>Les services de collecte sont conçus pour tourner en plusieurs instances à la fois.</p>
+      <ul>
+        <li><strong>Leases.</strong> Un worker prend un <em>lease</em> (un bail) sur une session avant de l&rsquo;exécuter. Le lease dure 30&nbsp;secondes et un watchdog le renouvelle toutes les 10&nbsp;secondes. Un worker qui perd son lease s&rsquo;arrête (<a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/session/SessionWorker.kt"><code>SessionWorker.kt</code></a>).</li>
+        <li><strong>Mises à jour atomiques.</strong> Une fois la session lancée, chaque changement de statut est une mise à jour conditionnelle&nbsp;: deux instances ne peuvent donc pas reprendre la même session. Une seule des deux mises à jour aboutit&nbsp;; l&rsquo;autre instance reçoit <code>false</code> et s&rsquo;arrête. Le lancement, lui, se fait sans condition&nbsp;: l&rsquo;instance qui lance une session en détient déjà le lease.</li>
+      </ul>
+      <pre><code><span class="t-t">CollectionSessionsTable</span>.update({
+    (<span class="t-t">CollectionSessionsTable</span>.id eq sessionId) and (<span class="t-t">CollectionSessionsTable</span>.status eq expected)
+}) {
+    it[<span class="t-t">CollectionSessionsTable</span>.status] = newStatus
+}</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/outbound/shared/db/PostgresCollectionSessionRepository.kt"><code>PostgresCollectionSessionRepository.kt</code></a> (abrégé)</p>
+      <div class="cards two">
+        <section class="card fits" aria-label="Avantages">
+          <h3>Avantages</h3>
+          <ul>
+            <li>Le code est conçu pour que le résultat reste correct même avec plusieurs instances.</li>
+          </ul>
+        </section>
+        <section class="card neutral" aria-label="Inconvénients">
+          <h3>Inconvénients</h3>
+          <ul>
+            <li>Il y a plus de choses à maintenir&nbsp;: une table de leases, un watchdog et, au démarrage, la récupération des sessions abandonnées.</li>
+          </ul>
+        </section>
+      </div>
+      <p>Un seul essai a été fait, à la main, avec deux instances&nbsp;: l&rsquo;une a été arrêtée de force en pleine collecte, et l&rsquo;autre a récupéré la session sans perdre un seul livre (<a href="index.html#checked">ce qui a été vérifié</a>). Aucun test du build ne fait tourner deux instances.</p>
+    </section>
+
+    <section class="concept" aria-labelledby="rules">
+      <h2 id="rules"><span class="number">8.</span> Règles qui font échouer le build</h2>
+      <p>Une convention n&rsquo;est utile que si on ne peut pas l&rsquo;ignorer. Opira transforme les plus importantes en tests&nbsp;: 17 règles Konsist vérifient l&rsquo;architecture pendant le build, et Detekt vérifie le code lui-même.</p>
+      <pre><code><span class="t-k">val</span> forbiddenPrefixes = listOf(
+    <span class="t-s">"io.ktor"</span>,
+    <span class="t-s">"com.mongodb"</span>,
+    <span class="t-s">"org.bson"</span>,
+    <span class="t-s">"io.github.jan.supabase"</span>,
+    <span class="t-s">"com.google.firebase"</span>,
+    <span class="t-s">"androidx"</span>,
+)
+<span class="t-c">...</span>
+domainScope
+    .files
+    .assertFalse { file -&gt; file.hasImport { <span class="t-k">import</span> -&gt; forbiddenPrefixes.any { <span class="t-k">import</span>.name.startsWith(it) } } }</code></pre>
+      <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a> (abrégé&nbsp;; l&rsquo;<a href="try-it.html#break">exercice 3</a> montre cette règle en action)</p>
+      <ul>
+        <li><strong>Konsist</strong> vérifie que les dépendances entre couches pointent vers l&rsquo;intérieur et que chaque fichier des deux services appartient à une couche&nbsp;; que les modules du domaine n&rsquo;importent ni framework ni SDK&nbsp;; que les adapters entrants et sortants ne s&rsquo;importent jamais entre eux&nbsp;; que les ports du scraper sont des <code>fun interface</code>&nbsp;; qu&rsquo;aucun import n&rsquo;est inutile&nbsp;; et qu&rsquo;aucune fonction ne reçoit deux context parameters du même type.</li>
+        <li><strong>Detekt</strong> applique ses règles par défaut, avec les réglages d&rsquo;Opira (<a href="https://github.com/chrisihoby-dev/opira/blob/main/config/detekt/detekt.yml"><code>config/<wbr>detekt/<wbr>detekt.yml</code></a>), au code de production comme aux tests&nbsp;; le moindre problème relevé fait échouer le build.</li>
+      </ul>
+      <div class="cards two">
+        <section class="card fits" aria-label="Avantages">
+          <h3>Avantages</h3>
+          <ul>
+            <li>Impossible de passer à côté d&rsquo;une règle&nbsp;: le build échoue et indique la règle et le fichier (<a href="try-it.html#break">exercice 3</a>).</li>
+            <li>Certaines règles sont nées d&rsquo;une vraie faille&nbsp;: celle sur la frontière entre adapters a été écrite après 16 imports passés inaperçus (<a href="evidence.html#unchecked">Constats 5</a>), et celle sur les ports du même type, après une inversion que tous les tests avaient laissée passer (<a href="evidence.html#swapped">Constats 7</a>).</li>
+          </ul>
+        </section>
+        <section class="card neutral" aria-label="Inconvénients">
+          <h3>Inconvénients</h3>
+          <ul>
+            <li>Une règle ne vérifie que ce à quoi quelqu&rsquo;un a pensé. Les deux règles citées ont été écrites après l&rsquo;erreur.</li>
+            <li>Konsist lit les fichiers sources, pas le code compilé&nbsp;: il faut donc indiquer à Gradle lesquels il lit, sinon les règles ne sont pas vérifiées de nouveau après un changement.</li>
+            <li>Une règle peut cesser de fonctionner en silence&nbsp;: jusqu&rsquo;à Konsist 1.0, les règles d&rsquo;Opira sur les couches ne contrôlaient pas quelles autres couches chacune pouvait utiliser, et elles passaient quand même (<a href="evidence.html#could-not-fail">Constats 8</a>).</li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept" aria-labelledby="related">
+      <h2 id="related">Origines et outils</h2>
+      <p>Ces liens mènent à des pages en anglais.</p>
+      <ul>
+        <li><strong>Ports and adapters, ou architecture hexagonale.</strong> <a href="https://alistair.cockburn.us/hexagonal-architecture/">Le modèle d&rsquo;Alistair Cockburn</a>, publié en 2005&nbsp;: une application que des personnes, des programmes, des tests ou des scripts peuvent piloter de la même façon, et qui se développe et se teste sans ses bases de données ni ses périphériques.</li>
+        <li><strong>Functional core, imperative shell.</strong> Un cœur fonctionnel dans une coquille impérative&nbsp;: l&rsquo;idée vient de Gary Bernhardt, dans sa présentation <a href="https://www.destroyallsoftware.com/talks/boundaries"><em>Boundaries</em></a> et dans un <a href="https://www.destroyallsoftware.com/screencasts/catalog/functional-core-imperative-shell">screencast de Destroy All Software</a> (2012). Les décisions sont prises dans des fonctions pures, les effets de bord restent dans une fine couche autour. Les ports à une seule fonction et les tests en mémoire d&rsquo;Opira vont dans ce sens, sans séparation stricte.</li>
+        <li><strong><a href="https://arrow-kt.io/">Arrow</a>.</strong> La bibliothèque Kotlin qu&rsquo;Opira utilise pour ses erreurs typées, ses sagas, ses circuit breakers et ses nouvelles tentatives après un échec.</li>
+        <li><strong><a href="https://docs.konsist.lemonappdev.com/">Konsist</a>.</strong> La bibliothèque Kotlin qu&rsquo;Opira utilise pour ses tests d&rsquo;architecture. Pour du code Java, <a href="https://www.archunit.org/">ArchUnit</a> joue un rôle comparable.</li>
+        <li><strong><a href="https://kotlinlang.org/docs/context-parameters.html">Les context parameters de Kotlin</a>.</strong> La documentation officielle&nbsp;; leur usage dans Opira est décrit au <a href="#context">concept 2</a>.</li>
+      </ul>
+    </section>
+
+    <section class="band raised last">
+    <h2 id="next">Pour continuer</h2>
+    <ul class="next">
+      <li><a href="evidence.html">Constats<small>Gains et coûts</small></a></li>
+      <li><a href="try-it.html">Essayer<small>Exercices</small></a></li>
+    </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Opira est open source. <a href="https://github.com/chrisihoby-dev/opira">Le code source et la licence sont dans le dépôt</a>. Par <a href="https://github.com/chrisihoby-dev">chrisihoby-dev</a>.</p>
+  </footer>
+</body>
+</html>

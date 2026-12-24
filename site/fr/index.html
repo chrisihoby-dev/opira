@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Architecture hexagonale en Kotlin, style fonctionnel | Opira</title>
+  <meta name="description" content="Architecture hexagonale (ports and adapters) en Kotlin, dans un style fonctionnel&nbsp;: l&rsquo;exemple d&rsquo;Opira, un catalogue de livres, avec ses gains et ses coûts.">
+  <link rel="canonical" href="https://chrisihoby-dev.github.io/opira/fr/">
+  <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/">
+  <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/">
+  <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/">
+  <meta name="translation-of" content="95e9d0fccd1f">
+  <meta property="og:site_name" content="Opira">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://chrisihoby-dev.github.io/opira/fr/">
+  <meta property="og:title" content="Architecture hexagonale en Kotlin, style fonctionnel">
+  <meta property="og:description" content="Architecture hexagonale (ports and adapters) en Kotlin, dans un style fonctionnel&nbsp;: l&rsquo;exemple d&rsquo;Opira, un catalogue de livres, avec ses gains et ses coûts.">
+  <meta property="og:image" content="https://chrisihoby-dev.github.io/opira/img/opira-social-fr.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Architecture hexagonale en Kotlin, style fonctionnel&nbsp;: le domaine au centre, les ports autour, les adapters à l&rsquo;extérieur.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script src="../js/language.js"></script>
+  <link rel="icon" type="image/svg+xml" href="../img/opira-mark.svg">
+  <link rel="stylesheet" href="../css/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Aller au contenu</a>
+
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html"><img src="../img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
+      <button class="menu-btn" type="button" popovertarget="menu" data-ui>Menu</button>
+      <nav id="menu" popover aria-label="Pages">
+        <ul>
+          <li><a href="index.html" aria-current="page">Accueil</a></li>
+          <li><a href="idea.html">L&rsquo;idée</a></li>
+          <li><a href="concepts.html">Concepts</a></li>
+          <li><a href="evidence.html">Constats</a></li>
+          <li><a href="worth-it.html">À quel prix&nbsp;?</a></li>
+          <li><a href="try-it.html">Essayer</a></li>
+          <li><a href="../index.html" lang="en" hreflang="en">English</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content">
+    <section class="hero band">
+      <div class="rain" aria-hidden="true"></div>
+      <div class="hero-text">
+        <p class="eyebrow">Opira, un exemple détaillé</p>
+        <h1>Ports and adapters dans un style fonctionnel</h1>
+        <p class="lead">Opira est une plateforme qui constitue un catalogue de livres. Elle les collecte auprès de sources publiques et les vérifie. Ceux dont les informations sont incomplètes rejoignent une liste de triage au lieu d&rsquo;être écartés. La recherche dans le catalogue se fait depuis une application web ou une application Android.</p>
+        <p class="hero-how">«&nbsp;Fonctionnel&nbsp;» s&rsquo;entend au sens de la programmation fonctionnelle&nbsp;: la plupart des cas d&rsquo;usage d&rsquo;Opira sont des fonctions qui déclarent les ports dont elles ont besoin. Derrière ces ports, les adapters sont en général des classes ordinaires, instanciées par un conteneur d&rsquo;injection de dépendances.</p>
+        <p class="hero-actions">
+          <a class="btn" href="#run-it">Lancer Opira</a>
+          <a class="btn secondary" href="evidence.html">Gains et coûts</a>
+        </p>
+        <p class="hero-how">Opira est écrite en Kotlin&nbsp;: un service de catalogue (Ktor, MongoDB), un service de collecte (Ktor, PostgreSQL) et une application Android (Compose Multiplatform). L&rsquo;application web, elle, utilise Angular. Le README, en anglais, présente <a href="https://github.com/chrisihoby-dev/opira/blob/main/README.md#architecture-in-brief" hreflang="en">tous les modules</a>.</p>
+      </div>
+
+      <figure class="figure">
+        <svg viewBox="0 0 360 360" role="img" aria-labelledby="layers-title layers-desc">
+          <title id="layers-title">Trois couches imbriquées</title>
+          <desc id="layers-desc">Le domaine, qui contient les règles métier, est au centre. Autour de lui se trouvent les ports, des interfaces à une seule méthode. Autour des ports se trouvent les adapters&nbsp;: bases de données, serveurs web, sources de livres et serveur d&rsquo;authentification. Des flèches vont des couches extérieures vers le centre.</desc>
+          <defs>
+            <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path class="svg-arrowhead" d="M0 0 L10 5 L0 10 z"/>
+            </marker>
+          </defs>
+          <rect class="svg-ring-adapters" x="10" y="10" width="340" height="340" rx="40"/>
+          <rect class="svg-ring-ports" x="66" y="66" width="228" height="228" rx="30"/>
+          <rect class="svg-domain" x="126" y="126" width="108" height="108" rx="20"/>
+
+          <text class="svg-title t-adapters" x="180" y="35" text-anchor="middle">Adapters</text>
+          <text class="svg-sub t-adapters" x="180" y="52" text-anchor="middle">bases de données, web, sources, auth</text>
+          <text class="svg-title t-ports" x="180" y="91" text-anchor="middle">Ports</text>
+          <text class="svg-sub t-ports" x="180" y="108" text-anchor="middle">interfaces à une méthode</text>
+          <text class="svg-title t-domain" x="180" y="176" text-anchor="middle">Domaine</text>
+          <text class="svg-sub t-domain" x="180" y="195" text-anchor="middle">les règles</text>
+
+          <line class="svg-arrow" x1="24" y1="180" x2="58" y2="180" marker-end="url(#arrowhead)"/>
+          <line class="svg-arrow" x1="336" y1="180" x2="302" y2="180" marker-end="url(#arrowhead)"/>
+          <line class="svg-arrow" x1="76" y1="180" x2="118" y2="180" marker-end="url(#arrowhead)"/>
+          <line class="svg-arrow" x1="284" y1="180" x2="242" y2="180" marker-end="url(#arrowhead)"/>
+        </svg>
+        <figcaption>Les dépendances pointent vers l&rsquo;intérieur. Un test fait échouer le build si le domaine importe du code d&rsquo;une couche extérieure.</figcaption>
+      </figure>
+    </section>
+
+    <section class="band raised titled">
+    <h2 id="before-code">Avant le code</h2>
+    <p>Avec un assistant de code, on obtient facilement du code qui marche sans même le lire, et certains projets n&rsquo;en demandent pas plus. Un code qui doit durer demande trois choses qu&rsquo;aucun assistant ne peut apporter seul&nbsp;: une personne qui sait ce que ce code doit faire, une place définie pour chaque élément, et des règles de build qui bloquent les erreurs importantes avant l&rsquo;exécution. Opira en donne un exemple détaillé, coûts compris.</p>
+    <ul class="principles">
+      <li><svg class="scene" viewBox="0 0 360 170" aria-hidden="true"><path class="s-line" d="M84 85h50M212 70c26 0 22-28 50-28M212 100c26 0 22 28 50 28"/><path class="s-line" d="M129 79l7 6-7 6M257 36l7 6-7 6M257 122l7 6-7 6"/><g transform="translate(20 62)"><rect class="s-book" width="26" height="46" rx="4"/><path class="s-label" d="M7 12h12M7 19h8"/></g><g transform="translate(50 62)"><rect class="s-gap" x="1" y="1" width="24" height="44" rx="4"/><path class="s-gap" d="M7 12h12"/></g><rect class="s-domain" x="142" y="50" width="70" height="70" rx="17"/><path class="s-white" d="M155 71l4 4 7-8M174 71h24M155 86l4 4 7-8M174 86h24M155 101l4 4 7-8M174 101h16"/><g transform="translate(274 18)"><rect class="s-book" width="17" height="42" rx="3.5"/><rect class="s-book" x="20" y="6" width="17" height="36" rx="3.5"/><rect class="s-book" x="40" y="2" width="17" height="40" rx="3.5"/><path class="s-label" d="M5 11h7M25 17h7M45 13h7"/><path class="s-holder" d="M-4 46h66"/></g><g transform="translate(274 100)"><rect class="s-gap" x="17" y="1" width="24" height="38" rx="4"/><path class="s-gap" d="M23 11h12"/><path class="s-holder" d="M-4 24v18a6 6 0 0 0 6 6h54a6 6 0 0 0 6-6V24"/></g></svg><strong>Connaître d&rsquo;abord le métier.</strong> Les règles métier d&rsquo;Opira (une session de collecte peut se mettre en pause et être reprise par une autre instance&nbsp;; un livre incomplet va dans une liste de triage au lieu d&rsquo;être perdu) sont au centre, indépendantes de tout framework, et <a href="concepts.html#commands">exprimées par des types</a> chaque fois que c&rsquo;est possible. À l&rsquo;ajout d&rsquo;une nouvelle source, tous ses livres sont allés dans la liste de triage&nbsp;: la règle du catalogue s&rsquo;est appliquée telle quelle à <a href="evidence.html#demo">une source qu&rsquo;elle ne connaissait pas</a>.</li>
+      <li><svg class="scene" viewBox="0 0 360 170" aria-hidden="true"><path class="s-wire" d="M84 43h22q8 0 8 8v3q0 8 8 8h8M84 127h22q8 0 8-8v-3q0-8 8-8h8M276 43h-22q-8 0-8 8v3q0 8-8 8h-8"/><path class="s-coming" d="M286 127h-32q-8 0-8-8v-3q0-8-8-8h-4"/><rect class="s-ports" x="133" y="38" width="94" height="94" rx="24"/><rect class="s-domain" x="155" y="60" width="50" height="50" rx="13"/><circle class="s-port" cx="133" cy="62" r="6.5"/><circle class="s-port" cx="133" cy="108" r="6.5"/><circle class="s-port" cx="227" cy="62" r="6.5"/><circle class="s-free" cx="227" cy="108" r="6.5"/><g transform="translate(38 20)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M13 15c0-5 20-5 20 0v16c0 5-20 5-20 0zM13 15c0 5 20 5 20 0M13 23c0 5 20 5 20 0"/></g><g transform="translate(38 104)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M23 12a11 11 0 1 0 0 22 11 11 0 0 0 0-22zM12 23h22M23 12c-7 7-7 15 0 22M23 12c7 7 7 15 0 22"/></g><g transform="translate(276 20)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M18 17a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM24 23h11v5M30 23v4"/></g><g transform="translate(290 104)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M23 16c-3-3-8-3-11-2v16c3-1 8-1 11 2 3-3 8-3 11-2V14c-3-1-8-1-11 2zM23 16v16"/></g></svg><strong>Prévoir une place pour chaque changement.</strong> Les sources de livres, les bases de données, les serveurs web et le serveur d&rsquo;authentification se branchent sur ces règles via de <a href="concepts.html#ports">petits ports</a>. Ajouter une source a demandé de nouveaux adapters, leur assemblage et <a href="evidence.html#bought">une seule ligne dans le domaine</a>.</li>
+      <li><svg class="scene" viewBox="0 0 360 170" aria-hidden="true"><path class="s-line" d="M80 43h72M206 43h62M80 127h64"/><path class="s-stopped" d="M206 127h62"/><path class="s-line" d="M263 37l7 6-7 6"/><g transform="translate(24 20)"><rect class="s-change" width="46" height="46" rx="9"/><path class="s-line" d="M11 14h15M11 23h24M11 32h19"/></g><g transform="translate(24 104)"><rect class="s-change" width="46" height="46" rx="9"/><path class="s-line" d="M11 14h15M11 23h24M11 32h12"/><path class="s-mistake" d="M28 32h8"/></g><rect class="s-gate" x="152" y="14" width="54" height="142" rx="17"/><circle class="s-pass" cx="179" cy="43" r="15"/><path class="s-white" d="M172 43.5l5 5 9-10"/><circle class="s-fail" cx="179" cy="127" r="15"/><path class="s-white" d="M173.5 121.5l11 11M184.5 121.5l-11 11"/><path class="s-line" d="M170 78h18M170 85h18M170 92h18"/><g transform="translate(280 20)"><rect class="s-built" width="46" height="46" rx="11"/><path class="s-built" d="M23 11l12 6v12l-12 6-12-6V17zM11 17l12 6 12-6M23 23v12"/></g><rect class="s-gap" x="281" y="105" width="44" height="44" rx="11"/></svg><strong>Faire respecter l&rsquo;essentiel par le build.</strong> Certaines <a href="concepts.html#rules">règles de build</a> sont volontairement strictes&nbsp;: un changement qui en enfreint une fait échouer le build, qu&rsquo;il vienne d&rsquo;une personne ou d&rsquo;un assistant. Le reste dépend toujours d&rsquo;une relecture humaine&nbsp;: dans Opira, <a href="evidence.html#unconditioned">deux erreurs d&rsquo;accès concurrent</a> compilaient et passaient tous les tests, jusqu&rsquo;à ce que quelqu&rsquo;un compare le code à la conception prévue.</li>
+    </ul>
+    <p>Pour les deux premiers points, Opira s&rsquo;appuie, en Kotlin, sur une variante fonctionnelle de ports and adapters. Ce modèle («&nbsp;ports et adaptateurs&nbsp;» en français), aussi appelé architecture hexagonale, n&rsquo;a rien de nouveau&nbsp;: Alistair Cockburn l&rsquo;a décrit en 2005, et les articles à son sujet ne manquent pas. La variante emprunte à la programmation fonctionnelle ce que Kotlin permet d&rsquo;écrire directement&nbsp;: des règles métier sous forme de types, des erreurs typées et des ports réduits à une fonction, qu&rsquo;un cas d&rsquo;usage déclare <a href="concepts.html#context">dans sa signature</a>. Elle garde les outils habituels de la programmation orientée objet&nbsp;: des interfaces, un conteneur d&rsquo;injection de dépendances et des classes ordinaires pour la plupart des adapters et pour les cas d&rsquo;usage les plus simples. Aucune monade n&rsquo;apparaît dans les signatures du domaine&nbsp;: les erreurs passent par le <code>Raise</code> d&rsquo;Arrow, déclaré comme <em>context parameter</em> (paramètre de contexte), au même titre que les ports.</p>
+    <p>Voici la signature d&rsquo;un cas d&rsquo;usage. Il remet de l&rsquo;ordre après l&rsquo;arrêt brutal d&rsquo;une instance du scraper&nbsp;: une collecte en cours est mise en pause, pour que n&rsquo;importe quelle instance puisse la reprendre, et une collecte qui n&rsquo;avait pas commencé est marquée en échec.</p>
+    <pre><code><span class="t-k">context</span>(
+    fetchActiveSessions: <span class="t-t">ActiveCollectionSessionsFetcher</span>,
+    pauser: <span class="t-t">CollectionSessionPauseCasUpdater</span>,
+    recordFailure: <span class="t-t">CollectionSessionFailureRecorder</span>,
+    leaseRevoker: <span class="t-t">SessionLeaseRevoker</span>
+)
+<span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">reconcileOrphanedSessions</span>(
+    currentInstant: <span class="t-t">Instant</span> = <span class="t-c">...</span>,
+    pauseReason: <span class="t-t">String</span> = <span class="t-c">...</span>
+): <span class="t-t">ReconciliationSummary</span></code></pre>
+    <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/session/ReconcileOrphanedSessions.kt"><code>ReconcileOrphanedSessions.kt</code></a> (valeurs par défaut omises)</p>
+    <p>Les quatre paramètres de <code>context(...)</code> sont ses ports, et chacun n&rsquo;a qu&rsquo;une méthode. Dans l&rsquo;application, tous les quatre s&rsquo;appuient sur PostgreSQL&nbsp;; dans les tests unitaires, ce sont de simples lambdas. <code>Raise</code> n&rsquo;y figure pas&nbsp;: <a href="concepts.html#errors">Concepts 4</a> en donne un exemple.</p>
+    <p>Certaines personnes trouveront ce code trop fonctionnel, d&rsquo;autres pas assez. La page <a href="idea.html#flow">L&rsquo;idée</a> suit une vraie requête dans le code. La page <a href="worth-it.html">À quel prix&nbsp;?</a> évalue le coût de l&rsquo;approche et explique <a href="worth-it.html#llm">pourquoi ce style se prête au travail avec un assistant</a>.</p>
+    </section>
+
+    <section class="band dark titled">
+    <h2 id="run-it">Lancer Opira</h2>
+    <pre class="cmd"><code><span class="t-t">docker</span> compose up</code></pre>
+    <p>Ouvrez ensuite <code>http://localhost:4200</code>. Le <a href="https://github.com/chrisihoby-dev/opira/blob/main/README.md" hreflang="en">README</a>, en anglais, donne les identifiants de démonstration et indique ce qu&rsquo;il faut changer avant d&rsquo;ouvrir la stack à d&rsquo;autres personnes. Au démarrage, le catalogue contient 36 livres du domaine public.</p>
+    </section>
+
+    <section class="band plain">
+    <h2 id="fit">Quand l&rsquo;approche est appropriée, et quand elle ne l&rsquo;est pas</h2>
+    <div class="cards two">
+      <section class="card fits" aria-labelledby="fit-yes">
+        <h3 id="fit-yes">Elle est probablement rentable quand</h3>
+        <ul>
+          <li>les règles métier sont complexes, comme celles d&rsquo;Opira (voir <a href="#before-code">Avant le code</a>)&nbsp;;</li>
+          <li>une erreur dans une règle métier coûte cher, comme pour les paiements, l&rsquo;assurance ou le traitement des dossiers médicaux&nbsp;: il est alors précieux que le compilateur liste chaque cas à prendre en compte lors d&rsquo;un changement, et que chaque règle puisse être testée isolément&nbsp;;</li>
+          <li>les règles doivent pouvoir être présentées lors d&rsquo;un audit ou à une autorité de contrôle&nbsp;: elles sont plus faciles à retrouver quand elles sont réunies au même endroit, séparées du code qui accède aux bases de données et au réseau&nbsp;;</li>
+          <li>le code doit durer&nbsp;: faire respecter ses frontières par le build compte alors plus que d&rsquo;aller vite au début&nbsp;;</li>
+          <li>beaucoup de personnes modifient le code, avec ou sans assistant, et peu d&rsquo;entre elles le connaissent en entier&nbsp;: mieux vaut un build qui échoue quand une frontière est franchie que des règles à retenir par cœur&nbsp;;</li>
+          <li>plusieurs intégrations évoluent chacune à son rythme, ou il faudra peut-être en remplacer une, par exemple un fournisseur ou une base de données (Opira a quatre sources de collecte et fonctionne avec un serveur d&rsquo;authentification hébergé par un tiers ou auto-hébergé)&nbsp;;</li>
+          <li>plusieurs applications partagent un même domaine (dans Opira, deux backends et une application Android).</li>
+        </ul>
+      </section>
+      <section class="card neutral" aria-labelledby="fit-no">
+        <h3 id="fit-no">Elle n&rsquo;est probablement pas rentable quand</h3>
+        <ul>
+          <li>l&rsquo;application se limite à du CRUD, comme le profil utilisateur et les réglages de notification d&rsquo;Opira&nbsp;: il y a peu de choses à remplacer ou à tester isolément, donc peu à gagner. Dans Opira, chaque fonctionnalité coûte peu (un port à une seule méthode et une ligne pour le relier), mais il faut quand même apprendre les concepts&nbsp;;</li>
+          <li>le projet est un prototype ou ne durera pas longtemps&nbsp;;</li>
+          <li>l&rsquo;équipe a déjà un style de code imposé. L&rsquo;approche n&rsquo;exige aucun framework particulier (le même domaine est assemblé avec l&rsquo;injection de dépendances de Ktor et avec celle de Koin), mais elle a bien un style à elle&nbsp;: des ports à une seule méthode, des context parameters et des erreurs typées. S&rsquo;écarter du style commun se paie dans l&rsquo;accueil des nouvelles recrues, le recrutement, l&rsquo;outillage et la relecture, et ce coût peut dépasser les gains. C&rsquo;est le premier coût qu&rsquo;une entreprise ressent&nbsp;; la page <a href="worth-it.html">À quel prix&nbsp;?</a> explique pourquoi il peut quand même en valoir la peine.</li>
+        </ul>
+      </section>
+    </div>
+    <div class="note" id="pieces">
+      <p><strong>Si vous ne pouvez pas tout adopter.</strong> Chacun de ces éléments s&rsquo;utilise seul, dans un projet Kotlin classique. Les voici, du moins coûteux au plus coûteux&nbsp;:</p>
+      <ul>
+        <li>des commandes et des réponses <code>sealed</code>, traitées par un <code>when</code> exhaustif&nbsp;: aucune bibliothèque à ajouter, et le compilateur liste ce qu&rsquo;un nouveau cas oblige à modifier (<a href="concepts.html#commands">Concepts 3</a>)&nbsp;;</li>
+        <li>une règle qui fait échouer le build quand votre domaine importe un framework (l&rsquo;<a href="try-it.html#break">exercice 3</a> la montre en action)&nbsp;;</li>
+        <li>des erreurs typées pour la validation (<a href="concepts.html#errors">Concepts 4</a>)&nbsp;;</li>
+        <li>un port à une seule méthode pour l&rsquo;intégration qui pose le plus de problèmes (<a href="concepts.html#ports">Concepts 1</a>).</li>
+      </ul>
+    </div>
+    </section>
+
+    <section class="band raised">
+    <h2 id="checked">Ce qui a été vérifié, et ce qui ne l&rsquo;a pas été</h2>
+    <div class="cards two">
+      <section class="card ok" aria-labelledby="checked-yes">
+        <h3 id="checked-yes">Vérifié</h3>
+        <ul>
+          <li>La stack Docker, démarrée à partir d&rsquo;une copie neuve du dépôt et utilisée depuis l&rsquo;application web.</li>
+          <li>Deux collectes menées de bout en bout, l&rsquo;une sur Books to Scrape, l&rsquo;autre sur Crossref.</li>
+          <li>Deux instances du scraper sur une même base de données. La première a été arrêtée de force en pleine collecte&nbsp;: en moins d&rsquo;une minute, la seconde a mis la session en pause et, après la reprise, tous les livres ont été enregistrés. Quand deux reprises ont été demandées en même temps, une seule a eu lieu.</li>
+          <li>La recherche de livres avec 50 nouveaux utilisateurs virtuels par seconde, sur une seule machine&nbsp;: 5&nbsp;825 requêtes en 70&nbsp;secondes, sans aucun échec.</li>
+          <li>L&rsquo;application Android, sur un seul émulateur, sous Android 17.</li>
+          <li>Une vraie connexion avec Google, depuis l&rsquo;application web et depuis l&rsquo;application Android sur l&rsquo;émulateur.</li>
+        </ul>
+      </section>
+      <section class="card todo" aria-labelledby="checked-no">
+        <h3 id="checked-no">Non vérifié</h3>
+        <ul>
+          <li>Une collecte Gutenberg de bout en bout (sa source, Gutendex, était en panne ou trop lente les jours des essais).</li>
+          <li>La montée en charge&nbsp;: plus de deux instances du scraper, ou plus de trafic que dans un test mené sur une seule machine.</li>
+        </ul>
+      </section>
+    </div>
+    </section>
+
+    <section class="band plain titled">
+    <h2 id="claims">Ce que ce site n&rsquo;affirme pas</h2>
+    <p>Que l&rsquo;approche soit répandue, qu&rsquo;elle fasse gagner du temps à l&rsquo;écriture ou qu&rsquo;elle supporte mieux la montée en charge qu&rsquo;une autre. Il ne dit pas non plus combien d&rsquo;erreurs elle détecte (voir <a href="worth-it.html#limits">ce qu&rsquo;elle ne fait pas à votre place</a>). Opira n&rsquo;est qu&rsquo;une base de code, celle d&rsquo;une seule personne, et rien ici n&rsquo;a été comparé à une version construite autrement. Les pages suivantes montrent ce que l&rsquo;approche a donné dans Opira et ce qu&rsquo;elle a coûté.</p>
+    </section>
+
+    <section class="band raised last">
+    <h2 id="next">Pour continuer</h2>
+    <ul class="next">
+      <li><a href="idea.html">L&rsquo;idée<small>Les couches et le parcours d&rsquo;une requête</small></a></li>
+      <li><a href="concepts.html">Concepts<small>Ports, contexte, types, erreurs, règles de build</small></a></li>
+      <li><a href="evidence.html">Constats<small>Gains et coûts</small></a></li>
+      <li><a href="worth-it.html">À quel prix&nbsp;?<small>Coûts, entreprises et LLM</small></a></li>
+      <li><a href="try-it.html">Essayer<small>Exercices</small></a></li>
+    </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Opira est open source. <a href="https://github.com/chrisihoby-dev/opira">Le code source et la licence sont dans le dépôt</a>. Par <a href="https://github.com/chrisihoby-dev">chrisihoby-dev</a>.</p>
+  </footer>
+</body>
+</html>
