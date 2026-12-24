@@ -1,8 +1,8 @@
 name: Site — link check and GitHub Pages
 
 # The site in site/ is hand-written HTML and CSS with no build step. Every change to it is checked: each page and
-# anchor link must resolve, and each link into the code must point at a file git tracks. A push to main then publishes
-# site/ as it is. Enable it once in the repository settings: Pages > Build and deployment > Source: GitHub Actions.
+# anchor link must resolve, each link into the code must point at a file git tracks, and what the pages tell search
+# engines (titles, addresses, sharing tags, sitemap) must agree. A push to main then publishes site/ as it is. Enable it once in the repository settings: Pages > Build and deployment > Source: GitHub Actions.
 on:
   push:
     branches:

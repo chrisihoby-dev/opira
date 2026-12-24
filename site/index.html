@@ -4,8 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>A functional variant of ports and adapters | Opira</title>
-  <meta name="description" content="Opira is a book catalogue platform, a worked example in Kotlin of a functional variant of ports and adapters. This site shows what that idea bought, and what it did not.">
+  <title>Functional hexagonal architecture in Kotlin | Opira</title>
+  <meta name="description" content="Opira is a book catalogue platform in Kotlin: a worked example of functional hexagonal architecture (ports and adapters), with what it bought and what it cost.">
+  <link rel="canonical" href="https://chrisihoby-dev.github.io/opira/">
+  <meta property="og:site_name" content="Opira">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:url" content="https://chrisihoby-dev.github.io/opira/">
+  <meta property="og:title" content="Functional hexagonal architecture in Kotlin">
+  <meta property="og:description" content="Opira is a book catalogue platform in Kotlin: a worked example of functional hexagonal architecture (ports and adapters), with what it bought and what it cost.">
+  <meta property="og:image" content="https://chrisihoby-dev.github.io/opira/img/opira-social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Functional hexagonal architecture in Kotlin: the domain at the centre, ports around it, adapters outside.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="img/opira-mark.svg">
   <link rel="stylesheet" href="css/site.css">
 </head>
@@ -81,7 +93,7 @@
       <li><svg class="scene" viewBox="0 0 360 170" aria-hidden="true"><path class="s-wire" d="M84 43h22q8 0 8 8v3q0 8 8 8h8M84 127h22q8 0 8-8v-3q0-8 8-8h8M276 43h-22q-8 0-8 8v3q0 8-8 8h-8"/><path class="s-coming" d="M286 127h-32q-8 0-8-8v-3q0-8-8-8h-4"/><rect class="s-ports" x="133" y="38" width="94" height="94" rx="24"/><rect class="s-domain" x="155" y="60" width="50" height="50" rx="13"/><circle class="s-port" cx="133" cy="62" r="6.5"/><circle class="s-port" cx="133" cy="108" r="6.5"/><circle class="s-port" cx="227" cy="62" r="6.5"/><circle class="s-free" cx="227" cy="108" r="6.5"/><g transform="translate(38 20)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M13 15c0-5 20-5 20 0v16c0 5-20 5-20 0zM13 15c0 5 20 5 20 0M13 23c0 5 20 5 20 0"/></g><g transform="translate(38 104)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M23 12a11 11 0 1 0 0 22 11 11 0 0 0 0-22zM12 23h22M23 12c-7 7-7 15 0 22M23 12c7 7 7 15 0 22"/></g><g transform="translate(276 20)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M18 17a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM24 23h11v5M30 23v4"/></g><g transform="translate(290 104)"><rect class="s-adapter" width="46" height="46" rx="12"/><path class="s-icon" d="M23 16c-3-3-8-3-11-2v16c3-1 8-1 11 2 3-3 8-3 11-2V14c-3-1-8-1-11 2zM23 16v16"/></g></svg><strong>Give every change its place.</strong> Book sources, databases, web servers and the auth server plug into those rules through <a href="concepts.html#ports">small ports</a>. Adding a source has meant new adapters and wiring, and <a href="evidence.html#bought">one line in the domain</a>.</li>
       <li><svg class="scene" viewBox="0 0 360 170" aria-hidden="true"><path class="s-line" d="M80 43h72M206 43h62M80 127h64"/><path class="s-stopped" d="M206 127h62"/><path class="s-line" d="M263 37l7 6-7 6"/><g transform="translate(24 20)"><rect class="s-change" width="46" height="46" rx="9"/><path class="s-line" d="M11 14h15M11 23h24M11 32h19"/></g><g transform="translate(24 104)"><rect class="s-change" width="46" height="46" rx="9"/><path class="s-line" d="M11 14h15M11 23h24M11 32h12"/><path class="s-mistake" d="M28 32h8"/></g><rect class="s-gate" x="152" y="14" width="54" height="142" rx="17"/><circle class="s-pass" cx="179" cy="43" r="15"/><path class="s-white" d="M172 43.5l5 5 9-10"/><circle class="s-fail" cx="179" cy="127" r="15"/><path class="s-white" d="M173.5 121.5l11 11M184.5 121.5l-11 11"/><path class="s-line" d="M170 78h18M170 85h18M170 92h18"/><g transform="translate(280 20)"><rect class="s-built" width="46" height="46" rx="11"/><path class="s-built" d="M23 11l12 6v12l-12 6-12-6V17zM11 17l12 6 12-6M23 23v12"/></g><rect class="s-gap" x="281" y="105" width="44" height="44" rx="11"/></svg><strong>Make the build enforce what matters.</strong> Some <a href="concepts.html#rules">build rules</a> are strict on purpose: a change that breaks one fails the build, whoever wrote it, a developer or an assistant. What no rule checks is still read by people: <a href="evidence.html#unconditioned">two of Opira&rsquo;s races</a> compiled and passed every test until someone read them against the design.</li>
     </ul>
-    <p>The functional variant of ports and adapters is how Opira does the first two in Kotlin. Ports and adapters itself is not new: Alistair Cockburn described it in 2005, and it is much written about. The variant takes from functional programming what Kotlin supports directly: business rules as types, typed errors, and single-function ports that a use case lists <a href="concepts.html#context">in its signature</a>. It keeps the tools of object-oriented practice: interfaces, a dependency injection container, and ordinary classes for most adapters and the thinnest use cases. There is no monad in the domain&rsquo;s signatures: Arrow&rsquo;s <code>Raise</code> carries the errors as a context parameter, beside the ports.</p>
+    <p>The functional variant of ports and adapters is how Opira does the first two in Kotlin. Ports and adapters, also called hexagonal architecture, is not new: Alistair Cockburn described it in 2005, and it is much written about. The variant takes from functional programming what Kotlin supports directly: business rules as types, typed errors, and single-function ports that a use case lists <a href="concepts.html#context">in its signature</a>. It keeps the tools of object-oriented practice: interfaces, a dependency injection container, and ordinary classes for most adapters and the thinnest use cases. There is no monad in the domain&rsquo;s signatures: Arrow&rsquo;s <code>Raise</code> carries the errors as a context parameter, beside the ports.</p>
     <p>Here is the signature of one use case. It cleans up after a scraper instance that died: a running collection is paused, so that any instance can resume it, and one that had not begun is marked as failed.</p>
     <pre><code><span class="t-k">context</span>(
     fetchActiveSessions: <span class="t-t">ActiveCollectionSessionsFetcher</span>,
@@ -181,7 +193,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>Opira is open source. <a href="https://github.com/chrisihoby-dev/opira">Source and licence in the repository</a>.</p>
+    <p>Opira is open source. <a href="https://github.com/chrisihoby-dev/opira">Source and licence in the repository</a>. Written by <a href="https://github.com/chrisihoby-dev">chrisihoby-dev</a>.</p>
   </footer>
 </body>
 </html>

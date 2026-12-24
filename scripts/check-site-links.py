@@ -1,11 +1,21 @@
 #!/usr/bin/env python3
-"""Checks every link of the static site in site/.
+"""Checks every link of the static site in site/, and what its pages tell search engines.
 
 For each href and src in site/*.html:
 - a page, stylesheet or image of the site: the file exists, and so does the #anchor of a page link;
 - a link into the repository (<repository>/blob/<branch>/<path> or /tree/<branch>/<path>): git tracks that file or
   folder, so a renamed or deleted source file breaks the build instead of a reader's click;
 - any other address (https, mailto): not fetched, so a site that is down does not fail the build.
+
+For each page, except one marked noindex:
+- its title and its description exist, and no other page has the same;
+- its canonical address and og:url are its published address, og:title is its title without " | Opira", and
+  og:description is its description, so that the text shown for a shared link never falls behind the page;
+- its og:image is a file of the site.
+site/sitemap.xml lists exactly the canonical addresses of these pages.
+
+GitHub Pages shows site/404.html at any address that does not exist, however deep, so each link of that page to the site
+must start with /opira/.
 
 The repository address may still be REPO_URL_PLACEHOLDER (before the public repository is named) or a GitHub address.
 Run from the repository root:  python3 scripts/check-site-links.py   (exit code 1 lists every broken link)
@@ -14,30 +24,59 @@ Run from the repository root:  python3 scripts/check-site-links.py   (exit code 
 import re
 import subprocess
 import sys
+import xml.etree.ElementTree as ElementTree
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote
 
 SITE = Path("site")
+PUBLISHED = "https://chrisihoby-dev.github.io/opira/"
+SITE_PATH = "/opira/"
+NOT_FOUND = "404.html"
+TITLE_END = " | Opira"
+SITEMAP_ADDRESS = "{http://www.sitemaps.org/schemas/sitemap/0.9}loc"
 REPO_LINK = re.compile(r"^(?:REPO_URL_PLACEHOLDER|https://github\.com/[^/]+/[^/]+)/(blob|tree)/[^/]+/(?P<path>[^#?]+)")
 REPO_ROOT = re.compile(r"^(?:REPO_URL_PLACEHOLDER|https://github\.com/[^/]+/[^/]+)/?$")
 EXTERNAL = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//)", re.IGNORECASE)
 
 
 class PageScan(HTMLParser):
-    """Collects the ids of a page and the links it makes, with their line numbers."""
+    """Collects the ids of a page, the links it makes with their line numbers, and what its head says."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.ids = set()
         self.links = []
+        self.title = ""
+        self.head_title = ""
+        self.canonical = []
+        self.meta = {}
+        self._in_title = False
 
     def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if tag == "title":
+            self._in_title = True
+        if tag == "link" and values.get("rel") == "canonical":
+            self.canonical.append(values.get("href"))
+        if tag == "meta" and (values.get("name") or values.get("property")):
+            self.meta[values.get("name") or values.get("property")] = values.get("content", "")
         for name, value in attrs:
             if name == "id" and value:
                 self.ids.add(value)
             if name in ("href", "src") and value:
                 self.links.append((self.getpos()[0], value))
+
+    def handle_endtag(self, tag):
+        # The title of a page is in its head; an SVG figure has a <title> of its own.
+        if tag in ("title", "head"):
+            self._in_title = False
+        if tag == "head":
+            self.head_title = self.title
+
+    def handle_data(self, data):
+        if self._in_title:
+            self.title += data
 
 
 def tracked_paths():
@@ -50,6 +89,50 @@ def tracked_paths():
         parts = folder.split("/")
         expanded.update("/".join(parts[:i]) for i in range(1, len(parts) + 1))
     return files, expanded
+
+
+def search_problems(pages):
+    """What the pages and the sitemap tell search engines and sharing previews, where it is wrong."""
+    problems = []
+    listed = {name: scan for name, scan in pages.items() if "noindex" not in scan.meta.get("robots", "")}
+    addresses = {name: PUBLISHED + ("" if name == "index.html" else name) for name in listed}
+    seen = {}
+    for name, scan in listed.items():
+        title = scan.head_title
+        description = scan.meta.get("description", "")
+        for kind, text in (("title", title), ("description", description)):
+            if not text:
+                problems.append(f"site/{name}: no {kind}")
+            elif (kind, text) in seen:
+                problems.append(f"site/{name}: same {kind} as site/{seen[kind, text]}")
+            seen.setdefault((kind, text), name)
+        if scan.canonical != [addresses[name]]:
+            problems.append(f"site/{name}: canonical is {scan.canonical}, expected one, {addresses[name]}")
+        expected = {
+            "og:url": addresses[name],
+            "og:title": title.removesuffix(TITLE_END),
+            "og:description": description,
+        }
+        for key, value in expected.items():
+            if scan.meta.get(key) != value:
+                problems.append(f"site/{name}: {key} is {scan.meta.get(key)!r}, expected {value!r}")
+        image = scan.meta.get("og:image")
+        if not image:
+            problems.append(f"site/{name}: no og:image")
+        elif not (image.startswith(PUBLISHED) and (SITE / image[len(PUBLISHED):]).is_file()):
+            problems.append(f"site/{name}: og:image is not a file of the site: {image}")
+
+    sitemap = SITE / "sitemap.xml"
+    if not sitemap.is_file():
+        return [*problems, "site/sitemap.xml: missing"]
+    in_sitemap = [(loc.text or "").strip() for loc in ElementTree.parse(sitemap).iter(SITEMAP_ADDRESS)]
+    for address in sorted(set(addresses.values()) - set(in_sitemap)):
+        problems.append(f"site/sitemap.xml: {address} is missing")
+    for address in sorted(set(in_sitemap) - set(addresses.values())):
+        problems.append(f"site/sitemap.xml: {address} is not the canonical address of a page")
+    if len(in_sitemap) != len(set(in_sitemap)):
+        problems.append("site/sitemap.xml: an address is listed twice")
+    return problems
 
 
 def main():
@@ -77,6 +160,11 @@ def main():
                 continue
             else:
                 target, _, anchor = link.partition("#")
+                if target.startswith(SITE_PATH):
+                    target = target.removeprefix(SITE_PATH) or "index.html"
+                elif target and name == NOT_FOUND:
+                    broken.append(f"{where}  (must start with {SITE_PATH}: this page is shown at any address)")
+                    continue
                 target_name = target or name
                 if target and not (SITE / unquote(target)).is_file():
                     broken.append(f"{where}  (no such file in site/)")
@@ -85,10 +173,11 @@ def main():
                     if target_scan is None or anchor not in target_scan.ids:
                         broken.append(f"{where}  (no id \"{anchor}\" in {target_name})")
 
-    for line in broken:
+    wrong = search_problems(pages)
+    for line in broken + wrong:
         print(line)
-    print(f"{len(pages)} pages, {checked} links checked, {len(broken)} broken.")
-    return 1 if broken else 0
+    print(f"{len(pages)} pages, {checked} links checked, {len(broken)} broken; {len(wrong)} problems for search engines.")
+    return 1 if broken or wrong else 0
 
 
 if __name__ == "__main__":

@@ -71,9 +71,10 @@ if (!browserPath) {
 
 const server = createServer(async (request, response) => {
   try {
-    const { pathname } = new URL(request.url, 'http://localhost');
-    const body = await readFile(join(SITE, pathname));
-    response.writeHead(200, { 'content-type': CONTENT_TYPES[extname(pathname)] ?? 'application/octet-stream' });
+    // 404.html names its files from the root of the published site, /opira/.
+    const file = new URL(request.url, 'http://localhost').pathname.replace(/^\/opira\//, '/').replace(/\/$/, '/index.html');
+    const body = await readFile(join(SITE, file));
+    response.writeHead(200, { 'content-type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream' });
     response.end(body);
   } catch (error) {
     response.writeHead(error.code === 'ENOENT' ? 404 : 500);
