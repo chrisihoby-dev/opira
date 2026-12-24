@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.9](https://github.com/chrisihoby-dev/opira/compare/v2.1.8...v2.1.9) (2026-12-24)
+
+
+### Documentation
+
+* **site:** show a use case's signature on Home and use neutral wording ([07df844](https://github.com/chrisihoby-dev/opira/commit/07df844e7eb66907e433b2782721559d4c1c8a98))
+
 ## [2.1.8](https://github.com/chrisihoby-dev/opira/compare/v2.1.7...v2.1.8) (2026-12-23)
 
 
