@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.1.10](https://github.com/chrisihoby-dev/opira/compare/v2.1.9...v2.1.10) (2026-12-24)
+
+
+### Continuous Integration
+
+* **site:** check that the English and French pages stay in step ([1acd18a](https://github.com/chrisihoby-dev/opira/commit/1acd18ad47cdf774bdf27a48b0db431bed28ace9))
+
+
+### Documentation
+
+* **site:** add the French version and show it to French browsers ([2ba5a57](https://github.com/chrisihoby-dev/opira/commit/2ba5a57e7c12c590006d903dd8555e9a894c310b))
+* **site:** correct claims about ports, typed errors and exercise times ([62f1230](https://github.com/chrisihoby-dev/opira/commit/62f123056dc19d5e9618b45ca1d6f9203b3f6701))
+* **site:** name hexagonal architecture and help search engines read the site ([0b798fc](https://github.com/chrisihoby-dev/opira/commit/0b798fc8c7c17169e2b38fa35c76c04c2ca04491))
+* **site:** set the language link apart in the header ([3b357c8](https://github.com/chrisihoby-dev/opira/commit/3b357c8bf55ee26c8e924b260294e3caf671bd00))
+
 ## [2.1.9](https://github.com/chrisihoby-dev/opira/compare/v2.1.8...v2.1.9) (2026-12-24)
 
 
