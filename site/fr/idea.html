@@ -10,7 +10,7 @@
   <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/idea.html">
   <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/idea.html">
   <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/idea.html">
-  <meta name="translation-of" content="a9703c97abe7">
+  <meta name="translation-of" content="bc35b28ed586">
   <meta property="og:site_name" content="Opira">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
@@ -209,6 +209,7 @@
           <li><strong>Les ports sont regroupés pour garder des signatures courtes.</strong> Presque tous les ports n&rsquo;ont qu&rsquo;une fonction. Quand un cas d&rsquo;usage a besoin de beaucoup de ports, et toujours des mêmes, il les reçoit par groupes (<code>ApiIntegrationStatePorts</code>, <code>ApiIntegrationExecutionPorts</code>). C&rsquo;est un compromis&nbsp;: un cas d&rsquo;usage peut ainsi recevoir des ports dont il ne se sert pas. Le repository des sessions, dans le groupe du moteur, réunit dix petits ports, et la collecte par API n&rsquo;en utilise que sept.</li>
           <li><strong>Un petit cas d&rsquo;usage peut rester dans l&rsquo;assemblage.</strong> Lancer une session, c&rsquo;est seulement la créer et démarrer le travail&nbsp;: une courte lambda dans le module d&rsquo;injection de dépendances suffit, inutile d&rsquo;en faire une fonction du domaine. Elle ne contient aucune règle à tester isolément.</li>
           <li><strong>Les cas d&rsquo;usage les plus simples restent des classes.</strong> Quand un cas d&rsquo;usage n&rsquo;est qu&rsquo;un point d&rsquo;entrée vers un port, sans règles ni enchaînement d&rsquo;appels, c&rsquo;est une classe qui reçoit ce port dans son constructeur. La recherche d&rsquo;utilisateurs s&rsquo;appuie sur le même <code>UserFinder</code> pour ses cinq types de recherche&nbsp;: la dépendance n&rsquo;est ainsi déclarée qu&rsquo;une fois, au lieu de cinq. Les context parameters sont réservés aux cas d&rsquo;usage qui ont des règles et plusieurs étapes, là où il est utile de voir les ports de chacune.</li>
+          <li><strong>Quelques règles restent en périphérie.</strong> C&rsquo;est la couche web, qui connaît l&rsquo;utilisateur connecté, qui décide qui peut consulter un profil ou une session de collecte. Trois autres règles sont appliquées par la base de données en une seule opération&nbsp;: par exemple, collecter à nouveau un livre n&rsquo;efface jamais une valeur déjà connue, même si deux workers l&rsquo;enregistrent en même temps. Leurs ports précisent ce que tout adapter doit garantir.</li>
         </ul>
       </section>
     </div>
