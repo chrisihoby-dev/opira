@@ -51,7 +51,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
         persistUser: UserSaver,
         syncUserAuth: UserAuthSyncer,
         command: StandardUpdateUserCommand,
-    ) = updateUser(
+    ) = standardUpdateUser(
         findUserById = UserByIdFinder(userFinder::findUserById),
         persistUser = persistUser,
         syncUserAuth = syncUserAuth,

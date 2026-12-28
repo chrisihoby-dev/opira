@@ -538,9 +538,9 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
 
             When("the status moves to PAUSED with a reason, then to IN_PROGRESS without one") {
                 insertSessionRecord(database, sessionId, CollectionSessionStatus.IN_PROGRESS, now().toEpochMilliseconds())
-                repository.updateSessionStatus(sessionId, CollectionSessionStatus.PAUSED, pauseReason = "rate limited")
+                repository.compareAndPause(sessionId, PAUSABLE_STATUSES, pauseReason = "rate limited")
                 val paused = repository.getSession(sessionId)
-                repository.updateSessionStatus(sessionId, CollectionSessionStatus.IN_PROGRESS, pauseReason = null)
+                repository.updateSessionStatus(sessionId, CollectionSessionStatus.IN_PROGRESS)
                 val resumed = repository.getSession(sessionId)
 
                 Then("the pause reason is kept while paused and cleared once the session resumes") {
@@ -553,8 +553,8 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
 
             When("a paused session is set to PAUSED again without a new reason") {
                 insertSessionRecord(database, sessionId, CollectionSessionStatus.IN_PROGRESS, now().toEpochMilliseconds())
-                repository.updateSessionStatus(sessionId, CollectionSessionStatus.PAUSED, pauseReason = "first reason")
-                repository.updateSessionStatus(sessionId, CollectionSessionStatus.PAUSED, pauseReason = null)
+                repository.compareAndPause(sessionId, PAUSABLE_STATUSES, pauseReason = "first reason")
+                repository.updateSessionStatus(sessionId, CollectionSessionStatus.PAUSED)
                 val session = repository.getSession(sessionId)
 
                 Then("the earlier pause reason is not overwritten") {
@@ -577,7 +577,7 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
 
             When("compare-and-set resumes a session that was paused with a reason") {
                 insertSessionRecord(database, sessionId, CollectionSessionStatus.IN_PROGRESS, now().toEpochMilliseconds())
-                repository.updateSessionStatus(sessionId, CollectionSessionStatus.PAUSED, pauseReason = "books not saved")
+                repository.compareAndPause(sessionId, PAUSABLE_STATUSES, pauseReason = "books not saved")
                 val moved = repository.compareAndSetStatus(sessionId, CollectionSessionStatus.PAUSED, CollectionSessionStatus.IN_PROGRESS)
                 val session = repository.getSession(sessionId)
 
@@ -606,7 +606,7 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
                 val failed = repository.getSession(sessionId)
                 val pausedId = "session-paused-by-admin"
                 insertSessionRecord(database, pausedId, CollectionSessionStatus.IN_PROGRESS, now().toEpochMilliseconds())
-                repository.updateSessionStatus(pausedId, CollectionSessionStatus.PAUSED, pauseReason = "admin pause")
+                repository.compareAndPause(pausedId, PAUSABLE_STATUSES, pauseReason = "admin pause")
                 val pausedAgain = repository.compareAndPause(pausedId, PAUSABLE_STATUSES, pauseReason = "engine pause")
                 val alreadyPaused = repository.getSession(pausedId)
 
@@ -621,7 +621,7 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
 
             When("compare-and-pause without a reason meets a session resumed after an earlier pause") {
                 insertSessionRecord(database, sessionId, CollectionSessionStatus.IN_PROGRESS, now().toEpochMilliseconds())
-                repository.updateSessionStatus(sessionId, CollectionSessionStatus.PAUSED, pauseReason = "rate limited")
+                repository.compareAndPause(sessionId, PAUSABLE_STATUSES, pauseReason = "rate limited")
                 repository.compareAndSetStatus(sessionId, CollectionSessionStatus.PAUSED, CollectionSessionStatus.HARVESTING)
                 val paused = repository.compareAndPause(sessionId, PAUSABLE_STATUSES, pauseReason = null)
                 val session = repository.getSession(sessionId)

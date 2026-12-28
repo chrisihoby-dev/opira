@@ -93,24 +93,6 @@ suspend fun standardUpdateUser(
         transform = { it }
     )
 
-context(
-    findUserById: UserByIdFinder,
-    persistUser: UserSaver,
-    syncUserAuth: UserAuthSyncer,
-    emailUniquenessChecker: EmailUniquenessChecker,
-    usernameUniquenessChecker: UsernameUniquenessChecker
-)
-suspend fun updateUser(
-    command: StandardUpdateUserCommand
-): UserUpdateResponse = standardUpdateUser(
-    findUserById = findUserById,
-    persistUser = persistUser,
-    syncUserAuth = syncUserAuth,
-    emailUniquenessChecker = emailUniquenessChecker,
-    usernameUniquenessChecker = usernameUniquenessChecker,
-    command = command
-)
-
 /**
  * Stores what an auth-server UPDATE event says about an SSO user. One sign-in sends several of these at nearly the
  * same moment, some of them before its INSERT is handled, so an event for a user not stored yet creates it. Only the

@@ -22,14 +22,11 @@ fun interface CollectionSessionProvider {
 }
 
 /**
- * Outbound port for updating collection session lifecycle status.
+ * Outbound port for updating collection session lifecycle status, whatever the current one is. To pause a session with its
+ * reason, use [CollectionSessionPauseCasUpdater].
  */
 fun interface CollectionSessionStatusUpdater {
-    suspend fun updateSessionStatus(sessionId: String, status: CollectionSessionStatus, pauseReason: String?)
-
-    suspend fun updateSessionStatus(sessionId: String, status: CollectionSessionStatus) {
-        updateSessionStatus(sessionId, status, null)
-    }
+    suspend fun updateSessionStatus(sessionId: String, status: CollectionSessionStatus)
 }
 
 /**

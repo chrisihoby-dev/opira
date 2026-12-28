@@ -43,6 +43,7 @@ import org.opira.book.domain.model.book.scraped.CollectionSessionQuery
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus
 import org.opira.book.domain.model.book.scraped.CollectionType
 import org.opira.book.domain.model.book.scraped.DataSource
+import org.opira.book.domain.model.book.scraped.PAUSABLE_STATUSES
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus
 import org.opira.book.domain.model.book.scraped.RouteInfos.BookInfosRoute
 import org.opira.book.domain.model.book.scraped.RouteInfos.UrlInfosRoute
@@ -57,7 +58,7 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
     fun createDefaultFailureHandler(sessionRepository: CollectionSessionRepository) =
         HarvestingFailureHandler { sessionId, error ->
             val pauseMessage = error.toPauseMessage("Harvesting interrupted by error. Error")
-            sessionRepository.updateSessionStatus(sessionId, CollectionSessionStatus.PAUSED, pauseMessage)
+            sessionRepository.compareAndPause(sessionId, PAUSABLE_STATUSES, pauseMessage)
         }
 
     val mockScrapingObserver = object : ScrapingEngineObserver, ApiIntegrationEngineObserver {
@@ -1075,9 +1076,10 @@ open class FakeCollectionSessionRepository : CollectionSessionRepository, Collec
         }
     }
 
-    override suspend fun updateSessionStatus(sessionId: String, status: CollectionSessionStatus, pauseReason: String?) {
+    override suspend fun updateSessionStatus(sessionId: String, status: CollectionSessionStatus) {
         lock.withLock {
             val session = sessions[sessionId] ?: return
+            val pauseReason = if (status == CollectionSessionStatus.PAUSED) session.pauseReason else null
             sessions[sessionId] = when (session) {
                 is SearchSession -> session.copy(status = status, pauseReason = pauseReason)
                 is LabelValueIndexedQuery -> session.copy(status = status, pauseReason = pauseReason)

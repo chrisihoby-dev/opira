@@ -203,13 +203,10 @@ class PostgresCollectionSessionRepository(private val database: Database) : Coll
         }
     }
 
-    override suspend fun updateSessionStatus(sessionId: String, status: CollectionSessionStatus, pauseReason: String?) {
+    override suspend fun updateSessionStatus(sessionId: String, status: CollectionSessionStatus) {
         database.dbQuery {
             CollectionSessionsTable.update({ CollectionSessionsTable.id eq sessionId }) {
                 it[CollectionSessionsTable.status] = status
-                if (pauseReason != null) {
-                    it[CollectionSessionsTable.pauseReason] = pauseReason
-                }
                 if (status != CollectionSessionStatus.PAUSED && status != CollectionSessionStatus.PARTIALLY_COMPLETED) {
                     it[CollectionSessionsTable.pauseReason] = null
                 }

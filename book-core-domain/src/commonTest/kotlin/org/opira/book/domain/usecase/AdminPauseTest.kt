@@ -14,6 +14,7 @@ import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.COMPLETE
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.IN_PROGRESS
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.PAUSED
 import org.opira.book.domain.model.book.scraped.DataSource
+import org.opira.book.domain.model.book.scraped.PAUSABLE_STATUSES
 
 private val FINISHED_AT = Instant.fromEpochMilliseconds(1_700_000_000_000L)
 private const val ENGINE_REASON = "1 page could not be fetched. Resume the session to retry them."
@@ -99,7 +100,7 @@ class AdminPauseTest : BehaviorSpec({
         }
 
         When("the engine paused it itself, with a reason, after the route's check") {
-            val after = adminPause { id -> updateSessionStatus(id, PAUSED, ENGINE_REASON) }
+            val after = adminPause { id -> compareAndPause(id, PAUSABLE_STATUSES, ENGINE_REASON) }
 
             Then("the engine's pause and its reason are kept, and the pause is not reported twice") {
                 after.outcome shouldBe PauseOutcome.NotPaused(PAUSED)
