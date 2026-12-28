@@ -18,10 +18,7 @@ import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrat
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
 import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseManager
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.session.CollectionQueueRepository
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
@@ -60,28 +57,6 @@ import org.opira.book.domain.model.book.scraped.toPauseMessage
 import kotlin.time.Clock.System.now
 import kotlin.time.Instant
 
-private fun createStatePorts(
-    sessionRepo: CollectionSessionRepository,
-    leaseMgr: ActiveSessionLeaseManager
-): ScrapingStatePorts = object : ScrapingStatePorts {
-    override val sessionRepository = sessionRepo
-    override val queueRepository =
-        sessionRepo as CollectionQueueRepository
-    override val leaseManager = leaseMgr
-}
-
-private fun createExecutionPorts(
-    harvester: SearchCatalogHarvester,
-    converter: ScopedUrlToScrapedItemConverter,
-    storer: CollectedBookStorer,
-    failureHndlr: HarvestingFailureHandler
-): ScrapingExecutionPorts = object : ScrapingExecutionPorts {
-    override val catalogHarvester = harvester
-    override val converter = converter
-    override val bookStorer = storer
-    override val failureHandler = failureHndlr
-}
-
 class StatefulCollectionUseCasesTest : BehaviorSpec({
 
     fun createDefaultFailureHandler(sessionRepository: CollectionSessionRepository) =
@@ -116,10 +91,6 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         override suspend fun revokeLease(sessionId: String) {}
     }
 
-    val dummyUrlHarvester =
-        SearchCatalogHarvester { _, _ -> }
-    val dummyFailureHandler =
-        HarvestingFailureHandler { _, _ -> }
 
     val mockScopedConverter = ScopedUrlToScrapedItemConverter { scrapItemsInfoFn ->
         scrapItemsInfoFn { route ->
@@ -194,14 +165,11 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         When("startStatefulScraping is called") {
             startStatefulScraping(
                 session,
-                statePorts = createStatePorts(sessionRepository, leaseRepository),
-                executionPorts = createExecutionPorts(
-                    urlHarvester,
-                    mockScopedConverter,
-                    collectedBookStorer,
-                    defaultFailureHandler
-                ),
-                engineObserver = scrapingEngineObserver
+                ports = ScrapingEnginePorts(sessionRepository, leaseRepository, scrapingEngineObserver, defaultFailureHandler),
+                harvestCatalog = urlHarvester,
+                convertUrls = mockScopedConverter,
+                storeBooks = collectedBookStorer,
+                recordRuntime = RUNTIME_NOT_RECORDED
             )
 
             Then("session completes successfully with counts updated") {
@@ -238,14 +206,11 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         When("startStatefulScraping is executed") {
             startStatefulScraping(
                 session,
-                statePorts = createStatePorts(sessionRepository, leaseRepository),
-                executionPorts = createExecutionPorts(
-                    urlHarvester,
-                    mockScopedConverter,
-                    collectedBookStorer,
-                    defaultFailureHandler
-                ),
-                engineObserver = scrapingEngineObserver
+                ports = ScrapingEnginePorts(sessionRepository, leaseRepository, scrapingEngineObserver, defaultFailureHandler),
+                harvestCatalog = urlHarvester,
+                convertUrls = mockScopedConverter,
+                storeBooks = collectedBookStorer,
+                recordRuntime = RUNTIME_NOT_RECORDED
             )
 
             Then("session remains PAUSED despite harvester finishing (uninterruptible harvesting)") {
@@ -275,14 +240,11 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         When("startStatefulScraping is executed") {
             startStatefulScraping(
                 session,
-                statePorts = createStatePorts(sessionRepository, leaseRepository),
-                executionPorts = createExecutionPorts(
-                    urlHarvester,
-                    mockScopedConverter,
-                    collectedBookStorer,
-                    defaultFailureHandler
-                ),
-                engineObserver = scrapingEngineObserver
+                ports = ScrapingEnginePorts(sessionRepository, leaseRepository, scrapingEngineObserver, defaultFailureHandler),
+                harvestCatalog = urlHarvester,
+                convertUrls = mockScopedConverter,
+                storeBooks = collectedBookStorer,
+                recordRuntime = RUNTIME_NOT_RECORDED
             )
 
             Then("session is marked as PAUSED with pauseReason, preserving partial URLs") {
@@ -312,14 +274,11 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
             val exception = shouldThrow<CancellationException> {
                 startStatefulScraping(
                     session,
-                    statePorts = createStatePorts(sessionRepository, leaseRepository),
-                    executionPorts = createExecutionPorts(
-                        urlHarvester,
-                        mockScopedConverter,
-                        collectedBookStorer,
-                        defaultFailureHandler
-                    ),
-                    engineObserver = scrapingEngineObserver
+                    ports = ScrapingEnginePorts(sessionRepository, leaseRepository, scrapingEngineObserver, defaultFailureHandler),
+                    harvestCatalog = urlHarvester,
+                    convertUrls = mockScopedConverter,
+                    storeBooks = collectedBookStorer,
+                    recordRuntime = RUNTIME_NOT_RECORDED
                 )
             }
 
@@ -347,14 +306,11 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
             shouldThrow<CancellationException> {
                 startStatefulScraping(
                     session,
-                    statePorts = createStatePorts(sessionRepository, leases),
-                    executionPorts = createExecutionPorts(
-                        urlHarvester,
-                        mockScopedConverter,
-                        CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) },
-                        createDefaultFailureHandler(sessionRepository)
-                    ),
-                    engineObserver = scrapingEngineObserver
+                    ports = ScrapingEnginePorts(sessionRepository, leases, scrapingEngineObserver, createDefaultFailureHandler(sessionRepository)),
+                    harvestCatalog = urlHarvester,
+                    convertUrls = mockScopedConverter,
+                    storeBooks = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) },
+                    recordRuntime = RUNTIME_NOT_RECORDED
                 )
             }
 
@@ -428,14 +384,11 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         When("startStatefulScraping is executed") {
             startStatefulScraping(
                 session,
-                statePorts = createStatePorts(sessionRepository, leaseRepository),
-                executionPorts = createExecutionPorts(
-                    urlHarvester,
-                    mockScopedConverter,
-                    collectedBookStorer,
-                    finishingFailureHandler
-                ),
-                engineObserver = scrapingEngineObserver
+                ports = ScrapingEnginePorts(sessionRepository, leaseRepository, scrapingEngineObserver, finishingFailureHandler),
+                harvestCatalog = urlHarvester,
+                convertUrls = mockScopedConverter,
+                storeBooks = collectedBookStorer,
+                recordRuntime = RUNTIME_NOT_RECORDED
             )
 
             Then("session is marked as PARTIALLY_COMPLETED, and the harvested book is successfully scraped") {
@@ -463,14 +416,9 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
             processScrapingQueue(
                 session.id,
                 workerId = "worker",
-                statePorts = createStatePorts(sessionRepository, leaseRepository),
-                executionPorts = createExecutionPorts(
-                    dummyUrlHarvester,
-                    mockScopedConverter,
-                    collectedBookStorer,
-                    dummyFailureHandler
-                ),
-                engineObserver = scrapingEngineObserver
+                ports = ScrapingEnginePorts(sessionRepository, leaseRepository, scrapingEngineObserver),
+                convertUrls = mockScopedConverter,
+                storeBooks = collectedBookStorer
             )
 
             Then("it returns immediately and leaves status unchanged since PENDING is not an active status") {
@@ -508,14 +456,9 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
             processScrapingQueue(
                 session.id,
                 workerId = "worker",
-                statePorts = createStatePorts(sessionRepository, leaseRepository),
-                executionPorts = createExecutionPorts(
-                    dummyUrlHarvester,
-                    mockScopedConverter,
-                    collectedBookStorer,
-                    dummyFailureHandler
-                ),
-                engineObserver = scrapingEngineObserver
+                ports = ScrapingEnginePorts(sessionRepository, leaseRepository, scrapingEngineObserver),
+                convertUrls = mockScopedConverter,
+                storeBooks = collectedBookStorer
             )
 
             Then("the session transitions to PAUSED due to external errors") {
@@ -551,14 +494,9 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
             processScrapingQueue(
                 session.id,
                 workerId = "worker",
-                statePorts = createStatePorts(sessionRepository, leaseRepository),
-                executionPorts = createExecutionPorts(
-                    dummyUrlHarvester,
-                    mockScopedConverter,
-                    collectedBookStorer,
-                    dummyFailureHandler
-                ),
-                engineObserver = scrapingEngineObserver
+                ports = ScrapingEnginePorts(sessionRepository, leaseRepository, scrapingEngineObserver),
+                convertUrls = mockScopedConverter,
+                storeBooks = collectedBookStorer
             )
 
             Then("URLs are marked as FAILED with their respective error messages") {
@@ -615,14 +553,9 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
             processScrapingQueue(
                 session.id,
                 workerId = "worker",
-                statePorts = createStatePorts(sessionRepository, leaseRepository),
-                executionPorts = createExecutionPorts(
-                    dummyUrlHarvester,
-                    mockScopedConverter,
-                    collectedBookStorer,
-                    dummyFailureHandler
-                ),
-                engineObserver = scrapingEngineObserver
+                ports = ScrapingEnginePorts(sessionRepository, leaseRepository, scrapingEngineObserver),
+                convertUrls = mockScopedConverter,
+                storeBooks = collectedBookStorer
             )
 
             Then("the exception is caught, pending URLs are reset to PENDING, and session status is PAUSED") {
@@ -672,14 +605,11 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         When("resumeStatefulScraping is called on a paused session") {
             resumeStatefulScraping(
                 session.id,
-                statePorts = createStatePorts(sessionRepository, leaseRepository),
-                executionPorts = createExecutionPorts(
-                    urlHarvester,
-                    mockScopedConverter,
-                    collectedBookStorer,
-                    defaultFailureHandler
-                ),
-                engineObserver = scrapingEngineObserver
+                ports = ScrapingEnginePorts(sessionRepository, leaseRepository, scrapingEngineObserver, defaultFailureHandler),
+                harvestCatalog = urlHarvester,
+                convertUrls = mockScopedConverter,
+                storeBooks = collectedBookStorer,
+                recordRuntime = RUNTIME_NOT_RECORDED
             )
             Then("the session resumes and processes queue to completion") {
                 sessionRepository.getSession(session.id)!!.status shouldBe CollectionSessionStatus.COMPLETED
@@ -708,14 +638,11 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
             val job = CoroutineScope(Dispatchers.Default).launch {
                 resumeStatefulScraping(
                     incompleteSession.id,
-                    statePorts = createStatePorts(sessionRepository, leaseRepository),
-                    executionPorts = createExecutionPorts(
-                        gutenbergHarvester,
-                        mockScopedConverter,
-                        collectedBookStorer,
-                        failureHandler
-                    ),
-                    engineObserver = scrapingEngineObserver
+                    ports = ScrapingEnginePorts(sessionRepository, leaseRepository, scrapingEngineObserver, failureHandler),
+                    harvestCatalog = gutenbergHarvester,
+                    convertUrls = mockScopedConverter,
+                    storeBooks = collectedBookStorer,
+                    recordRuntime = RUNTIME_NOT_RECORDED
                 )
             }
 
@@ -732,14 +659,11 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
 
             resumeStatefulScraping(
                 completedSession.id,
-                statePorts = createStatePorts(sessionRepository, leaseRepository),
-                executionPorts = createExecutionPorts(
-                    urlHarvester,
-                    mockScopedConverter,
-                    collectedBookStorer,
-                    defaultFailureHandler
-                ),
-                engineObserver = scrapingEngineObserver
+                ports = ScrapingEnginePorts(sessionRepository, leaseRepository, scrapingEngineObserver, defaultFailureHandler),
+                harvestCatalog = urlHarvester,
+                convertUrls = mockScopedConverter,
+                storeBooks = collectedBookStorer,
+                recordRuntime = RUNTIME_NOT_RECORDED
             )
             Then("it does not process queue and status remains COMPLETED") {
                 sessionRepository.getSession(completedSession.id)!!.status shouldBe CollectionSessionStatus.COMPLETED

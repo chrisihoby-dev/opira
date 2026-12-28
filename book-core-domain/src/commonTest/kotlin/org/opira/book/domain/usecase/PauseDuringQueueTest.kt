@@ -8,11 +8,7 @@ import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetc
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
@@ -79,21 +75,11 @@ private suspend fun runScrapingQueue(startStatus: CollectionSessionStatus, queue
         override suspend fun onSessionFailed(sessionId: String, error: String) {}
         override suspend fun onSessionPaused(sessionId: String) {}
     }
-    val ports = object : ScrapingExecutionPorts {
-        override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
-        override val converter = ScopedUrlToScrapedItemConverter { scrape ->
-            scrape { route ->
-                scraped += route.url
-                AccessRefusedError("not needed here", route.url)
-            }
+    val convertUrls = ScopedUrlToScrapedItemConverter { scrape ->
+        scrape { route ->
+            scraped += route.url
+            AccessRefusedError("not needed here", route.url)
         }
-        override val bookStorer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
-        override val failureHandler = HarvestingFailureHandler { _, error -> throw error }
-    }
-    val state = object : ScrapingStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = alwaysLeased
     }
 
     val sessionId = repo.createSession(
@@ -111,7 +97,13 @@ private suspend fun runScrapingQueue(startStatus: CollectionSessionStatus, queue
         (0 until queued).map { ScrapeUrl("url-$it", sessionId, "https://books.toscrape.com/$it", null, PENDING, null) }
     )
 
-    processScrapingQueue(sessionId = sessionId, workerId = "worker", statePorts = state, executionPorts = ports, engineObserver = observer)
+    processScrapingQueue(
+        sessionId = sessionId,
+        workerId = "worker",
+        ports = ScrapingEnginePorts(repo, alwaysLeased, observer),
+        convertUrls = convertUrls,
+        storeBooks = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) },
+    )
 
     val after = repo.getSession(sessionId)!!
     return QueueOutcome(

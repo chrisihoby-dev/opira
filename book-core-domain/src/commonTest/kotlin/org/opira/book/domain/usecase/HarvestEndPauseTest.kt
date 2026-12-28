@@ -5,13 +5,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
-import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
-import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.usecase.collection.scraping.executeHarvesting
 import org.opira.book.application.usecase.collection.scraping.pauseStatefulScraping
 import org.opira.book.domain.model.book.scraped.CollectionSession.WebScrape
@@ -55,19 +49,6 @@ private class HarvestEndRun(pauseAtHarvestEnd: Boolean) {
         }
     }
 
-    private val ports = object : ScrapingExecutionPorts {
-        override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
-        override val converter = ScopedUrlToScrapedItemConverter { error("no scraping in the harvest stage") }
-        override val bookStorer = CollectedBookStorer { error("no storing in the harvest stage") }
-        override val failureHandler = HarvestingFailureHandler { _, error -> throw error }
-    }
-
-    private val state = object : ScrapingStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = noLeases
-    }
-
     suspend fun run(): CollectionSessionAfterHarvest {
         val target = CollectionTarget.WebScrape.SearchSession(
             initiatedBy = "admin-123",
@@ -83,9 +64,8 @@ private class HarvestEndRun(pauseAtHarvestEnd: Boolean) {
         executeHarvesting(
             session = harvesting,
             parentJob = null,
-            statePorts = state,
-            executionPorts = ports,
-            engineObserver = observer,
+            ports = ScrapingEnginePorts(repo, noLeases, observer),
+            harvestCatalog = NOTHING_TO_HARVEST,
         )
 
         val after = repo.getSession(sessionId)!!

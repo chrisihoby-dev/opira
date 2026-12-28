@@ -7,11 +7,7 @@ import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetc
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.session.SessionRuntimeRecorder
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
@@ -46,28 +42,16 @@ private fun leases(granted: Boolean) = object : ActiveSessionLeaseRepository {
     override suspend fun revokeLease(sessionId: String) {}
 }
 
-private fun scrapingState(
-    repo: FakeCollectionSessionRepository,
-    recorder: SessionRuntimeRecorder,
-    leaseGranted: Boolean = true,
-): ScrapingStatePorts = object : ScrapingStatePorts {
-    override val sessionRepository = repo
-    override val queueRepository = repo
-    override val leaseManager = leases(leaseGranted)
-    override val runtimeRecorder = recorder
-}
+private fun scrapingPorts(repo: FakeCollectionSessionRepository, leaseGranted: Boolean = true) =
+    ScrapingEnginePorts(repo, leases(leaseGranted), runtimeObserver)
 
 private fun apiPorts(repo: FakeCollectionSessionRepository) = ApiEnginePorts(repo, leases(granted = true), runtimeObserver)
 
-private val scrapingExecution = object : ScrapingExecutionPorts {
-    override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
-    override val converter = ScopedUrlToScrapedItemConverter { scrape ->
-        scrape { route -> CollectedBook(BookInfo.ScrapedBookInfo(id = route.url, title = "Book")) }
-    }
-    override val bookStorer = CollectedBookStorer { books ->
-        StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size))
-    }
-    override val failureHandler = HarvestingFailureHandler { _, _ -> }
+private val convertToBooks = ScopedUrlToScrapedItemConverter { scrape ->
+    scrape { route -> CollectedBook(BookInfo.ScrapedBookInfo(id = route.url, title = "Book")) }
+}
+private val storeEveryBook = CollectedBookStorer { books ->
+    StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size))
 }
 
 private val fetchNoBooks = ApiBooksPageFetcher { ApiFetchResult.Success(emptyList()) }
@@ -107,9 +91,11 @@ class SessionRuntimeRecordingTest : BehaviorSpec({
         When("the engine starts it") {
             startStatefulScraping(
                 session,
-                statePorts = scrapingState(repo, runtime),
-                executionPorts = scrapingExecution,
-                engineObserver = runtimeObserver,
+                ports = scrapingPorts(repo),
+                harvestCatalog = NOTHING_TO_HARVEST,
+                convertUrls = convertToBooks,
+                storeBooks = storeEveryBook,
+                recordRuntime = runtime,
             )
 
             Then("where the worker runs is recorded once, for that session") {
@@ -126,9 +112,11 @@ class SessionRuntimeRecordingTest : BehaviorSpec({
         When("the engine tries to start it") {
             startStatefulScraping(
                 session,
-                statePorts = scrapingState(repo, runtime, leaseGranted = false),
-                executionPorts = scrapingExecution,
-                engineObserver = runtimeObserver,
+                ports = scrapingPorts(repo, leaseGranted = false),
+                harvestCatalog = NOTHING_TO_HARVEST,
+                convertUrls = convertToBooks,
+                storeBooks = storeEveryBook,
+                recordRuntime = runtime,
             )
 
             Then("nothing is recorded, because this worker does not run the session") {
@@ -147,9 +135,11 @@ class SessionRuntimeRecordingTest : BehaviorSpec({
         When("the engine resumes it") {
             resumeStatefulScraping(
                 session.id,
-                statePorts = scrapingState(repo, runtime),
-                executionPorts = scrapingExecution,
-                engineObserver = runtimeObserver,
+                ports = scrapingPorts(repo),
+                harvestCatalog = NOTHING_TO_HARVEST,
+                convertUrls = convertToBooks,
+                storeBooks = storeEveryBook,
+                recordRuntime = runtime,
             )
 
             Then("the new location is recorded, because the session may now run elsewhere") {
@@ -169,9 +159,11 @@ class SessionRuntimeRecordingTest : BehaviorSpec({
         When("the engine resumes the session") {
             resumeStatefulScraping(
                 session.id,
-                statePorts = scrapingState(repo, failing),
-                executionPorts = scrapingExecution,
-                engineObserver = runtimeObserver,
+                ports = scrapingPorts(repo),
+                harvestCatalog = NOTHING_TO_HARVEST,
+                convertUrls = convertToBooks,
+                storeBooks = storeEveryBook,
+                recordRuntime = failing,
             )
 
             Then("the failure is swallowed and the work still completes") {
@@ -211,29 +203,6 @@ class SessionRuntimeRecordingTest : BehaviorSpec({
 
             Then("the resume is recorded too") {
                 runtime.recorded shouldBe listOf(started.id, started.id)
-            }
-        }
-    }
-
-    Given("state ports that do not track the runtime") {
-        val repo = FakeCollectionSessionRepository()
-        val session = repo.createSession(searchTarget()) as CollectionSession.WebScrape
-        val untracked = object : ScrapingStatePorts {
-            override val sessionRepository = repo
-            override val queueRepository = repo
-            override val leaseManager = leases(granted = true)
-        }
-
-        When("the engine starts a session") {
-            startStatefulScraping(
-                session,
-                statePorts = untracked,
-                executionPorts = scrapingExecution,
-                engineObserver = runtimeObserver,
-            )
-
-            Then("the default no-op recorder keeps it working") {
-                repo.getSession(session.id)?.status shouldBe CollectionSessionStatus.COMPLETED
             }
         }
     }

@@ -12,11 +12,7 @@ import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetc
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.session.CollectionQueueRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
@@ -131,23 +127,20 @@ class UnsavedBatchTest : BehaviorSpec({
         repo.updateSessionStatus(id, PAUSED)
         repo.insertQueuedItems(listOf("a", "b", "broken").map { ScrapeUrl(it, id, it, null, QueuedItemStatus.PENDING, null) })
         var broken = true
-        val state = object : ScrapingStatePorts {
-            override val sessionRepository = repo
-            override val queueRepository = repo
-            override val leaseManager = LEASES
-        }
-        val execution = object : ScrapingExecutionPorts {
-            override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
-            override val converter = ScopedUrlToScrapedItemConverter { scrape ->
-                scrape { route ->
-                    val url = (route as RouteInfos.UrlInfosRoute).url
-                    if (url == "broken" && broken) BookPageError("bad page", url) else CollectedBook(BookInfo.ScrapedBookInfo(id = url, title = "t"))
-                }
+        val convertUrls = ScopedUrlToScrapedItemConverter { scrape ->
+            scrape { route ->
+                val url = (route as RouteInfos.UrlInfosRoute).url
+                if (url == "broken" && broken) BookPageError("bad page", url) else CollectedBook(BookInfo.ScrapedBookInfo(id = url, title = "t"))
             }
-            override val bookStorer = store.port
-            override val failureHandler = HarvestingFailureHandler { _, error -> throw error }
         }
-        suspend fun resume() = resumeStatefulScraping(id, statePorts = state, executionPorts = execution, engineObserver = SILENT)
+        suspend fun resume() = resumeStatefulScraping(
+            id,
+            ports = ScrapingEnginePorts(repo, LEASES, SILENT),
+            harvestCatalog = NOTHING_TO_HARVEST,
+            convertUrls = convertUrls,
+            storeBooks = store.port,
+            recordRuntime = RUNTIME_NOT_RECORDED,
+        )
 
         When("the batch cannot be stored") {
             resume()

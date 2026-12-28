@@ -5,14 +5,14 @@ import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.common.Attributes
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionProvider
 import kotlin.time.Clock.System.now
 
 /**
  * Adapter that bridges domain events to OpenTelemetry metrics statelessly.
  */
 class OpenTelemetryScrapingObserver(
-    private val sessionRepository: CollectionSessionRepository
+    private val sessions: CollectionSessionProvider
 ) : ScrapingEngineObserver, ApiIntegrationEngineObserver {
 
     private val meter = GlobalOpenTelemetry.get().getMeter("scraper-app")
@@ -87,7 +87,7 @@ class OpenTelemetryScrapingObserver(
     }
 
     private suspend fun endSession(sessionId: String, status: String) {
-        val session = sessionRepository.getSession(sessionId) ?: return
+        val session = sessions.getSession(sessionId) ?: return
         val target = session::class.simpleName ?: "Unknown"
 
         val attrs = Attributes.builder()
@@ -104,7 +104,7 @@ class OpenTelemetryScrapingObserver(
     }
 
     private suspend fun getTarget(sessionId: String): String {
-        val session = sessionRepository.getSession(sessionId)
+        val session = sessions.getSession(sessionId)
         return session?.let { it::class.simpleName } ?: "Unknown"
     }
 }

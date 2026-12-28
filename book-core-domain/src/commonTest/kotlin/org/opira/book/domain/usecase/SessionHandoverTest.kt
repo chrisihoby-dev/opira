@@ -14,11 +14,7 @@ import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetc
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseManager
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
@@ -139,21 +135,12 @@ private abstract class PausedSession(private val itemMs: Long) {
 }
 
 private class PausedScraping(private val items: Int, itemMs: Long = ITEM_MS) : PausedSession(itemMs) {
-    private val state = object : ScrapingStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = lease
-    }
-    private val execution = object : ScrapingExecutionPorts {
-        override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
-        override val converter = ScopedUrlToScrapedItemConverter { scrape ->
-            scrape { route ->
-                collect(route.url)
-                CollectedBook(BookInfo.ScrapedBookInfo(id = route.url, title = "t"))
-            }
+    private val ports = ScrapingEnginePorts(repo, lease, SILENT)
+    private val convertUrls = ScopedUrlToScrapedItemConverter { scrape ->
+        scrape { route ->
+            collect(route.url)
+            CollectedBook(BookInfo.ScrapedBookInfo(id = route.url, title = "t"))
         }
-        override val bookStorer = store
-        override val failureHandler = HarvestingFailureHandler { _, error -> throw error }
     }
 
     override suspend fun create(): PausedScraping {
@@ -173,7 +160,14 @@ private class PausedScraping(private val items: Int, itemMs: Long = ITEM_MS) : P
     override fun itemOfOtherWorker() = url(OTHER_ITEM, PROCESSING)
 
     override suspend fun resume() =
-        resumeStatefulScraping(id, statePorts = state, executionPorts = execution, engineObserver = SILENT)
+        resumeStatefulScraping(
+            id,
+            ports = ports,
+            harvestCatalog = NOTHING_TO_HARVEST,
+            convertUrls = convertUrls,
+            storeBooks = store,
+            recordRuntime = RUNTIME_NOT_RECORDED,
+        )
 }
 
 private class PausedApi(items: Int, itemMs: Long = ITEM_MS) : PausedSession(itemMs) {

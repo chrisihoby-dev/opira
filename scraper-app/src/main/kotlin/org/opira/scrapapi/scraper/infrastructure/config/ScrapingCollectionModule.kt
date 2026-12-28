@@ -8,9 +8,10 @@ import org.opira.book.application.ports.outbound.collection.observer.ScrapingEng
 import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
 import org.opira.book.application.ports.outbound.collection.scraping.UrlScraperSelector
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
+import org.opira.book.application.ports.outbound.collection.scraping.ScrapingResumePorts
+import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStartPorts
 import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
+import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseManager
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.session.CollectionQueueRepository
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
@@ -100,25 +101,28 @@ private suspend fun DependencyResolver.scrapingStrategy(
     val runtimeRecorderRef = resolve<SessionRuntimeRecorder>()
     val bookStorerRef = resolve<CollectedBookStorer>(QUALIFIER_SCRAP)
 
+    // One object plays every port of a session. Each step of the engine sees only the ports it declares.
+    val sessionPorts = object :
+        ScrapingStartPorts,
+        ScrapingResumePorts,
+        CollectionSessionRepository by sessionRepository,
+        CollectionQueueRepository by queueRepo,
+        ActiveSessionLeaseManager by leaseRepo,
+        ScrapingEngineObserver by scrapingObserver,
+        HarvestingFailureHandler by harvestFailureHandler {}
+
     return ScrapingCollectionStrategy(
-        statePorts = object : ScrapingStatePorts {
-            override val sessionRepository = sessionRepository
-            override val queueRepository = queueRepo
-            override val leaseManager = leaseRepo
-            override val runtimeRecorder = runtimeRecorderRef
+        startPorts = sessionPorts,
+        resumePorts = sessionPorts,
+        harvestCatalog = SearchCatalogHarvester { session, block ->
+            tracer.withSpan("SearchCatalogHarvester($name)") { harvester(session, block) }
         },
-        executionPorts = object : ScrapingExecutionPorts {
-            override val catalogHarvester = SearchCatalogHarvester { session, block ->
-                tracer.withSpan("SearchCatalogHarvester($name)") { harvester(session, block) }
-            }
-            override val converter = ScopedUrlToScrapedItemConverter { scrapItemsInfoFn ->
-                tracer.withSpan("ScopedUrlToScrapedItemConverter($name)") { urlConverter(scrapItemsInfoFn) }
-            }
-            override val bookStorer = CollectedBookStorer { collectedBooks ->
-                tracer.withSpan("CollectedBookStorer($name)") { bookStorerRef(collectedBooks) }
-            }
-            override val failureHandler = harvestFailureHandler
+        convertUrls = ScopedUrlToScrapedItemConverter { scrapItemsInfoFn ->
+            tracer.withSpan("ScopedUrlToScrapedItemConverter($name)") { urlConverter(scrapItemsInfoFn) }
         },
-        engineObserver = scrapingObserver,
+        storeBooks = CollectedBookStorer { collectedBooks ->
+            tracer.withSpan("CollectedBookStorer($name)") { bookStorerRef(collectedBooks) }
+        },
+        recordRuntime = runtimeRecorderRef,
     )
 }

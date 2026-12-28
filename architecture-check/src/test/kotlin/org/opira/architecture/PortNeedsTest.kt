@@ -6,21 +6,6 @@ import org.junit.jupiter.api.Test
 
 class PortNeedsTest {
 
-    /**
-     * Known cases, fixed step by step: the scraping engine. Remove a function from this list with the change
-     * that fixes it.
-     */
-    private val stillToFix = setOf(
-        "ScrapingHarvester.executeHarvesting",
-        "ScrapingQueueProcessor.processScrapingQueue", "ScrapingQueueProcessor.processNextBatch",
-        "ScrapingQueueProcessor.handleEmptyQueue", "ScrapingQueueProcessor.handleBatchScraping",
-        "ScrapingQueueProcessor.pauseAndStop", "ScrapingQueueProcessor.executeScrapingAndIntegration",
-        "ScrapingQueueProcessor.scrapeSingleUrl",
-        "StatefulScrapingEngine.startStatefulScraping", "StatefulScrapingEngine.resumeStatefulScraping",
-        "StatefulScrapingEngine.takeUpPausedSession", "StatefulScrapingEngine.runScrapingWorker",
-        "StatefulScrapingEngine.harvestAndProcessQueue", "StatefulScrapingEngine.returnInFlightItemsToQueue",
-    )
-
     @Test
     fun `domain functions receive only the ports they need`() {
         // A signature says what a use case can do. When it receives a whole repository, or a group that is too big, it
@@ -29,8 +14,7 @@ class PortNeedsTest {
         val surpluses = listOf("book-core-domain", "user-core-domain")
             .flatMap { module -> PortNeeds(Konsist.scopeFromProduction(module)).surpluses() }
 
-        assertEquals("", surpluses.filterNot { it.receiver in stillToFix }.joinToString("\n"), "Functions that receive too much")
-        assertEquals(emptySet(), stillToFix - surpluses.map { it.receiver }.toSet(), "Fixed: remove them from the known cases")
+        assertEquals("", surpluses.joinToString("\n"), "Functions that receive too much")
     }
 
     @Test

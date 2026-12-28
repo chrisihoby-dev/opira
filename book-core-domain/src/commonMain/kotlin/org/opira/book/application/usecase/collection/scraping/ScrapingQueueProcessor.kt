@@ -10,10 +10,20 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
+import org.opira.book.application.ports.outbound.collection.observer.SessionCompletedObserver
+import org.opira.book.application.ports.outbound.collection.observer.SessionPausedObserver
+import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
+import org.opira.book.application.ports.outbound.collection.scraping.ScrapingBatchPorts
+import org.opira.book.application.ports.outbound.collection.scraping.ScrapingQueuePorts
 import org.opira.book.application.ports.outbound.collection.scraping.UrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionEndUpdater
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionPauseCasUpdater
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionProvider
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionStatusCasUpdater
+import org.opira.book.application.ports.outbound.collection.session.ItemStatusUpdater
+import org.opira.book.application.ports.outbound.collection.session.ProcessingItemsReverter
+import org.opira.book.application.ports.outbound.collection.session.SessionLeaseRenewer
+import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.session.stillOwnsSession
 import org.opira.book.application.usecase.utils.notStoredPauseReason
@@ -60,9 +70,9 @@ private val ACTIVE_STATUSES = setOf(
  * @param workerId The worker that holds the lease of the session; the loop stops once it no longer does.
  */
 context(
-    statePorts: ScrapingStatePorts,
-    executionPorts: ScrapingExecutionPorts,
-    engineObserver: ScrapingEngineObserver
+    ports: ScrapingQueuePorts,
+    convertUrls: ScopedUrlToScrapedItemConverter,
+    storeBooks: CollectedBookStorer
 )
 suspend fun processScrapingQueue(sessionId: String, workerId: String) {
     logger.i { "Starting queue processing for session $sessionId" }
@@ -86,22 +96,22 @@ suspend fun processScrapingQueue(sessionId: String, workerId: String) {
  * @return `true` if processing should continue; `false` if the queue is drained or session is inactive.
  */
 context(
-    statePorts: ScrapingStatePorts,
-    executionPorts: ScrapingExecutionPorts,
-    engineObserver: ScrapingEngineObserver
+    ports: ScrapingQueuePorts,
+    convertUrls: ScopedUrlToScrapedItemConverter,
+    storeBooks: CollectedBookStorer
 )
 private suspend fun processNextBatch(sessionId: String, workerId: String): Boolean {
-    val session = statePorts.sessionRepository.getSession(sessionId)
+    val session = ports.getSession(sessionId)
     if (session !is WebScrape || session.status !in ACTIVE_STATUSES) {
         logger.i { "Stopping queue processing for session $sessionId because status is ${session?.status}" }
         return false
     }
-    if (!stillOwnsSession(sessionId, workerId, leases = statePorts.leaseManager)) {
+    if (!stillOwnsSession(sessionId, workerId)) {
         logger.w { "Worker $workerId lost session $sessionId. Leaving its queue to the worker that has it now." }
         return false
     }
 
-    val pending = statePorts.queueRepository.claimPendingItems(sessionId, CHUNK_SIZE).filterIsInstance<ScrapeUrl>()
+    val pending = ports.claimPendingItems(sessionId, CHUNK_SIZE).filterIsInstance<ScrapeUrl>()
     return if (pending.isEmpty()) {
         handleEmptyQueue(session)
     } else {
@@ -113,8 +123,10 @@ private suspend fun processNextBatch(sessionId: String, workerId: String): Boole
  * Handles queue-empty conditions by either waiting for in-progress harvesting or marking session completed.
  */
 context(
-    statePorts: ScrapingStatePorts,
-    engineObserver: ScrapingEngineObserver
+    sessions: CollectionSessionProvider,
+    status: CollectionSessionStatusCasUpdater,
+    end: CollectionSessionEndUpdater,
+    observer: SessionCompletedObserver
 )
 private suspend fun handleEmptyQueue(session: WebScrape): Boolean {
     if (session.status == HARVESTING) {
@@ -123,17 +135,17 @@ private suspend fun handleEmptyQueue(session: WebScrape): Boolean {
         return true
     } else {
         logger.i { "No more pending URLs for session ${session.id}. Marking completed." }
-        val finalSession = statePorts.sessionRepository.getSession(session.id)
+        val finalSession = sessions.getSession(session.id)
         val finalStatus = if (finalSession?.isHarvestingComplete == false || finalSession?.harvestError != null) {
             PARTIALLY_COMPLETED
         } else {
             COMPLETED
         }
         // Atomic: a pause (or a failure) since the loop read the session must not be overwritten.
-        val completed = statePorts.sessionRepository.compareAndSetStatus(session.id, expected = session.status, newStatus = finalStatus)
+        val completed = status.compareAndSetStatus(session.id, expected = session.status, newStatus = finalStatus)
         if (completed) {
-            statePorts.sessionRepository.updateSessionEnd(session.id, now())
-            engineObserver.onSessionCompleted(session.id)
+            end.updateSessionEnd(session.id, now())
+            observer.onSessionCompleted(session.id)
         } else {
             logger.i { "Queue of session ${session.id} is empty, but the session left ${session.status}. Not completing it." }
         }
@@ -145,17 +157,20 @@ private suspend fun handleEmptyQueue(session: WebScrape): Boolean {
  * Processes a batch of pending URLs and handles batch-level errors / auto-pausing.
  */
 context(
-    statePorts: ScrapingStatePorts,
-    executionPorts: ScrapingExecutionPorts,
-    engineObserver: ScrapingEngineObserver
+    ports: ScrapingBatchPorts,
+    status: CollectionSessionStatusCasUpdater,
+    queue: ProcessingItemsReverter,
+    leases: SessionLeaseRenewer,
+    convertUrls: ScopedUrlToScrapedItemConverter,
+    storeBooks: CollectedBookStorer
 )
 private suspend fun handleBatchScraping(session: WebScrape, pending: List<ScrapeUrl>, workerId: String): Boolean {
     // Atomic: if the session was paused (or failed) since the loop read it, keep that status, hand the batch back and stop.
     if (session.status == HARVESTED &&
-        !statePorts.sessionRepository.compareAndSetStatus(session.id, expected = HARVESTED, newStatus = IN_PROGRESS)
+        !status.compareAndSetStatus(session.id, expected = HARVESTED, newStatus = IN_PROGRESS)
     ) {
         logger.i { "Session ${session.id} left HARVESTED before its batch started. Handing the batch back." }
-        pending.forEach { statePorts.queueRepository.updateItemStatus(it.id, PENDING, null) }
+        pending.forEach { ports.updateItemStatus(it.id, PENDING, null) }
         return false
     }
 
@@ -165,7 +180,7 @@ private suspend fun handleBatchScraping(session: WebScrape, pending: List<Scrape
         catch({ executeScrapingAndIntegration(session, pending) }) { error ->
             val pauseMessage = error.toPauseMessage("Fatal error during scraping batch")
             logger.e(error) { "Fatal error processing batch in session ${session.id}. Resetting batch. Reason: $pauseMessage" }
-            pending.forEach { statePorts.queueRepository.updateItemStatus(it.id, PENDING, null) }
+            pending.forEach { ports.updateItemStatus(it.id, PENDING, null) }
             pauseAndStop(session.id, pauseMessage)
         }
     } catch (cancelled: CancellationException) {
@@ -173,8 +188,8 @@ private suspend fun handleBatchScraping(session: WebScrape, pending: List<Scrape
         // skip it. Not after losing the session: the items in flight are then those of the worker that took it over, and that
         // worker already returned this batch.
         withContext(NonCancellable) {
-            if (stillOwnsSession(session.id, workerId, leases = statePorts.leaseManager)) {
-                statePorts.queueRepository.revertProcessingItems(session.id)
+            if (stillOwnsSession(session.id, workerId)) {
+                queue.revertProcessingItems(session.id)
             }
         }
         throw cancelled
@@ -191,12 +206,12 @@ private suspend fun handleBatchScraping(session: WebScrape, pending: List<Scrape
  * @return always `false`, so the loop stops.
  */
 context(
-    statePorts: ScrapingStatePorts,
-    engineObserver: ScrapingEngineObserver
+    pauser: CollectionSessionPauseCasUpdater,
+    observer: SessionPausedObserver
 )
 internal suspend fun pauseAndStop(sessionId: String, reason: String): Boolean {
-    if (statePorts.sessionRepository.compareAndPause(sessionId, expectedAnyOf = PAUSABLE_STATUSES, pauseReason = reason)) {
-        engineObserver.onSessionPaused(sessionId)
+    if (pauser.compareAndPause(sessionId, expectedAnyOf = PAUSABLE_STATUSES, pauseReason = reason)) {
+        observer.onSessionPaused(sessionId)
     } else {
         logger.w { "Session $sessionId is gone or no longer pausable; not pausing. Reason: $reason" }
     }
@@ -207,9 +222,9 @@ internal suspend fun pauseAndStop(sessionId: String, reason: String): Boolean {
  * Executes parallel HTML fetching, parsing, and storing for a batch of URLs.
  */
 context(
-    statePorts: ScrapingStatePorts,
-    executionPorts: ScrapingExecutionPorts,
-    engineObserver: ScrapingEngineObserver
+    ports: ScrapingBatchPorts,
+    convertUrls: ScopedUrlToScrapedItemConverter,
+    storeBooks: CollectedBookStorer
 )
 private suspend fun executeScrapingAndIntegration(
     session: WebScrape,
@@ -219,19 +234,19 @@ private suspend fun executeScrapingAndIntegration(
     logger.i { "Starting scraping of batch of ${pending.size} URLs for session ${session.id} with concurrency ${session.concurrency} and delay ${session.delayMs}ms" }
 
     // One outcome per queued URL, in the order of [pending].
-    val scrapedResults = executionPorts.converter { converter ->
+    val scrapedResults = convertUrls { converter ->
         pending.parMap(concurrency = session.concurrency) { queuedUrl ->
             scrapeSingleUrl(queuedUrl, converter, session.delayMs, session.initiatedBy)
         }
     }
 
-    val report = when (val outcome = executionPorts.bookStorer(scrapedResults)) {
+    val report = when (val outcome = storeBooks(scrapedResults)) {
         is StoreOutcome.Stored -> outcome.report
         is StoreOutcome.NotStored -> {
             // Nothing was saved, the refused and failed URLs neither: the whole batch is collected again on a resume, and
             // counted then.
             logger.w { "Session ${session.id}: batch of ${pending.size} URLs not stored (${outcome.reason}). Returning it to PENDING." }
-            pending.forEach { statePorts.queueRepository.updateItemStatus(it.id, PENDING, null) }
+            pending.forEach { ports.updateItemStatus(it.id, PENDING, null) }
             return pauseAndStop(session.id, notStoredPauseReason(scrapedResults.count { it is CollectedBook }, outcome.reason))
         }
     }
@@ -241,11 +256,11 @@ private suspend fun executeScrapingAndIntegration(
     // accepts.
     pending.zip(scrapedResults).forEach { (queuedUrl, result) ->
         if (result is CollectedBook) {
-            statePorts.queueRepository.updateItemStatus(queuedUrl.id, QueuedItemStatus.COMPLETED, null)
+            ports.updateItemStatus(queuedUrl.id, QueuedItemStatus.COMPLETED, null)
         }
     }
 
-    statePorts.sessionRepository.incrementSessionCounts(
+    ports.incrementSessionCounts(
         sessionId = session.id,
         scrapedDelta = scrapedResults.size,
         successDelta = report.bookProcessSuccessCount,
@@ -260,14 +275,14 @@ private suspend fun executeScrapingAndIntegration(
         "Scraped successfully: $successfulScrapes, Stored success: ${report.bookProcessSuccessCount}, " +
         "Stored failure: ${report.bookProcessFailureCount}, External errors: ${report.externalErrorsCount}"
     }
-    engineObserver.onBatchScraped(session.id, report.bookProcessSuccessCount, report.bookProcessFailureCount, report.externalErrorsCount)
+    ports.onBatchScraped(session.id, report.bookProcessSuccessCount, report.bookProcessFailureCount, report.externalErrorsCount)
 
     if (report.externalErrorsCount == 0) return true
 
     // Refused and failed URLs go back to the queue, so a resume retries them.
     pending.zip(scrapedResults).forEach { (queuedUrl, result) ->
         if (result !is CollectedBook) {
-            statePorts.queueRepository.updateItemStatus(queuedUrl.id, PENDING, null)
+            ports.updateItemStatus(queuedUrl.id, PENDING, null)
         }
     }
 
@@ -279,9 +294,7 @@ private suspend fun executeScrapingAndIntegration(
 /**
  * Scrapes an individual URL with humanized delay jitter and error classification.
  */
-context(
-    statePorts: ScrapingStatePorts
-)
+context(items: ItemStatusUpdater)
 private suspend fun scrapeSingleUrl(
     queuedUrl: ScrapeUrl,
     converter: UrlToScrapedItemConverter,
@@ -321,13 +334,13 @@ private suspend fun scrapeSingleUrl(
         is AccessRefusedError -> {
             val errorMsg = mappedResult.error
             logger.e { "Access refused: $errorMsg" }
-            statePorts.queueRepository.updateItemStatus(queuedUrl.id, QueuedItemStatus.FAILED, errorMsg)
+            items.updateItemStatus(queuedUrl.id, QueuedItemStatus.FAILED, errorMsg)
         }
         is BookPageError -> {
-            statePorts.queueRepository.updateItemStatus(queuedUrl.id, QueuedItemStatus.FAILED, mappedResult.error)
+            items.updateItemStatus(queuedUrl.id, QueuedItemStatus.FAILED, mappedResult.error)
         }
         is CollectionProcessError -> {
-            statePorts.queueRepository.updateItemStatus(queuedUrl.id, QueuedItemStatus.FAILED, mappedResult.error)
+            items.updateItemStatus(queuedUrl.id, QueuedItemStatus.FAILED, mappedResult.error)
         }
     }
     return mappedResult

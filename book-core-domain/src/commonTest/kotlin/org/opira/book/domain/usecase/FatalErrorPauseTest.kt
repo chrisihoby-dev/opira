@@ -5,11 +5,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.usecase.collection.scraping.processScrapingQueue
@@ -71,22 +67,12 @@ private class FatalErrorRun(
             else -> 0
         }
 
-    private val ports = object : ScrapingExecutionPorts {
-        override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
-        override val converter = ScopedUrlToScrapedItemConverter { scrape ->
-            scrape { route ->
-                attempted += route.url
-                onAttemptStart(attempted.size, this@FatalErrorRun)
-                AccessRefusedError("refused", route.url)
-            }
+    private val convertUrls = ScopedUrlToScrapedItemConverter { scrape ->
+        scrape { route ->
+            attempted += route.url
+            onAttemptStart(attempted.size, this@FatalErrorRun)
+            AccessRefusedError("refused", route.url)
         }
-        override val bookStorer = CollectedBookStorer { error("The book store is unavailable") }
-        override val failureHandler = HarvestingFailureHandler { _, _ -> }
-    }
-    private val state = object : ScrapingStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = fatalErrorLeases
     }
 
     suspend fun run(): FatalErrorRun {
@@ -111,9 +97,9 @@ private class FatalErrorRun(
         processScrapingQueue(
             sessionId = sessionId,
             workerId = "worker",
-            statePorts = state,
-            executionPorts = ports,
-            engineObserver = fatalErrorObserver,
+            ports = ScrapingEnginePorts(repo, fatalErrorLeases, fatalErrorObserver),
+            convertUrls = convertUrls,
+            storeBooks = CollectedBookStorer { error("The book store is unavailable") },
         )
         return this
     }

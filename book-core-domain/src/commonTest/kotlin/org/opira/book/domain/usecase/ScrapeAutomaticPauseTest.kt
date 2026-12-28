@@ -4,11 +4,7 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
@@ -68,30 +64,21 @@ private suspend fun scrapeInto(trouble: ScrapeTrouble, meanwhile: Meanwhile): Af
     val repo = ScrapeTroubleRepository(trouble, meanwhile)
     var pausedEvents = 0
 
-    val ports = object : ScrapingExecutionPorts {
-        override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
-        override val converter = ScopedUrlToScrapedItemConverter { scrape ->
-            scrape { route -> AccessRefusedError("refused", route.url) }
-        }
-        override val bookStorer = CollectedBookStorer {
-            when (trouble) {
-                ScrapeTrouble.FATAL_BATCH -> {
-                    repo.meanwhileHappens()
-                    error("The book store is unavailable")
-                }
-                ScrapeTrouble.EXTERNAL_ERRORS -> {
-                    repo.meanwhileHappens()
-                    StoreOutcome.Stored(ProcessReportModel(externalErrorsCount = 1))
-                }
-                ScrapeTrouble.LOOP_CRASH -> StoreOutcome.Stored(ProcessReportModel())
-            }
-        }
-        override val failureHandler = HarvestingFailureHandler { _, error -> throw error }
+    val convertUrls = ScopedUrlToScrapedItemConverter { scrape ->
+        scrape { route -> AccessRefusedError("refused", route.url) }
     }
-    val state = object : ScrapingStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = scrapeLeases
+    val storeBooks = CollectedBookStorer {
+        when (trouble) {
+            ScrapeTrouble.FATAL_BATCH -> {
+                repo.meanwhileHappens()
+                error("The book store is unavailable")
+            }
+            ScrapeTrouble.EXTERNAL_ERRORS -> {
+                repo.meanwhileHappens()
+                StoreOutcome.Stored(ProcessReportModel(externalErrorsCount = 1))
+            }
+            ScrapeTrouble.LOOP_CRASH -> StoreOutcome.Stored(ProcessReportModel())
+        }
     }
     val observer = object : ScrapingEngineObserver {
         override suspend fun onSessionStarted(sessionId: String, target: String) {}
@@ -115,7 +102,13 @@ private suspend fun scrapeInto(trouble: ScrapeTrouble, meanwhile: Meanwhile): Af
     repo.updateSessionStatus(sessionId, IN_PROGRESS)
     repo.insertQueuedItems(listOf(ScrapeUrl("url-0", sessionId, "https://books.toscrape.com/0", null, PENDING, null)))
 
-    processScrapingQueue(sessionId = sessionId, workerId = "worker", statePorts = state, executionPorts = ports, engineObserver = observer)
+    processScrapingQueue(
+        sessionId = sessionId,
+        workerId = "worker",
+        ports = ScrapingEnginePorts(repo, scrapeLeases, observer),
+        convertUrls = convertUrls,
+        storeBooks = storeBooks,
+    )
     return AfterScrapeTrouble(repo.stored(sessionId), pausedEvents)
 }
 

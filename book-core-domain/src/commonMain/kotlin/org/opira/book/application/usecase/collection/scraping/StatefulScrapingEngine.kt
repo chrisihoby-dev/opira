@@ -5,12 +5,20 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.opira.book.application.ports.inbound.collection.PauseOutcome
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.observer.SessionPausedObserver
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
+import org.opira.book.application.ports.outbound.collection.observer.SessionStartedObserver
+import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
+import org.opira.book.application.ports.outbound.collection.scraping.ScrapingResumePorts
+import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStartPorts
+import org.opira.book.application.ports.outbound.collection.scraping.ScrapingWorkerPorts
+import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionPauseCasUpdater
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionProvider
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionStatusCasUpdater
+import org.opira.book.application.ports.outbound.collection.session.ProcessingItemsReverter
+import org.opira.book.application.ports.outbound.collection.session.SessionLeaseReleaser
+import org.opira.book.application.ports.outbound.collection.session.SessionRuntimeRecorder
+import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.usecase.collection.session.acquirePausedSession
 import org.opira.book.application.usecase.collection.session.acquireSession
 import org.opira.book.application.usecase.collection.session.newWorkerId
@@ -30,22 +38,24 @@ private val logger = Logger.withTag("StatefulScrapingEngine")
  * consumer within a structured coroutine scope, protected by a distributed lease.
  */
 context(
-    statePorts: ScrapingStatePorts,
-    executionPorts: ScrapingExecutionPorts,
-    engineObserver: ScrapingEngineObserver
+    ports: ScrapingStartPorts,
+    harvestCatalog: SearchCatalogHarvester,
+    convertUrls: ScopedUrlToScrapedItemConverter,
+    storeBooks: CollectedBookStorer,
+    recordRuntime: SessionRuntimeRecorder
 )
 suspend fun startStatefulScraping(session: WebScrape) {
     val workerId = newWorkerId()
-    if (!acquireSession(session.id, workerId, leases = statePorts.leaseManager)) {
+    if (!acquireSession(session.id, workerId)) {
         logger.w { "Failed to acquire lease for session ${session.id}. Another worker may be processing it." }
         return
     }
 
     logger.i { "Starting stateful scraping session: ${session.id} on $workerId (type: ${session::class.simpleName})" }
-    engineObserver.onSessionStarted(session.id, session::class.simpleName ?: "Unknown")
+    ports.onSessionStarted(session.id, session::class.simpleName ?: "Unknown")
 
     runScrapingWorker(session.id, workerId) {
-        statePorts.sessionRepository.updateSessionStatus(session.id, HARVESTING)
+        ports.updateSessionStatus(session.id, HARVESTING)
         session
     }
 }
@@ -79,19 +89,20 @@ suspend fun pauseStatefulScraping(sessionId: String): PauseOutcome {
  * Protected by a distributed lease: waits for the worker that ran the session to give it back.
  */
 context(
-    statePorts: ScrapingStatePorts,
-    executionPorts: ScrapingExecutionPorts,
-    engineObserver: ScrapingEngineObserver
+    ports: ScrapingResumePorts,
+    harvestCatalog: SearchCatalogHarvester,
+    convertUrls: ScopedUrlToScrapedItemConverter,
+    storeBooks: CollectedBookStorer,
+    recordRuntime: SessionRuntimeRecorder
 )
 suspend fun resumeStatefulScraping(sessionId: String) {
-    if (statePorts.sessionRepository.getSession(sessionId) !is WebScrape) {
+    if (ports.getSession(sessionId) !is WebScrape) {
         logger.w { "Cannot resume session $sessionId because it is gone or not a web scrape session" }
         return
     }
 
     val workerId = newWorkerId()
-    val sessions = statePorts.sessionRepository
-    if (!acquirePausedSession(sessionId, workerId, sessions = sessions, leases = statePorts.leaseManager, pauser = sessions)) return
+    if (!acquirePausedSession(sessionId, workerId)) return
 
     runScrapingWorker(sessionId, workerId) { takeUpPausedSession(sessionId, workerId) }
 }
@@ -103,30 +114,35 @@ suspend fun resumeStatefulScraping(sessionId: String) {
  * @return the session to run, or `null` if it is no longer paused.
  */
 context(
-    statePorts: ScrapingStatePorts,
-    engineObserver: ScrapingEngineObserver
+    sessions: CollectionSessionProvider,
+    status: CollectionSessionStatusCasUpdater,
+    queue: ProcessingItemsReverter,
+    observer: SessionStartedObserver
 )
 private suspend fun takeUpPausedSession(sessionId: String, workerId: String): WebScrape? {
-    val session = statePorts.sessionRepository.getSession(sessionId)
+    val session = sessions.getSession(sessionId)
     if (session !is WebScrape) return null
 
     val newStatus = if (session.isHarvestingComplete) IN_PROGRESS else HARVESTING
-    if (!statePorts.sessionRepository.compareAndSetStatus(sessionId, expected = PAUSED, newStatus = newStatus)) {
+    if (!status.compareAndSetStatus(sessionId, expected = PAUSED, newStatus = newStatus)) {
         logger.w { "Failed to resume session $sessionId. It is no longer PAUSED." }
         return null
     }
 
     logger.i { "Resuming stateful scraping session: $sessionId on $workerId" }
-    engineObserver.onSessionStarted(sessionId, session::class.simpleName ?: "Unknown")
-    returnInFlightItemsToQueue(sessionId, statePorts)
+    observer.onSessionStarted(sessionId, session::class.simpleName ?: "Unknown")
+    returnInFlightItemsToQueue(sessionId)
     return session
 }
 
 /** Harvests (unless that is done) and works through the queue, as the only worker of the session. */
 context(
-    statePorts: ScrapingStatePorts,
-    executionPorts: ScrapingExecutionPorts,
-    engineObserver: ScrapingEngineObserver
+    ports: ScrapingWorkerPorts,
+    releaser: SessionLeaseReleaser,
+    harvestCatalog: SearchCatalogHarvester,
+    convertUrls: ScopedUrlToScrapedItemConverter,
+    storeBooks: CollectedBookStorer,
+    recordRuntime: SessionRuntimeRecorder
 )
 private suspend fun runScrapingWorker(sessionId: String, workerId: String, begin: suspend () -> WebScrape?) =
     runLeasedSession(
@@ -135,16 +151,13 @@ private suspend fun runScrapingWorker(sessionId: String, workerId: String, begin
         pause = { reason -> pauseAndStop(sessionId, reason) },
         begin = begin,
         work = { session -> harvestAndProcessQueue(session, workerId) },
-        sessions = statePorts.sessionRepository,
-        renewer = statePorts.leaseManager,
-        releaser = statePorts.leaseManager,
-        recordRuntime = statePorts.runtimeRecorder,
     )
 
 context(
-    statePorts: ScrapingStatePorts,
-    executionPorts: ScrapingExecutionPorts,
-    engineObserver: ScrapingEngineObserver
+    ports: ScrapingWorkerPorts,
+    harvestCatalog: SearchCatalogHarvester,
+    convertUrls: ScopedUrlToScrapedItemConverter,
+    storeBooks: CollectedBookStorer
 )
 private fun CoroutineScope.harvestAndProcessQueue(session: WebScrape, workerId: String) {
     val workerJob = coroutineContext[Job]
@@ -157,8 +170,9 @@ private fun CoroutineScope.harvestAndProcessQueue(session: WebScrape, workerId: 
  * loop only claims `PENDING` items. The resuming worker owns the lease at this point, so it is safe to return
  * them to the queue before processing continues.
  */
-private suspend fun returnInFlightItemsToQueue(sessionId: String, statePorts: ScrapingStatePorts) {
-    val reverted = statePorts.queueRepository.revertProcessingItems(sessionId)
+context(queue: ProcessingItemsReverter)
+private suspend fun returnInFlightItemsToQueue(sessionId: String) {
+    val reverted = queue.revertProcessingItems(sessionId)
     if (reverted > 0) {
         logger.i { "Returned $reverted in-flight item(s) to PENDING for resumed session $sessionId" }
     }

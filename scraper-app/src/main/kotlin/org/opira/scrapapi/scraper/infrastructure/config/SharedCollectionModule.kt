@@ -64,7 +64,7 @@ fun DependencyRegistry.sharedCollectionModule() {
     }
 
     provide<OpenTelemetryScrapingObserver> {
-        OpenTelemetryScrapingObserver(sessionRepository = resolve())
+        OpenTelemetryScrapingObserver(sessions = resolve<CollectionSessionRepository>())
     }
 
     provide<ScrapingEngineObserver> {

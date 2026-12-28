@@ -10,11 +10,7 @@ import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetc
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
@@ -50,24 +46,11 @@ private val ALWAYS_LEASED = object : ActiveSessionLeaseRepository {
     override suspend fun revokeLease(sessionId: String) {}
 }
 
-private fun scrapingStatePorts(repo: FakeCollectionSessionRepository): ScrapingStatePorts = object : ScrapingStatePorts {
-    override val sessionRepository = repo
-    override val queueRepository = repo
-    override val leaseManager = ALWAYS_LEASED
-}
+private fun scrapingPorts(repo: FakeCollectionSessionRepository) = ScrapingEnginePorts(repo, ALWAYS_LEASED, NO_OP_OBSERVER)
 
-private fun scrapingExecutionPorts(
-    converter: ScopedUrlToScrapedItemConverter,
-    bookStorer: CollectedBookStorer = CollectedBookStorer { books ->
-        StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size))
-    },
-): ScrapingExecutionPorts =
-    object : ScrapingExecutionPorts {
-        override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
-        override val converter = converter
-        override val bookStorer = bookStorer
-        override val failureHandler = HarvestingFailureHandler { _, _ -> }
-    }
+private val storeEveryBook = CollectedBookStorer { books ->
+    StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size))
+}
 
 private fun collectedBook(url: String) = CollectedBook(BookInfo.ScrapedBookInfo(id = url, title = "Book"))
 
@@ -111,9 +94,11 @@ class InFlightItemRecoveryTest : BehaviorSpec({
         When("the session is resumed") {
             resumeStatefulScraping(
                 session.id,
-                statePorts = scrapingStatePorts(repo),
-                executionPorts = scrapingExecutionPorts(converter),
-                engineObserver = NO_OP_OBSERVER,
+                ports = scrapingPorts(repo),
+                harvestCatalog = NOTHING_TO_HARVEST,
+                convertUrls = converter,
+                storeBooks = storeEveryBook,
+                recordRuntime = RUNTIME_NOT_RECORDED,
             )
 
             Then("the in-flight items are scraped again instead of being skipped forever") {
@@ -151,9 +136,9 @@ class InFlightItemRecoveryTest : BehaviorSpec({
                 processScrapingQueue(
                     sessionId = session.id,
                     workerId = "worker",
-                    statePorts = scrapingStatePorts(repo),
-                    executionPorts = scrapingExecutionPorts(cancellingConverter),
-                    engineObserver = NO_OP_OBSERVER,
+                    ports = scrapingPorts(repo),
+                    convertUrls = cancellingConverter,
+                    storeBooks = storeEveryBook,
                 )
             }
 
@@ -196,9 +181,9 @@ class InFlightItemRecoveryTest : BehaviorSpec({
                 processScrapingQueue(
                     sessionId = session.id,
                     workerId = "worker",
-                    statePorts = scrapingStatePorts(repo),
-                    executionPorts = scrapingExecutionPorts(stoppingConverter, recordingStorer),
-                    engineObserver = NO_OP_OBSERVER,
+                    ports = scrapingPorts(repo),
+                    convertUrls = stoppingConverter,
+                    storeBooks = recordingStorer,
                 )
             }
             val storedBeforeResume = stored.toList()
@@ -206,9 +191,11 @@ class InFlightItemRecoveryTest : BehaviorSpec({
             repo.updateSessionStatus(session.id, CollectionSessionStatus.PAUSED)
             resumeStatefulScraping(
                 session.id,
-                statePorts = scrapingStatePorts(repo),
-                executionPorts = scrapingExecutionPorts(workingConverter, recordingStorer),
-                engineObserver = NO_OP_OBSERVER,
+                ports = scrapingPorts(repo),
+                harvestCatalog = NOTHING_TO_HARVEST,
+                convertUrls = workingConverter,
+                storeBooks = recordingStorer,
+                recordRuntime = RUNTIME_NOT_RECORDED,
             )
 
             Then("the two scraped books are not marked done before they are stored, so a crash then loses neither") {
