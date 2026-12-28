@@ -23,7 +23,7 @@ private val UNTRUSTED_TAG = Regex("""</?\s*untrusted_metadata\s*>""", RegexOptio
 /**
  * The line Koog writes when OpenRouter answers 200 with an `error` object in the body (a failure of the provider
  * behind OpenRouter): `OpenRouter API error: <message> (type: <type>) (code: <code>)`, type and code optional.
- * Koog keeps that code only in this text (`OpenRouterLLMClient.processProviderChatResponse`, Koog 1.4.0), so it is
+ * Koog keeps that code only in this text (`OpenRouterLLMClient.processProviderChatResponse`, Koog 1.5.0), so it is
  * read from here. `KoogBookErrorFixerHttpTest` pins the format against the real client, so a change in Koog fails a
  * test instead of quietly turning a rate limit back into a 500.
  */
