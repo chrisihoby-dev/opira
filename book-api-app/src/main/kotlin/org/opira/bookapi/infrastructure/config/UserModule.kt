@@ -44,7 +44,6 @@ import org.opira.user.application.ports.outbound.auth.SignupHandler
 import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
 import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
 import org.opira.user.application.ports.outbound.auth.UserSaver
-import org.opira.user.application.ports.outbound.auth.UserStoragePorts
 import org.opira.user.application.ports.outbound.auth.UserUniquenessPorts
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
 import org.opira.user.application.ports.outbound.notification.FetchUserNotificationsPort
@@ -174,9 +173,6 @@ fun DependencyRegistry.userModule(
             override val emailChecker = mongoBackedEmailChecker(userFinder)
             override val usernameChecker = mongoBackedUsernameChecker(userFinder)
         }
-        val storagePorts = object : UserStoragePorts {
-            override val saver = UserSaver(mongoUserCommandRepository::saveUser)
-        }
         val authPorts = object : AuthRegistrationPorts {
             override val handler = signupHandler ?: defaultSignupHandler
             override val canceler = defaultSignupCanceler
@@ -186,7 +182,7 @@ fun DependencyRegistry.userModule(
             when (command) {
                 is StandardSignupCommand -> standardSignUp(
                     uniqueness = uniquenessPorts,
-                    storage = storagePorts,
+                    saveUser = UserSaver(mongoUserCommandRepository::saveUser),
                     auth = authPorts,
                     command = command
                 )

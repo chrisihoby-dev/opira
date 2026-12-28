@@ -74,10 +74,6 @@ interface UserUniquenessPorts {
     val usernameChecker: UsernameUniquenessChecker
 }
 
-interface UserStoragePorts {
-    val saver: UserSaver
-}
-
 interface AuthRegistrationPorts {
     val handler: SignupHandler
     val canceler: SignupCanceler
