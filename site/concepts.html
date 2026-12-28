@@ -102,7 +102,7 @@
       <p>A use case with rules is a top-level <code>suspend</code> function that declares the ports it needs as <code>context(...)</code> parameters (thin ones stay classes; see <a href="idea.html#pragmatic">Pragmatic choices</a>). A dependency injection container builds the adapters and manages their lifecycle. The wiring, in the module files, binds their methods to the ports and passes these to the function as named arguments.</p>
       <pre><code><span class="t-k">context</span>(
     uniqueness: <span class="t-t">UserUniquenessPorts</span>,
-    storage: <span class="t-t">UserStoragePorts</span>,
+    saveUser: <span class="t-t">UserSaver</span>,
     auth: <span class="t-t">AuthRegistrationPorts</span>
 )
 <span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">standardSignUp</span>(
@@ -113,7 +113,7 @@
         <div class="phase">
           <div class="phase-label">
             <p class="phase-name">Once</p>
-            <p>When the application starts, the container builds the adapters. The wiring binds their methods to ports, in three groups.</p>
+            <p>When the application starts, the container builds the adapters. The wiring binds their methods to five ports, four of them in two groups.</p>
           </div>
           <ul class="phase-columns">
             <li>
@@ -122,7 +122,7 @@
             </li>
             <li>
               <p class="box adapter"><span class="tag adapter">Adapter</span> <svg viewBox="9 8 28 30" aria-hidden="true"><path d="M13 15c0-5 20-5 20 0v16c0 5-20 5-20 0zM13 15c0 5 20 5 20 0M13 23c0 5 20 5 20 0"/></svg> <code>MongoUser<wbr>Command<wbr>Repository</code></p>
-              <p class="box port"><span class="tag port">Ports</span> <code class="group">UserStorage<wbr>Ports</code> <code>UserSaver</code></p>
+              <p class="box port"><span class="tag port">Port</span> <code>UserSaver</code></p>
             </li>
             <li>
               <p class="box adapter"><span class="tag adapter">Adapter</span> <svg viewBox="9 8 28 30" aria-hidden="true"><path d="M18 17a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM24 23h11v5M30 23v4"/></svg> <code>SupabaseAuth<wbr>Repository</code></p>
@@ -133,13 +133,13 @@
         <div class="phase">
           <div class="phase-label">
             <p class="phase-name">On every call</p>
-            <p><code>UserSignupUseCase</code> passes the command and the three groups to the function, which lists the groups in <code>context(...)</code>.</p>
+            <p><code>UserSignupUseCase</code> passes the command, the two groups and <code>UserSaver</code> to the function, which lists the groups and that port in <code>context(...)</code>.</p>
           </div>
           <div class="call">
             <p class="call-name"><span class="tag domain">Domain</span> <code>standardSignUp</code></p>
             <ul class="phase-columns">
               <li><code>uniqueness</code> checks the email and the username</li>
-              <li><code>storage</code> stores the user</li>
+              <li><code>saveUser</code> stores the user</li>
               <li><code>auth</code> creates the account, and deletes it if storing fails</li>
             </ul>
             <p class="call-ends"><span><b>In</b> <code>StandardSignup<wbr>Command</code></span> <span><b>Out</b> <code>SignupSuccess</code> or <code>SignupError</code></span></p>
@@ -174,7 +174,7 @@
         <section class="card neutral" aria-label="Drawbacks">
           <h3>Drawbacks</h3>
           <ul>
-            <li>The price of that transparency: when a function deep in a flow needs a new port, every function above it in the domain adds it to its <code>context(...)</code> list, even one that only passes it on. When Opira added an observer to the API flow, five functions declared it and two of them only passed it on. Grouping the ports ended that: adding a port to a group changes no function signature (see <a href="idea.html#pragmatic">Pragmatic choices</a>).</li>
+            <li>The price of that transparency: when a function deep in a flow needs a new port, every function above it in the domain adds it to its <code>context(...)</code> list, even one that only passes it on. When Opira added an observer to the API flow, five functions declared it and two of them only passed it on. Groups keep that price low: the new port goes into one group, and the larger groups built on it get it too, so the functions above keep their signatures (see <a href="idea.html#pragmatic">Pragmatic choices</a>).</li>
           </ul>
         </section>
       </div>
@@ -193,7 +193,7 @@
     <span class="t-k">when</span> (command) {
         <span class="t-k">is</span> <span class="t-t">StandardSignupCommand</span> -> standardSignUp(
             uniqueness = uniquenessPorts,
-            storage = storagePorts,
+            saveUser = <span class="t-t">UserSaver</span>(mongoUserCommandRepository::saveUser),
             auth = authPorts,
             command = command
         )
@@ -232,7 +232,7 @@ ensureOrAccumulate(
 )</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/domain/model/book/entity/BookEntity.kt"><code>BookEntity.kt</code></a></p>
       <p><strong>Steps that are undone together.</strong> A signup creates the account on the auth server, then stores the user. If storing fails, the account must not stay behind. Arrow&rsquo;s <code>saga</code> keeps each step next to the action that undoes it, and <code>transact</code> runs the undo actions of the steps already done when a later one fails. A refused save is raised, like a validation error, not thrown: the raise runs the undo actions on its way to the caller. The profile update works the same way: if the push to the auth server fails, the stored user is put back.</p>
-      <pre><code><span class="t-k">context</span>(_: <span class="t-t">Raise</span>&lt;<span class="t-t">RegistrationError</span>&gt;, storage: <span class="t-t">UserStoragePorts</span>, auth: <span class="t-t">AuthRegistrationPorts</span>)
+      <pre><code><span class="t-k">context</span>(_: <span class="t-t">Raise</span>&lt;<span class="t-t">RegistrationError</span>&gt;, saveUser: <span class="t-t">UserSaver</span>, auth: <span class="t-t">AuthRegistrationPorts</span>)
 <span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">handleUserRegistration</span>(
     user: <span class="t-t">UserEntity</span>,
     password: <span class="t-t">String</span>?,
@@ -245,7 +245,7 @@ ensureOrAccumulate(
     }) { <span class="t-k">if</span> (it <span class="t-k">is</span> <span class="t-t">SignupSuccess</span>) auth.canceler(it.userId) }
     <span class="t-k">if</span> (signupResponse <span class="t-k">is</span> <span class="t-t">SignupSuccess</span>) {
         saga({
-            <span class="t-k">val</span> result = storage.saver(
+            <span class="t-k">val</span> result = saveUser(
                 user.copy(<span class="t-c">...</span>)
             )
             <span class="t-k">if</span> (result <span class="t-k">is</span> <span class="t-t">RegistrationError</span>) raise(result)
@@ -316,7 +316,7 @@ ensureOrAccumulate(
             <tr role="row"><td role="cell" data-label="Tool">A single-method port</td><td role="cell" data-label="When it fits">A business capability you may want to replace or fake: book sources, storage, the auth server, notifications</td><td role="cell" data-label="In Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/ports/outbound/auth/UserPorts.kt"><code>UserSaver</code></a> is a method of a Mongo repository in the app, and a lambda in the tests</td></tr>
             <tr role="row"><td role="cell" data-label="Tool">A port with several methods</td><td role="cell" data-label="When it fits">Its operations always travel together</td><td role="cell" data-label="In Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/ports/outbound/notification/UserPresenceTracker.kt"><code>UserPresenceTracker</code></a> records that a user&rsquo;s connection opened, is still alive, then closed</td></tr>
             <tr role="row"><td role="cell" data-label="Tool">A group of single-method ports</td><td role="cell" data-label="When it fits">A flow needs several ports at once, and each can still be declared alone</td><td role="cell" data-label="In Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/user-core-domain/src/commonMain/kotlin/org/opira/user/application/ports/outbound/auth/UserPorts.kt"><code>UserUniquenessPorts</code></a> gives signup the email and username checks; the profile update declares the two separately</td></tr>
-            <tr role="row"><td role="cell" data-label="Tool">A port that inherits single-method ports</td><td role="cell" data-label="When it fits">Operations on the same thing: one flow needs them all, a single step needs one</td><td role="cell" data-label="In Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/ports/outbound/collection/session/ActiveSessionLeaseRepository.kt"><code>ActiveSessionLeaseManager</code></a> lets a worker take, renew and release its lease; the step that renews it declares only <code>SessionLeaseRenewer</code></td></tr>
+            <tr role="row"><td role="cell" data-label="Tool">A group that inherits its ports</td><td role="cell" data-label="When it fits">The ports have named functions, and each step of a flow needs some of them</td><td role="cell" data-label="In Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/ports/outbound/collection/api/ApiIntegrationEnginePorts.kt"><code>ApiQueuePorts</code></a> holds the 14 ports for working through a session&rsquo;s queue; the step that ends the session declares five of them</td></tr>
             <tr role="row"><td role="cell" data-label="Tool">The dependency injection container</td><td role="cell" data-label="When it fits">An object is built once, shared, and closed when the application stops</td><td role="cell" data-label="In Opira">The catalog lookups share one HTTP client, closed on shutdown (<a href="https://github.com/chrisihoby-dev/opira/blob/main/book-api-app/src/main/kotlin/org/opira/bookapi/infrastructure/config/BookModule.kt"><code>BookModule.kt</code></a>)</td></tr>
             <tr role="row"><td role="cell" data-label="Tool"><code>expect</code>/<code>actual</code></td><td role="cell" data-label="When it fits">Platforms differ at a low level: the HTTP engine, or saving a file on a phone</td><td role="cell" data-label="In Opira"><a href="https://github.com/chrisihoby-dev/opira/blob/main/shared/src/commonMain/kotlin/org/opira/common/module/CommonModule.kt"><code>provideHttpEngine</code></a> picks the Darwin engine on iOS, and CIO on Android and the JVM</td></tr>
             <tr role="row"><td role="cell" data-label="Tool">Typed errors</td><td role="cell" data-label="When it fits">A check can fail, and the caller needs the reasons</td><td role="cell" data-label="In Opira">Validating a collected book returns every problem found, not only the first (<a href="#errors">concept&nbsp;4</a>)</td></tr>
@@ -358,7 +358,7 @@ ensureOrAccumulate(
 
     <section class="concept" aria-labelledby="rules">
       <h2 id="rules"><span class="number">8.</span> Rules that fail the build</h2>
-      <p>A convention helps only if a change can&rsquo;t ignore it. Opira turns the ones that matter into tests: 17 Konsist rules check the architecture as part of the build, and Detekt checks the code itself.</p>
+      <p>A convention helps only if a change can&rsquo;t ignore it. Opira turns the ones that matter into tests: 18 Konsist rules check the architecture as part of the build, and Detekt checks the code itself.</p>
       <pre><code><span class="t-k">val</span> forbiddenPrefixes = listOf(
     <span class="t-s">"io.ktor"</span>,
     <span class="t-s">"com.mongodb"</span>,
@@ -373,7 +373,7 @@ domainScope
     .assertFalse { file -&gt; file.hasImport { <span class="t-k">import</span> -&gt; forbiddenPrefixes.any { <span class="t-k">import</span>.name.startsWith(it) } } }</code></pre>
       <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/architecture-check/src/test/kotlin/org/opira/architecture/HexagonalArchitectureTest.kt"><code>HexagonalArchitectureTest.kt</code></a> (shortened; <a href="try-it.html#break">exercise 3</a> shows it at work)</p>
       <ul>
-        <li><strong>Konsist</strong> checks that layers point inward, with every file of the two services in a layer, that the domain modules import no framework or SDK, that inbound and outbound adapters never import each other, that the scraper&rsquo;s ports are <code>fun interface</code>s, that no import is unused, and that no function takes two context parameters of one type.</li>
+        <li><strong>Konsist</strong> checks that layers point inward, with every file of the two services in a layer, that the domain modules import no framework or SDK, that inbound and outbound adapters never import each other, that the scraper&rsquo;s ports are <code>fun interface</code>s, that no import is unused, that no function takes two context parameters of one type, and that a domain function receives only the ports it needs.</li>
         <li><strong>Detekt</strong> runs its default rules with Opira&rsquo;s changes (<a href="https://github.com/chrisihoby-dev/opira/blob/main/config/detekt/detekt.yml"><code>config/<wbr>detekt/<wbr>detekt.yml</code></a>), on production and test code; any finding fails the build.</li>
       </ul>
       <div class="cards two">
@@ -381,14 +381,14 @@ domainScope
           <h3>Advantages</h3>
           <ul>
             <li>A rule can&rsquo;t be missed: the build fails, naming the rule and the file (<a href="try-it.html#break">exercise 3</a>).</li>
-            <li>Rules come from real gaps: the adapter boundary after 16 imports nobody caught (<a href="evidence.html#unchecked">Evidence 5</a>), and the same-typed ports after a swap passed every test (<a href="evidence.html#swapped">Evidence 7</a>).</li>
+            <li>Rules come from real gaps: the adapter boundary after 16 imports nobody caught (<a href="evidence.html#unchecked">Evidence 5</a>), the same-typed ports after a swap passed every test (<a href="evidence.html#swapped">Evidence 7</a>), and the unneeded ports after 33 domain functions received more than they needed.</li>
           </ul>
         </section>
         <section class="card neutral" aria-label="Drawbacks">
           <h3>Drawbacks</h3>
           <ul>
-            <li>A rule checks only what someone thought of. Both rules above were written after the mistake.</li>
-            <li>Konsist reads source files, not compiled code, so Gradle must be told which sources it reads, or the rules don&rsquo;t run again after a change.</li>
+            <li>A rule checks only what someone thought of. All three rules above were written after the mistake.</li>
+            <li>Konsist reads source files, not compiled code, so Gradle must be told which sources it reads, or the rules don&rsquo;t run again after a change. The rule on unneeded ports follows calls by name, so it has a test of its own.</li>
             <li>A rule can stop working without failing: until Konsist 1.0, Opira&rsquo;s layer rules did not enforce which layers each may use, and still passed (<a href="evidence.html#could-not-fail">Evidence 8</a>).</li>
           </ul>
         </section>

@@ -10,7 +10,7 @@
   <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/worth-it.html">
   <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/worth-it.html">
   <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/worth-it.html">
-  <meta name="translation-of" content="2ba212389a84">
+  <meta name="translation-of" content="9774bc7a4988">
   <meta property="og:site_name" content="Opira">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
@@ -82,10 +82,10 @@
     <h2 id="llm"><span class="number">3.</span> Pourquoi ce style se prête au travail avec un LLM</h2>
     <p>Parmi les <a href="index.html#before-code">trois principes de la page d&rsquo;accueil</a>, le premier, savoir ce que le code doit faire, ne peut venir que d&rsquo;une personne. Les deux autres, une fois en place, fixent le cadre dans lequel travaille l&rsquo;assistant. Pour modifier du code, il doit savoir quoi lire, ce qui lui est interdit et, sans attendre, si son changement fonctionne. Chaque concept de ce site répond à l&rsquo;un de ces besoins.</p>
     <ol>
-      <li><strong>La signature indique ce qu&rsquo;il faut lire.</strong> Un cas d&rsquo;usage déclare dans <code>context(...)</code> tous les ports qu&rsquo;il utilise&nbsp;; s&rsquo;il en utilise peu, il en déclare peu (<a href="concepts.html#context">Concepts 2</a>). Dans Opira, l&rsquo;inscription par SSO ne déclare qu&rsquo;un port, celui qui enregistre l&rsquo;utilisateur&nbsp;: elle ne peut donc pas appeler le serveur d&rsquo;authentification. L&rsquo;assistant à qui on demande de la modifier voit d&rsquo;un coup d&rsquo;œil tout ce dont elle dépend, sans ouvrir les classes qui se trouvent derrière ce port.
+      <li><strong>La signature indique ce qu&rsquo;il faut lire.</strong> Un cas d&rsquo;usage déclare dans <code>context(...)</code> tous les ports qu&rsquo;il utilise&nbsp;; s&rsquo;il en utilise peu, il en déclare peu (<a href="concepts.html#context">Concepts 2</a>). S&rsquo;il reçoit un port dont il n&rsquo;a pas besoin, une règle Konsist fait échouer le build. Dans Opira, l&rsquo;inscription par SSO ne déclare qu&rsquo;un port, celui qui enregistre l&rsquo;utilisateur&nbsp;: elle ne peut donc pas appeler le serveur d&rsquo;authentification. L&rsquo;assistant à qui on demande de la modifier voit d&rsquo;un coup d&rsquo;œil tout ce dont elle dépend, sans ouvrir les classes qui se trouvent derrière ce port.
         <pre><code><span class="t-k">context</span>(
     uniqueness: <span class="t-t">UserUniquenessPorts</span>,
-    storage: <span class="t-t">UserStoragePorts</span>,
+    saveUser: <span class="t-t">UserSaver</span>,
     auth: <span class="t-t">AuthRegistrationPorts</span>
 )
 <span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">standardSignUp</span>(

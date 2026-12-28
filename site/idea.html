@@ -130,7 +130,7 @@
       <li>
         <div class="step-body">
           <span class="step-title"><span class="tag port">Port</span>Start</span>
-          <p><code>StartCollectionUseCase</code> is a one-function port. Its implementation creates the session through the <code>CollectionSessionRepository</code> port (Postgres behind it), launches the work in the background and returns the session id at once.</p>
+          <p><code>StartCollectionUseCase</code> is a one-function port. Its implementation stores the new session in Postgres, launches the work in the background and returns the session id at once.</p>
           <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/infrastructure/config/SharedCollectionModule.kt"><code>SharedCollectionModule.kt</code></a></p>
         </div>
       </li>
@@ -172,9 +172,10 @@
 
     <p>The engine&rsquo;s signature (its body is shortened here):</p>
     <pre><code><span class="t-k">context</span>(
-    statePorts: <span class="t-t">ApiIntegrationStatePorts</span>,
-    executionPorts: <span class="t-t">ApiIntegrationExecutionPorts</span>,
-    engineObserver: <span class="t-t">ApiIntegrationEngineObserver</span>
+    ports: <span class="t-t">ApiStartPorts</span>,
+    fetchPage: <span class="t-t">ApiBooksPageFetcher</span>,
+    storeBooks: <span class="t-t">CollectedBookStorer</span>,
+    recordRuntime: <span class="t-t">SessionRuntimeRecorder</span>
 )
 <span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">startStatefulApiIntegration</span>(session: <span class="t-t">ApiCollection</span>) { <span class="t-c">...</span> }</code></pre>
     <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/StatefulApiIntegrationEngine.kt"><code>StatefulApiIntegrationEngine.kt</code></a></p>
@@ -195,7 +196,7 @@
           <tr role="row"><td role="cell" data-label="Part">One <code>fun interface</code> per role</td><td role="cell" data-label="What no longer compiles or builds">A port bound where another is expected</td><td role="cell" data-label="Seen in Opira">The store and the auth push, swappable until each got its own type (<a href="evidence.html#swapped">Evidence 7</a>)</td></tr>
           <tr role="row"><td role="cell" data-label="Part">Sealed commands and responses</td><td role="cell" data-label="What no longer compiles or builds">A command or an outcome nobody handles</td><td role="cell" data-label="Seen in Opira">A new update outcome stops the compile at the book API route and at the mobile edit-profile screen (<a href="concepts.html#commands">Concepts 3</a>)</td></tr>
           <tr role="row"><td role="cell" data-label="Part">Typed errors with <code>Raise</code></td><td role="cell" data-label="What no longer compiles or builds">Calling a function that can fail without handling its errors or declaring them</td><td role="cell" data-label="Seen in Opira">A book with three problems reports all three (<a href="concepts.html#errors">Concepts 4</a>). Not caught: a <code>throw</code> inside such a function, since nothing in its type says it throws</td></tr>
-          <tr role="row"><td role="cell" data-label="Part">Konsist and Detekt</td><td role="cell" data-label="What no longer compiles or builds">A boundary crossed, two ports of one type, an unused import, Detekt&rsquo;s findings</td><td role="cell" data-label="Seen in Opira">17 Konsist rules (<a href="concepts.html#rules">Concepts 8</a>)</td></tr>
+          <tr role="row"><td role="cell" data-label="Part">Konsist and Detekt</td><td role="cell" data-label="What no longer compiles or builds">A boundary crossed, two ports of one type, a port nobody needs, an unused import, Detekt&rsquo;s findings</td><td role="cell" data-label="Seen in Opira">18 Konsist rules (<a href="concepts.html#rules">Concepts 8</a>)</td></tr>
         </tbody>
       </table>
     </div>
@@ -205,7 +206,7 @@
     <div class="cards">
       <section class="card neutral" aria-label="Pragmatic choices">
         <ul>
-          <li><strong>Ports are grouped to keep signatures short.</strong> Almost every port has one function, but a use case that needs many of them receives them in groups (<code>ApiIntegrationStatePorts</code>, <code>ApiIntegrationExecutionPorts</code>), when that use case always needs them together. The trade-off: a group can give a use case more than it uses. The session repository in the engine&rsquo;s group bundles ten small ports, and the API flow uses seven of them.</li>
+          <li><strong>Ports are grouped only when necessary.</strong> Almost every port has one function, and a small step lists the few it calls. A group exists only when a function needs more than five ports, or when several functions need the same ones. Starting an API session needs 21, so it receives 18 of them as one group, <code>ApiStartPorts</code>, built on the smaller groups of the steps it runs. A group holds exactly what the function receiving it needs, for itself and for what it calls: a Konsist rule fails the build when it holds more (<a href="concepts.html#rules">Concepts 8</a>).</li>
           <li><strong>A small use case lives in the wiring.</strong> Starting a session only creates it and launches the work, so it is a short lambda in the DI module rather than a domain function. There are no rules in it to test on their own.</li>
           <li><strong>Thin use cases stay classes.</strong> When a use case is only an entry point over one port, with no rules and no chain of calls, it is a class that receives the port in its constructor. User search offers five lookups over the same <code>UserFinder</code>, so the dependency is declared once rather than five times. Context parameters are kept for use cases with rules and a flow, where seeing each step&rsquo;s ports pays off.</li>
           <li><strong>A few rules stay at the edges.</strong> Who may see a profile or a collection session is decided in the web layer, which knows the signed-in user. Three others are carried out by the database in one step: for example, collecting a book again never erases a known value, even when two workers save it at once. Their ports say what any adapter must guarantee.</li>
