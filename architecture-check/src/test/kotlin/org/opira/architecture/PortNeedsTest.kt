@@ -7,16 +7,10 @@ import org.junit.jupiter.api.Test
 class PortNeedsTest {
 
     /**
-     * Known cases, fixed step by step: the two collection engines. Remove a function from this list with the change
+     * Known cases, fixed step by step: the scraping engine. Remove a function from this list with the change
      * that fixes it.
      */
     private val stillToFix = setOf(
-        "ApiIntegrationQueueProcessor.processApiIntegrationQueue", "ApiIntegrationQueueProcessor.processNextApiBatch",
-        "ApiIntegrationQueueProcessor.completeSession", "ApiIntegrationQueueProcessor.pauseIfStillPausable",
-        "ApiIntegrationQueueProcessor.executeApiBatchIntegration", "ApiIntegrationQueueProcessor.queueNextPagesAndMark",
-        "ApiIntegrationQueueProcessor.fetchSinglePage",
-        "StatefulApiIntegrationEngine.startStatefulApiIntegration", "StatefulApiIntegrationEngine.resumeStatefulApiIntegration",
-        "StatefulApiIntegrationEngine.takeUpPausedSession", "StatefulApiIntegrationEngine.runApiWorker",
         "ScrapingHarvester.executeHarvesting",
         "ScrapingQueueProcessor.processScrapingQueue", "ScrapingQueueProcessor.processNextBatch",
         "ScrapingQueueProcessor.handleEmptyQueue", "ScrapingQueueProcessor.handleBatchScraping",
@@ -25,7 +19,6 @@ class PortNeedsTest {
         "StatefulScrapingEngine.startStatefulScraping", "StatefulScrapingEngine.resumeStatefulScraping",
         "StatefulScrapingEngine.takeUpPausedSession", "StatefulScrapingEngine.runScrapingWorker",
         "StatefulScrapingEngine.harvestAndProcessQueue", "StatefulScrapingEngine.returnInFlightItemsToQueue",
-        "SessionWorker.runLeasedSession",
     )
 
     @Test

@@ -6,8 +6,6 @@ import io.kotest.matchers.shouldBe
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
@@ -137,15 +135,6 @@ private suspend fun runEmptyApiQueue(pauses: Boolean): QueueOutcome {
         override suspend fun onSessionFailed(sessionId: String, error: String) {}
         override suspend fun onSessionPaused(sessionId: String) {}
     }
-    val ports = object : ApiIntegrationExecutionPorts {
-        override val fetcher = ApiBooksPageFetcher { ApiFetchResult.Success(emptyList()) }
-        override val storer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
-    }
-    val state = object : ApiIntegrationStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = alwaysLeased
-    }
 
     val sessionId = repo.createSession(
         CollectionTarget.ApiCollection.SimpleIndexedQuery(
@@ -158,7 +147,13 @@ private suspend fun runEmptyApiQueue(pauses: Boolean): QueueOutcome {
     ).id
     repo.updateSessionStatus(sessionId, IN_PROGRESS)
 
-    processApiIntegrationQueue(sessionId = sessionId, workerId = "worker", statePorts = state, executionPorts = ports, engineObserver = observer)
+    processApiIntegrationQueue(
+        sessionId = sessionId,
+        workerId = "worker",
+        ports = ApiEnginePorts(repo, alwaysLeased, observer),
+        fetchPage = ApiBooksPageFetcher { ApiFetchResult.Success(emptyList()) },
+        storeBooks = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) },
+    )
 
     val after = repo.getSession(sessionId)!!
     return QueueOutcome(after.status, after.endedAt != null, completedEvents, emptyList(), emptySet())

@@ -1,9 +1,17 @@
 package org.opira.book.application.usecase.collection.api
 
 import co.touchlab.kermit.Logger
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
+import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
+import org.opira.book.application.ports.outbound.collection.api.ApiQueuePorts
+import org.opira.book.application.ports.outbound.collection.api.ApiResumePorts
+import org.opira.book.application.ports.outbound.collection.api.ApiStartPorts
+import org.opira.book.application.ports.outbound.collection.observer.SessionStartedObserver
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionProvider
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionStatusCasUpdater
+import org.opira.book.application.ports.outbound.collection.session.ProcessingItemsReverter
+import org.opira.book.application.ports.outbound.collection.session.SessionLeaseReleaser
+import org.opira.book.application.ports.outbound.collection.session.SessionRuntimeRecorder
+import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.usecase.collection.session.acquirePausedSession
 import org.opira.book.application.usecase.collection.session.acquireSession
 import org.opira.book.application.usecase.collection.session.newWorkerId
@@ -27,23 +35,24 @@ private const val MIN_CONCURRENCY = 1
  * @param session The API collection session configuration and query details.
  */
 context(
-    statePorts: ApiIntegrationStatePorts,
-    executionPorts: ApiIntegrationExecutionPorts,
-    engineObserver: ApiIntegrationEngineObserver
+    ports: ApiStartPorts,
+    fetchPage: ApiBooksPageFetcher,
+    storeBooks: CollectedBookStorer,
+    recordRuntime: SessionRuntimeRecorder
 )
 suspend fun startStatefulApiIntegration(session: ApiCollection) {
     val workerId = newWorkerId()
-    if (!acquireSession(session.id, workerId, leases = statePorts.leaseManager)) {
+    if (!acquireSession(session.id, workerId)) {
         logger.w { "Failed to acquire lease for API session ${session.id}. Another worker may be processing it." }
         return
     }
 
     logger.i { "Starting stateful API integration session: ${session.id} on $workerId" }
-    engineObserver.onSessionStarted(session.id, session::class.simpleName ?: "Unknown")
+    ports.onSessionStarted(session.id, session::class.simpleName ?: "Unknown")
 
     runApiWorker(session.id, workerId) {
-        statePorts.sessionRepository.updateSessionStatus(session.id, IN_PROGRESS)
-        statePorts.queueRepository.insertQueuedItems(firstPages(session))
+        ports.updateSessionStatus(session.id, IN_PROGRESS)
+        ports.insertQueuedItems(firstPages(session))
         session
     }
 }
@@ -69,14 +78,14 @@ private fun firstPages(session: ApiCollection): List<ApiPage> =
  * @param sessionId The identifier of the API collection session to resume.
  */
 context(
-    statePorts: ApiIntegrationStatePorts,
-    executionPorts: ApiIntegrationExecutionPorts,
-    engineObserver: ApiIntegrationEngineObserver
+    ports: ApiResumePorts,
+    fetchPage: ApiBooksPageFetcher,
+    storeBooks: CollectedBookStorer,
+    recordRuntime: SessionRuntimeRecorder
 )
 suspend fun resumeStatefulApiIntegration(sessionId: String) {
     val workerId = newWorkerId()
-    val sessions = statePorts.sessionRepository
-    if (!acquirePausedSession(sessionId, workerId, sessions = sessions, leases = statePorts.leaseManager, pauser = sessions)) return
+    if (!acquirePausedSession(sessionId, workerId)) return
 
     runApiWorker(sessionId, workerId) { takeUpPausedSession(sessionId, workerId) }
 }
@@ -87,32 +96,36 @@ suspend fun resumeStatefulApiIntegration(sessionId: String) {
  * @return the session to run, or `null` if it is no longer paused.
  */
 context(
-    statePorts: ApiIntegrationStatePorts,
-    engineObserver: ApiIntegrationEngineObserver
+    sessions: CollectionSessionProvider,
+    status: CollectionSessionStatusCasUpdater,
+    queue: ProcessingItemsReverter,
+    observer: SessionStartedObserver
 )
 private suspend fun takeUpPausedSession(sessionId: String, workerId: String): ApiCollection? {
-    val session = statePorts.sessionRepository.getSession(sessionId)
+    val session = sessions.getSession(sessionId)
     if (session !is ApiCollection ||
-        !statePorts.sessionRepository.compareAndSetStatus(sessionId, expected = PAUSED, newStatus = IN_PROGRESS)
+        !status.compareAndSetStatus(sessionId, expected = PAUSED, newStatus = IN_PROGRESS)
     ) {
         logger.w { "Cannot resume API integration session $sessionId: it is no longer PAUSED, or not an API session." }
         return null
     }
 
     logger.i { "Resuming stateful API integration session: $sessionId on $workerId" }
-    engineObserver.onSessionStarted(sessionId, session::class.simpleName ?: "Unknown")
+    observer.onSessionStarted(sessionId, session::class.simpleName ?: "Unknown")
 
     // In-flight pages left by a stopped worker are never re-claimed unless returned to PENDING first.
-    val reverted = statePorts.queueRepository.revertProcessingItems(sessionId)
+    val reverted = queue.revertProcessingItems(sessionId)
     if (reverted > 0) logger.i { "Returned $reverted in-flight page(s) to PENDING for resumed API session $sessionId" }
     return session
 }
 
 /** Works through the queue, as the only worker of the session. */
 context(
-    statePorts: ApiIntegrationStatePorts,
-    executionPorts: ApiIntegrationExecutionPorts,
-    engineObserver: ApiIntegrationEngineObserver
+    ports: ApiQueuePorts,
+    releaser: SessionLeaseReleaser,
+    fetchPage: ApiBooksPageFetcher,
+    storeBooks: CollectedBookStorer,
+    recordRuntime: SessionRuntimeRecorder
 )
 private suspend fun runApiWorker(sessionId: String, workerId: String, begin: suspend () -> ApiCollection?) =
     runLeasedSession(
@@ -121,7 +134,4 @@ private suspend fun runApiWorker(sessionId: String, workerId: String, begin: sus
         pause = { reason -> pauseIfStillPausable(sessionId, reason) },
         begin = begin,
         work = { session -> processApiIntegrationQueue(session.id, workerId) },
-        sessions = statePorts.sessionRepository,
-        leases = statePorts.leaseManager,
-        recordRuntime = statePorts.runtimeRecorder,
     )

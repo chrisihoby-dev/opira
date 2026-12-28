@@ -6,8 +6,6 @@ import io.kotest.matchers.string.shouldContain
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
@@ -90,21 +88,13 @@ private suspend fun runInto(trouble: Trouble, meanwhile: Meanwhile): AfterTroubl
     repo.updateSessionStatus(sessionId, IN_PROGRESS)
     repo.insertQueuedItems(listOf(ApiPage("page-0", sessionId, 0, PENDING, null)))
 
-    val ports = object : ApiIntegrationExecutionPorts {
-        override val fetcher = ApiBooksPageFetcher {
-            if (trouble == Trouble.PAGE_NOT_FETCHED) {
-                repo.meanwhileHappens()
-                ApiFetchResult.FatalError.GenericError("Gutendex did not answer in time")
-            } else {
-                ApiFetchResult.Success(emptyList())
-            }
+    val fetchPage = ApiBooksPageFetcher {
+        if (trouble == Trouble.PAGE_NOT_FETCHED) {
+            repo.meanwhileHappens()
+            ApiFetchResult.FatalError.GenericError("Gutendex did not answer in time")
+        } else {
+            ApiFetchResult.Success(emptyList())
         }
-        override val storer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
-    }
-    val state = object : ApiIntegrationStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = leased
     }
     val observer = object : ApiIntegrationEngineObserver {
         override suspend fun onSessionStarted(sessionId: String, target: String) {}
@@ -114,7 +104,13 @@ private suspend fun runInto(trouble: Trouble, meanwhile: Meanwhile): AfterTroubl
         override suspend fun onSessionPaused(sessionId: String) { pausedEvents++ }
     }
 
-    processApiIntegrationQueue(sessionId = sessionId, workerId = "worker", statePorts = state, executionPorts = ports, engineObserver = observer)
+    processApiIntegrationQueue(
+        sessionId = sessionId,
+        workerId = "worker",
+        ports = ApiEnginePorts(repo, leased, observer),
+        fetchPage = fetchPage,
+        storeBooks = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) },
+    )
     return AfterTrouble(repo.stored(sessionId), pausedEvents)
 }
 

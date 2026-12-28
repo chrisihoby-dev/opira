@@ -5,8 +5,6 @@ import io.kotest.matchers.shouldBe
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
@@ -59,15 +57,7 @@ private fun scrapingState(
     override val runtimeRecorder = recorder
 }
 
-private fun apiState(
-    repo: FakeCollectionSessionRepository,
-    recorder: SessionRuntimeRecorder,
-): ApiIntegrationStatePorts = object : ApiIntegrationStatePorts {
-    override val sessionRepository = repo
-    override val queueRepository = repo
-    override val leaseManager = leases(granted = true)
-    override val runtimeRecorder = recorder
-}
+private fun apiPorts(repo: FakeCollectionSessionRepository) = ApiEnginePorts(repo, leases(granted = true), runtimeObserver)
 
 private val scrapingExecution = object : ScrapingExecutionPorts {
     override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
@@ -80,10 +70,8 @@ private val scrapingExecution = object : ScrapingExecutionPorts {
     override val failureHandler = HarvestingFailureHandler { _, _ -> }
 }
 
-private val apiExecution = object : ApiIntegrationExecutionPorts {
-    override val fetcher = ApiBooksPageFetcher { ApiFetchResult.Success(emptyList()) }
-    override val storer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
-}
+private val fetchNoBooks = ApiBooksPageFetcher { ApiFetchResult.Success(emptyList()) }
+private val storeNoBooks = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
 
 private fun searchTarget() = CollectionTarget.WebScrape.SearchSession(
     initiatedBy = "admin-123",
@@ -200,9 +188,10 @@ class SessionRuntimeRecordingTest : BehaviorSpec({
         When("the engine starts it") {
             startStatefulApiIntegration(
                 started,
-                statePorts = apiState(repo, runtime),
-                executionPorts = apiExecution,
-                engineObserver = runtimeObserver,
+                ports = apiPorts(repo),
+                fetchPage = fetchNoBooks,
+                storeBooks = storeNoBooks,
+                recordRuntime = runtime,
             )
 
             Then("API sessions record where they run as well") {
@@ -214,9 +203,10 @@ class SessionRuntimeRecordingTest : BehaviorSpec({
             repo.updateSessionStatus(started.id, CollectionSessionStatus.PAUSED)
             resumeStatefulApiIntegration(
                 sessionId = started.id,
-                statePorts = apiState(repo, runtime),
-                executionPorts = apiExecution,
-                engineObserver = runtimeObserver,
+                ports = apiPorts(repo),
+                fetchPage = fetchNoBooks,
+                storeBooks = storeNoBooks,
+                recordRuntime = runtime,
             )
 
             Then("the resume is recorded too") {

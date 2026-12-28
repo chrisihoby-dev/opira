@@ -6,8 +6,6 @@ import io.kotest.matchers.collections.shouldNotBeEmpty
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
@@ -37,19 +35,18 @@ private suspend fun sourcesAskedFor(target: CollectionTarget.ApiCollection): Lis
     val repo = FakeCollectionSessionRepository()
     val session = repo.createSession(target) as CollectionSession.ApiCollection
     val sources = mutableListOf<DataSource>()
-    val statePorts = object : ApiIntegrationStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = ALWAYS_GRANTED
+    val fetchPage = ApiBooksPageFetcher { query ->
+        sources += query.dataSource
+        ApiFetchResult.Success(emptyList())
     }
-    val executionPorts = object : ApiIntegrationExecutionPorts {
-        override val fetcher = ApiBooksPageFetcher { query ->
-            sources += query.dataSource
-            ApiFetchResult.Success(emptyList())
-        }
-        override val storer = CollectedBookStorer { books -> StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size)) }
-    }
-    startStatefulApiIntegration(session, statePorts = statePorts, executionPorts = executionPorts, engineObserver = SILENT_OBSERVER)
+    val storeBooks = CollectedBookStorer { books -> StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size)) }
+    startStatefulApiIntegration(
+        session,
+        ports = ApiEnginePorts(repo, ALWAYS_GRANTED, SILENT_OBSERVER),
+        fetchPage = fetchPage,
+        storeBooks = storeBooks,
+        recordRuntime = RUNTIME_NOT_RECORDED,
+    )
     return sources
 }
 

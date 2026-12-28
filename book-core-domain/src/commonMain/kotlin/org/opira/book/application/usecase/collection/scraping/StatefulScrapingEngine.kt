@@ -136,7 +136,8 @@ private suspend fun runScrapingWorker(sessionId: String, workerId: String, begin
         begin = begin,
         work = { session -> harvestAndProcessQueue(session, workerId) },
         sessions = statePorts.sessionRepository,
-        leases = statePorts.leaseManager,
+        renewer = statePorts.leaseManager,
+        releaser = statePorts.leaseManager,
         recordRuntime = statePorts.runtimeRecorder,
     )
 

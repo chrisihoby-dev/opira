@@ -8,8 +8,6 @@ import kotlinx.coroutines.CancellationException
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
@@ -243,26 +241,18 @@ class InFlightItemRecoveryTest : BehaviorSpec({
         repo.updateSessionStatus(session.id, CollectionSessionStatus.PAUSED)
         repo.insertQueuedItems(listOf<CollectionQueueItem>(ApiPage("page-0", session.id, 0, PROCESSING, null)))
         var fetchCount = 0
-        val pageFetcher = ApiBooksPageFetcher {
+        val fetchPage = ApiBooksPageFetcher {
             fetchCount++
             ApiFetchResult.Success(emptyList())
-        }
-        val statePorts = object : ApiIntegrationStatePorts {
-            override val sessionRepository = repo
-            override val queueRepository = repo
-            override val leaseManager = ALWAYS_LEASED
-        }
-        val executionPorts = object : ApiIntegrationExecutionPorts {
-            override val fetcher = pageFetcher
-            override val storer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
         }
 
         When("the API session is resumed") {
             resumeStatefulApiIntegration(
                 sessionId = session.id,
-                statePorts = statePorts,
-                executionPorts = executionPorts,
-                engineObserver = NO_OP_OBSERVER,
+                ports = ApiEnginePorts(repo, ALWAYS_LEASED, NO_OP_OBSERVER),
+                fetchPage = fetchPage,
+                storeBooks = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) },
+                recordRuntime = RUNTIME_NOT_RECORDED,
             )
 
             Then("the interrupted page is fetched again and completes") {

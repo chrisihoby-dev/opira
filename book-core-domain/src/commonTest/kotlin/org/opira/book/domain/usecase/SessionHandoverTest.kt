@@ -12,8 +12,6 @@ import kotlinx.coroutines.test.runTest
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
@@ -179,21 +177,14 @@ private class PausedScraping(private val items: Int, itemMs: Long = ITEM_MS) : P
 }
 
 private class PausedApi(items: Int, itemMs: Long = ITEM_MS) : PausedSession(itemMs) {
-    private val state = object : ApiIntegrationStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = lease
-    }
-    private val execution = object : ApiIntegrationExecutionPorts {
-        override val fetcher = ApiBooksPageFetcher { query ->
-            val name = "${query.pageIndex + 1}"
-            collect(name)
-            val book = BookInfo.ApiBookInfo(
-                id = name, isbn = "", title = "t", cover = "", category = "", detailUrl = "", description = "",
-            )
-            ApiFetchResult.Success(listOf(CollectedBook(book)), isLastPage = query.pageIndex == items - 1)
-        }
-        override val storer = store
+    private val ports = ApiEnginePorts(repo, lease, SILENT)
+    private val fetchPage = ApiBooksPageFetcher { query ->
+        val name = "${query.pageIndex + 1}"
+        collect(name)
+        val book = BookInfo.ApiBookInfo(
+            id = name, isbn = "", title = "t", cover = "", category = "", detailUrl = "", description = "",
+        )
+        ApiFetchResult.Success(listOf(CollectedBook(book)), isLastPage = query.pageIndex == items - 1)
     }
 
     override suspend fun create(): PausedApi {
@@ -210,7 +201,13 @@ private class PausedApi(items: Int, itemMs: Long = ITEM_MS) : PausedSession(item
     override fun itemOfOtherWorker() = ApiPage(OTHER_ITEM, id, 0, PROCESSING, null)
 
     override suspend fun resume() =
-        resumeStatefulApiIntegration(id, statePorts = state, executionPorts = execution, engineObserver = SILENT)
+        resumeStatefulApiIntegration(
+            id,
+            ports = ports,
+            fetchPage = fetchPage,
+            storeBooks = store,
+            recordRuntime = RUNTIME_NOT_RECORDED,
+        )
 }
 
 class SessionHandoverTest : BehaviorSpec({

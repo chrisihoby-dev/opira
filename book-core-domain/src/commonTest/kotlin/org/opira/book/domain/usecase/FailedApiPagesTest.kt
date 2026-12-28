@@ -7,8 +7,6 @@ import io.kotest.matchers.shouldBe
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
@@ -47,21 +45,15 @@ private fun page(index: Int, isLast: Boolean = false) = ApiFetchResult.Success(
 /** An API session against [source], which answers a page index. */
 private class SourceRun(private val concurrency: Int, var source: (Int) -> ApiFetchResult) {
     private val repo = FakeCollectionSessionRepository()
-    private val state = object : ApiIntegrationStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = ALWAYS_GRANTED
+    private val ports = ApiEnginePorts(repo, ALWAYS_GRANTED, NOBODY)
+    private val fetchPage = ApiBooksPageFetcher { query ->
+        asked += query.pageIndex
+        check(asked.size < 100) { "The engine keeps asking for pages" }
+        source(query.pageIndex)
     }
-    private val execution = object : ApiIntegrationExecutionPorts {
-        override val fetcher = ApiBooksPageFetcher { query ->
-            asked += query.pageIndex
-            check(asked.size < 100) { "The engine keeps asking for pages" }
-            source(query.pageIndex)
-        }
-        override val storer = CollectedBookStorer { items ->
-            stored += items.filterIsInstance<CollectedBook>().map { it.bookInfo.id }
-            StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = items.size, bookProcessSuccessCount = items.size))
-        }
+    private val storeBooks = CollectedBookStorer { items ->
+        stored += items.filterIsInstance<CollectedBook>().map { it.bookInfo.id }
+        StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = items.size, bookProcessSuccessCount = items.size))
     }
     private lateinit var id: String
     val asked = mutableListOf<Int>()
@@ -74,13 +66,25 @@ private class SourceRun(private val concurrency: Int, var source: (Int) -> ApiFe
             ),
         ) as CollectionSession.ApiCollection
         id = session.id
-        startStatefulApiIntegration(session, statePorts = state, executionPorts = execution, engineObserver = NOBODY)
+        startStatefulApiIntegration(
+            session,
+            ports = ports,
+            fetchPage = fetchPage,
+            storeBooks = storeBooks,
+            recordRuntime = RUNTIME_NOT_RECORDED,
+        )
         return repo.sessions.getValue(id)
     }
 
     suspend fun resumeWith(concurrency: Int): CollectionSession {
         repo.updateSessionConfig(id, concurrency, null)
-        resumeStatefulApiIntegration(id, statePorts = state, executionPorts = execution, engineObserver = NOBODY)
+        resumeStatefulApiIntegration(
+            id,
+            ports = ports,
+            fetchPage = fetchPage,
+            storeBooks = storeBooks,
+            recordRuntime = RUNTIME_NOT_RECORDED,
+        )
         return repo.sessions.getValue(id)
     }
 }

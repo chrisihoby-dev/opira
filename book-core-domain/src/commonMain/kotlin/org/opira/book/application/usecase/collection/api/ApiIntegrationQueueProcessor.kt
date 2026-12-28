@@ -7,11 +7,21 @@ import kotlin.random.Random
 import kotlin.time.Clock.System.now
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import org.opira.book.application.ports.outbound.collection.api.ApiBatchPorts
+import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchQuery
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
+import org.opira.book.application.ports.outbound.collection.api.ApiQueuePorts
+import org.opira.book.application.ports.outbound.collection.observer.SessionCompletedObserver
+import org.opira.book.application.ports.outbound.collection.observer.SessionPausedObserver
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionEndUpdater
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionHarvestingStatusUpdater
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionPauseCasUpdater
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionStatusCasUpdater
+import org.opira.book.application.ports.outbound.collection.session.ItemStatusUpdater
+import org.opira.book.application.ports.outbound.collection.session.QueueItemInserter
+import org.opira.book.application.ports.outbound.collection.session.QueueItemProvider
+import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.session.stillOwnsSession
 import org.opira.book.application.usecase.utils.notStoredPauseReason
@@ -54,9 +64,9 @@ private val ACTIVE_STATUSES = setOf(
  * @param workerId The worker that holds the lease of the session; the loop stops once it no longer does.
  */
 context(
-    statePorts: ApiIntegrationStatePorts,
-    executionPorts: ApiIntegrationExecutionPorts,
-    engineObserver: ApiIntegrationEngineObserver
+    ports: ApiQueuePorts,
+    fetchPage: ApiBooksPageFetcher,
+    storeBooks: CollectedBookStorer
 )
 suspend fun processApiIntegrationQueue(sessionId: String, workerId: String) {
     logger.i { "Starting API queue processing for session $sessionId" }
@@ -80,23 +90,23 @@ suspend fun processApiIntegrationQueue(sessionId: String, workerId: String) {
  * @return true if processing should continue for subsequent batches; false if finished or paused.
  */
 context(
-    statePorts: ApiIntegrationStatePorts,
-    executionPorts: ApiIntegrationExecutionPorts,
-    engineObserver: ApiIntegrationEngineObserver
+    ports: ApiQueuePorts,
+    fetchPage: ApiBooksPageFetcher,
+    storeBooks: CollectedBookStorer
 )
 private suspend fun processNextApiBatch(sessionId: String, workerId: String): Boolean {
-    val session = statePorts.sessionRepository.getSession(sessionId)
+    val session = ports.getSession(sessionId)
     if (session !is ApiCollection || session.status !in ACTIVE_STATUSES) {
         logger.i { "Stopping API queue processing for session $sessionId because status is ${session?.status}" }
         return false
     }
-    if (!stillOwnsSession(sessionId, workerId, leases = statePorts.leaseManager)) {
+    if (!stillOwnsSession(sessionId, workerId)) {
         logger.w { "Worker $workerId lost API session $sessionId. Leaving its queue to the worker that has it now." }
         return false
     }
 
     val concurrency = session.concurrency.coerceAtLeast(MIN_CONCURRENCY)
-    val pending = statePorts.queueRepository.claimPendingItems(sessionId, concurrency).filterIsInstance<ApiPage>()
+    val pending = ports.claimPendingItems(sessionId, concurrency).filterIsInstance<ApiPage>()
 
     return if (pending.isEmpty()) {
         completeSession(session)
@@ -108,7 +118,7 @@ private suspend fun processNextApiBatch(sessionId: String, workerId: String): Bo
             executeApiBatchIntegration(session, pending)
         }) { error ->
             logger.e(error) { "Fatal error processing batch in session $sessionId. Resetting batch and pausing." }
-            pending.forEach { statePorts.queueRepository.updateItemStatus(it.id, QueuedItemStatus.PENDING, null) }
+            pending.forEach { ports.updateItemStatus(it.id, QueuedItemStatus.PENDING, null) }
             pauseIfStillPausable(sessionId, "Fatal error during API batch: ${error.message ?: error::class.simpleName}")
             false
         }
@@ -120,23 +130,26 @@ private suspend fun processNextApiBatch(sessionId: String, workerId: String): Bo
  * the reason recorded first, so whoever sees the status also sees why.
  */
 context(
-    statePorts: ApiIntegrationStatePorts,
-    engineObserver: ApiIntegrationEngineObserver
+    queue: QueueItemProvider,
+    harvest: CollectionSessionHarvestingStatusUpdater,
+    status: CollectionSessionStatusCasUpdater,
+    end: CollectionSessionEndUpdater,
+    observer: SessionCompletedObserver
 )
 private suspend fun completeSession(session: ApiCollection) {
-    val failedPages = statePorts.queueRepository.getQueuedItems(session.id)
+    val failedPages = queue.getQueuedItems(session.id)
         .filterIsInstance<ApiPage>()
         .filter { it.status == QueuedItemStatus.FAILED }
     val finalStatus = if (failedPages.isEmpty()) COMPLETED else PARTIALLY_COMPLETED
     if (failedPages.isNotEmpty()) {
-        statePorts.sessionRepository.markHarvestingComplete(session.id, failedPagesReason(failedPages))
+        harvest.markHarvestingComplete(session.id, failedPagesReason(failedPages))
     }
 
     logger.i { "No more pending pages for session ${session.id}. Marking $finalStatus." }
     // Atomic: a pause (or a failure) since the loop read the session must not be overwritten.
-    if (statePorts.sessionRepository.compareAndSetStatus(session.id, expected = session.status, newStatus = finalStatus)) {
-        statePorts.sessionRepository.updateSessionEnd(session.id, now())
-        engineObserver.onSessionCompleted(session.id)
+    if (status.compareAndSetStatus(session.id, expected = session.status, newStatus = finalStatus)) {
+        end.updateSessionEnd(session.id, now())
+        observer.onSessionCompleted(session.id)
     } else {
         logger.i { "Queue of session ${session.id} is empty, but the session left ${session.status}. Not completing it." }
     }
@@ -148,12 +161,12 @@ private suspend fun completeSession(session: ApiCollection) {
  * its status and reason, even one set a moment ago. The scrape engine applies the same rule (`pauseAndStop`).
  */
 context(
-    statePorts: ApiIntegrationStatePorts,
-    engineObserver: ApiIntegrationEngineObserver
+    pauser: CollectionSessionPauseCasUpdater,
+    observer: SessionPausedObserver
 )
 internal suspend fun pauseIfStillPausable(sessionId: String, reason: String) {
-    if (statePorts.sessionRepository.compareAndPause(sessionId, expectedAnyOf = PAUSABLE_STATUSES, pauseReason = reason)) {
-        engineObserver.onSessionPaused(sessionId)
+    if (pauser.compareAndPause(sessionId, expectedAnyOf = PAUSABLE_STATUSES, pauseReason = reason)) {
+        observer.onSessionPaused(sessionId)
     } else {
         logger.w { "Session $sessionId is gone or no longer pausable; not pausing. Reason: $reason" }
     }
@@ -165,9 +178,9 @@ internal suspend fun pauseIfStillPausable(sessionId: String, reason: String) {
  * leaves it to be fetched again.
  */
 context(
-    statePorts: ApiIntegrationStatePorts,
-    executionPorts: ApiIntegrationExecutionPorts,
-    engineObserver: ApiIntegrationEngineObserver
+    ports: ApiBatchPorts,
+    fetchPage: ApiBooksPageFetcher,
+    storeBooks: CollectedBookStorer
 )
 private suspend fun executeApiBatchIntegration(
     session: ApiCollection,
@@ -179,12 +192,12 @@ private suspend fun executeApiBatchIntegration(
     }
     val books = fetchedPages.flatMap { it.collectedBooks(session.initiatedBy) }
 
-    val report = when (val outcome = if (books.isEmpty()) StoreOutcome.Stored(ProcessReportModel()) else executionPorts.storer(books)) {
+    val report = when (val outcome = if (books.isEmpty()) StoreOutcome.Stored(ProcessReportModel()) else storeBooks(books)) {
         is StoreOutcome.Stored -> outcome.report
         is StoreOutcome.NotStored -> {
             // Nothing was saved: the whole batch is fetched again on a resume, and counted then.
             logger.w { "Session ${session.id}: batch of ${pending.size} pages not stored (${outcome.reason}). Returning it to PENDING." }
-            pending.forEach { statePorts.queueRepository.updateItemStatus(it.id, QueuedItemStatus.PENDING, null) }
+            pending.forEach { ports.updateItemStatus(it.id, QueuedItemStatus.PENDING, null) }
             pauseIfStillPausable(session.id, notStoredPauseReason(books.size, outcome.reason))
             return false
         }
@@ -194,7 +207,7 @@ private suspend fun executeApiBatchIntegration(
 
     val fatalErrorMessages = fetchedPages.map { it.result }.filterIsInstance<ApiFetchResult.FatalError>().map { it.message }
     val externalErrors = fatalErrorMessages.size + fetchedPages.count { it.result is ApiFetchResult.PageError } + report.externalErrorsCount
-    statePorts.sessionRepository.incrementSessionCounts(
+    ports.incrementSessionCounts(
         sessionId = session.id,
         harvestedDelta = books.size,
         scrapedDelta = books.size,
@@ -211,7 +224,7 @@ private suspend fun executeApiBatchIntegration(
         "Stored failure: ${report.bookProcessFailureCount}"
     }
 
-    engineObserver.onBatchScraped(session.id, report.bookProcessSuccessCount, report.bookProcessFailureCount, externalErrors)
+    ports.onBatchScraped(session.id, report.bookProcessSuccessCount, report.bookProcessFailureCount, externalErrors)
 
     if (fatalErrorMessages.isNotEmpty()) {
         val pauseReason = apiPauseReason(fatalErrorMessages)
@@ -243,9 +256,13 @@ internal data class FetchedPage(val page: ApiPage, val result: ApiFetchResult) {
  * Queues the pages that follow a stored batch, then marks its pages. In this order: a crash in between fetches the batch
  * again, where the other order would leave a finished page with nothing after it, and the session would end there.
  */
-context(statePorts: ApiIntegrationStatePorts)
+context(
+    queue: QueueItemProvider,
+    inserter: QueueItemInserter,
+    items: ItemStatusUpdater
+)
 private suspend fun queueNextPagesAndMark(session: ApiCollection, fetchedPages: List<FetchedPage>) {
-    val queued = statePorts.queueRepository.getQueuedItems(session.id).filterIsInstance<ApiPage>()
+    val queued = queue.getQueuedItems(session.id).filterIsInstance<ApiPage>()
     val nextPages = nextPageIndexes(queued, fetchedPages).map { pageIndex ->
         ApiPage(
             id = "${session.id}_page_$pageIndex",
@@ -256,19 +273,19 @@ private suspend fun queueNextPagesAndMark(session: ApiCollection, fetchedPages: 
         )
     }
     if (nextPages.isNotEmpty()) {
-        statePorts.queueRepository.insertQueuedItems(nextPages)
+        inserter.insertQueuedItems(nextPages)
     }
 
     fetchedPages.forEach { (page, result) ->
         when (result) {
-            is ApiFetchResult.Success -> statePorts.queueRepository.updateItemStatus(page.id, QueuedItemStatus.COMPLETED, null)
+            is ApiFetchResult.Success -> items.updateItemStatus(page.id, QueuedItemStatus.COMPLETED, null)
             is ApiFetchResult.PageError -> {
                 logger.w { "Session ${session.id} integration API encountered page error: ${result.message}" }
-                statePorts.queueRepository.updateItemStatus(page.id, QueuedItemStatus.FAILED, result.message)
+                items.updateItemStatus(page.id, QueuedItemStatus.FAILED, result.message)
             }
             is ApiFetchResult.FatalError -> {
                 logger.e { "Session ${session.id} integration API encountered fatal error: ${result.message}" }
-                statePorts.queueRepository.updateItemStatus(page.id, QueuedItemStatus.PENDING, result.message)
+                items.updateItemStatus(page.id, QueuedItemStatus.PENDING, result.message)
             }
         }
     }
@@ -322,7 +339,7 @@ internal fun apiPauseReason(fatalErrorMessages: List<String>): String {
 /**
  * Fetches a single API page with randomized rate-limiting jitter.
  */
-context(executionPorts: ApiIntegrationExecutionPorts)
+context(fetchPage: ApiBooksPageFetcher)
 private suspend fun fetchSinglePage(
     session: ApiCollection,
     queuedPage: ApiPage
@@ -354,7 +371,7 @@ private suspend fun fetchSinglePage(
                 )
             }
         }
-        executionPorts.fetcher(query)
+        fetchPage(query)
     }) { err ->
         ApiFetchResult.FatalError.GenericError(err.message ?: "Unknown API network error")
     }

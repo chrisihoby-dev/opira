@@ -6,8 +6,6 @@ import io.kotest.matchers.shouldBe
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
@@ -54,25 +52,24 @@ private suspend fun runSession(isLastPageAt: Int?, pages: Int): Pair<List<Int>, 
         ),
     ) as CollectionSession.ApiCollection
     val asked = mutableListOf<Int>()
-    val statePorts = object : ApiIntegrationStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = GRANTED
-    }
-    val executionPorts = object : ApiIntegrationExecutionPorts {
-        override val fetcher = ApiBooksPageFetcher { query ->
-            asked += query.pageIndex
-            if (query.pageIndex < pages) {
-                ApiFetchResult.Success(listOf(aBook("book-${query.pageIndex}")), isLastPage = query.pageIndex == isLastPageAt)
-            } else {
-                ApiFetchResult.Success(emptyList())
-            }
-        }
-        override val storer = CollectedBookStorer { books ->
-            StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size))
+    val fetchPage = ApiBooksPageFetcher { query ->
+        asked += query.pageIndex
+        if (query.pageIndex < pages) {
+            ApiFetchResult.Success(listOf(aBook("book-${query.pageIndex}")), isLastPage = query.pageIndex == isLastPageAt)
+        } else {
+            ApiFetchResult.Success(emptyList())
         }
     }
-    startStatefulApiIntegration(session, statePorts = statePorts, executionPorts = executionPorts, engineObserver = QUIET_OBSERVER)
+    val storeBooks = CollectedBookStorer { books ->
+        StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size))
+    }
+    startStatefulApiIntegration(
+        session,
+        ports = ApiEnginePorts(repo, GRANTED, QUIET_OBSERVER),
+        fetchPage = fetchPage,
+        storeBooks = storeBooks,
+        recordRuntime = RUNTIME_NOT_RECORDED,
+    )
     return asked to repo.getSession(session.id)!!
 }
 

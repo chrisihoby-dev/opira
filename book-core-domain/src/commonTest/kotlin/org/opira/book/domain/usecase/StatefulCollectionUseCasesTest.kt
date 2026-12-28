@@ -14,8 +14,6 @@ import kotlinx.coroutines.test.runTest
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
@@ -385,9 +383,10 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
             shouldThrow<CancellationException> {
                 startStatefulApiIntegration(
                     session,
-                    statePorts = createApiStatePorts(sessionRepository, leases),
-                    executionPorts = createApiExecutionPorts(apiBooksPageFetcher, CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }),
-                    engineObserver = apiIntegrationEngineObserver
+                    ports = ApiEnginePorts(sessionRepository, leases, apiIntegrationEngineObserver),
+                    fetchPage = apiBooksPageFetcher,
+                    storeBooks = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) },
+                    recordRuntime = RUNTIME_NOT_RECORDED
                 )
             }
 
@@ -848,9 +847,10 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         When("startStatefulApiIntegration is called") {
             startStatefulApiIntegration(
                 session,
-                statePorts = createApiStatePorts(sessionRepository),
-                executionPorts = createApiExecutionPorts(apiBooksPageFetcher, collectedBookStorer),
-                engineObserver = apiIntegrationEngineObserver
+                ports = ApiEnginePorts(sessionRepository, leaseRepository, apiIntegrationEngineObserver),
+                fetchPage = apiBooksPageFetcher,
+                storeBooks = collectedBookStorer,
+                recordRuntime = RUNTIME_NOT_RECORDED
             )
 
             Then("session completes successfully with counts updated") {
@@ -884,9 +884,10 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         When("startStatefulApiIntegration is called") {
             startStatefulApiIntegration(
                 session,
-                statePorts = createApiStatePorts(sessionRepository),
-                executionPorts = createApiExecutionPorts(apiBooksPageFetcher, collectedBookStorer),
-                engineObserver = apiIntegrationEngineObserver
+                ports = ApiEnginePorts(sessionRepository, leaseRepository, apiIntegrationEngineObserver),
+                fetchPage = apiBooksPageFetcher,
+                storeBooks = collectedBookStorer,
+                recordRuntime = RUNTIME_NOT_RECORDED
             )
 
             Then("session pauses due to external errors") {
@@ -925,9 +926,10 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         When("startStatefulApiIntegration is called but lease acquisition fails") {
             startStatefulApiIntegration(
                 session,
-                statePorts = createApiStatePorts(sessionRepository, contendingLeaseRepo),
-                executionPorts = createApiExecutionPorts(apiBooksPageFetcher, collectedBookStorer),
-                engineObserver = apiIntegrationEngineObserver
+                ports = ApiEnginePorts(sessionRepository, contendingLeaseRepo, apiIntegrationEngineObserver),
+                fetchPage = apiBooksPageFetcher,
+                storeBooks = collectedBookStorer,
+                recordRuntime = RUNTIME_NOT_RECORDED
             )
 
             Then("session remains PENDING and does not start") {
@@ -973,9 +975,10 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         When("resumeStatefulApiIntegration is called") {
             resumeStatefulApiIntegration(
                 sessionId = session.id,
-                statePorts = createApiStatePorts(sessionRepository, trackingLeaseRepo),
-                executionPorts = createApiExecutionPorts(apiBooksPageFetcher, collectedBookStorer),
-                engineObserver = apiIntegrationEngineObserver
+                ports = ApiEnginePorts(sessionRepository, trackingLeaseRepo, apiIntegrationEngineObserver),
+                fetchPage = apiBooksPageFetcher,
+                storeBooks = collectedBookStorer,
+                recordRuntime = RUNTIME_NOT_RECORDED
             )
 
             Then("it acquires lease, processes queue, and releases lease on completion") {
@@ -1015,9 +1018,10 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
             runTest {
                 resumeStatefulApiIntegration(
                     sessionId = session.id,
-                    statePorts = createApiStatePorts(sessionRepository, contendingLeaseRepo),
-                    executionPorts = createApiExecutionPorts(apiBooksPageFetcher, collectedBookStorer),
-                    engineObserver = apiIntegrationEngineObserver
+                    ports = ApiEnginePorts(sessionRepository, contendingLeaseRepo, apiIntegrationEngineObserver),
+                    fetchPage = apiBooksPageFetcher,
+                    storeBooks = collectedBookStorer,
+                    recordRuntime = RUNTIME_NOT_RECORDED
                 )
             }
 
@@ -1392,29 +1396,6 @@ open class FakeCollectionSessionRepository : CollectionSessionRepository, Collec
             )
         }
     }
-}
-
-
-private fun createApiStatePorts(
-    sessionRepo: FakeCollectionSessionRepository,
-    leaseRepo: ActiveSessionLeaseRepository = object : ActiveSessionLeaseRepository {
-        override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
-        override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
-        override suspend fun releaseLease(sessionId: String, workerId: String) {}
-        override suspend fun revokeLease(sessionId: String) {}
-    }
-): ApiIntegrationStatePorts = object : ApiIntegrationStatePorts {
-    override val sessionRepository = sessionRepo
-    override val queueRepository = sessionRepo
-    override val leaseManager = leaseRepo
-}
-
-private fun createApiExecutionPorts(
-    fetcherRef: ApiBooksPageFetcher,
-    storerRef: CollectedBookStorer
-): ApiIntegrationExecutionPorts = object : ApiIntegrationExecutionPorts {
-    override val fetcher = fetcherRef
-    override val storer = storerRef
 }
 
 /** A lease repository that grants every lease and records each session whose lease is released. */

@@ -13,9 +13,10 @@ import io.ktor.server.plugins.di.resolve
 import io.opentelemetry.api.GlobalOpenTelemetry
 import kotlinx.serialization.json.Json
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
+import org.opira.book.application.ports.outbound.collection.api.ApiResumePorts
+import org.opira.book.application.ports.outbound.collection.api.ApiStartPorts
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
+import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseManager
 import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.session.CollectionQueueRepository
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
@@ -148,22 +149,25 @@ fun DependencyRegistry.apiCollectionModule(config: AppConfig) {
         val storerRef = resolve<CollectedBookStorer>(QUALIFIER_API)
         val observerRef = resolve<ApiIntegrationEngineObserver>()
 
+        // One object plays every port of a session. Each step of the engine sees only the ports it declares.
+        val sessionPorts = object :
+            ApiStartPorts,
+            ApiResumePorts,
+            CollectionSessionRepository by sessionRepositoryRef,
+            CollectionQueueRepository by queueRepositoryRef,
+            ActiveSessionLeaseManager by leaseRepositoryRef,
+            ApiIntegrationEngineObserver by observerRef {}
+
         ApiCollectionStrategy(
-            statePorts = object : ApiIntegrationStatePorts {
-                override val sessionRepository = sessionRepositoryRef
-                override val queueRepository = queueRepositoryRef
-                override val leaseManager = leaseRepositoryRef
-                override val runtimeRecorder = runtimeRecorderRef
+            startPorts = sessionPorts,
+            resumePorts = sessionPorts,
+            fetchPage = ApiBooksPageFetcher { query ->
+                tracer.withSpan("ApiBooksPageFetcher(Composite)") { fetcherRef(query) }
             },
-            executionPorts = object : ApiIntegrationExecutionPorts {
-                override val fetcher = ApiBooksPageFetcher { query ->
-                    tracer.withSpan("ApiBooksPageFetcher(Composite)") { fetcherRef(query) }
-                }
-                override val storer = CollectedBookStorer { collectedBooks ->
-                    tracer.withSpan("CollectedBookStorer(API)") { storerRef(collectedBooks) }
-                }
+            storeBooks = CollectedBookStorer { collectedBooks ->
+                tracer.withSpan("CollectedBookStorer(API)") { storerRef(collectedBooks) }
             },
-            engineObserver = observerRef
+            recordRuntime = runtimeRecorderRef
         )
     }
 }

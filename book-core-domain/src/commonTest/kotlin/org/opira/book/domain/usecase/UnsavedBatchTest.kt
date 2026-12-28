@@ -10,8 +10,6 @@ import kotlinx.coroutines.CancellationException
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
 import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
@@ -75,19 +73,12 @@ private val DOWN = StoreOutcome.NotStored("the store is down.")
 /** An API session of [LAST_PAGE] + 1 pages, one book each, fetched one page at a time. */
 private class ApiRun(val store: FakeStore, wrapQueue: (CollectionQueueRepository) -> CollectionQueueRepository = { it }) {
     private val repo = FakeCollectionSessionRepository()
-    private val state = object : ApiIntegrationStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = wrapQueue(repo)
-        override val leaseManager = LEASES
-    }
-    private val execution = object : ApiIntegrationExecutionPorts {
-        override val fetcher = ApiBooksPageFetcher { query ->
-            val book = BookInfo.ApiBookInfo(
-                id = "p${query.pageIndex}", isbn = "", title = "t", cover = "", category = "", detailUrl = "", description = "",
-            )
-            ApiFetchResult.Success(listOf(CollectedBook(book)), isLastPage = query.pageIndex == LAST_PAGE)
-        }
-        override val storer = store.port
+    private val ports = ApiEnginePorts(sessions = repo, queue = wrapQueue(repo), leases = LEASES, observer = SILENT)
+    private val fetchPage = ApiBooksPageFetcher { query ->
+        val book = BookInfo.ApiBookInfo(
+            id = "p${query.pageIndex}", isbn = "", title = "t", cover = "", category = "", detailUrl = "", description = "",
+        )
+        ApiFetchResult.Success(listOf(CollectedBook(book)), isLastPage = query.pageIndex == LAST_PAGE)
     }
     private lateinit var id: String
 
@@ -98,7 +89,13 @@ private class ApiRun(val store: FakeStore, wrapQueue: (CollectionQueueRepository
             ),
         ) as CollectionSession.ApiCollection
         id = session.id
-        startStatefulApiIntegration(session, statePorts = state, executionPorts = execution, engineObserver = SILENT)
+        startStatefulApiIntegration(
+            session,
+            ports = ports,
+            fetchPage = fetchPage,
+            storeBooks = store.port,
+            recordRuntime = RUNTIME_NOT_RECORDED,
+        )
     }
 
     /** What the recovery of an abandoned session does: pause it, so that it can be resumed. */
@@ -108,7 +105,13 @@ private class ApiRun(val store: FakeStore, wrapQueue: (CollectionQueueRepository
     }
 
     suspend fun resume() =
-        resumeStatefulApiIntegration(id, statePorts = state, executionPorts = execution, engineObserver = SILENT)
+        resumeStatefulApiIntegration(
+            id,
+            ports = ports,
+            fetchPage = fetchPage,
+            storeBooks = store.port,
+            recordRuntime = RUNTIME_NOT_RECORDED,
+        )
 
     fun session() = repo.sessions.getValue(id)
     fun queue() = repo.queuedItems.values.map { it.id.substringAfterLast('_') to it.status }
