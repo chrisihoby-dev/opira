@@ -182,7 +182,7 @@
 
     <section class="concept" aria-labelledby="commands">
       <h2 id="commands"><span class="number">3.</span> Commands and responses as sealed types</h2>
-      <p>An inbound use case takes a sealed command and returns a sealed response. The wiring maps each kind of command to a domain function.</p>
+      <p>Most inbound use cases return a sealed response. When one function handles several kinds of request, it takes a sealed command. The wiring maps each kind of command to a domain function.</p>
       <pre><code><span class="t-k">sealed</span> <span class="t-k">interface</span> <span class="t-t">SignupCommand</span>
 
 <span class="t-k">data</span> <span class="t-k">class</span> <span class="t-t">StandardSignupCommand</span>(<span class="t-c">...</span>) : <span class="t-t">SignupCommand</span>
@@ -291,7 +291,7 @@ ensureOrAccumulate(
           <ul>
             <li>The rules can be written and tested before any database or server exists.</li>
             <li>The domain tests need no containers.</li>
-            <li>Tests against real databases (Opira uses Testcontainers) are needed only for the adapters, not for the rules.</li>
+            <li>Tests against real databases (Opira uses Testcontainers) are needed only for the adapters, not for the rules kept in the domain.</li>
           </ul>
         </section>
         <section class="card neutral" aria-label="Drawbacks">

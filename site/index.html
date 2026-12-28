@@ -54,11 +54,12 @@
         <p class="eyebrow">Opira, a worked example</p>
         <h1>A functional variant of ports and adapters</h1>
         <p class="lead">Opira is a book catalogue platform. It collects books from public sources, checks them, keeps the incomplete ones in a triage list instead of dropping them, and serves them through search to a web app and an Android app.</p>
-        <p class="hero-how">Most of its use cases are functions that list the ports they need. The adapters behind those ports are usually ordinary classes, built by a dependency injection container.</p>
+        <p class="hero-how"><strong>The most important aim of this architecture is to protect the business rules.</strong> A rule kept in the domain can be tested on its own, and it isn&rsquo;t rewritten when the database or the framework changes. The functional variant also makes the rules visible: for most use cases, the types show the possible answers, including what can go wrong.</p>
         <p class="hero-actions">
           <a class="btn" href="#run-it">Run it</a>
           <a class="btn secondary" href="evidence.html">What it bought and cost</a>
         </p>
+        <p class="hero-how">Most of Opira&rsquo;s use cases are functions that list the ports they need. The adapters behind those ports are usually ordinary classes, built by a dependency injection container.</p>
         <p class="hero-how">Opira is written in Kotlin: a catalogue service (Ktor, MongoDB), a collection service (Ktor, PostgreSQL) and an Android app (Compose Multiplatform). The web app is in Angular. The README lists <a href="https://github.com/chrisihoby-dev/opira/blob/main/README.md#architecture-in-brief">every module</a>.</p>
       </div>
 
@@ -128,7 +129,7 @@
       <section class="card fits" aria-labelledby="fit-yes">
         <h3 id="fit-yes">It is likely to pay when</h3>
         <ul>
-          <li>the business rules are complex, as Opira&rsquo;s are (see <a href="#before-code">What comes before the code</a>);</li>
+          <li>the application has business rules that should survive a change of database or framework, even simple ones. Checking that a username is free looks like plain storage, but in Opira the rule is in the domain, and its tests run without a database (see <a href="#before-code">What comes before the code</a> for others);</li>
           <li>a wrong business rule is costly, as with payments, insurance or health records, so it pays when the compiler lists every case a change must handle and each rule can be tested on its own;</li>
           <li>the rules must be shown to an auditor or a regulator, and they are easier to trace when they sit in one place, apart from the code that talks to databases and networks;</li>
           <li>the code is long-lived, so enforced boundaries matter more than speed on day one;</li>
@@ -140,7 +141,6 @@
       <section class="card neutral" aria-labelledby="fit-no">
         <h3 id="fit-no">It is unlikely to pay when</h3>
         <ul>
-          <li>the application is simple CRUD: there is little to swap or to test on its own, so it buys little. In Opira the cost per capability is small (a single-method port and a binding line), but the concepts still have to be learned. Opira&rsquo;s own user profile and notification settings are such parts;</li>
           <li>the project is short-lived or a prototype;</li>
           <li>the team&rsquo;s standards mandate a coding style. The approach does not need a particular framework (the same domain is wired with Ktor&rsquo;s and Koin&rsquo;s dependency injection), but it does bring a style: single-method ports, context parameters, typed errors. Departing from an agreed style costs onboarding, hiring, tooling and review, and that can outweigh the benefit. This is the cost a company feels first; <a href="worth-it.html">Is it worth it?</a> says why it can still be worth paying.</li>
         </ul>

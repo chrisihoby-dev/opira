@@ -10,7 +10,7 @@
   <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/idea.html">
   <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/idea.html">
   <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/idea.html">
-  <meta name="translation-of" content="a03a672093e8">
+  <meta name="translation-of" content="a9703c97abe7">
   <meta property="og:site_name" content="Opira">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
@@ -117,7 +117,7 @@
       <li>
         <div class="step-body">
           <span class="step-title"><span class="tag adapter">Adapter</span>La route</span>
-          <p><code>POST /<wbr>collection/<wbr>session/<wbr>start</code> transforme la requête en <code>CollectionTarget</code> et appelle le service. On n&rsquo;y trouve aucune règle métier.</p>
+          <p><code>POST /<wbr>collection/<wbr>session/<wbr>start</code> refuse une recherche vide, transforme la requête en <code>CollectionTarget</code> en respectant les limites de rythme de la source, puis appelle le service.</p>
           <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/inbound/collection/handler/CollectionHandler.kt"><code>CollectionHandler.kt</code></a></p>
         </div>
       </li>

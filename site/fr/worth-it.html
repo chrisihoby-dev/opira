@@ -10,7 +10,7 @@
   <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/worth-it.html">
   <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/worth-it.html">
   <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/worth-it.html">
-  <meta name="translation-of" content="932415356149">
+  <meta name="translation-of" content="2ba212389a84">
   <meta property="og:site_name" content="Opira">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
@@ -66,13 +66,14 @@
     <h2 id="costs"><span class="number">1.</span> Ce que coûtent ces avantages, surtout en entreprise</h2>
     <ul>
       <li><strong>Un style à apprendre.</strong> La plupart des équipes Kotlin n&rsquo;écrivent ni ports à une seule méthode, ni context parameters, ni erreurs typées. Toutes les personnes qui relisent le code ou qui rejoignent l&rsquo;équipe doivent donc apprendre à s&rsquo;en servir. Et dans une entreprise qui a choisi un style de code commun, chaque écart se paie&nbsp;: accueil des nouvelles recrues, recrutement, outillage et relecture.</li>
-      <li><strong>On paie d&rsquo;abord, on y gagne ensuite.</strong> Chaque fonctionnalité passe par un port, un adapter et une ligne dans l&rsquo;assemblage, même pour du simple CRUD (voir <a href="evidence.html#cost">les coûts</a>). Les gains apparaissent quand il faut changer quelque chose, par exemple ajouter ou remplacer une source (voir <a href="evidence.html#bought">les gains</a>). Une équipe jugée sur les fonctionnalités livrées voit donc le coût bien avant les gains.</li>
+      <li><strong>On paie d&rsquo;abord, on y gagne ensuite.</strong> Chaque fonctionnalité passe par un port, un adapter et une ligne dans l&rsquo;assemblage, même quand il suffit de transmettre un appel (voir <a href="evidence.html#cost">les coûts</a>). Les gains apparaissent quand il faut changer quelque chose, par exemple ajouter ou remplacer une source (voir <a href="evidence.html#bought">les gains</a>). Une équipe jugée sur les fonctionnalités livrées voit donc le coût bien avant les gains.</li>
       <li><strong>Des outils récents.</strong> Les context parameters ne sont stables que depuis Kotlin 2.4 (juin 2026). Les passer par leur nom, comme le fait l&rsquo;assemblage, demande une option du compilateur encore expérimentale (<code>-Xexplicit-context-arguments</code>)&nbsp;; JetBrains prévoit de la rendre stable dans Kotlin 2.6. Une partie de l&rsquo;API d&rsquo;accumulation d&rsquo;Arrow est expérimentale, et la première version de Konsist à prendre en charge les context parameters est une bêta.</li>
     </ul>
     <p>Tous les avantages ne se paient pas&nbsp;: dans le code d&rsquo;Opira, ni les commandes et réponses <code>sealed</code> ni le développement à partir du domaine n&rsquo;ont montré d&rsquo;inconvénient (<a href="concepts.html#commands">Concepts 3</a> et <a href="concepts.html#inside-out">5</a>).</p>
 
     <h2 id="still-worth"><span class="number">2.</span> Pourquoi l&rsquo;effort peut quand même en valoir la peine</h2>
     <ul>
+      <li><strong>Ce coût sert à protéger les règles métier.</strong> Elles sont la principale raison d&rsquo;être de l&rsquo;approche (<a href="index.html">Accueil</a>). Toute application mise en production en a, même si elle semble se contenter de stocker des données, et quand une règle est fausse, ce sont les utilisateurs qui en paient le prix.</li>
       <li><strong>L&rsquo;idée est plus ancienne que le style.</strong> Séparer les règles métier des bases de données et des périphériques, c&rsquo;est le modèle ports and adapters de Cockburn (2005). Prendre les décisions dans des fonctions pures et laisser les entrées-sorties à l&rsquo;extérieur, c&rsquo;est le «&nbsp;functional core, imperative shell&nbsp;» de Bernhardt (2012&nbsp;; voir <a href="concepts.html#related">Origines et outils</a>). Le style de ce site n&rsquo;est qu&rsquo;une façon d&rsquo;écrire ces idées en Kotlin aujourd&rsquo;hui&nbsp;; les styles passent, la séparation reste.</li>
       <li><strong>On peut l&rsquo;adopter petit à petit.</strong> Les <a href="index.html#pieces">quatre éléments de la page d&rsquo;accueil</a> s&rsquo;utilisent chacun seul, dans un projet classique. Les moins coûteux sont les commandes et réponses <code>sealed</code>, qui ne demandent aucune bibliothèque, et un test qui fait échouer le build quand le domaine importe un framework.</li>
       <li><strong>Le code répétitif est le moins cher à écrire.</strong> Les ports, les adapters et l&rsquo;assemblage suivent un modèle&nbsp;: ajouter une source demande chaque fois les mêmes fichiers, peu nombreux (<a href="try-it.html#add-source">exercice 5</a>). C&rsquo;est justement le genre de code qu&rsquo;un assistant écrit bien à partir d&rsquo;un exemple existant. L&rsquo;essentiel du coût de ce style se déplacera donc probablement de l&rsquo;écriture vers la relecture.</li>

@@ -116,7 +116,7 @@
       <li>
         <div class="step-body">
           <span class="step-title"><span class="tag adapter">Adapter</span>The route</span>
-          <p><code>POST /<wbr>collection/<wbr>session/<wbr>start</code> turns the request into a <code>CollectionTarget</code> and calls the service. No rules here.</p>
+          <p><code>POST /<wbr>collection/<wbr>session/<wbr>start</code> turns the request into a <code>CollectionTarget</code>, refusing an empty search and keeping to the source&rsquo;s pace limits, and calls the service.</p>
           <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/inbound/collection/handler/CollectionHandler.kt"><code>CollectionHandler.kt</code></a></p>
         </div>
       </li>

@@ -10,7 +10,7 @@
   <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/">
   <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/">
   <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/">
-  <meta name="translation-of" content="95e9d0fccd1f">
+  <meta name="translation-of" content="fb7aac9c58df">
   <meta property="og:site_name" content="Opira">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
@@ -53,12 +53,13 @@
       <div class="hero-text">
         <p class="eyebrow">Opira, un exemple détaillé</p>
         <h1>Ports and adapters dans un style fonctionnel</h1>
-        <p class="lead">Opira est une plateforme qui constitue un catalogue de livres. Elle les collecte auprès de sources publiques et les vérifie. Ceux dont les informations sont incomplètes rejoignent une liste de triage au lieu d&rsquo;être écartés. La recherche dans le catalogue se fait depuis une application web ou une application Android.</p>
-        <p class="hero-how">«&nbsp;Fonctionnel&nbsp;» s&rsquo;entend au sens de la programmation fonctionnelle&nbsp;: la plupart des cas d&rsquo;usage d&rsquo;Opira sont des fonctions qui déclarent les ports dont elles ont besoin. Derrière ces ports, les adapters sont en général des classes ordinaires, instanciées par un conteneur d&rsquo;injection de dépendances.</p>
+        <p class="lead">Opira est une plateforme de catalogue de livres. Elle les collecte auprès de sources publiques, les vérifie et garde les incomplets dans une liste de triage au lieu de les écarter. La recherche se fait depuis une application web ou Android.</p>
+        <p class="hero-how"><strong>Cette architecture vise avant tout à protéger les règles métier.</strong> Une règle placée dans le domaine peut être testée isolément, et on n&rsquo;a pas à la réécrire quand la base de données ou le framework change. La variante fonctionnelle rend aussi les règles visibles&nbsp;: pour la plupart des cas d&rsquo;usage, les types indiquent les réponses possibles, y compris les échecs.</p>
         <p class="hero-actions">
           <a class="btn" href="#run-it">Lancer Opira</a>
           <a class="btn secondary" href="evidence.html">Gains et coûts</a>
         </p>
+        <p class="hero-how">«&nbsp;Fonctionnel&nbsp;» s&rsquo;entend au sens de la programmation fonctionnelle&nbsp;: la plupart des cas d&rsquo;usage d&rsquo;Opira sont des fonctions qui déclarent les ports dont elles ont besoin. Derrière ces ports, les adapters sont en général des classes ordinaires, instanciées par un conteneur d&rsquo;injection de dépendances.</p>
         <p class="hero-how">Opira est écrite en Kotlin&nbsp;: un service de catalogue (Ktor, MongoDB), un service de collecte (Ktor, PostgreSQL) et une application Android (Compose Multiplatform). L&rsquo;application web, elle, utilise Angular. Le README, en anglais, présente <a href="https://github.com/chrisihoby-dev/opira/blob/main/README.md#architecture-in-brief" hreflang="en">tous les modules</a>.</p>
       </div>
 
@@ -128,7 +129,7 @@
       <section class="card fits" aria-labelledby="fit-yes">
         <h3 id="fit-yes">Elle est probablement rentable quand</h3>
         <ul>
-          <li>les règles métier sont complexes, comme celles d&rsquo;Opira (voir <a href="#before-code">Avant le code</a>)&nbsp;;</li>
+          <li>l&rsquo;application a des règles métier, même simples, qui doivent survivre à un changement de base de données ou de framework. Vérifier qu&rsquo;un nom d&rsquo;utilisateur est disponible ressemble à une simple requête en base, mais dans Opira, cette règle se trouve dans le domaine, et ses tests s&rsquo;exécutent sans base de données (d&rsquo;autres exemples dans <a href="#before-code">Avant le code</a>)&nbsp;;</li>
           <li>une erreur dans une règle métier coûte cher, comme pour les paiements, l&rsquo;assurance ou le traitement des dossiers médicaux&nbsp;: il est alors précieux que le compilateur liste chaque cas à prendre en compte lors d&rsquo;un changement, et que chaque règle puisse être testée isolément&nbsp;;</li>
           <li>les règles doivent pouvoir être présentées lors d&rsquo;un audit ou à une autorité de contrôle&nbsp;: elles sont plus faciles à retrouver quand elles sont réunies au même endroit, séparées du code qui accède aux bases de données et au réseau&nbsp;;</li>
           <li>le code doit durer&nbsp;: faire respecter ses frontières par le build compte alors plus que d&rsquo;aller vite au début&nbsp;;</li>
@@ -140,7 +141,6 @@
       <section class="card neutral" aria-labelledby="fit-no">
         <h3 id="fit-no">Elle n&rsquo;est probablement pas rentable quand</h3>
         <ul>
-          <li>l&rsquo;application se limite à du CRUD, comme le profil utilisateur et les réglages de notification d&rsquo;Opira&nbsp;: il y a peu de choses à remplacer ou à tester isolément, donc peu à gagner. Dans Opira, chaque fonctionnalité coûte peu (un port à une seule méthode et une ligne pour le relier), mais il faut quand même apprendre les concepts&nbsp;;</li>
           <li>le projet est un prototype ou ne durera pas longtemps&nbsp;;</li>
           <li>l&rsquo;équipe a déjà un style de code imposé. L&rsquo;approche n&rsquo;exige aucun framework particulier (le même domaine est assemblé avec l&rsquo;injection de dépendances de Ktor et avec celle de Koin), mais elle a bien un style à elle&nbsp;: des ports à une seule méthode, des context parameters et des erreurs typées. S&rsquo;écarter du style commun se paie dans l&rsquo;accueil des nouvelles recrues, le recrutement, l&rsquo;outillage et la relecture, et ce coût peut dépasser les gains. C&rsquo;est le premier coût qu&rsquo;une entreprise ressent&nbsp;; la page <a href="worth-it.html">À quel prix&nbsp;?</a> explique pourquoi il peut quand même en valoir la peine.</li>
         </ul>

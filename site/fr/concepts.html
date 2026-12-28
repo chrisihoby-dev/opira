@@ -10,7 +10,7 @@
   <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/concepts.html">
   <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/concepts.html">
   <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/concepts.html">
-  <meta name="translation-of" content="802913c3b664">
+  <meta name="translation-of" content="78c8eed1dfe6">
   <meta property="og:site_name" content="Opira">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
@@ -183,7 +183,7 @@
 
     <section class="concept" aria-labelledby="commands">
       <h2 id="commands"><span class="number">3.</span> Commandes et réponses <code>sealed</code></h2>
-      <p>Un cas d&rsquo;usage entrant reçoit une commande <code>sealed</code> et renvoie une réponse <code>sealed</code>. L&rsquo;assemblage associe chaque type de commande à une fonction du domaine.</p>
+      <p>La plupart des cas d&rsquo;usage entrants renvoient une réponse <code>sealed</code>. Quand une même fonction traite plusieurs types de demandes, elle reçoit une commande <code>sealed</code>. L&rsquo;assemblage associe chaque type de commande à une fonction du domaine.</p>
       <pre><code><span class="t-k">sealed</span> <span class="t-k">interface</span> <span class="t-t">SignupCommand</span>
 
 <span class="t-k">data</span> <span class="t-k">class</span> <span class="t-t">StandardSignupCommand</span>(<span class="t-c">...</span>) : <span class="t-t">SignupCommand</span>
@@ -292,7 +292,7 @@ ensureOrAccumulate(
           <ul>
             <li>On peut écrire et tester les règles avant même d&rsquo;avoir une base de données ou un serveur.</li>
             <li>Les tests du domaine se passent de conteneurs Docker.</li>
-            <li>Seuls les adapters demandent des tests sur de vraies bases de données (Opira utilise Testcontainers)&nbsp;; les règles, non.</li>
+            <li>Seuls les adapters demandent des tests sur de vraies bases de données (Opira utilise Testcontainers)&nbsp;; les règles placées dans le domaine, non.</li>
           </ul>
         </section>
         <section class="card neutral" aria-label="Inconvénients">

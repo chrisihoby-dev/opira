@@ -194,7 +194,7 @@
       <section class="card neutral" aria-labelledby="cost">
         <h3 id="cost">What it cost</h3>
         <ul>
-          <li><strong>Pieces per capability:</strong> every capability goes through a port, an adapter and a wiring line, and usually a use case, including the plain CRUD ones (user profile, notification settings).</li>
+          <li><strong>Pieces per capability:</strong> every capability goes through a port, an adapter and a wiring line, and usually a use case, even one that only forwards a call, such as listing the collection sessions.</li>
           <li><strong>Concepts to learn:</strong> single-method ports bound with <code>::</code>, context parameters, Arrow&rsquo;s typed errors (part of its API is still experimental).</li>
           <li><strong>Tooling gaps:</strong> tools are still catching up with context parameters: the rule against two ports of one type needs Konsist 1.0.0-beta.1, the first version that reads them.</li>
         </ul>
