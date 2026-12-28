@@ -21,7 +21,7 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import org.opira.common.config.apiJsonConfig
 import org.opira.common.extensions.loginAndGetBearerToken
 import org.opira.scrapapi.scraper.adapters.outbound.auth.GoTrueTokenRevocationChecker
-import org.opira.scrapapi.scraper.application.ports.outbound.auth.TokenRevocationChecker
+import org.opira.scrapapi.scraper.application.ports.outbound.auth.RawTokenRevocationChecker
 import io.github.jan.supabase.auth.Auth as SupabaseAuth
 import io.ktor.client.plugins.auth.Auth as KtorAuth
 
@@ -91,7 +91,7 @@ fun DependencyRegistry.infrastructureModule(config: AppConfig) {
     }
 
     // A client of its own: supabase-kt clears the calling client's session when GoTrue answers session_not_found.
-    provide<TokenRevocationChecker> {
+    provide<RawTokenRevocationChecker> {
         GoTrueTokenRevocationChecker(createScraperSupabaseClient(supabaseUrl = config.supabaseUrl, supabaseKey = config.supabaseKey))
     }
 

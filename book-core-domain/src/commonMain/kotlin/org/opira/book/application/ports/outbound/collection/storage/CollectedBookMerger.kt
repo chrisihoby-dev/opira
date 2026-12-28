@@ -14,6 +14,6 @@ import org.opira.book.domain.model.book.scraped.CollectedBookInfos.CollectedBook
  * Several workers can save the same page at once, so each record is merged in one atomic write, never read, changed
  * and written back.
  */
-fun interface CollectedBookSaver {
+fun interface CollectedBookMerger {
     suspend operator fun invoke(collectedBooks: List<CollectedBook>)
 }

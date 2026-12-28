@@ -39,7 +39,7 @@ private const val BATCH = 10
 private const val OTHER_WORKER = "another worker"
 private const val OTHER_ITEM = "item of the other worker"
 
-private val SILENT = object : ScrapingEngineObserver, ApiIntegrationEngineObserver {
+private val SILENT = object : ScrapingObserverPorts, ApiObserverPorts {
     override suspend fun onSessionStarted(sessionId: String, target: String) {}
     override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
@@ -48,7 +48,7 @@ private val SILENT = object : ScrapingEngineObserver, ApiIntegrationEngineObserv
 }
 
 /** One lease, with the ownership rules of the Postgres table. A test sets [owner] to play another worker, or an expiry. */
-private class OneLease : ActiveSessionLeaseManager {
+private class OneLease : LeasePorts {
     var owner: String? = null
 
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean {

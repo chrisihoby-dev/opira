@@ -13,14 +13,14 @@ import org.opira.book.domain.model.book.model.ProcessReportModel
 import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.DataSource
 
-private val SILENT_OBSERVER = object : ApiIntegrationEngineObserver {
+private val SILENT_OBSERVER = object : ApiObserverPorts {
     override suspend fun onSessionStarted(sessionId: String, target: String) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
     override suspend fun onSessionCompleted(sessionId: String) {}
     override suspend fun onSessionPaused(sessionId: String) {}
 }
 
-private val ALWAYS_GRANTED = object : ActiveSessionLeaseManager {
+private val ALWAYS_GRANTED = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}

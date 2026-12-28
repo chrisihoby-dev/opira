@@ -23,7 +23,7 @@ import org.opira.book.domain.model.book.scraped.DataSource
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus.COMPLETED
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PENDING
 
-private val runtimeObserver = object : ScrapingEngineObserver, ApiIntegrationEngineObserver {
+private val runtimeObserver = object : ScrapingObserverPorts, ApiObserverPorts {
     override suspend fun onSessionStarted(sessionId: String, target: String) {}
     override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
@@ -31,7 +31,7 @@ private val runtimeObserver = object : ScrapingEngineObserver, ApiIntegrationEng
     override suspend fun onSessionPaused(sessionId: String) {}
 }
 
-private fun leases(granted: Boolean) = object : ActiveSessionLeaseManager {
+private fun leases(granted: Boolean) = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = granted
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}

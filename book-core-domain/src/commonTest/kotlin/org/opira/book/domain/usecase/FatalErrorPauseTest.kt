@@ -17,7 +17,7 @@ import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PENDING
 private const val FATAL_BATCH = 6
 private const val FIRST_ATTEMPT = 1
 
-private val fatalErrorObserver = object : ScrapingEngineObserver {
+private val fatalErrorObserver = object : ScrapingObserverPorts {
     override suspend fun onSessionStarted(sessionId: String, target: String) {}
     override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
@@ -25,7 +25,7 @@ private val fatalErrorObserver = object : ScrapingEngineObserver {
     override suspend fun onSessionPaused(sessionId: String) {}
 }
 
-private val fatalErrorLeases = object : ActiveSessionLeaseManager {
+private val fatalErrorLeases = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}

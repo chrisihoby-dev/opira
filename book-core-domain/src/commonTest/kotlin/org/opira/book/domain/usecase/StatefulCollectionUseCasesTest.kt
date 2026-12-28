@@ -55,13 +55,13 @@ import kotlin.time.Instant
 
 class StatefulCollectionUseCasesTest : BehaviorSpec({
 
-    fun createDefaultFailureHandler(sessionRepository: CollectionSessionRepository) =
+    fun createDefaultFailureHandler(sessionRepository: SessionPorts) =
         HarvestingFailureHandler { sessionId, error ->
             val pauseMessage = error.toPauseMessage("Harvesting interrupted by error. Error")
             sessionRepository.compareAndPause(sessionId, PAUSABLE_STATUSES, pauseMessage)
         }
 
-    val mockScrapingObserver = object : ScrapingEngineObserver, ApiIntegrationEngineObserver {
+    val mockScrapingObserver = object : ScrapingObserverPorts, ApiObserverPorts {
         override suspend fun onSessionStarted(sessionId: String, target: String) {}
         override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
         override suspend fun onBatchScraped(
@@ -76,10 +76,10 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         override suspend fun onSessionPaused(sessionId: String) {}
     }
 
-    val scrapingEngineObserver: ScrapingEngineObserver = mockScrapingObserver
-    val apiIntegrationEngineObserver: ApiIntegrationEngineObserver = mockScrapingObserver
+    val scrapingEngineObserver: ScrapingObserverPorts = mockScrapingObserver
+    val apiIntegrationEngineObserver: ApiObserverPorts = mockScrapingObserver
 
-    val leaseRepository = object : ActiveSessionLeaseManager {
+    val leaseRepository = object : LeasePorts {
         override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
         override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
         override suspend fun releaseLease(sessionId: String, workerId: String) {}
@@ -829,7 +829,7 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         )
         val session = sessionRepository.createSession(target) as LabelValueIndexedQuery
 
-        val contendingLeaseRepo = object : ActiveSessionLeaseManager {
+        val contendingLeaseRepo = object : LeasePorts {
             override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean =
                 false
 
@@ -872,7 +872,7 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         var leaseAcquired = false
         var leaseReleased = false
 
-        val trackingLeaseRepo = object : ActiveSessionLeaseManager {
+        val trackingLeaseRepo = object : LeasePorts {
             override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean {
                 leaseAcquired = true
                 return true
@@ -916,7 +916,7 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         val session = sessionRepository.createSession(target) as LabelValueIndexedQuery
         sessionRepository.updateSessionStatus(session.id, CollectionSessionStatus.PAUSED)
 
-        val contendingLeaseRepo = object : ActiveSessionLeaseManager {
+        val contendingLeaseRepo = object : LeasePorts {
             override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean =
                 false
 
@@ -985,7 +985,7 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
  * Each created session gets its own id, so sessions created one after another in a spec never overwrite each other.
  * The maps stay public for assertions, which are only made after the engine's jobs have been joined.
  */
-open class FakeCollectionSessionRepository : CollectionSessionRepository, CollectionQueueRepository {
+open class FakeCollectionSessionRepository : SessionPorts, QueuePorts {
     val sessions = mutableMapOf<String, CollectionSession>()
     val queuedItems = mutableMapOf<String, CollectionQueueItem>()
     val updatedItemStatuses = mutableListOf<Triple<String, QueuedItemStatus, String?>>()
@@ -1306,7 +1306,7 @@ open class FakeCollectionSessionRepository : CollectionSessionRepository, Collec
 }
 
 /** A lease repository that grants every lease and records each session whose lease is released. */
-private class ReleaseRecordingLeases : ActiveSessionLeaseManager {
+private class ReleaseRecordingLeases : LeasePorts {
     val released = mutableListOf<String>()
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true

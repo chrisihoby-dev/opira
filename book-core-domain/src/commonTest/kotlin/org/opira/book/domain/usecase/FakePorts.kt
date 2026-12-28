@@ -10,11 +10,11 @@ import org.opira.book.application.ports.outbound.collection.session.CollectionSe
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionCreator
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionEndUpdater
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionHarvestingStatusUpdater
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionPageProvider
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionPauseCasUpdater
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionProvider
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionStatusCasUpdater
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionStatusUpdater
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionsProvider
 import org.opira.book.application.ports.outbound.collection.session.ItemStatusUpdater
 import org.opira.book.application.ports.outbound.collection.session.PendingItemClaimer
 import org.opira.book.application.ports.outbound.collection.session.ProcessingItemsReverter
@@ -27,10 +27,10 @@ import org.opira.book.application.ports.outbound.collection.session.SessionLease
 // What one fake plays in the engine tests. The engines never receive these: each step declares the ports it needs.
 
 /** All that the session store does. The engines never receive it: each step declares the ports it needs. */
-interface CollectionSessionRepository :
+interface SessionPorts :
     CollectionSessionCreator,
     CollectionSessionProvider,
-    CollectionSessionsProvider,
+    CollectionSessionPageProvider,
     CollectionSessionStatusUpdater,
     CollectionSessionStatusCasUpdater,
     CollectionSessionPauseCasUpdater,
@@ -40,7 +40,7 @@ interface CollectionSessionRepository :
     CollectionSessionConfigUpdater
 
 /** All that the queue of URLs and API pages does. */
-interface CollectionQueueRepository :
+interface QueuePorts :
     QueueItemInserter,
     QueueItemProvider,
     ItemStatusUpdater,
@@ -48,10 +48,10 @@ interface CollectionQueueRepository :
     ProcessingItemsReverter
 
 /** What a worker does with the lease of its own session. */
-interface ActiveSessionLeaseManager : SessionLeaseAcquirer, SessionLeaseRenewer, SessionLeaseReleaser
+interface LeasePorts : SessionLeaseAcquirer, SessionLeaseRenewer, SessionLeaseReleaser
 
 /** What the scraping engine reports. */
-interface ScrapingEngineObserver :
+interface ScrapingObserverPorts :
     SessionStartedObserver,
     HarvestCompletedObserver,
     BatchScrapedObserver,
@@ -59,7 +59,7 @@ interface ScrapingEngineObserver :
     SessionPausedObserver
 
 /** What the API engine reports. */
-interface ApiIntegrationEngineObserver :
+interface ApiObserverPorts :
     SessionStartedObserver,
     BatchScrapedObserver,
     SessionCompletedObserver,

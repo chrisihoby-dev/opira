@@ -26,7 +26,7 @@ import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PENDING
 
 private const val QUEUED_URLS = 3
 
-private val alwaysLeased = object : ActiveSessionLeaseManager {
+private val alwaysLeased = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}
@@ -63,7 +63,7 @@ private suspend fun runScrapingQueue(startStatus: CollectionSessionStatus, queue
     val scraped = mutableListOf<String>()
     var completedEvents = 0
 
-    val observer = object : ScrapingEngineObserver {
+    val observer = object : ScrapingObserverPorts {
         override suspend fun onSessionStarted(sessionId: String, target: String) {}
         override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
         override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
@@ -115,7 +115,7 @@ private suspend fun runEmptyApiQueue(pauses: Boolean): QueueOutcome {
     val repo = PausedDuringClaimRepository(pauses)
     var completedEvents = 0
 
-    val observer = object : ApiIntegrationEngineObserver {
+    val observer = object : ApiObserverPorts {
         override suspend fun onSessionStarted(sessionId: String, target: String) {}
         override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
         override suspend fun onSessionCompleted(sessionId: String) { completedEvents++ }

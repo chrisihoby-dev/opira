@@ -10,13 +10,13 @@ import org.opira.book.domain.model.book.scraped.CollectionSession.WebScrape
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus
 import org.opira.book.domain.model.book.scraped.DataSource
 
-private val noLeases = object : ActiveSessionLeaseManager {
+private val noLeases = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}
 }
 
-private open class QuietObserver : ScrapingEngineObserver {
+private open class QuietObserver : ScrapingObserverPorts {
     override suspend fun onSessionStarted(sessionId: String, target: String) {}
     override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}

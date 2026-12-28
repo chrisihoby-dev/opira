@@ -5,7 +5,7 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.exceptions.RestException
 import io.ktor.http.HttpStatusCode
-import org.opira.scrapapi.scraper.application.ports.outbound.auth.TokenRevocationChecker
+import org.opira.scrapapi.scraper.application.ports.outbound.auth.RawTokenRevocationChecker
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
@@ -19,7 +19,7 @@ private val logger: Logger = LoggerFactory.getLogger(GoTrueTokenRevocationChecke
  * [supabase] must be a client of its own, never the one logged in as the scraper's service user: on a
  * `session_not_found` answer supabase-kt clears the session of the client that made the call.
  */
-class GoTrueTokenRevocationChecker(private val supabase: SupabaseClient) : TokenRevocationChecker {
+class GoTrueTokenRevocationChecker(private val supabase: SupabaseClient) : RawTokenRevocationChecker {
     override suspend fun invoke(rawToken: String): Boolean? = catch({
         supabase.auth.retrieveUser(rawToken)
         false

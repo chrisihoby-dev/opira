@@ -2,18 +2,18 @@ package org.opira.bookapi.application.adapters.inbound.notification.service
 
 import org.opira.bookapi.application.adapters.inbound.notification.service.mappers.toNotification
 import org.opira.common.notifications.Notification
-import org.opira.user.application.ports.outbound.notification.FetchUserNotificationsPort
-import org.opira.user.application.ports.outbound.notification.MarkAllNotificationsReadPort
-import org.opira.user.application.ports.outbound.notification.MarkNotificationReadPort
+import org.opira.user.application.ports.outbound.notification.AllNotificationsReadMarker
+import org.opira.user.application.ports.outbound.notification.NotificationReadMarker
+import org.opira.user.application.ports.outbound.notification.UserNotificationsFetcher
 
 /**
  * Inbound facade for a user's notification history. Route handlers delegate here and never reach
  * a repository: the three operations are the atomic outbound ports bound at the DI root.
  */
 class NotificationHistoryService(
-    private val fetchNotifications: FetchUserNotificationsPort,
-    private val markNotificationRead: MarkNotificationReadPort,
-    private val markAllNotificationsRead: MarkAllNotificationsReadPort
+    private val fetchNotifications: UserNotificationsFetcher,
+    private val markNotificationRead: NotificationReadMarker,
+    private val markAllNotificationsRead: AllNotificationsReadMarker
 ) {
 
     /** Returns one page of [userId]'s notifications, newest first, in the transport representation. */

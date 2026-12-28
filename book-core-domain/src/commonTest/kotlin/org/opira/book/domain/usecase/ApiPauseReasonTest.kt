@@ -19,14 +19,14 @@ import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PENDING
 private const val TIMEOUT = "Gutendex did not answer in time"
 private const val BATCH_SIZE = 3
 
-private val SILENT_OBSERVER = object : ApiIntegrationEngineObserver {
+private val SILENT_OBSERVER = object : ApiObserverPorts {
     override suspend fun onSessionStarted(sessionId: String, target: String) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
     override suspend fun onSessionCompleted(sessionId: String) {}
     override suspend fun onSessionPaused(sessionId: String) {}
 }
 
-private val LEASED = object : ActiveSessionLeaseManager {
+private val LEASED = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}

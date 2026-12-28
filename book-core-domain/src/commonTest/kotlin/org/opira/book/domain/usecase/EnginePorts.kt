@@ -10,18 +10,18 @@ import org.opira.book.application.ports.outbound.collection.session.SessionRunti
 
 /** Every port the API engine receives as a group, played by the stores and the observer of a test. */
 internal class ApiEnginePorts(
-    sessions: CollectionSessionRepository,
-    queue: CollectionQueueRepository,
-    leases: ActiveSessionLeaseManager,
-    observer: ApiIntegrationEngineObserver,
+    sessions: SessionPorts,
+    queue: QueuePorts,
+    leases: LeasePorts,
+    observer: ApiObserverPorts,
 ) : ApiStartPorts,
     ApiResumePorts,
-    CollectionSessionRepository by sessions,
-    CollectionQueueRepository by queue,
-    ActiveSessionLeaseManager by leases,
-    ApiIntegrationEngineObserver by observer {
+    SessionPorts by sessions,
+    QueuePorts by queue,
+    LeasePorts by leases,
+    ApiObserverPorts by observer {
 
-    constructor(repo: FakeCollectionSessionRepository, leases: ActiveSessionLeaseManager, observer: ApiIntegrationEngineObserver) :
+    constructor(repo: FakeCollectionSessionRepository, leases: LeasePorts, observer: ApiObserverPorts) :
         this(repo, repo, leases, observer)
 }
 
@@ -30,23 +30,23 @@ internal class ApiEnginePorts(
  * throws, unless the test says what to do with [failureHandler].
  */
 internal class ScrapingEnginePorts(
-    sessions: CollectionSessionRepository,
-    queue: CollectionQueueRepository,
-    leases: ActiveSessionLeaseManager,
-    observer: ScrapingEngineObserver,
+    sessions: SessionPorts,
+    queue: QueuePorts,
+    leases: LeasePorts,
+    observer: ScrapingObserverPorts,
     failureHandler: HarvestingFailureHandler,
 ) : ScrapingStartPorts,
     ScrapingResumePorts,
-    CollectionSessionRepository by sessions,
-    CollectionQueueRepository by queue,
-    ActiveSessionLeaseManager by leases,
-    ScrapingEngineObserver by observer,
+    SessionPorts by sessions,
+    QueuePorts by queue,
+    LeasePorts by leases,
+    ScrapingObserverPorts by observer,
     HarvestingFailureHandler by failureHandler {
 
     constructor(
         repo: FakeCollectionSessionRepository,
-        leases: ActiveSessionLeaseManager,
-        observer: ScrapingEngineObserver,
+        leases: LeasePorts,
+        observer: ScrapingObserverPorts,
         failureHandler: HarvestingFailureHandler = HarvestingFailureHandler { _, error -> throw error },
     ) : this(repo, repo, leases, observer, failureHandler)
 }

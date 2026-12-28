@@ -3,12 +3,12 @@ package org.opira.user.application.usecase.notification
 import arrow.core.raise.catch
 import co.touchlab.kermit.Logger
 import kotlin.time.Clock.System.now
-import org.opira.user.application.ports.outbound.notification.GetNotificationSettingsPort
 import org.opira.user.application.ports.outbound.notification.NotificationDeliveryPorts
+import org.opira.user.application.ports.outbound.notification.NotificationSaver
+import org.opira.user.application.ports.outbound.notification.NotificationSettingsFetcher
 import org.opira.user.application.ports.outbound.notification.NotificationStoragePorts
-import org.opira.user.application.ports.outbound.notification.PushNotificationPort
-import org.opira.user.application.ports.outbound.notification.RealtimeNotificationPort
-import org.opira.user.application.ports.outbound.notification.SaveNotificationPort
+import org.opira.user.application.ports.outbound.notification.PushNotificationSender
+import org.opira.user.application.ports.outbound.notification.RealtimeNotificationSender
 import org.opira.user.domain.core.NotificationDeliveryResult
 import org.opira.user.domain.core.NotificationType
 import org.opira.user.domain.core.UserNotification
@@ -65,7 +65,7 @@ suspend fun notifyUser(
     return deliverNotification(userId, notification, loadSettings = storage.settings)
 }
 
-context(save: SaveNotificationPort)
+context(save: NotificationSaver)
 private suspend fun persistNotification(
     userId: String,
     notification: UserNotification
@@ -79,7 +79,7 @@ private suspend fun persistNotification(
     }
 }
 
-context(delivery: NotificationDeliveryPorts, loadSettings: GetNotificationSettingsPort)
+context(delivery: NotificationDeliveryPorts, loadSettings: NotificationSettingsFetcher)
 private suspend fun deliverNotification(
     userId: String,
     notification: UserNotification
@@ -107,7 +107,7 @@ private suspend fun deliverNotification(
     }
 }
 
-context(sendRealtime: RealtimeNotificationPort)
+context(sendRealtime: RealtimeNotificationSender)
 private suspend fun tryRealtimeDelivery(
     userId: String,
     notification: UserNotification
@@ -118,7 +118,7 @@ private suspend fun tryRealtimeDelivery(
     false
 }
 
-context(loadSettings: GetNotificationSettingsPort, sendPush: PushNotificationPort)
+context(loadSettings: NotificationSettingsFetcher, sendPush: PushNotificationSender)
 private suspend fun tryPushDelivery(
     userId: String,
     notification: UserNotification

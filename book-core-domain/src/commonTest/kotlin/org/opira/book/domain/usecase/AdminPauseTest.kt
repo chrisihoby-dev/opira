@@ -33,7 +33,7 @@ private data class AfterAdminPause(
 private suspend fun adminPause(meanwhile: suspend FakeCollectionSessionRepository.(sessionId: String) -> Unit): AfterAdminPause {
     val repo = FakeCollectionSessionRepository()
     val paused = mutableListOf<String>()
-    val observer = object : ScrapingEngineObserver {
+    val observer = object : ScrapingObserverPorts {
         override suspend fun onSessionStarted(sessionId: String, target: String) {}
         override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
         override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}

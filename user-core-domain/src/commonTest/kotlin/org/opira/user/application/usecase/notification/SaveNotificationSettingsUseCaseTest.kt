@@ -5,8 +5,8 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import org.opira.user.application.ports.outbound.notification.ReleasePushTokenPort
-import org.opira.user.application.ports.outbound.notification.SaveNotificationSettingsPort
+import org.opira.user.application.ports.outbound.notification.NotificationSettingsSaver
+import org.opira.user.application.ports.outbound.notification.PushTokenReleaser
 import org.opira.user.domain.core.NotificationErrorSource
 import org.opira.user.domain.core.NotificationSettingsError
 import org.opira.user.domain.core.NotificationSettingsSuccess
@@ -22,12 +22,12 @@ private class InMemorySettings {
     val byUser = mutableMapOf<String, UserNotificationSettings>()
     val releasedTokens = mutableListOf<String>()
 
-    val save = SaveNotificationSettingsPort { settings ->
+    val save = NotificationSettingsSaver { settings ->
         byUser[settings.userId] = settings
         NotificationSettingsSuccess(settings)
     }
 
-    val release = ReleasePushTokenPort { token, keptBy ->
+    val release = PushTokenReleaser { token, keptBy ->
         releasedTokens += token
         byUser.values
             .filter { it.fcmToken == token && it.userId != keptBy }

@@ -10,13 +10,13 @@ import kotlin.time.Clock.System.now
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.firstOrNull
 import org.opira.bookapi.application.adapters.outbound.persistence.model.MongoUserPresence
-import org.opira.user.application.ports.outbound.notification.UserPresencePort
+import org.opira.user.application.ports.outbound.notification.UserPresenceChecker
 import org.opira.user.application.ports.outbound.notification.UserPresenceTracker
 import org.slf4j.LoggerFactory
 
 private const val PRESENCE_EXPIRATION_SECONDS = 120L
 
-class MongoUserPresenceRepository(database: MongoDatabase) : UserPresencePort, UserPresenceTracker {
+class MongoUserPresenceRepository(database: MongoDatabase) : UserPresenceChecker, UserPresenceTracker {
     private val collection = database.getCollection<MongoUserPresence>("user_presence")
     private val logger = LoggerFactory.getLogger(javaClass)
 

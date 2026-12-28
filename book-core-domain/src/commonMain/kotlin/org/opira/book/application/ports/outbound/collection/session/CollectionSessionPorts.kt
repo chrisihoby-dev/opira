@@ -97,7 +97,7 @@ fun interface CollectionSessionEndUpdater {
 /**
  * Outbound port for querying paginated collection sessions.
  */
-fun interface CollectionSessionsProvider {
+fun interface CollectionSessionPageProvider {
     suspend fun getSessions(query: CollectionSessionQuery): CollectionSessionPagedResult
 }
 

@@ -6,28 +6,28 @@ import org.opira.user.domain.core.UserNotificationSettings
 /**
  * Outbound port for persisting a user notification to the data store.
  */
-fun interface SaveNotificationPort {
+fun interface NotificationSaver {
     suspend operator fun invoke(notification: UserNotification): Boolean
 }
 
 /**
  * Outbound port for determining if a user has an active real-time connection across the cluster.
  */
-fun interface UserPresencePort {
+fun interface UserPresenceChecker {
     suspend operator fun invoke(userId: String): Boolean
 }
 
 /**
  * Outbound port for delivering real-time notification frames over an active session (e.g. WebSocket).
  */
-fun interface RealtimeNotificationPort {
+fun interface RealtimeNotificationSender {
     suspend operator fun invoke(notification: UserNotification): Boolean
 }
 
 /**
  * Outbound port for delivering background push notifications (e.g. FCM).
  */
-fun interface PushNotificationPort {
+fun interface PushNotificationSender {
     suspend operator fun invoke(
         userId: String,
         notification: UserNotification,
@@ -47,9 +47,9 @@ fun interface NotificationIdGenerator {
  * to external client devices (real-time WebSocket, push notification, presence check).
  */
 interface NotificationDeliveryPorts {
-    val presence: UserPresencePort
-    val realtime: RealtimeNotificationPort
-    val push: PushNotificationPort
+    val presence: UserPresenceChecker
+    val realtime: RealtimeNotificationSender
+    val push: PushNotificationSender
 }
 
 /**
@@ -57,7 +57,7 @@ interface NotificationDeliveryPorts {
  * user preferences, and identity generation.
  */
 interface NotificationStoragePorts {
-    val save: SaveNotificationPort
-    val settings: GetNotificationSettingsPort
+    val save: NotificationSaver
+    val settings: NotificationSettingsFetcher
     val idGenerator: NotificationIdGenerator
 }

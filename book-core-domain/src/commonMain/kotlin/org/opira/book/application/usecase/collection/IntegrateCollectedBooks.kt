@@ -6,7 +6,7 @@ import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCa
 import org.opira.book.application.ports.inbound.collection.IntegrationOutcome
 import org.opira.book.application.ports.outbound.book.ArchivedCoverFinder
 import org.opira.book.application.ports.outbound.book.CoverArchiver
-import org.opira.book.application.ports.outbound.collection.storage.CollectedBookSaver
+import org.opira.book.application.ports.outbound.collection.storage.CollectedBookMerger
 import org.opira.book.application.ports.outbound.errorFixer.BookErrorsSaver
 import org.opira.book.application.usecase.utils.buildProcessReportModel
 import org.opira.book.domain.model.book.model.AccessRefusedError
@@ -28,7 +28,7 @@ import org.opira.book.domain.model.book.scraped.CollectedBookInfos.AccessRefused
  * is collected again, and its failed pages must not be recorded twice.
  */
 context(
-    collectedBookSaver: CollectedBookSaver,
+    collectedBookMerger: CollectedBookMerger,
     booksValidatorSaver: BooksValidationStorageUseCase,
     bookErrorsSaver: BookErrorsSaver,
     archiveCover: CoverArchiver,
@@ -51,7 +51,7 @@ suspend fun integrateCollectedBooks(
         }
     }
 
-    collectedBookSaver(successfulBooks)
+    collectedBookMerger(successfulBooks)
 
     val validationReport = booksValidatorSaver(
         bookInfos = bookInfos,

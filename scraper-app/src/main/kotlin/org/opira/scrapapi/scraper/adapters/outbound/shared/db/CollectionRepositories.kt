@@ -5,11 +5,11 @@ import org.opira.book.application.ports.outbound.collection.session.CollectionSe
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionCreator
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionEndUpdater
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionHarvestingStatusUpdater
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionPageProvider
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionPauseCasUpdater
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionProvider
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionStatusCasUpdater
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionStatusUpdater
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionsProvider
 import org.opira.book.application.ports.outbound.collection.session.ItemStatusUpdater
 import org.opira.book.application.ports.outbound.collection.session.PendingItemClaimer
 import org.opira.book.application.ports.outbound.collection.session.ProcessingItemsReverter
@@ -24,7 +24,7 @@ import org.opira.book.application.ports.outbound.collection.session.SessionLease
 interface CollectionSessionRepository :
     CollectionSessionCreator,
     CollectionSessionProvider,
-    CollectionSessionsProvider,
+    CollectionSessionPageProvider,
     CollectionSessionStatusUpdater,
     CollectionSessionStatusCasUpdater,
     CollectionSessionPauseCasUpdater,

@@ -1,7 +1,7 @@
 package org.opira.book.application.usecase.collection.session
 
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionPageProvider
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionProvider
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionsProvider
 import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.CollectionSessionPagedResult
 import org.opira.book.domain.model.book.scraped.CollectionSessionQuery
@@ -23,7 +23,7 @@ suspend fun getCollectionSession(sessionId: String): CollectionSession? {
  * @param query Query filters including status, type, date range, pagination index, and page size.
  * @return [CollectionSessionPagedResult] containing the matching items and pagination metadata.
  */
-context(sessions: CollectionSessionsProvider)
+context(sessions: CollectionSessionPageProvider)
 suspend fun listCollectionSessions(
     query: CollectionSessionQuery
 ): CollectionSessionPagedResult {

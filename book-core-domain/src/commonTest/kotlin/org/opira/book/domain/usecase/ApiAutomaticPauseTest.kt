@@ -20,7 +20,7 @@ import org.opira.book.domain.model.book.scraped.DataSource
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PENDING
 
-private val leased = object : ActiveSessionLeaseManager {
+private val leased = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}
@@ -93,7 +93,7 @@ private suspend fun runInto(trouble: Trouble, meanwhile: Meanwhile): AfterTroubl
             ApiFetchResult.Success(emptyList())
         }
     }
-    val observer = object : ApiIntegrationEngineObserver {
+    val observer = object : ApiObserverPorts {
         override suspend fun onSessionStarted(sessionId: String, target: String) {}
         override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
         override suspend fun onSessionCompleted(sessionId: String) {}

@@ -1,7 +1,7 @@
 package org.opira.user.application.usecase.notification
 
-import org.opira.user.application.ports.outbound.notification.ReleasePushTokenPort
-import org.opira.user.application.ports.outbound.notification.SaveNotificationSettingsPort
+import org.opira.user.application.ports.outbound.notification.NotificationSettingsSaver
+import org.opira.user.application.ports.outbound.notification.PushTokenReleaser
 import org.opira.user.domain.core.NotificationErrorSource
 import org.opira.user.domain.core.NotificationSettingsError
 import org.opira.user.domain.core.NotificationSettingsResponse
@@ -17,8 +17,8 @@ private const val SAVE_FAILED = "Database error occurred while saving settings."
  * If it cannot be taken away, nothing is saved.
  */
 context(
-    saveSettings: SaveNotificationSettingsPort,
-    releasePushToken: ReleasePushTokenPort
+    saveSettings: NotificationSettingsSaver,
+    releasePushToken: PushTokenReleaser
 )
 suspend fun saveNotificationSettings(settings: UserNotificationSettings): NotificationSettingsResponse {
     (val userId, val fcmToken, val clearToken) = settings

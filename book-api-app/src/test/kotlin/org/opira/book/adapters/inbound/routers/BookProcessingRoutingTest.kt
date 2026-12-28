@@ -22,7 +22,7 @@ import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCa
 import org.opira.book.application.ports.inbound.collection.CollectedBooksIntegrationUseCase
 import org.opira.book.application.ports.outbound.book.ArchivedCoverFinder
 import org.opira.book.application.ports.outbound.book.CoverArchiver
-import org.opira.book.application.ports.outbound.collection.storage.CollectedBookSaver
+import org.opira.book.application.ports.outbound.collection.storage.CollectedBookMerger
 import org.opira.book.application.ports.outbound.errorFixer.BookErrorsSaver
 import org.opira.book.application.usecase.collection.integrateCollectedBooks
 import org.opira.bookapi.application.adapters.inbound.configureBookProcessingRouting
@@ -47,7 +47,7 @@ import org.testcontainers.utility.DockerImageName
 private fun mockCollectedBooksIntegrationUseCase(): CollectedBooksIntegrationUseCase =
     CollectedBooksIntegrationUseCase { books, authorsRequired ->
         integrateCollectedBooks(
-            collectedBookSaver = CollectedBookSaver {},
+            collectedBookMerger = CollectedBookMerger {},
             booksValidatorSaver = BooksValidationStorageUseCase { _, _, _ -> BooksValidationResult.ValidationSuccess(emptyList()) },
             bookErrorsSaver = BookErrorsSaver {},
             archiveCover = CoverArchiver { null },

@@ -6,7 +6,7 @@ import com.google.firebase.messaging.AndroidConfig
 import com.google.firebase.messaging.AndroidNotification
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.Message
-import org.opira.user.application.ports.outbound.notification.PushNotificationPort
+import org.opira.user.application.ports.outbound.notification.PushNotificationSender
 import org.opira.user.domain.core.UserNotification
 import org.opira.user.domain.core.UserNotificationSettings
 import org.slf4j.LoggerFactory
@@ -20,7 +20,7 @@ private const val APP_NOTIFICATION_TITLE = "Opira"
 class FirebasePushNotificationAdapter(
     private val isFirebaseInitializedProvider: () -> Boolean = { FirebaseApp.getApps().isNotEmpty() },
     private val firebaseMessagingSender: (Message) -> String = { FirebaseMessaging.getInstance().send(it) }
-) : PushNotificationPort {
+) : PushNotificationSender {
 
     private val logger = LoggerFactory.getLogger(javaClass)
 

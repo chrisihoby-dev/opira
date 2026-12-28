@@ -32,7 +32,7 @@ import org.opira.book.domain.model.book.scraped.RouteInfos
 
 private const val LAST_PAGE = 2
 
-private val SILENT = object : ScrapingEngineObserver, ApiIntegrationEngineObserver {
+private val SILENT = object : ScrapingObserverPorts, ApiObserverPorts {
     override suspend fun onSessionStarted(sessionId: String, target: String) {}
     override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
@@ -40,7 +40,7 @@ private val SILENT = object : ScrapingEngineObserver, ApiIntegrationEngineObserv
     override suspend fun onSessionPaused(sessionId: String) {}
 }
 
-private val LEASES = object : ActiveSessionLeaseManager {
+private val LEASES = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}
@@ -61,7 +61,7 @@ private class FakeStore(var beforeStoring: () -> StoreOutcome? = { null }) {
 private val DOWN = StoreOutcome.NotStored("the store is down.")
 
 /** An API session of [LAST_PAGE] + 1 pages, one book each, fetched one page at a time. */
-private class ApiRun(val store: FakeStore, wrapQueue: (CollectionQueueRepository) -> CollectionQueueRepository = { it }) {
+private class ApiRun(val store: FakeStore, wrapQueue: (QueuePorts) -> QueuePorts = { it }) {
     private val repo = FakeCollectionSessionRepository()
     private val ports = ApiEnginePorts(sessions = repo, queue = wrapQueue(repo), leases = LEASES, observer = SILENT)
     private val fetchPage = ApiBooksPageFetcher { query ->
@@ -222,7 +222,7 @@ class UnsavedBatchTest : BehaviorSpec({
         val store = FakeStore()
         var inserts = 0
         val run = ApiRun(store) { queue ->
-            object : CollectionQueueRepository by queue {
+            object : QueuePorts by queue {
                 override suspend fun insertQueuedItems(items: List<CollectionQueueItem>) {
                     // The first insert is the start of the session, the second one queues the page after page 0.
                     if (++inserts == 2) throw CancellationException("worker stopped")

@@ -11,7 +11,7 @@ import org.opira.user.domain.core.UserNotificationSettings
  *
  * @return the settings as stored, or an error when the store failed
  */
-fun interface SaveNotificationSettingsPort {
+fun interface NotificationSettingsSaver {
     suspend operator fun invoke(settings: UserNotificationSettings): NotificationSettingsResponse
 }
 
@@ -20,10 +20,10 @@ fun interface SaveNotificationSettingsPort {
  *
  * @return `true` when the store accepted the update, even if no other user had the token; `false` when it failed
  */
-fun interface ReleasePushTokenPort {
+fun interface PushTokenReleaser {
     suspend operator fun invoke(token: String, keptBy: String): Boolean
 }
 
-fun interface GetNotificationSettingsPort {
+fun interface NotificationSettingsFetcher {
     suspend operator fun invoke(userId: String): UserNotificationSettings?
 }

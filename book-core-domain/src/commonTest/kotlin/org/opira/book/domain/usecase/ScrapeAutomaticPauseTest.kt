@@ -18,7 +18,7 @@ import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.PAUSED
 import org.opira.book.domain.model.book.scraped.DataSource
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PENDING
 
-private val scrapeLeases = object : ActiveSessionLeaseManager {
+private val scrapeLeases = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}
@@ -77,7 +77,7 @@ private suspend fun scrapeInto(trouble: ScrapeTrouble, meanwhile: Meanwhile): Af
             ScrapeTrouble.LOOP_CRASH -> StoreOutcome.Stored(ProcessReportModel())
         }
     }
-    val observer = object : ScrapingEngineObserver {
+    val observer = object : ScrapingObserverPorts {
         override suspend fun onSessionStarted(sessionId: String, target: String) {}
         override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
         override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
