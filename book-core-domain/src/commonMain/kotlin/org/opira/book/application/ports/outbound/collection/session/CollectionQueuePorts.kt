@@ -18,13 +18,6 @@ fun interface QueueItemProvider {
 }
 
 /**
- * Outbound port for retrieving pending queue items without state transition.
- */
-fun interface PendingItemProvider {
-    suspend fun getNextPendingItems(sessionId: String, limit: Int): List<CollectionQueueItem>
-}
-
-/**
  * Outbound port for atomically updating the status of an individual queue item.
  */
 fun interface ItemStatusUpdater {
@@ -50,14 +43,3 @@ fun interface PendingItemClaimer {
 fun interface ProcessingItemsReverter {
     suspend fun revertProcessingItems(sessionId: String): Int
 }
-
-/**
- * Aggregated repository port managing the lifecycle of queued collection tasks (URLs, API pages).
- */
-interface CollectionQueueRepository :
-    QueueItemInserter,
-    QueueItemProvider,
-    PendingItemProvider,
-    ItemStatusUpdater,
-    PendingItemClaimer,
-    ProcessingItemsReverter

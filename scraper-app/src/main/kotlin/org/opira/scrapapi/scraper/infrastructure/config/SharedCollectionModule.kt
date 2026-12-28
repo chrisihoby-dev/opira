@@ -10,12 +10,7 @@ import org.opira.book.application.ports.inbound.collection.PauseCollectionUseCas
 import org.opira.book.application.ports.inbound.collection.ReconcileOrphanedSessionsUseCase
 import org.opira.book.application.ports.inbound.collection.ResumeCollectionUseCase
 import org.opira.book.application.ports.inbound.collection.StartCollectionUseCase
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.scraping.UrlScraperSelector
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
-import org.opira.book.application.ports.outbound.collection.session.CollectionQueueRepository
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
 import org.opira.book.application.ports.outbound.collection.session.SessionRuntimeRecorder
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.usecase.collection.getCollectedItemsFromUrls
@@ -33,10 +28,15 @@ import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.GOOGL
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.GOOGLE_BOOKS_MIN_CONCURRENCY
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.GOOGLE_BOOKS_MIN_DELAY_MS
 import org.opira.scrapapi.scraper.adapters.inbound.collection.strategy.CollectionStrategyRegistry
+import org.opira.scrapapi.scraper.adapters.outbound.shared.db.ActiveSessionLeaseRepository
+import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionQueueRepository
+import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionSessionRepository
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.PostgresActiveSessionLeaseRepository
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.PostgresCollectionQueueRepository
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.PostgresCollectionSessionRepository
+import org.opira.scrapapi.scraper.adapters.outbound.shared.telemetry.ApiIntegrationEngineObserver
 import org.opira.scrapapi.scraper.adapters.outbound.shared.telemetry.OpenTelemetryScrapingObserver
+import org.opira.scrapapi.scraper.adapters.outbound.shared.telemetry.ScrapingEngineObserver
 
 fun DependencyRegistry.sharedCollectionModule() {
     provide<ActiveSessionLeaseRepository> {

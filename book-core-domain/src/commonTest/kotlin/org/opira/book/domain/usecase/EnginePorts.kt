@@ -2,15 +2,10 @@ package org.opira.book.domain.usecase
 
 import org.opira.book.application.ports.outbound.collection.api.ApiResumePorts
 import org.opira.book.application.ports.outbound.collection.api.ApiStartPorts
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScrapingResumePorts
 import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStartPorts
 import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseManager
-import org.opira.book.application.ports.outbound.collection.session.CollectionQueueRepository
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
 import org.opira.book.application.ports.outbound.collection.session.SessionRuntimeRecorder
 
 /** Every port the API engine receives as a group, played by the stores and the observer of a test. */

@@ -12,10 +12,7 @@ import kotlinx.coroutines.test.runTest
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseManager
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.resumeStatefulApiIntegration
@@ -47,7 +44,6 @@ private val SILENT = object : ScrapingEngineObserver, ApiIntegrationEngineObserv
     override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
     override suspend fun onSessionCompleted(sessionId: String) {}
-    override suspend fun onSessionFailed(sessionId: String, error: String) {}
     override suspend fun onSessionPaused(sessionId: String) {}
 }
 

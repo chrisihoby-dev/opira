@@ -6,10 +6,7 @@ import io.kotest.matchers.shouldBe
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.processApiIntegrationQueue
@@ -29,11 +26,10 @@ import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PENDING
 
 private const val QUEUED_URLS = 3
 
-private val alwaysLeased = object : ActiveSessionLeaseRepository {
+private val alwaysLeased = object : ActiveSessionLeaseManager {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}
-    override suspend fun revokeLease(sessionId: String) {}
 }
 
 /**
@@ -72,7 +68,6 @@ private suspend fun runScrapingQueue(startStatus: CollectionSessionStatus, queue
         override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
         override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
         override suspend fun onSessionCompleted(sessionId: String) { completedEvents++ }
-        override suspend fun onSessionFailed(sessionId: String, error: String) {}
         override suspend fun onSessionPaused(sessionId: String) {}
     }
     val convertUrls = ScopedUrlToScrapedItemConverter { scrape ->
@@ -124,7 +119,6 @@ private suspend fun runEmptyApiQueue(pauses: Boolean): QueueOutcome {
         override suspend fun onSessionStarted(sessionId: String, target: String) {}
         override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
         override suspend fun onSessionCompleted(sessionId: String) { completedEvents++ }
-        override suspend fun onSessionFailed(sessionId: String, error: String) {}
         override suspend fun onSessionPaused(sessionId: String) {}
     }
 

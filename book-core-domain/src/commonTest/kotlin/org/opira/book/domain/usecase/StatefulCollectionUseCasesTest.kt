@@ -14,14 +14,9 @@ import kotlinx.coroutines.test.runTest
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
 import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
-import org.opira.book.application.ports.outbound.collection.session.CollectionQueueRepository
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.resumeStatefulApiIntegration
@@ -77,18 +72,16 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         }
 
         override suspend fun onSessionCompleted(sessionId: String) {}
-        override suspend fun onSessionFailed(sessionId: String, error: String) {}
         override suspend fun onSessionPaused(sessionId: String) {}
     }
 
     val scrapingEngineObserver: ScrapingEngineObserver = mockScrapingObserver
     val apiIntegrationEngineObserver: ApiIntegrationEngineObserver = mockScrapingObserver
 
-    val leaseRepository = object : ActiveSessionLeaseRepository {
+    val leaseRepository = object : ActiveSessionLeaseManager {
         override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
         override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
         override suspend fun releaseLease(sessionId: String, workerId: String) {}
-        override suspend fun revokeLease(sessionId: String) {}
     }
 
 
@@ -835,13 +828,12 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         )
         val session = sessionRepository.createSession(target) as LabelValueIndexedQuery
 
-        val contendingLeaseRepo = object : ActiveSessionLeaseRepository {
+        val contendingLeaseRepo = object : ActiveSessionLeaseManager {
             override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean =
                 false
 
             override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = false
             override suspend fun releaseLease(sessionId: String, workerId: String) {}
-            override suspend fun revokeLease(sessionId: String) {}
         }
 
         val apiBooksPageFetcher = ApiBooksPageFetcher { _ -> ApiFetchResult.Success(emptyList()) }
@@ -879,7 +871,7 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         var leaseAcquired = false
         var leaseReleased = false
 
-        val trackingLeaseRepo = object : ActiveSessionLeaseRepository {
+        val trackingLeaseRepo = object : ActiveSessionLeaseManager {
             override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean {
                 leaseAcquired = true
                 return true
@@ -889,8 +881,6 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
             override suspend fun releaseLease(sessionId: String, workerId: String) {
                 leaseReleased = true
             }
-
-            override suspend fun revokeLease(sessionId: String) {}
         }
 
         val apiBooksPageFetcher = ApiBooksPageFetcher { _ -> ApiFetchResult.Success(emptyList()) }
@@ -925,13 +915,12 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         val session = sessionRepository.createSession(target) as LabelValueIndexedQuery
         sessionRepository.updateSessionStatus(session.id, CollectionSessionStatus.PAUSED)
 
-        val contendingLeaseRepo = object : ActiveSessionLeaseRepository {
+        val contendingLeaseRepo = object : ActiveSessionLeaseManager {
             override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean =
                 false
 
             override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = false
             override suspend fun releaseLease(sessionId: String, workerId: String) {}
-            override suspend fun revokeLease(sessionId: String) {}
         }
 
         val apiBooksPageFetcher = ApiBooksPageFetcher { _ -> ApiFetchResult.Success(emptyList()) }
@@ -1229,14 +1218,6 @@ open class FakeCollectionSessionRepository : CollectionSessionRepository, Collec
         }
     }
 
-    override suspend fun getNextPendingItems(sessionId: String, limit: Int): List<CollectionQueueItem> {
-        lock.withLock {
-            return queuedItems.values
-                .filter { it.sessionId == sessionId && it.status == QueuedItemStatus.PENDING }
-                .take(limit)
-        }
-    }
-
     override suspend fun claimPendingItems(sessionId: String, limit: Int): List<CollectionQueueItem> {
         lock.withLock {
             val claimed = queuedItems.values
@@ -1323,13 +1304,11 @@ open class FakeCollectionSessionRepository : CollectionSessionRepository, Collec
 }
 
 /** A lease repository that grants every lease and records each session whose lease is released. */
-private class ReleaseRecordingLeases : ActiveSessionLeaseRepository {
+private class ReleaseRecordingLeases : ActiveSessionLeaseManager {
     val released = mutableListOf<String>()
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {
         released += sessionId
     }
-
-    override suspend fun revokeLease(sessionId: String) {}
 }

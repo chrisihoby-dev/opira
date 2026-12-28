@@ -4,19 +4,16 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.usecase.collection.scraping.executeHarvesting
 import org.opira.book.application.usecase.collection.scraping.pauseStatefulScraping
 import org.opira.book.domain.model.book.scraped.CollectionSession.WebScrape
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus
 import org.opira.book.domain.model.book.scraped.DataSource
 
-private val noLeases = object : ActiveSessionLeaseRepository {
+private val noLeases = object : ActiveSessionLeaseManager {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}
-    override suspend fun revokeLease(sessionId: String) {}
 }
 
 private open class QuietObserver : ScrapingEngineObserver {
@@ -24,7 +21,6 @@ private open class QuietObserver : ScrapingEngineObserver {
     override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
     override suspend fun onSessionCompleted(sessionId: String) {}
-    override suspend fun onSessionFailed(sessionId: String, error: String) {}
     override suspend fun onSessionPaused(sessionId: String) {}
 }
 

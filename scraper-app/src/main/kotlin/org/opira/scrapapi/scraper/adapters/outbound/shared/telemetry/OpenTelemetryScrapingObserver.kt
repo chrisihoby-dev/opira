@@ -3,8 +3,6 @@ package org.opira.scrapapi.scraper.adapters.outbound.shared.telemetry
 import io.opentelemetry.api.GlobalOpenTelemetry
 import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.common.Attributes
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionProvider
 import kotlin.time.Clock.System.now
 
@@ -76,10 +74,6 @@ class OpenTelemetryScrapingObserver(
 
     override suspend fun onSessionCompleted(sessionId: String) {
         endSession(sessionId, "completed")
-    }
-
-    override suspend fun onSessionFailed(sessionId: String, error: String) {
-        endSession(sessionId, "failed")
     }
 
     override suspend fun onSessionPaused(sessionId: String) {

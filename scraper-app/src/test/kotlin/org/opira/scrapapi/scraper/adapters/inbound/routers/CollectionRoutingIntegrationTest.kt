@@ -49,8 +49,6 @@ import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
 import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
 import org.opira.book.application.ports.outbound.collection.scraping.UrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.scraping.pauseStatefulScraping
@@ -85,6 +83,8 @@ import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.UrlsT
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.ActiveSessionLeasesTable
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionSessionsTable
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionQueueItemsTable
+import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionSessionRepository
+import org.opira.scrapapi.scraper.adapters.outbound.shared.telemetry.ScrapingEngineObserver
 import org.opira.scrapapi.scraper.application.ports.outbound.auth.TokenRevocationChecker
 import org.opira.scrapapi.scraper.infrastructure.config.configureContext
 import org.opira.scrapapi.scraper.infrastructure.config.createPostgresDatabase

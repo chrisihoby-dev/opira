@@ -7,7 +7,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.time.Instant
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.inbound.collection.PauseOutcome
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.usecase.collection.scraping.pauseStatefulScraping
 import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus
@@ -38,7 +37,6 @@ private suspend fun adminPause(meanwhile: suspend FakeCollectionSessionRepositor
         override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
         override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
         override suspend fun onSessionCompleted(sessionId: String) {}
-        override suspend fun onSessionFailed(sessionId: String, error: String) {}
         override suspend fun onSessionPaused(sessionId: String) { paused += sessionId }
     }
     val sessionId = repo.createSession(

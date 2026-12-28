@@ -31,7 +31,6 @@ import org.jetbrains.exposed.v1.jdbc.update
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.inbound.collection.DEFAULT_CONCURRENCY
 import org.opira.book.application.ports.inbound.collection.DEFAULT_DELAY_MS
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
 import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.CollectionSessionPagedResult
 import org.opira.book.domain.model.book.scraped.CollectionSessionQuery

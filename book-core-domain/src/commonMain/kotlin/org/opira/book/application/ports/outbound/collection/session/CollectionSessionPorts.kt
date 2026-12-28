@@ -121,18 +121,3 @@ fun interface CollectionSessionHarvestingStatusUpdater {
         markHarvestingComplete(sessionId, null)
     }
 }
-
-/**
- * Aggregated repository port managing persistence and querying of collection sessions.
- */
-interface CollectionSessionRepository :
-    CollectionSessionCreator,
-    CollectionSessionProvider,
-    CollectionSessionsProvider,
-    CollectionSessionStatusUpdater,
-    CollectionSessionStatusCasUpdater,
-    CollectionSessionPauseCasUpdater,
-    CollectionSessionHarvestingStatusUpdater,
-    CollectionSessionCountsUpdater,
-    CollectionSessionEndUpdater,
-    CollectionSessionConfigUpdater

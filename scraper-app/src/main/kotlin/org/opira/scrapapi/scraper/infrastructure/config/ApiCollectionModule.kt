@@ -15,11 +15,6 @@ import kotlinx.serialization.json.Json
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiResumePorts
 import org.opira.book.application.ports.outbound.collection.api.ApiStartPorts
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseManager
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
-import org.opira.book.application.ports.outbound.collection.session.CollectionQueueRepository
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
 import org.opira.book.application.ports.outbound.collection.session.SessionRuntimeRecorder
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.domain.model.book.scraped.DataSource
@@ -34,6 +29,11 @@ import org.opira.scrapapi.scraper.adapters.outbound.gutendex.ResilientGutendexAp
 import org.opira.scrapapi.scraper.adapters.outbound.shared.CollectedBookCollector
 import org.opira.scrapapi.scraper.adapters.outbound.shared.integrationPost
 import org.opira.scrapapi.scraper.adapters.outbound.shared.CompositeApiBooksPageFetcher
+import org.opira.scrapapi.scraper.adapters.outbound.shared.db.ActiveSessionLeaseManager
+import org.opira.scrapapi.scraper.adapters.outbound.shared.db.ActiveSessionLeaseRepository
+import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionQueueRepository
+import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionSessionRepository
+import org.opira.scrapapi.scraper.adapters.outbound.shared.telemetry.ApiIntegrationEngineObserver
 import org.opira.scrapapi.scraper.adapters.outbound.shared.telemetry.withSpan
 
 /**
