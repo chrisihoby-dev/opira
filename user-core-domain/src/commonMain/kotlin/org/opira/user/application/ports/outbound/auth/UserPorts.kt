@@ -8,6 +8,10 @@ import org.opira.user.domain.core.SsoUserSync
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserEntity
 
+fun interface UserByIdFinder {
+    suspend operator fun invoke(id: String): User?
+}
+
 fun interface UserByEmailFinder {
     suspend operator fun invoke(email: String): User?
 }

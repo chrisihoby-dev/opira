@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test
 class PortNeedsTest {
 
     /**
-     * Known cases, fixed step by step: the two collection engines, the profile update and the notifications. Remove a
-     * function from this list with the change that fixes it.
+     * Known cases, fixed step by step: the two collection engines. Remove a function from this list with the change
+     * that fixes it.
      */
     private val stillToFix = setOf(
         "ApiIntegrationQueueProcessor.processApiIntegrationQueue", "ApiIntegrationQueueProcessor.processNextApiBatch",
@@ -26,10 +26,6 @@ class PortNeedsTest {
         "StatefulScrapingEngine.takeUpPausedSession", "StatefulScrapingEngine.runScrapingWorker",
         "StatefulScrapingEngine.harvestAndProcessQueue", "StatefulScrapingEngine.returnInFlightItemsToQueue",
         "SessionWorker.runLeasedSession",
-        "UpdateUser.standardUpdateUser", "UpdateUser.updateUser",
-        "UpdateUser.fetchOldUser",
-        "NotifyUser.persistNotification", "NotifyUser.deliverNotification",
-        "NotifyUser.tryRealtimeDelivery", "NotifyUser.tryPushDelivery",
     )
 
     @Test

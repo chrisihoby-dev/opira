@@ -3,8 +3,12 @@ package org.opira.user.application.usecase.notification
 import arrow.core.raise.catch
 import co.touchlab.kermit.Logger
 import kotlin.time.Clock.System.now
+import org.opira.user.application.ports.outbound.notification.GetNotificationSettingsPort
 import org.opira.user.application.ports.outbound.notification.NotificationDeliveryPorts
 import org.opira.user.application.ports.outbound.notification.NotificationStoragePorts
+import org.opira.user.application.ports.outbound.notification.PushNotificationPort
+import org.opira.user.application.ports.outbound.notification.RealtimeNotificationPort
+import org.opira.user.application.ports.outbound.notification.SaveNotificationPort
 import org.opira.user.domain.core.NotificationDeliveryResult
 import org.opira.user.domain.core.NotificationType
 import org.opira.user.domain.core.UserNotification
@@ -51,35 +55,34 @@ suspend fun notifyUser(
         targetId = targetId
     )
 
-    val isSaved = persistNotification(userId, notification, storage)
+    val isSaved = persistNotification(userId, notification, save = storage.save)
     if (!isSaved) {
         val errorMsg = "Failed to persist notification $notificationId for user $userId"
         logger.e { errorMsg }
         return NotificationDeliveryResult.Failure.PersistenceFailed(errorMsg)
     }
 
-    return deliverNotification(userId, notification, delivery, storage)
+    return deliverNotification(userId, notification, loadSettings = storage.settings)
 }
 
+context(save: SaveNotificationPort)
 private suspend fun persistNotification(
     userId: String,
-    notification: UserNotification,
-    storage: NotificationStoragePorts
+    notification: UserNotification
 ): Boolean {
     logger.i { "Persisting notification ${notification.id} for user $userId" }
     return catch({
-        storage.save(notification)
+        save(notification)
     }) { e ->
         logger.e(e) { "Exception while saving notification ${notification.id} for user $userId" }
         false
     }
 }
 
+context(delivery: NotificationDeliveryPorts, loadSettings: GetNotificationSettingsPort)
 private suspend fun deliverNotification(
     userId: String,
-    notification: UserNotification,
-    delivery: NotificationDeliveryPorts,
-    storage: NotificationStoragePorts
+    notification: UserNotification
 ): NotificationDeliveryResult.Success {
     val isOnline = catch({
         delivery.presence(userId)
@@ -89,11 +92,11 @@ private suspend fun deliverNotification(
     }
 
     return when {
-        isOnline && tryRealtimeDelivery(userId, notification, delivery) -> {
+        isOnline && tryRealtimeDelivery(userId, notification, sendRealtime = delivery.realtime) -> {
             logger.i { "Delivered notification ${notification.id} to user $userId via real-time channel" }
             NotificationDeliveryResult.Success.Realtime
         }
-        tryPushDelivery(userId, notification, delivery, storage) -> {
+        tryPushDelivery(userId, notification, sendPush = delivery.push) -> {
             logger.i { "Delivered notification ${notification.id} to user $userId via push notification" }
             NotificationDeliveryResult.Success.Push
         }
@@ -104,25 +107,24 @@ private suspend fun deliverNotification(
     }
 }
 
+context(sendRealtime: RealtimeNotificationPort)
 private suspend fun tryRealtimeDelivery(
     userId: String,
-    notification: UserNotification,
-    delivery: NotificationDeliveryPorts
+    notification: UserNotification
 ): Boolean = catch({
-    delivery.realtime(notification)
+    sendRealtime(notification)
 }) { e ->
     logger.w(e) { "Failed real-time delivery for notification ${notification.id} to user $userId" }
     false
 }
 
+context(loadSettings: GetNotificationSettingsPort, sendPush: PushNotificationPort)
 private suspend fun tryPushDelivery(
     userId: String,
-    notification: UserNotification,
-    delivery: NotificationDeliveryPorts,
-    storage: NotificationStoragePorts
+    notification: UserNotification
 ): Boolean {
     val settings = catch({
-        storage.settings(userId)
+        loadSettings(userId)
     }) { e ->
         logger.w(e) { "Failed to load notification settings for user $userId" }
         null
@@ -131,7 +133,7 @@ private suspend fun tryPushDelivery(
     if (settings != null && settings.isPushEnabled && !settings.fcmToken.isNullOrBlank()) {
         logger.i { "Attempting push notification fallback for notification ${notification.id} to user $userId" }
         return catch({
-            delivery.push(userId, notification, settings)
+            sendPush(userId, notification, settings)
         }) { e ->
             logger.w(e) { "Failed push notification fallback for user $userId" }
             false

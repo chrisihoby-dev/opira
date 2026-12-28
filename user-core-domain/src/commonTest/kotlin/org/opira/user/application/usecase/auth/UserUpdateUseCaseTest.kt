@@ -6,6 +6,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
 import org.opira.user.application.ports.outbound.auth.EmailVerificationMarker
 import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
+import org.opira.user.application.ports.outbound.auth.UserByIdFinder
 import org.opira.user.application.ports.outbound.search.UserFinder
 import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
@@ -51,7 +52,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
         syncUserAuth: UserAuthSyncer,
         command: StandardUpdateUserCommand,
     ) = updateUser(
-        userFinder = userFinder,
+        findUserById = UserByIdFinder(userFinder::findUserById),
         persistUser = persistUser,
         syncUserAuth = syncUserAuth,
         emailUniquenessChecker = EmailUniquenessChecker { UniquenessCheckResult(userFinder.doesEmailExist(it)) },

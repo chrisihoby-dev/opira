@@ -16,7 +16,7 @@ import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
 import org.opira.user.application.ports.outbound.auth.EmailVerificationMarker
 import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
 import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
-import org.opira.user.application.ports.outbound.search.UserFinder
+import org.opira.user.application.ports.outbound.auth.UserByIdFinder
 import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
 import org.opira.user.domain.core.ConfirmEmailCommand
@@ -35,7 +35,7 @@ import org.opira.user.domain.core.SsoUserSync
 import org.opira.user.domain.core.toUserEntity
 
 context(
-    userFinder: UserFinder,
+    findUserById: UserByIdFinder,
     persistUser: UserSaver,
     syncUserAuth: UserAuthSyncer,
     emailUniquenessChecker: EmailUniquenessChecker,
@@ -94,7 +94,7 @@ suspend fun standardUpdateUser(
     )
 
 context(
-    userFinder: UserFinder,
+    findUserById: UserByIdFinder,
     persistUser: UserSaver,
     syncUserAuth: UserAuthSyncer,
     emailUniquenessChecker: EmailUniquenessChecker,
@@ -103,7 +103,7 @@ context(
 suspend fun updateUser(
     command: StandardUpdateUserCommand
 ): UserUpdateResponse = standardUpdateUser(
-    userFinder = userFinder,
+    findUserById = findUserById,
     persistUser = persistUser,
     syncUserAuth = syncUserAuth,
     emailUniquenessChecker = emailUniquenessChecker,
@@ -190,7 +190,7 @@ private fun ssoUserSync(command: SsoUpdateUserCommand): SsoUserSync {
     )
 }
 
-context(_: Raise<Nel<DomainError>>, userFinder: UserFinder)
+context(_: Raise<Nel<DomainError>>, findUserById: UserByIdFinder)
 private suspend fun fetchOldUser(userId: String?): UserEntity {
     ensureNotNull(userId) {
         NonEmptyList(
@@ -200,7 +200,7 @@ private suspend fun fetchOldUser(userId: String?): UserEntity {
             ), emptyList()
         )
     }
-    return userFinder.findUserById(userId)?.toUserEntity()
+    return findUserById(userId)?.toUserEntity()
         ?: raise(NonEmptyList(DomainError("User with id $userId not found", UserFieldErrorSource.GENERIC), emptyList()))
 }
 

@@ -29,6 +29,7 @@ import org.opira.user.application.ports.outbound.auth.TokenHasher
 import org.opira.user.application.ports.outbound.auth.TokenRevocationChecker
 import org.opira.user.application.ports.outbound.auth.TokenRevoker
 import org.opira.user.application.ports.outbound.auth.UserByEmailFinder
+import org.opira.user.application.ports.outbound.auth.UserByIdFinder
 import org.opira.user.application.ports.outbound.auth.UserByUsernameFinder
 import org.opira.user.application.usecase.auth.bootstrapAdmin
 import org.opira.user.application.usecase.auth.revokeToken
@@ -221,7 +222,7 @@ fun DependencyRegistry.userModule(
         UserUpdateUseCase { command ->
             when (command) {
                 is StandardUpdateUserCommand -> standardUpdateUser(
-                    userFinder = userFinder,
+                    findUserById = UserByIdFinder(userFinder::findUserById),
                     persistUser = UserSaver(mongoUserCommandRepository::saveUser),
                     syncUserAuth = authSyncer,
                     emailUniquenessChecker = mongoBackedEmailChecker(userFinder),
