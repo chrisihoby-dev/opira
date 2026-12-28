@@ -27,15 +27,7 @@ class MongoNotificationSettingsRepository(database: MongoDatabase) {
 
     suspend fun saveSettings(settings: UserNotificationSettings): NotificationSettingsResponse {
         return catch({
-            // 1. Enforce uniqueness: clear this fcmToken from other users if it is active and not being cleared
-            if (settings.fcmToken != null && !settings.clearToken) {
-                collection.updateMany(
-                    filter = and(eq("fcmToken", settings.fcmToken), ne("userId", settings.userId)),
-                    update = Updates.set("fcmToken", null)
-                )
-            }
-
-            // 2. Try to find existing settings to preserve data
+            // Try to find existing settings to preserve data
             val existing = collection.find(eq("userId", settings.userId)).firstOrNull()
 
             val toSave = if (existing != null) {
@@ -62,6 +54,20 @@ class MongoNotificationSettingsRepository(database: MongoDatabase) {
                 message = "Database error occurred while saving settings.",
                 source = NotificationErrorSource.DATABASE
             )
+        }
+    }
+
+    /** Sets the token to null in the settings of every user who has it, except [keptBy]. The token is never logged. */
+    suspend fun releasePushToken(token: String, keptBy: String): Boolean {
+        return catch({
+            collection.updateMany(
+                filter = and(eq("fcmToken", token), ne("userId", keptBy)),
+                update = Updates.set("fcmToken", null)
+            )
+            true
+        }) { e ->
+            logger.error("Failed to take the push token of user $keptBy away from the other users", e)
+            false
         }
     }
 

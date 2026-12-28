@@ -54,6 +54,7 @@ import org.opira.user.application.ports.outbound.notification.NotificationIdGene
 import org.opira.user.application.ports.outbound.notification.NotificationStoragePorts
 import org.opira.user.application.ports.outbound.notification.PushNotificationPort
 import org.opira.user.application.ports.outbound.notification.RealtimeNotificationPort
+import org.opira.user.application.ports.outbound.notification.ReleasePushTokenPort
 import org.opira.user.application.ports.outbound.notification.SaveNotificationPort
 import org.opira.user.application.ports.outbound.notification.SaveNotificationSettingsPort
 import org.opira.user.application.ports.outbound.notification.UserPresencePort
@@ -243,8 +244,10 @@ fun DependencyRegistry.userModule(
     // Notifications
     provide<MongoNotificationSettingsRepository> { MongoNotificationSettingsRepository(resolve()) }
     provide {
+        val settingsRepository = resolve<MongoNotificationSettingsRepository>()
         SaveNotificationSettingsUseCase(
-            SaveNotificationSettingsPort(resolve<MongoNotificationSettingsRepository>()::saveSettings)
+            saveNotificationSettingsPort = SaveNotificationSettingsPort(settingsRepository::saveSettings),
+            releasePushTokenPort = ReleasePushTokenPort(settingsRepository::releasePushToken)
         )
     }
     provide<GetNotificationSettingsPort> {

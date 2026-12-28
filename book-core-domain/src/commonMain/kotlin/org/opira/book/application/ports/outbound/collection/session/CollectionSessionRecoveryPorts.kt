@@ -5,7 +5,10 @@ import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus
 
 /**
- * Pure functional outbound port for retrieving collection sessions currently in active non-terminal states.
+ * Outbound port for fetching the unfinished sessions that no instance is working on any more. Recovery pauses or fails
+ * every session returned here, so an implementation must never return one that a healthy instance is running:
+ * - a session in progress, harvesting or harvested is returned only if its lease is missing or has expired;
+ * - a pending session is returned only after a grace period, long enough for a worker to start it.
  */
 fun interface ActiveCollectionSessionsFetcher {
     suspend operator fun invoke(): List<CollectionSession>
