@@ -115,7 +115,7 @@ private abstract class PausedSession(private val itemMs: Long) {
     abstract suspend fun create(): PausedSession
     abstract suspend fun resume()
 
-    suspend fun pause() = pauseStatefulScraping(id, sessionRepository = repo, scrapingEngineObserver = SILENT)
+    suspend fun pause() = pauseStatefulScraping(id, sessions = repo, pauser = repo, pausedObserver = SILENT)
 
     protected suspend fun collect(item: String) {
         atOnce++

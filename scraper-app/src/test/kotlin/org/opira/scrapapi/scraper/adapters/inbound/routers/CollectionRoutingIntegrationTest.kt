@@ -1081,8 +1081,9 @@ class CollectionRoutingIntegrationTest : BehaviorSpec() {
                                     }
                                     pauseStatefulScraping(
                                         sessionId = sessionId,
-                                        sessionRepository = repository,
-                                        scrapingEngineObserver = observer
+                                        sessions = repository,
+                                        pauser = repository,
+                                        pausedObserver = observer
                                     )
                                 }
                             }

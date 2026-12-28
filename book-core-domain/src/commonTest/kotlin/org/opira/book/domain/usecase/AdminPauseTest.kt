@@ -55,8 +55,9 @@ private suspend fun adminPause(meanwhile: suspend FakeCollectionSessionRepositor
 
     val outcome = pauseStatefulScraping(
         sessionId = sessionId,
-        sessionRepository = repo,
-        scrapingEngineObserver = observer,
+        sessions = repo,
+        pauser = repo,
+        pausedObserver = observer,
     )
     return AfterAdminPause(outcome, repo.getSession(sessionId)!!, paused)
 }

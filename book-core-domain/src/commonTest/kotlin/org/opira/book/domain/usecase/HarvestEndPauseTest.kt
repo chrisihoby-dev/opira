@@ -47,8 +47,9 @@ private class HarvestEndRun(pauseAtHarvestEnd: Boolean) {
             if (pauseAtHarvestEnd) {
                 pauseStatefulScraping(
                     sessionId = sessionId,
-                    sessionRepository = repo,
-                    scrapingEngineObserver = QuietObserver(),
+                    sessions = repo,
+                    pauser = repo,
+                    pausedObserver = QuietObserver(),
                 )
             }
         }

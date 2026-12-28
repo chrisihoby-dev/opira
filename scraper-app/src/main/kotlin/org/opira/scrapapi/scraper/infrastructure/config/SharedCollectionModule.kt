@@ -102,8 +102,9 @@ fun DependencyRegistry.sharedCollectionModule() {
         PauseCollectionUseCase { sessionId ->
             pauseStatefulScraping(
                 sessionId = sessionId,
-                sessionRepository = sessionRepository,
-                scrapingEngineObserver = scrapingEngineObserver
+                sessions = sessionRepository,
+                pauser = sessionRepository,
+                pausedObserver = scrapingEngineObserver
             )
         }
     }
@@ -139,7 +140,7 @@ fun DependencyRegistry.sharedCollectionModule() {
         GetCollectionSessionUseCase { sessionId ->
             getCollectionSession(
                 sessionId = sessionId,
-                sessionRepository = sessionRepository
+                sessions = sessionRepository
             )
         }
     }
@@ -149,7 +150,7 @@ fun DependencyRegistry.sharedCollectionModule() {
         ListCollectionSessionsUseCase { query ->
             listCollectionSessions(
                 query = query,
-                sessionRepository = sessionRepository
+                sessions = sessionRepository
             )
         }
     }

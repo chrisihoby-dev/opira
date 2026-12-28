@@ -6,9 +6,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.opira.book.application.ports.inbound.collection.PauseOutcome
 import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
+import org.opira.book.application.ports.outbound.collection.observer.SessionPausedObserver
 import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
 import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionPauseCasUpdater
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionProvider
 import org.opira.book.application.usecase.collection.session.acquirePausedSession
 import org.opira.book.application.usecase.collection.session.acquireSession
 import org.opira.book.application.usecase.collection.session.newWorkerId
@@ -58,16 +60,17 @@ suspend fun startStatefulScraping(session: WebScrape) {
  * caller learns which one through [PauseOutcome.NotPaused].
  */
 context(
-    sessionRepository: CollectionSessionRepository,
-    scrapingEngineObserver: ScrapingEngineObserver
+    sessions: CollectionSessionProvider,
+    pauser: CollectionSessionPauseCasUpdater,
+    pausedObserver: SessionPausedObserver
 )
 suspend fun pauseStatefulScraping(sessionId: String): PauseOutcome {
-    if (!sessionRepository.compareAndPause(sessionId, expectedAnyOf = PAUSABLE_STATUSES, pauseReason = null)) {
-        val currentStatus = sessionRepository.getSession(sessionId)?.status
+    if (!pauser.compareAndPause(sessionId, expectedAnyOf = PAUSABLE_STATUSES, pauseReason = null)) {
+        val currentStatus = sessions.getSession(sessionId)?.status
         logger.i { "Session $sessionId is ${currentStatus ?: "gone"}, no longer pausable; the admin's pause is not applied." }
         return PauseOutcome.NotPaused(currentStatus)
     }
-    scrapingEngineObserver.onSessionPaused(sessionId)
+    pausedObserver.onSessionPaused(sessionId)
     return PauseOutcome.Paused
 }
 

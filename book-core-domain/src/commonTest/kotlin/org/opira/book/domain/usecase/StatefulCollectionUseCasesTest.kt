@@ -229,8 +229,9 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         val urlHarvester = SearchCatalogHarvester { _, urlHandler ->
             pauseStatefulScraping(
                 sessionId = session.id,
-                sessionRepository = sessionRepository,
-                scrapingEngineObserver = scrapingEngineObserver
+                sessions = sessionRepository,
+                pauser = sessionRepository,
+                pausedObserver = scrapingEngineObserver
             )
             urlHandler(listOf(BookInfosRoute("ean-1", "http://root.url/1")))
         }
@@ -660,8 +661,9 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         When("pauseStatefulScraping is called") {
             pauseStatefulScraping(
                 sessionId = session.id,
-                sessionRepository = sessionRepository,
-                scrapingEngineObserver = scrapingEngineObserver
+                sessions = sessionRepository,
+                pauser = sessionRepository,
+                pausedObserver = scrapingEngineObserver
             )
             Then("status is set to PAUSED") {
                 sessionRepository.getSession(session.id)!!.status shouldBe CollectionSessionStatus.PAUSED
@@ -1038,7 +1040,7 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         When("getScrapingSession is called with valid id") {
             val retrieved = getCollectionSession(
                 sessionId = session.id,
-                sessionRepository = sessionRepository
+                sessions = sessionRepository
             )
             Then("it returns the session") {
                 retrieved shouldNotBe null
@@ -1049,7 +1051,7 @@ class StatefulCollectionUseCasesTest : BehaviorSpec({
         When("getScrapingSession is called with invalid id") {
             val retrieved = getCollectionSession(
                 sessionId = "invalid-id",
-                sessionRepository = sessionRepository
+                sessions = sessionRepository
             )
             Then("it returns null") {
                 retrieved shouldBe null
