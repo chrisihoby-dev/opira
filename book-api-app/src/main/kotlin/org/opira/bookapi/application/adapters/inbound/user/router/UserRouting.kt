@@ -38,7 +38,7 @@ import org.opira.common.routes.UserRoute.MarkNotificationAsRead
 import org.opira.common.routes.UserRoute.SearchUsers
 import org.opira.common.routes.UserRoute.UpdateNotificationSettings
 import org.opira.common.routes.UserRoute.UpdateUser
-import org.opira.user.application.usecase.notification.SaveNotificationSettingsUseCase
+import org.opira.user.application.ports.inbound.notification.SaveNotificationSettingsUseCase
 
 /**
  * Registers authenticated user query and profile management endpoints.

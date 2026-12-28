@@ -33,6 +33,7 @@ import org.opira.user.application.ports.outbound.auth.UserByUsernameFinder
 import org.opira.user.application.usecase.auth.bootstrapAdmin
 import org.opira.user.application.usecase.auth.revokeToken
 import org.opira.user.application.ports.inbound.notification.NotifyUserUseCase
+import org.opira.user.application.ports.inbound.notification.SaveNotificationSettingsUseCase
 import org.opira.user.application.ports.outbound.auth.AuthAccountChecker
 import org.opira.user.application.ports.outbound.auth.AuthRegistrationPorts
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
@@ -61,9 +62,9 @@ import org.opira.user.application.ports.outbound.notification.UserPresencePort
 import org.opira.user.application.ports.outbound.notification.UserPresenceTracker
 import org.opira.user.application.ports.outbound.search.UserFinder
 import org.opira.user.application.ports.outbound.search.UserSearcher
-import org.opira.user.application.usecase.notification.SaveNotificationSettingsUseCase
 import org.opira.user.application.usecase.notification.generateDefaultNotificationId
 import org.opira.user.application.usecase.notification.notifyUser
+import org.opira.user.application.usecase.notification.saveNotificationSettings
 import org.opira.user.application.usecase.search.SearchUsersUseCase
 import org.opira.user.application.usecase.search.UserSearchUseCase
 import org.opira.user.application.usecase.auth.standardSignUp
@@ -243,12 +244,15 @@ fun DependencyRegistry.userModule(
 
     // Notifications
     provide<MongoNotificationSettingsRepository> { MongoNotificationSettingsRepository(resolve()) }
-    provide {
+    provide<SaveNotificationSettingsUseCase> {
         val settingsRepository = resolve<MongoNotificationSettingsRepository>()
-        SaveNotificationSettingsUseCase(
-            saveNotificationSettingsPort = SaveNotificationSettingsPort(settingsRepository::saveSettings),
-            releasePushTokenPort = ReleasePushTokenPort(settingsRepository::releasePushToken)
-        )
+        SaveNotificationSettingsUseCase { settings ->
+            saveNotificationSettings(
+                saveSettings = SaveNotificationSettingsPort(settingsRepository::saveSettings),
+                releasePushToken = ReleasePushTokenPort(settingsRepository::releasePushToken),
+                settings = settings
+            )
+        }
     }
     provide<GetNotificationSettingsPort> {
         GetNotificationSettingsPort(resolve<MongoNotificationSettingsRepository>()::getSettings)

@@ -17,7 +17,7 @@ private const val SECOND_USER = "second-user"
 private const val SHARED_PHONE_TOKEN = "token-of-the-shared-phone"
 private const val OTHER_PHONE_TOKEN = "token-of-another-phone"
 
-/** The two ports over a map. [releasedTokens] lists every token asked to be taken away. */
+/** The use case and its two ports over a map. [releasedTokens] lists every token asked to be taken away. */
 private class InMemorySettings {
     val byUser = mutableMapOf<String, UserNotificationSettings>()
     val releasedTokens = mutableListOf<String>()
@@ -34,18 +34,20 @@ private class InMemorySettings {
             .forEach { byUser[it.userId] = it.copy(fcmToken = null) }
         true
     }
+
+    suspend fun saveSettings(settings: UserNotificationSettings) =
+        saveNotificationSettings(saveSettings = save, releasePushToken = release, settings = settings)
 }
 
 class SaveNotificationSettingsUseCaseTest : BehaviorSpec({
 
     Given("a phone whose push token is registered by one user") {
         val store = InMemorySettings()
-        val useCase = SaveNotificationSettingsUseCase(store.save, store.release)
-        useCase.execute(UserNotificationSettings(FIRST_USER, SHARED_PHONE_TOKEN, isPushEnabled = true))
-        useCase.execute(UserNotificationSettings("third-user", OTHER_PHONE_TOKEN))
+        store.saveSettings(UserNotificationSettings(FIRST_USER, SHARED_PHONE_TOKEN, isPushEnabled = true))
+        store.saveSettings(UserNotificationSettings("third-user", OTHER_PHONE_TOKEN))
 
         When("another user signs in on that phone and registers the same token") {
-            val response = useCase.execute(UserNotificationSettings(SECOND_USER, SHARED_PHONE_TOKEN))
+            val response = store.saveSettings(UserNotificationSettings(SECOND_USER, SHARED_PHONE_TOKEN))
 
             Then("the token belongs to that user only, and the token of another phone is left alone") {
                 response.shouldBeInstanceOf<NotificationSettingsSuccess>()
@@ -64,13 +66,12 @@ class SaveNotificationSettingsUseCaseTest : BehaviorSpec({
 
     Given("settings that register no token") {
         val store = InMemorySettings()
-        val useCase = SaveNotificationSettingsUseCase(store.save, store.release)
 
         When("they carry no token, or ask to clear the one they carry") {
             val toggleOnly = UserNotificationSettings(FIRST_USER, fcmToken = null, isPushEnabled = false)
             val signOut = UserNotificationSettings(SECOND_USER, SHARED_PHONE_TOKEN, clearToken = true)
-            useCase.execute(toggleOnly)
-            useCase.execute(signOut)
+            store.saveSettings(toggleOnly)
+            store.saveSettings(signOut)
 
             Then("they are saved, and no token is taken away from anyone") {
                 store.byUser shouldBe mapOf(FIRST_USER to toggleOnly, SECOND_USER to signOut)
@@ -81,10 +82,13 @@ class SaveNotificationSettingsUseCaseTest : BehaviorSpec({
 
     Given("a store that cannot take the token away from the other users") {
         val store = InMemorySettings()
-        val useCase = SaveNotificationSettingsUseCase(store.save) { _, _ -> false }
 
         When("a user registers a token") {
-            val response = useCase.execute(UserNotificationSettings(FIRST_USER, SHARED_PHONE_TOKEN))
+            val response = saveNotificationSettings(
+                saveSettings = store.save,
+                releasePushToken = { _, _ -> false },
+                settings = UserNotificationSettings(FIRST_USER, SHARED_PHONE_TOKEN)
+            )
 
             Then("the error is reported and nothing is saved, so the token never belongs to two users") {
                 response.shouldBeInstanceOf<NotificationSettingsError>()
