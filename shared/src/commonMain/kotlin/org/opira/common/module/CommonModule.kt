@@ -27,12 +27,14 @@ import org.opira.common.adapters.outbound.book.dtos.BookSearchErrorDto
 import org.opira.common.adapters.outbound.book.dtos.BookSearchResponse
 import org.opira.common.adapters.outbound.book.dtos.SearchResponse
 import org.opira.common.adapters.outbound.user.AuthenticationRepository
+import org.opira.common.adapters.outbound.user.StackSettingsRepository
 import org.opira.common.adapters.outbound.user.UserRepository
 import org.opira.common.adapters.outbound.user.createSignupHandler
 import org.opira.common.extensions.getCurrentBearerToken
 import org.opira.common.services.SessionManager
 import org.opira.common.services.signInThroughAppLink
 import org.opira.common.types.BearerTokenBuilder
+import org.opira.common.types.MailCatcherFinder
 import org.opira.common.notifier.GlobalNotifier
 import org.opira.common.notifications.NotificationClient
 import org.opira.common.notifications.NotificationRepository
@@ -156,6 +158,8 @@ val authModule = module {
         )
     }
     single { BookSearchRepository(get(named("standardClientHttp"))) }
+    single { StackSettingsRepository(get(named("standardClientHttp")), get<AppConfig>().supabaseUrl) }
+    single { MailCatcherFinder(get<StackSettingsRepository>()::findMailCatcher) }
 
 }
 

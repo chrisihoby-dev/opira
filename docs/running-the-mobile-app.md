@@ -31,6 +31,8 @@ API_PORT=8083
 - **Google sign-in is off** unless you add `GOOGLE_SIGN_IN=true`: the stack has no Google provider until you set one up
   (`STACK_GOOGLE_SIGNIN` in `.env.example`), and the button would only fail. Add the line once you have; the login and
   sign-up screens then both offer Google.
+- **Confirmation mails** need no setting here: the app asks the stack where they are (`mailCatcherUrl` in the same
+  `config.json`). When Mailpit keeps them, the sign-up and login screens say to open it on the computer that runs the stack.
 - **Plain HTTP works in the debug build only**, because the stack is plain HTTP (`network_security_config.xml` in
   `androidApp/src/debug`). A release build refuses it: it needs an `https://` address in `SUPABASE_URL`, and
   `API_HTTPS=true` for a book API behind HTTPS (`API_PORT` is then usually 443).

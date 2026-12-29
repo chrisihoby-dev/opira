@@ -13,6 +13,7 @@ import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.http.HttpStatusCode
 import org.opira.common.testsupport.MockHandler
 import org.opira.common.testsupport.jsonAnswer
+import org.opira.common.types.MailCatcherFinder
 import org.opira.user.domain.core.LoginError
 import org.opira.user.domain.core.LoginErrorSource
 
@@ -49,8 +50,8 @@ private fun supabaseAnswering(handler: MockHandler): SupabaseClient =
         }
     }
 
-private suspend fun loginAgainst(handler: MockHandler): LoginError {
-    val response = AuthenticationRepository(supabaseAnswering(handler)).login("reader@example.org", "secret")
+private suspend fun loginAgainst(mailCatcher: MailCatcherFinder = MailCatcherFinder { null }, handler: MockHandler): LoginError {
+    val response = AuthenticationRepository(supabaseAnswering(handler), mailCatcher).login("reader@example.org", "secret")
     return response.shouldBeInstanceOf<LoginError>()
 }
 
@@ -116,10 +117,40 @@ class AuthenticationRepositoryTest : BehaviorSpec({
         }
     }
 
+    Given("a stack that keeps its mails instead of sending them") {
+        var lookups = 0
+        val mailCatcher = MailCatcherFinder {
+            lookups++
+            "http://localhost:8025"
+        }
+
+        When("the auth server says that the email is not confirmed yet") {
+            val error = loginAgainst(mailCatcher) { jsonAnswer(GOTRUE_EMAIL_NOT_CONFIRMED, HttpStatusCode.BadRequest) }
+
+            Then("the user is told where the link is, not to look in an inbox it never reached") {
+                error.messageErrors shouldBe listOf(
+                    "Your email is not confirmed yet. This is a local demo: on the computer that runs it, open " +
+                        "http://localhost:8025 to find the link, then log in."
+                )
+                error.source shouldBe LoginErrorSource.GENERIC
+            }
+        }
+
+        When("it refuses the email and password") {
+            lookups = 0
+            val error = loginAgainst(mailCatcher) { jsonAnswer(GOTRUE_INVALID_CREDENTIALS, HttpStatusCode.BadRequest) }
+
+            Then("the message stays generic, and nobody asks where the mails are") {
+                error.messageErrors shouldBe listOf(INVALID_CREDENTIALS_MESSAGE)
+                lookups shouldBe 0
+            }
+        }
+    }
+
     Given("an email that is not an email") {
         When("the user tries to log in") {
             var requests = 0
-            val response = AuthenticationRepository(supabaseAnswering { requests++; error("unexpected request") })
+            val response = AuthenticationRepository(supabaseAnswering { requests++; error("unexpected request") }) { null }
                 .login("not-an-email", "secret")
 
             Then("the email field is blamed and no request is sent") {

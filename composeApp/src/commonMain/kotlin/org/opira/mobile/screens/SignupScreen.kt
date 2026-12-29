@@ -101,6 +101,7 @@ fun SignupScreen(
         if (confirmationSentTo != null) {
             CheckYourEmail(
                 address = confirmationSentTo,
+                mailCatcherUrl = uiState.mailCatcherUrl,
                 onLogin = { navController.navigate(Login) },
                 modifier = Modifier.padding(paddingValues),
             )
@@ -258,9 +259,25 @@ fun SignupScreen(
     }
 }
 
+/**
+ * Where to find the confirmation link. [mailCatcherUrl] is an address on the computer that runs the stack, which a phone or
+ * an emulator cannot open, so the text sends the user to that computer (the web app, opened there, links to it).
+ */
+internal fun whereTheLinkIs(address: String, mailCatcherUrl: String?): String = if (mailCatcherUrl == null) {
+    "We sent a link to $address. Open it to confirm the address, then log in."
+} else {
+    "This is a local demo: its mails stay on the computer that runs it. On that computer, open $mailCatcherUrl to find " +
+        "the link sent to $address, then log in."
+}
+
 /** What the screen shows once the sign-up is accepted, when the account opens only after its email is confirmed. */
 @Composable
-private fun CheckYourEmail(address: String, onLogin: () -> Unit, modifier: Modifier = Modifier) {
+private fun CheckYourEmail(
+    address: String,
+    mailCatcherUrl: String?,
+    onLogin: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -278,7 +295,7 @@ private fun CheckYourEmail(address: String, onLogin: () -> Unit, modifier: Modif
         )
         Spacer(modifier = Modifier.height(Dimens.xs))
         Text(
-            text = "We sent a link to $address. Open it to confirm the address, then log in.",
+            text = whereTheLinkIs(address, mailCatcherUrl),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

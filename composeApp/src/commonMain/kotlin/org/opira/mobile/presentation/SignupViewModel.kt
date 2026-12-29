@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.opira.common.types.MailCatcherFinder
 import org.opira.user.application.ports.inbound.auth.UserLoginUseCase
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
 import org.opira.user.application.ports.outbound.auth.SignupHandler
@@ -39,6 +40,8 @@ data class SignupUiState(
     val isLoading: Boolean = false,
     /** The address a confirmation link was mailed to; the screen then says so instead of showing the form. */
     val confirmationSentTo: String? = null,
+    /** Set when the stack keeps its mails instead of sending them: the link is there, not in the user's inbox. */
+    val mailCatcherUrl: String? = null,
     /** Off when the auth server has no Google provider: the button would only fail (as on [LoginUiState]). */
     val googleSignInEnabled: Boolean = true,
 )
@@ -64,6 +67,7 @@ class SignupViewModel(
     private val loginUseCase: UserLoginUseCase,
     private val emailUniquenessChecker: EmailUniquenessChecker,
     private val usernameUniquenessChecker: UsernameUniquenessChecker,
+    private val mailCatcherFinder: MailCatcherFinder,
     googleSignInEnabled: Boolean = true,
 ) : ViewModel() {
 
@@ -173,8 +177,9 @@ class SignupViewModel(
             (val email, val username, val password) = uiState.value
             when (val result = signupHandler(email, username, password, listOf("user"))) {
                 is SignupSuccess if result.emailConfirmationRequired -> {
+                    val mailCatcherUrl = mailCatcherFinder()
                     clearForm()
-                    uiState.update { it.copy(confirmationSentTo = result.email) }
+                    uiState.update { it.copy(confirmationSentTo = result.email, mailCatcherUrl = mailCatcherUrl) }
                 }
 
                 is SignupSuccess -> {
