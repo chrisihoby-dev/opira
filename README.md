@@ -36,15 +36,15 @@ commit it), then run `docker compose up` again.
 
 | To get | Set | What it is | Without it |
 |---|---|---|---|
-| Sign in with Google | `STACK_GOOGLE_SIGNIN=true`, `STACK_GOOGLE_CLIENT_ID`, `STACK_GOOGLE_CLIENT_SECRET`, `STACK_EMAIL_AUTOCONFIRM=false`, `COMPOSE_PROFILES=mail` | The ID and secret of an OAuth client you create in the Google Cloud console. The ID tells Google which app is asking; the secret proves the request comes from your auth server | No Google button; email and password still work |
+| Sign in with Google | `STACK_GOOGLE_SIGNIN=true`, `STACK_GOOGLE_CLIENT_ID`, `STACK_GOOGLE_CLIENT_SECRET`, `STACK_EMAIL_AUTOCONFIRM=false` | The ID and secret of an OAuth client you create in the Google Cloud console. The ID tells Google which app is asking; the secret proves the request comes from your auth server | No Google button; email and password still work |
+| Confirmation mails in real inboxes | `STACK_SMTP_HOST`, `STACK_SMTP_PORT`, `STACK_SMTP_USER`, `STACK_SMTP_PASSWORD`, `STACK_SMTP_SENDER` | An account at a mail service that lets an app send, such as Gmail with an app password | The stack keeps the mails and shows them at `http://localhost:8025` |
 | Google Books as a source | `GOOGLE_BOOKS_API_KEY` | A free Books API key from the Google Cloud console | The source is hidden, and the book fixer skips it |
 | The AI step of the book fixer | `OPENROUTER_API_KEY` | A key from OpenRouter, the service that runs the AI model | The fixer uses only the book catalogues |
 | Push notifications on Android | `FIREBASE_SERVICE_ACCOUNT_JSON` | Your Firebase project's service account key, as JSON on one line | No push notifications |
 
 For Google sign-in, also authorize the redirect address `http://localhost:4200/auth/v1/callback` in that OAuth client
-([details](webApp/README.md)). New accounts must then confirm their email: `STACK_EMAIL_AUTOCONFIRM=false` turns that on,
-and `COMPOSE_PROFILES=mail` starts a local mail catcher at `http://localhost:8025`, which shows the confirmation mails and
-sends nothing out ([what happens without them](webApp/README.md#confirming-emails)). The Android app has its own switch,
+([details](webApp/README.md)). New accounts must then confirm their email: `STACK_EMAIL_AUTOCONFIRM=false` turns that on
+([how it works, and which mail server is used](webApp/README.md#confirming-emails)). The Android app has its own switch,
 `GOOGLE_SIGN_IN=true` ([guide](docs/running-the-mobile-app.md)). Every other setting is explained in
 [`.env.example`](.env.example).
 

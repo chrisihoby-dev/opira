@@ -2,7 +2,7 @@ package org.opira.user.application.ports.outbound.notification
 
 /**
  * Outbound port for recording the lifecycle of a user's real-time connection, so that
- * [UserPresencePort] can answer "is this user online anywhere in the cluster".
+ * [UserPresenceChecker] can answer "is this user online anywhere in the cluster".
  *
  * Grouped on purpose: the three operations always travel together (one connection goes online,
  * is kept alive by heartbeats, then goes offline) and have a single consumer, the notification

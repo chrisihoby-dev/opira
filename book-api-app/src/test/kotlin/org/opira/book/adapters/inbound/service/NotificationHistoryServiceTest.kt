@@ -6,9 +6,9 @@ import kotlin.time.Instant
 import org.opira.bookapi.application.adapters.inbound.notification.service.NotificationHistoryService
 import org.opira.common.notifications.Notification
 import org.opira.common.notifier.MessageType
-import org.opira.user.application.ports.outbound.notification.FetchUserNotificationsPort
-import org.opira.user.application.ports.outbound.notification.MarkAllNotificationsReadPort
-import org.opira.user.application.ports.outbound.notification.MarkNotificationReadPort
+import org.opira.user.application.ports.outbound.notification.AllNotificationsReadMarker
+import org.opira.user.application.ports.outbound.notification.NotificationReadMarker
+import org.opira.user.application.ports.outbound.notification.UserNotificationsFetcher
 import org.opira.user.domain.core.NotificationType
 import org.opira.user.domain.core.UserNotification
 
@@ -31,15 +31,15 @@ class NotificationHistoryServiceTest : BehaviorSpec({
         val markCalls = mutableListOf<Pair<String, String>>()
         val markAllCalls = mutableListOf<String>()
         val service = NotificationHistoryService(
-            fetchNotifications = FetchUserNotificationsPort { userId, page, pageSize ->
+            fetchNotifications = UserNotificationsFetcher { userId, page, pageSize ->
                 fetchCalls += Triple(userId, page, pageSize)
                 listOf(stored)
             },
-            markNotificationRead = MarkNotificationReadPort { userId, notificationId ->
+            markNotificationRead = NotificationReadMarker { userId, notificationId ->
                 markCalls += userId to notificationId
                 notificationId == "n-1"
             },
-            markAllNotificationsRead = MarkAllNotificationsReadPort { userId ->
+            markAllNotificationsRead = AllNotificationsReadMarker { userId ->
                 markAllCalls += userId
                 userId == "user-1"
             }
@@ -88,11 +88,11 @@ class NotificationHistoryServiceTest : BehaviorSpec({
         Then("each one maps to the transport type of the same name") {
             NotificationType.entries.forEach { domainType ->
                 val service = NotificationHistoryService(
-                    fetchNotifications = FetchUserNotificationsPort { _, _, _ ->
+                    fetchNotifications = UserNotificationsFetcher { _, _, _ ->
                         listOf(stored.copy(type = domainType))
                     },
-                    markNotificationRead = MarkNotificationReadPort { _, _ -> true },
-                    markAllNotificationsRead = MarkAllNotificationsReadPort { true }
+                    markNotificationRead = NotificationReadMarker { _, _ -> true },
+                    markAllNotificationsRead = AllNotificationsReadMarker { true }
                 )
                 service.list("user-1", 0, 10).single().type.name shouldBe domainType.name
             }

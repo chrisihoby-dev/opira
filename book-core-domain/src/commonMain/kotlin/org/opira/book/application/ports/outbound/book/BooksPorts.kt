@@ -7,7 +7,13 @@ import org.opira.book.domain.model.book.model.DomainBaseBookErrorWithId
 import org.opira.book.domain.model.book.response.BooksOperationResponse
 
 /**
- * Outbound port for saving validated book entities.
+ * Outbound port for saving validated book entities, one per ISBN. The content of a book already stored is replaced,
+ * but an implementation must keep what the saved book does not bring:
+ * - its origin (source, page address, download links), unless the saved book carries a page address or download links;
+ * - its original cover link, when the saved book has a copied cover and no original.
+ *
+ * Several workers can save the same book at once, so each book is updated in one atomic write, never read, changed and
+ * written back.
  */
 fun interface BookEntitiesSaver {
     suspend operator fun invoke(books: List<BookEntity>): BooksOperationResponse

@@ -31,7 +31,6 @@ import org.jetbrains.exposed.v1.jdbc.update
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.inbound.collection.DEFAULT_CONCURRENCY
 import org.opira.book.application.ports.inbound.collection.DEFAULT_DELAY_MS
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
 import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.CollectionSessionPagedResult
 import org.opira.book.domain.model.book.scraped.CollectionSessionQuery
@@ -204,13 +203,10 @@ class PostgresCollectionSessionRepository(private val database: Database) : Coll
         }
     }
 
-    override suspend fun updateSessionStatus(sessionId: String, status: CollectionSessionStatus, pauseReason: String?) {
+    override suspend fun updateSessionStatus(sessionId: String, status: CollectionSessionStatus) {
         database.dbQuery {
             CollectionSessionsTable.update({ CollectionSessionsTable.id eq sessionId }) {
                 it[CollectionSessionsTable.status] = status
-                if (pauseReason != null) {
-                    it[CollectionSessionsTable.pauseReason] = pauseReason
-                }
                 if (status != CollectionSessionStatus.PAUSED && status != CollectionSessionStatus.PARTIALLY_COMPLETED) {
                     it[CollectionSessionsTable.pauseReason] = null
                 }

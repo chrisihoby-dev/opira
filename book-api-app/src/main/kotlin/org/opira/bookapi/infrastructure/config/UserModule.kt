@@ -29,10 +29,12 @@ import org.opira.user.application.ports.outbound.auth.TokenHasher
 import org.opira.user.application.ports.outbound.auth.TokenRevocationChecker
 import org.opira.user.application.ports.outbound.auth.TokenRevoker
 import org.opira.user.application.ports.outbound.auth.UserByEmailFinder
+import org.opira.user.application.ports.outbound.auth.UserByIdFinder
 import org.opira.user.application.ports.outbound.auth.UserByUsernameFinder
 import org.opira.user.application.usecase.auth.bootstrapAdmin
 import org.opira.user.application.usecase.auth.revokeToken
 import org.opira.user.application.ports.inbound.notification.NotifyUserUseCase
+import org.opira.user.application.ports.inbound.notification.SaveNotificationSettingsUseCase
 import org.opira.user.application.ports.outbound.auth.AuthAccountChecker
 import org.opira.user.application.ports.outbound.auth.AuthRegistrationPorts
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
@@ -42,27 +44,27 @@ import org.opira.user.application.ports.outbound.auth.SignupHandler
 import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
 import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
 import org.opira.user.application.ports.outbound.auth.UserSaver
-import org.opira.user.application.ports.outbound.auth.UserStoragePorts
 import org.opira.user.application.ports.outbound.auth.UserUniquenessPorts
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
-import org.opira.user.application.ports.outbound.notification.FetchUserNotificationsPort
-import org.opira.user.application.ports.outbound.notification.GetNotificationSettingsPort
-import org.opira.user.application.ports.outbound.notification.MarkAllNotificationsReadPort
-import org.opira.user.application.ports.outbound.notification.MarkNotificationReadPort
+import org.opira.user.application.ports.outbound.notification.UserNotificationsFetcher
+import org.opira.user.application.ports.outbound.notification.NotificationSettingsFetcher
+import org.opira.user.application.ports.outbound.notification.AllNotificationsReadMarker
+import org.opira.user.application.ports.outbound.notification.NotificationReadMarker
 import org.opira.user.application.ports.outbound.notification.NotificationDeliveryPorts
 import org.opira.user.application.ports.outbound.notification.NotificationIdGenerator
 import org.opira.user.application.ports.outbound.notification.NotificationStoragePorts
-import org.opira.user.application.ports.outbound.notification.PushNotificationPort
-import org.opira.user.application.ports.outbound.notification.RealtimeNotificationPort
-import org.opira.user.application.ports.outbound.notification.SaveNotificationPort
-import org.opira.user.application.ports.outbound.notification.SaveNotificationSettingsPort
-import org.opira.user.application.ports.outbound.notification.UserPresencePort
+import org.opira.user.application.ports.outbound.notification.PushNotificationSender
+import org.opira.user.application.ports.outbound.notification.RealtimeNotificationSender
+import org.opira.user.application.ports.outbound.notification.PushTokenReleaser
+import org.opira.user.application.ports.outbound.notification.NotificationSaver
+import org.opira.user.application.ports.outbound.notification.NotificationSettingsSaver
+import org.opira.user.application.ports.outbound.notification.UserPresenceChecker
 import org.opira.user.application.ports.outbound.notification.UserPresenceTracker
 import org.opira.user.application.ports.outbound.search.UserFinder
 import org.opira.user.application.ports.outbound.search.UserSearcher
-import org.opira.user.application.usecase.notification.SaveNotificationSettingsUseCase
 import org.opira.user.application.usecase.notification.generateDefaultNotificationId
 import org.opira.user.application.usecase.notification.notifyUser
+import org.opira.user.application.usecase.notification.saveNotificationSettings
 import org.opira.user.application.usecase.search.SearchUsersUseCase
 import org.opira.user.application.usecase.search.UserSearchUseCase
 import org.opira.user.application.usecase.auth.standardSignUp
@@ -171,9 +173,6 @@ fun DependencyRegistry.userModule(
             override val emailChecker = mongoBackedEmailChecker(userFinder)
             override val usernameChecker = mongoBackedUsernameChecker(userFinder)
         }
-        val storagePorts = object : UserStoragePorts {
-            override val saver = UserSaver(mongoUserCommandRepository::saveUser)
-        }
         val authPorts = object : AuthRegistrationPorts {
             override val handler = signupHandler ?: defaultSignupHandler
             override val canceler = defaultSignupCanceler
@@ -183,7 +182,7 @@ fun DependencyRegistry.userModule(
             when (command) {
                 is StandardSignupCommand -> standardSignUp(
                     uniqueness = uniquenessPorts,
-                    storage = storagePorts,
+                    saveUser = UserSaver(mongoUserCommandRepository::saveUser),
                     auth = authPorts,
                     command = command
                 )
@@ -219,7 +218,7 @@ fun DependencyRegistry.userModule(
         UserUpdateUseCase { command ->
             when (command) {
                 is StandardUpdateUserCommand -> standardUpdateUser(
-                    userFinder = userFinder,
+                    findUserById = UserByIdFinder(userFinder::findUserById),
                     persistUser = UserSaver(mongoUserCommandRepository::saveUser),
                     syncUserAuth = authSyncer,
                     emailUniquenessChecker = mongoBackedEmailChecker(userFinder),
@@ -242,26 +241,31 @@ fun DependencyRegistry.userModule(
 
     // Notifications
     provide<MongoNotificationSettingsRepository> { MongoNotificationSettingsRepository(resolve()) }
-    provide {
-        SaveNotificationSettingsUseCase(
-            SaveNotificationSettingsPort(resolve<MongoNotificationSettingsRepository>()::saveSettings)
-        )
+    provide<SaveNotificationSettingsUseCase> {
+        val settingsRepository = resolve<MongoNotificationSettingsRepository>()
+        SaveNotificationSettingsUseCase { settings ->
+            saveNotificationSettings(
+                saveSettings = NotificationSettingsSaver(settingsRepository::saveSettings),
+                releasePushToken = PushTokenReleaser(settingsRepository::releasePushToken),
+                settings = settings
+            )
+        }
     }
-    provide<GetNotificationSettingsPort> {
-        GetNotificationSettingsPort(resolve<MongoNotificationSettingsRepository>()::getSettings)
+    provide<NotificationSettingsFetcher> {
+        NotificationSettingsFetcher(resolve<MongoNotificationSettingsRepository>()::getSettings)
     }
     provide<MongoNotificationRepository> { MongoNotificationRepository(resolve()) }
-    provide<SaveNotificationPort> { resolve<MongoNotificationRepository>() }
+    provide<NotificationSaver> { resolve<MongoNotificationRepository>() }
     provide {
         val notificationRepository = resolve<MongoNotificationRepository>()
         NotificationHistoryService(
-            fetchNotifications = FetchUserNotificationsPort(notificationRepository::getNotifications),
-            markNotificationRead = MarkNotificationReadPort(notificationRepository::markAsRead),
-            markAllNotificationsRead = MarkAllNotificationsReadPort(notificationRepository::markAllAsRead)
+            fetchNotifications = UserNotificationsFetcher(notificationRepository::getNotifications),
+            markNotificationRead = NotificationReadMarker(notificationRepository::markAsRead),
+            markAllNotificationsRead = AllNotificationsReadMarker(notificationRepository::markAllAsRead)
         )
     }
     provide { MongoUserPresenceRepository(resolve()) }
-    provide<UserPresencePort> { resolve<MongoUserPresenceRepository>() }
+    provide<UserPresenceChecker> { resolve<MongoUserPresenceRepository>() }
     provide<UserPresenceTracker> { resolve<MongoUserPresenceRepository>() }
 
     provide { NotificationSessionRegistry() }
@@ -269,8 +273,8 @@ fun DependencyRegistry.userModule(
     provide<NotificationSessionUnregisterer> { resolve<NotificationSessionRegistry>() }
     provide<WebSocketNotificationSender> { resolve<NotificationSessionRegistry>() }
 
-    provide<RealtimeNotificationPort> { WebSocketRealtimeNotificationAdapter(resolve<WebSocketNotificationSender>()) }
-    provide<PushNotificationPort> { FirebasePushNotificationAdapter() }
+    provide<RealtimeNotificationSender> { WebSocketRealtimeNotificationAdapter(resolve<WebSocketNotificationSender>()) }
+    provide<PushNotificationSender> { FirebasePushNotificationAdapter() }
     provide<NotificationIdGenerator> { NotificationIdGenerator(::generateDefaultNotificationId) }
 
     provide {
@@ -281,9 +285,9 @@ fun DependencyRegistry.userModule(
     }
 
     provide<NotificationDeliveryPorts> {
-        val userPresence = resolve<UserPresencePort>()
-        val realtimePort = resolve<RealtimeNotificationPort>()
-        val pushPort = resolve<PushNotificationPort>()
+        val userPresence = resolve<UserPresenceChecker>()
+        val realtimePort = resolve<RealtimeNotificationSender>()
+        val pushPort = resolve<PushNotificationSender>()
         object : NotificationDeliveryPorts {
             override val presence = userPresence
             override val realtime = realtimePort
@@ -292,8 +296,8 @@ fun DependencyRegistry.userModule(
     }
 
     provide<NotificationStoragePorts> {
-        val savePort = resolve<SaveNotificationPort>()
-        val settingsPort = resolve<GetNotificationSettingsPort>()
+        val savePort = resolve<NotificationSaver>()
+        val settingsPort = resolve<NotificationSettingsFetcher>()
         val idGen = resolve<NotificationIdGenerator>()
         object : NotificationStoragePorts {
             override val save = savePort

@@ -19,7 +19,7 @@ import org.opira.book.application.ports.outbound.book.CoverImageSaver
 import org.opira.book.application.ports.outbound.book.BooksPaginatedSearcher
 import org.opira.book.application.ports.outbound.book.ResolvedRecordsPurger
 import org.opira.book.application.ports.outbound.book.ValidBookIsbnLookup
-import org.opira.book.application.ports.outbound.collection.storage.CollectedBookSaver
+import org.opira.book.application.ports.outbound.collection.storage.CollectedBookMerger
 import org.opira.book.application.ports.outbound.errorFixer.BookMetadataLookup
 import org.opira.book.application.ports.outbound.errorFixer.FixProposalCacheReader
 import org.opira.book.application.ports.outbound.errorFixer.FixProposalCacheWriter
@@ -146,7 +146,7 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
     provide<CollectedBooksIntegrationUseCase>(QUALIFIER_SCRAP) {
         val mongoCollectedBookRepository = resolve<MongoCollectedBookRepository>()
         val mongoBookFailureRepository = resolve<MongoBookFailureRepository>()
-        val collectedBookSaver = CollectedBookSaver(mongoCollectedBookRepository::saveCollectedBooks)
+        val collectedBookMerger = CollectedBookMerger(mongoCollectedBookRepository::saveCollectedBooks)
 
         val booksValidatorSaver = resolve<BooksValidationStorageUseCase>(QUALIFIER_VALIDATE_AND_SAVE_BOOK)
         val bookErrorsSaver = BookErrorsSaver(mongoBookFailureRepository::saveBookErrors.curried()(SCRAP))
@@ -155,7 +155,7 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
 
         CollectedBooksIntegrationUseCase { books, authorsRequired ->
             integrateCollectedBooks(
-                collectedBookSaver = collectedBookSaver,
+                collectedBookMerger = collectedBookMerger,
                 booksValidatorSaver = booksValidatorSaver,
                 bookErrorsSaver = bookErrorsSaver,
                 archiveCover = coverArchiver,
@@ -170,7 +170,7 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
     provide<CollectedBooksIntegrationUseCase>(QUALIFIER_API) {
         val mongoCollectedBookRepository = resolve<MongoCollectedBookRepository>()
         val mongoBookFailureRepository = resolve<MongoBookFailureRepository>()
-        val collectedBookSaver = CollectedBookSaver(
+        val collectedBookMerger = CollectedBookMerger(
             mongoCollectedBookRepository::saveCollectedBooks
         )
         val booksValidatorSaver = resolve<BooksValidationStorageUseCase>(QUALIFIER_VALIDATE_AND_SAVE_BOOK)
@@ -180,7 +180,7 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
 
         CollectedBooksIntegrationUseCase { books, authorsRequired ->
             integrateCollectedBooks(
-                collectedBookSaver = collectedBookSaver,
+                collectedBookMerger = collectedBookMerger,
                 booksValidatorSaver = booksValidatorSaver,
                 bookErrorsSaver = bookErrorsSaver,
                 archiveCover = coverArchiver,

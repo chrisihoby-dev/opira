@@ -16,7 +16,7 @@ import org.opira.book.application.ports.outbound.book.ArchivedCoverFinder
 import org.opira.book.application.ports.outbound.book.CoverArchiver
 import org.opira.book.application.ports.outbound.book.ResolvedRecordsPurger
 import org.opira.book.application.ports.outbound.book.ValidBookIsbnLookup
-import org.opira.book.application.ports.outbound.collection.storage.CollectedBookSaver
+import org.opira.book.application.ports.outbound.collection.storage.CollectedBookMerger
 import org.opira.book.application.ports.outbound.errorFixer.BookErrorsSaver
 import org.opira.book.application.usecase.collection.integrateCollectedBooks
 import org.opira.book.application.usecase.book.saveAndValidateBooks
@@ -52,7 +52,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
     }
 
     fun createCollectedBooksIntegrationUseCase(
-        collectedBookSaver: CollectedBookSaver,
+        collectedBookMerger: CollectedBookMerger,
         booksValidatorSaver: BooksValidationStorageUseCase,
         bookErrorsSaver: BookErrorsSaver,
         archiveCover: CoverArchiver = CoverArchiver { null },
@@ -60,7 +60,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         copiedCoverSources: Set<CoverSource> = emptySet()
     ): CollectedBooksIntegrationUseCase = CollectedBooksIntegrationUseCase { books, authorsRequired ->
         integrateCollectedBooks(
-            collectedBookSaver = collectedBookSaver,
+            collectedBookMerger = collectedBookMerger,
             booksValidatorSaver = booksValidatorSaver,
             bookErrorsSaver = bookErrorsSaver,
             archiveCover = archiveCover,
@@ -136,7 +136,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         val booksValidationStorageUseCase = createBooksValidationStorageUseCase(bookEntitiesSaver)
 
         val collectedBooksIntegrationUseCase = createCollectedBooksIntegrationUseCase(
-            collectedBookSaver = {},
+            collectedBookMerger = {},
             booksValidatorSaver = booksValidationStorageUseCase,
             bookErrorsSaver = {}
         )
@@ -158,7 +158,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         val booksValidationStorageUseCase = createBooksValidationStorageUseCase(bookEntitiesSaver)
 
         val collectedBooksIntegrationUseCase = createCollectedBooksIntegrationUseCase(
-            collectedBookSaver = {},
+            collectedBookMerger = {},
             booksValidatorSaver = booksValidationStorageUseCase,
             bookErrorsSaver = {}
         )
@@ -181,7 +181,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         val booksValidationStorageUseCase = createBooksValidationStorageUseCase(bookEntitiesSaver)
 
         val collectedBooksIntegrationUseCase = createCollectedBooksIntegrationUseCase(
-            collectedBookSaver = {},
+            collectedBookMerger = {},
             booksValidatorSaver = booksValidationStorageUseCase,
             bookErrorsSaver = {}
         )
@@ -205,7 +205,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         var databaseIsDown = true
         val recordedFailures = mutableListOf<BaseBookDomainError>()
         val integrate = createCollectedBooksIntegrationUseCase(
-            collectedBookSaver = {},
+            collectedBookMerger = {},
             booksValidatorSaver = createBooksValidationStorageUseCase { entities ->
                 if (databaseIsDown) Failure("down") else BooksOperationResponse.Success.also { saved = entities }
             },
@@ -252,7 +252,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         val collectedRecords = mutableListOf<CollectedBookInfos.CollectedBook>()
         val savedBooks = mutableListOf<BookEntity>()
         val integrate = createCollectedBooksIntegrationUseCase(
-            collectedBookSaver = { collectedRecords += it },
+            collectedBookMerger = { collectedRecords += it },
             booksValidatorSaver = createBooksValidationStorageUseCase { entities ->
                 savedBooks += entities
                 BooksOperationResponse.Success

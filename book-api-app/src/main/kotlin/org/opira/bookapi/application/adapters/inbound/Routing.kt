@@ -28,7 +28,7 @@ import org.opira.bookapi.application.adapters.websocket.NotificationSessionRegis
 import org.opira.bookapi.application.adapters.websocket.NotificationSessionUnregisterer
 import org.opira.common.ktor.requiredSecret
 import org.opira.user.application.ports.outbound.notification.UserPresenceTracker
-import org.opira.user.application.usecase.notification.SaveNotificationSettingsUseCase
+import org.opira.user.application.ports.inbound.notification.SaveNotificationSettingsUseCase
 import org.opira.user.application.usecase.search.UserSearchUseCase
 
 private const val API_ENDPOINT_JSON = "/api.json"

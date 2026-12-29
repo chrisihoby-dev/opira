@@ -6,10 +6,6 @@ import io.kotest.matchers.string.shouldContain
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.processApiIntegrationQueue
@@ -24,11 +20,10 @@ import org.opira.book.domain.model.book.scraped.DataSource
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PENDING
 
-private val leased = object : ActiveSessionLeaseRepository {
+private val leased = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}
-    override suspend fun revokeLease(sessionId: String) {}
 }
 
 /** How the API engine runs into trouble, and so which of its automatic pauses it reaches. */
@@ -90,31 +85,28 @@ private suspend fun runInto(trouble: Trouble, meanwhile: Meanwhile): AfterTroubl
     repo.updateSessionStatus(sessionId, IN_PROGRESS)
     repo.insertQueuedItems(listOf(ApiPage("page-0", sessionId, 0, PENDING, null)))
 
-    val ports = object : ApiIntegrationExecutionPorts {
-        override val fetcher = ApiBooksPageFetcher {
-            if (trouble == Trouble.PAGE_NOT_FETCHED) {
-                repo.meanwhileHappens()
-                ApiFetchResult.FatalError.GenericError("Gutendex did not answer in time")
-            } else {
-                ApiFetchResult.Success(emptyList())
-            }
+    val fetchPage = ApiBooksPageFetcher {
+        if (trouble == Trouble.PAGE_NOT_FETCHED) {
+            repo.meanwhileHappens()
+            ApiFetchResult.FatalError.GenericError("Gutendex did not answer in time")
+        } else {
+            ApiFetchResult.Success(emptyList())
         }
-        override val storer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
     }
-    val state = object : ApiIntegrationStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = leased
-    }
-    val observer = object : ApiIntegrationEngineObserver {
+    val observer = object : ApiObserverPorts {
         override suspend fun onSessionStarted(sessionId: String, target: String) {}
         override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
         override suspend fun onSessionCompleted(sessionId: String) {}
-        override suspend fun onSessionFailed(sessionId: String, error: String) {}
         override suspend fun onSessionPaused(sessionId: String) { pausedEvents++ }
     }
 
-    processApiIntegrationQueue(sessionId = sessionId, workerId = "worker", statePorts = state, executionPorts = ports, engineObserver = observer)
+    processApiIntegrationQueue(
+        sessionId = sessionId,
+        workerId = "worker",
+        ports = ApiEnginePorts(repo, leased, observer),
+        fetchPage = fetchPage,
+        storeBooks = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) },
+    )
     return AfterTrouble(repo.stored(sessionId), pausedEvents)
 }
 

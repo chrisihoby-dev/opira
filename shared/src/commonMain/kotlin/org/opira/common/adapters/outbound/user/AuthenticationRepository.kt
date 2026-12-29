@@ -10,6 +10,7 @@ import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import org.opira.common.types.MailCatcherFinder
 import org.opira.user.domain.core.LoginError
 import org.opira.user.domain.core.LoginErrorSource
 import org.opira.user.domain.core.LoginErrorSource.EMAIL
@@ -23,6 +24,14 @@ import org.opira.user.domain.core.isValidEmail
 internal const val TOO_MANY_ATTEMPTS_MESSAGE = "Too many attempts. Wait a minute, then try again."
 internal const val SERVER_UNREACHABLE_MESSAGE = "Cannot reach the server. Check your connection and try again."
 
+/** [mailCatcherUrl] is an address on the computer that runs the stack: a phone cannot open it, so the text names that computer. */
+private fun unconfirmedMessage(mailCatcherUrl: String?): String = "Your email is not confirmed yet. " +
+    if (mailCatcherUrl == null) {
+        "Open the link we sent you, then log in."
+    } else {
+        "This is a local demo: on the computer that runs it, open $mailCatcherUrl to find the link, then log in."
+    }
+
 /**
  * Authentication adapter that delegates to Supabase Auth.
  *
@@ -30,6 +39,7 @@ internal const val SERVER_UNREACHABLE_MESSAGE = "Cannot reach the server. Check 
  */
 class AuthenticationRepository(
     private val supabase: SupabaseClient,
+    private val mailCatcherFinder: MailCatcherFinder,
 ) {
     private val logger = Logger.withTag("AuthenticationRepository")
 
@@ -46,7 +56,6 @@ class AuthenticationRepository(
      */
     suspend fun login(email: String, password: String): LoginResponse {
         val genericMessage = "Login credentials are invalid. Check that your mail and password are correct"
-        val unconfirmedMessage = "Your email is not confirmed yet. Open the link we sent you, then log in."
 
         return catch({
             // 1. Syntax Validation
@@ -73,7 +82,8 @@ class AuthenticationRepository(
                     LoginError(messageErrors = listOf(SERVER_UNREACHABLE_MESSAGE), source = NETWORK_ERROR)
                 }
                 is AuthRestException -> when (exception.errorCode) {
-                    AuthErrorCode.EmailNotConfirmed -> LoginError(messageErrors = listOf(unconfirmedMessage), source = GENERIC)
+                    AuthErrorCode.EmailNotConfirmed ->
+                        LoginError(messageErrors = listOf(unconfirmedMessage(mailCatcherFinder())), source = GENERIC)
                     AuthErrorCode.OverRequestRateLimit ->
                         LoginError(messageErrors = listOf(TOO_MANY_ATTEMPTS_MESSAGE), source = GENERIC)
                     else -> LoginError(messageErrors = listOf(genericMessage), source = LoginErrorSource.BOTH)

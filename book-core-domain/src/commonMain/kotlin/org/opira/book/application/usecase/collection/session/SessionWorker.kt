@@ -10,10 +10,10 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseManager
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionPauseCasUpdater
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionProvider
 import org.opira.book.application.ports.outbound.collection.session.SessionLeaseAcquirer
+import org.opira.book.application.ports.outbound.collection.session.SessionLeaseReleaser
 import org.opira.book.application.ports.outbound.collection.session.SessionLeaseRenewer
 import org.opira.book.application.ports.outbound.collection.session.SessionRuntimeRecorder
 import org.opira.book.application.usecase.utils.logCompletion
@@ -89,7 +89,12 @@ internal suspend fun acquirePausedSession(sessionId: String, workerId: String): 
  * An error that [begin] or [work] leaves unhandled is logged and handed to [pause] with a reason, while the lease is still
  * held: the session never looks active with nobody running it.
  */
-context(sessions: CollectionSessionProvider, leases: ActiveSessionLeaseManager, recordRuntime: SessionRuntimeRecorder)
+context(
+    sessions: CollectionSessionProvider,
+    renewer: SessionLeaseRenewer,
+    releaser: SessionLeaseReleaser,
+    recordRuntime: SessionRuntimeRecorder
+)
 internal suspend fun <S : Any> runLeasedSession(
     sessionId: String,
     workerId: String,
@@ -121,7 +126,7 @@ internal suspend fun <S : Any> runLeasedSession(
         }
     } finally {
         // Also when this coroutine itself is cancelled (a shutdown): the next worker then does not wait for the expiry.
-        withContext(NonCancellable) { leases.releaseLease(sessionId, workerId) }
+        withContext(NonCancellable) { releaser.releaseLease(sessionId, workerId) }
     }
 }
 

@@ -5,14 +5,14 @@ import io.ktor.server.plugins.di.dependencies
 import org.opira.common.infrastructure.observability.configureObservability
 import org.opira.common.ktor.configureAuth
 import org.opira.common.ktor.configureHTTPConf
-import org.opira.scrapapi.scraper.application.ports.outbound.auth.TokenRevocationChecker
+import org.opira.scrapapi.scraper.application.ports.outbound.auth.RawTokenRevocationChecker
 
 fun Application.configureContext() {
     val config = AppConfig.load(environment.config)
 
     configureHTTPConf()
     configureAuth(
-        isTokenRevoked = { rawToken -> dependencies.resolve<TokenRevocationChecker>().refuses(rawToken) }
+        isTokenRevoked = { rawToken -> dependencies.resolve<RawTokenRevocationChecker>().refuses(rawToken) }
     )
     configureScraperContext(config)
     configureObservability()
@@ -30,4 +30,4 @@ fun Application.configureScraperContext(config: AppConfig) {
 
 /** Whether [rawToken] must be refused as revoked. Only a definite "not revoked" lets it through: when the auth server
  * cannot tell, the token is refused, so an outage never re-opens a logged-out session. */
-internal suspend fun TokenRevocationChecker.refuses(rawToken: String): Boolean = this(rawToken) != false
+internal suspend fun RawTokenRevocationChecker.refuses(rawToken: String): Boolean = this(rawToken) != false

@@ -13,6 +13,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.opira.common.types.MailCatcherFinder
+import org.opira.mobile.screens.whereTheLinkIs
 import org.opira.user.application.ports.inbound.auth.UserLoginUseCase
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
 import org.opira.user.application.ports.outbound.auth.SignupHandler
@@ -45,11 +47,12 @@ class SignupViewModelTest : BehaviorSpec({
 
     val noOpEmailChecker = EmailUniquenessChecker { UniquenessCheckResult(exists = false) }
     val noOpUsernameChecker = UsernameUniquenessChecker { UniquenessCheckResult(exists = false) }
+    val noMailCatcher = MailCatcherFinder { null }
     val successHandler: SignupHandler = { _, _, _, _ -> SignupSuccess("uid", "user@example.com") }
     val noOpLoginUseCase: UserLoginUseCase = { _ -> LoginSuccess("Success") }
 
     Given("A freshly created SignupViewModel") {
-        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker)
+        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker, noMailCatcher)
 
         Then("initial uiState should have empty fields, no errors, and password hidden") {
             vm.uiState.value.username.shouldBe("")
@@ -68,6 +71,7 @@ class SignupViewModelTest : BehaviorSpec({
             noOpLoginUseCase,
             noOpEmailChecker,
             noOpUsernameChecker,
+            noMailCatcher,
             googleSignInEnabled = false,
         )
 
@@ -87,7 +91,7 @@ class SignupViewModelTest : BehaviorSpec({
     }
 
     Given("A SignupViewModel built the usual way") {
-        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker)
+        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker, noMailCatcher)
 
         Then("Google sign-up is offered, as before") {
             vm.uiState.value.googleSignInEnabled.shouldBeTrue()
@@ -95,7 +99,7 @@ class SignupViewModelTest : BehaviorSpec({
     }
 
     Given("Updating fields and toggling password visibility via MVI intents") {
-        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker)
+        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker, noMailCatcher)
 
         When("UpdateUsername intent is dispatched") {
             vm.onIntent(SignupIntent.UpdateUsername("john"))
@@ -124,7 +128,7 @@ class SignupViewModelTest : BehaviorSpec({
     }
 
     Given("clearForm behavior") {
-        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker)
+        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker, noMailCatcher)
         vm.onIntent(SignupIntent.UpdateUsername("john"))
         vm.onIntent(SignupIntent.UpdatePassword("secret"))
         vm.onIntent(SignupIntent.UpdateEmail("john@example.com"))
@@ -146,7 +150,7 @@ class SignupViewModelTest : BehaviorSpec({
     Given("onEmailLeave scenarios") {
         val existingEmails = mutableSetOf<String>()
         val emailChecker = EmailUniquenessChecker { UniquenessCheckResult(exists = it in existingEmails) }
-        val vm = SignupViewModel(successHandler, noOpLoginUseCase, emailChecker, noOpUsernameChecker)
+        val vm = SignupViewModel(successHandler, noOpLoginUseCase, emailChecker, noOpUsernameChecker, noMailCatcher)
 
         When("not focused and email exists") {
             vm.updateEmail("exists@example.com")
@@ -220,7 +224,7 @@ class SignupViewModelTest : BehaviorSpec({
 
     Given("the email uniqueness check fails (network/infra error)") {
         val failingEmailChecker = EmailUniquenessChecker { UniquenessCheckError("Connect timeout has expired") }
-        val vm = SignupViewModel(successHandler, noOpLoginUseCase, failingEmailChecker, noOpUsernameChecker)
+        val vm = SignupViewModel(successHandler, noOpLoginUseCase, failingEmailChecker, noOpUsernameChecker, noMailCatcher)
         vm.updateEmail("someone@example.com")
 
         When("not focused") {
@@ -242,7 +246,7 @@ class SignupViewModelTest : BehaviorSpec({
         /** A form filled in, whose checks answer what [answer] holds at that time. */
         class Refusing(signupHandler: SignupHandler = successHandler) {
             var answer: UniquenessCheckResponse = UniquenessCheckError(refusal, tooManyChecks = true)
-            val vm = SignupViewModel(signupHandler, noOpLoginUseCase, { answer }, { answer }).apply {
+            val vm = SignupViewModel(signupHandler, noOpLoginUseCase, { answer }, { answer }, noMailCatcher).apply {
                 updateEmail("someone@example.com")
                 updateUsername("someone")
             }
@@ -293,7 +297,7 @@ class SignupViewModelTest : BehaviorSpec({
     Given("onUsernameLeave scenarios") {
         val existingUsernames = mutableSetOf<String>()
         val usernameChecker = UsernameUniquenessChecker { UniquenessCheckResult(exists = it in existingUsernames) }
-        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, usernameChecker)
+        val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, usernameChecker, noMailCatcher)
         vm.updateEmail("shown@mail.com")
 
         When("not focused and username exists") {
@@ -365,7 +369,7 @@ class SignupViewModelTest : BehaviorSpec({
                 signupResult
             }
         }
-        val vm = SignupViewModel(signupHandlerFn, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker)
+        val vm = SignupViewModel(signupHandlerFn, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker, noMailCatcher)
 
         vm.updateUsername("validuser")
         vm.updatePassword("password123")
@@ -481,7 +485,7 @@ class SignupViewModelTest : BehaviorSpec({
 
     Given("an auth server that wants the email confirmed") {
         val handler: SignupHandler = { email, _, _, _ -> SignupSuccess("uid-1", email, emailConfirmationRequired = true) }
-        val vm = SignupViewModel(handler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker)
+        val vm = SignupViewModel(handler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker, noMailCatcher)
         vm.updateEmail("reader@example.org")
         vm.updatePassword("password123")
 
@@ -494,10 +498,62 @@ class SignupViewModelTest : BehaviorSpec({
 
             Then("the screen says where the link went, and does not open the home page as if the account worked") {
                 vm.uiState.value.confirmationSentTo shouldBe "reader@example.org"
+                vm.uiState.value.mailCatcherUrl shouldBe null
                 vm.uiState.value.password shouldBe ""
                 vm.uiState.value.isLoading.shouldBeFalse()
                 redirected.shouldBeFalse()
             }
+        }
+    }
+
+    Given("a stack that keeps its mails instead of sending them") {
+        var lookups = 0
+        val mailCatcher = MailCatcherFinder {
+            lookups++
+            "http://localhost:8025"
+        }
+
+        When("a sign-up that needs a confirmation is accepted") {
+            val handler: SignupHandler = { email, _, _, _ -> SignupSuccess("uid-1", email, emailConfirmationRequired = true) }
+            val vm = SignupViewModel(handler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker, mailCatcher)
+            vm.updateEmail("reader@example.org")
+            TestScope(testDispatcher).runTest {
+                vm.signup()
+                advanceUntilIdle()
+            }
+
+            Then("the screen is told where the link is") {
+                vm.uiState.value.confirmationSentTo shouldBe "reader@example.org"
+                vm.uiState.value.mailCatcherUrl shouldBe "http://localhost:8025"
+                vm.uiState.value.isLoading.shouldBeFalse()
+            }
+        }
+
+        When("no mail is needed to open the account") {
+            lookups = 0
+            val vm = SignupViewModel(successHandler, noOpLoginUseCase, noOpEmailChecker, noOpUsernameChecker, mailCatcher)
+            TestScope(testDispatcher).runTest {
+                vm.signup()
+                advanceUntilIdle()
+            }
+
+            Then("nobody asks where the mails are") {
+                lookups shouldBe 0
+                vm.uiState.value.confirmationSentTo shouldBe null
+            }
+        }
+    }
+
+    Given("the text that says where the link is") {
+        Then("it names the inbox when the mail was sent") {
+            whereTheLinkIs("reader@example.org", mailCatcherUrl = null) shouldBe
+                "We sent a link to reader@example.org. Open it to confirm the address, then log in."
+        }
+
+        Then("it sends the user to the computer of the demo when the mail stays there") {
+            whereTheLinkIs("reader@example.org", mailCatcherUrl = "http://localhost:8025") shouldBe
+                "This is a local demo: its mails stay on the computer that runs it. On that computer, open " +
+                "http://localhost:8025 to find the link sent to reader@example.org, then log in."
         }
     }
 
@@ -506,7 +562,7 @@ class SignupViewModelTest : BehaviorSpec({
             val provider = (command as SsoLoginCommand).provider
             LoginSuccess("Redirecting to ${provider.name} login...")
         }
-        val vm = SignupViewModel(successHandler, loginUseCase, noOpEmailChecker, noOpUsernameChecker)
+        val vm = SignupViewModel(successHandler, loginUseCase, noOpEmailChecker, noOpUsernameChecker, noMailCatcher)
         vm.updateUsername("john")
         vm.updatePassword("secret")
         vm.updateEmail("john@example.com")
@@ -533,7 +589,7 @@ class SignupViewModelTest : BehaviorSpec({
         val loginUseCase = UserLoginUseCase { _ ->
             LoginError(listOf("Failed to initiate Google login"))
         }
-        val vm = SignupViewModel(successHandler, loginUseCase, noOpEmailChecker, noOpUsernameChecker)
+        val vm = SignupViewModel(successHandler, loginUseCase, noOpEmailChecker, noOpUsernameChecker, noMailCatcher)
         var redirected = false
 
         When("ssoLogin is called and returns an error") {

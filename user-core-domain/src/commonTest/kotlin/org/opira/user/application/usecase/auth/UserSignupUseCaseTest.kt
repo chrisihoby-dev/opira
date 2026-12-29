@@ -12,7 +12,6 @@ import org.opira.user.domain.core.SignupError
 import org.opira.user.domain.core.SignupBaseResponse
 import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.application.ports.outbound.auth.AuthRegistrationPorts
-import org.opira.user.application.ports.outbound.auth.UserStoragePorts
 import org.opira.user.application.ports.outbound.auth.UserUniquenessPorts
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
@@ -47,9 +46,6 @@ class UserSignupUseCaseTest : BehaviorSpec({
             override val emailChecker = emailUniquenessChecker
             override val usernameChecker = userNameUniquenessChecker
         }
-        val storagePorts = object : UserStoragePorts {
-            override val saver = userSaver
-        }
         val authPorts = object : AuthRegistrationPorts {
             override val handler = signupHandler
             override val canceler = signupCanceler
@@ -57,7 +53,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
 
         return standardSignUp(
             uniqueness = uniquenessPorts,
-            storage = storagePorts,
+            saveUser = userSaver,
             auth = authPorts,
             command = command
         )
@@ -467,8 +463,8 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     emailVerified = true,
                     usernameIfNew = "jane.doe",
                     rolesIfNew = listOf("user"),
-                    firstName = "Jane",
-                    picture = "https://example.com/jane.png",
+                    firstNameIfNone = "Jane",
+                    pictureIfNone = "https://example.com/jane.png",
                 )
             }
         }

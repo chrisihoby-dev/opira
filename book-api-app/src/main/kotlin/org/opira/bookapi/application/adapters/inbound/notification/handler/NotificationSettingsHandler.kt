@@ -13,7 +13,7 @@ import org.opira.common.adapters.outbound.user.dtos.UpdateNotificationSettingsPa
 import org.opira.common.adapters.outbound.user.dtos.toDto
 import org.opira.common.routes.UserRoute.UpdateNotificationSettings
 import org.opira.common.utils.KtorTypedRequestHandlerFn
-import org.opira.user.application.usecase.notification.SaveNotificationSettingsUseCase
+import org.opira.user.application.ports.inbound.notification.SaveNotificationSettingsUseCase
 import org.opira.user.domain.core.NotificationErrorSource.DATABASE
 import org.opira.user.domain.core.NotificationErrorSource.GENERIC
 import org.opira.user.domain.core.NotificationErrorSource.INVALID_TOKEN
@@ -42,7 +42,7 @@ fun handleUpdateNotificationSettings(useCase: SaveNotificationSettingsUseCase): 
             clearToken = payload.clearToken
         )
 
-        when (val response = useCase.execute(settings)) {
+        when (val response = useCase(settings)) {
             is NotificationSettingsSuccess -> {
                 logger.info("Successfully updated notification settings for user $userId")
                 call.respond(OK, response.settings.toDto())

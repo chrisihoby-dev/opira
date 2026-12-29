@@ -2,17 +2,17 @@ package org.opira.bookapi.application.adapters.outbound.persistence
 
 import com.mongodb.ErrorCategory
 import com.mongodb.MongoException
+import com.mongodb.client.model.Aggregates
+import com.mongodb.client.model.Field
 import com.mongodb.client.model.Filters.empty
 import com.mongodb.client.model.Filters.eq
 import com.mongodb.client.model.FindOneAndUpdateOptions
 import com.mongodb.client.model.ReplaceOptions
 import com.mongodb.client.model.ReturnDocument
-import com.mongodb.client.model.Updates.combine
-import com.mongodb.client.model.Updates.max
 import com.mongodb.client.model.Updates.set
-import com.mongodb.client.model.Updates.setOnInsert
 import com.mongodb.kotlin.client.coroutine.MongoDatabase
 import kotlinx.coroutines.flow.firstOrNull
+import org.bson.Document
 import org.bson.conversions.Bson
 import org.opira.bookapi.application.adapters.outbound.persistence.model.MongoUser
 import org.opira.user.domain.core.RegistrationResponse
@@ -74,8 +74,9 @@ class MongoUserCommandRepository(database: MongoDatabase) {
     /**
      * Stores what one auth-server event says about an SSO user ([SsoUserSync]) in one atomic upsert on `authUserId`,
      * and returns the user as stored. A new user gets the event's fields, [SsoUserSync.usernameIfNew] and
-     * [SsoUserSync.rolesIfNew]; a stored one gets only the fields the event carries, so a username, phone or address
-     * the user set stays. `emailVerified` goes through `$max`: once true, an older "not confirmed" cannot undo it.
+     * [SsoUserSync.rolesIfNew]; a stored one gets only the fields the event carries, and the provider's name and picture
+     * only if it has none, so what the user chose stays. `emailVerified` goes through `$max`: once true, an older "not
+     * confirmed" cannot undo it.
      *
      * The events of one sign-in arrive together, and two of them can both find no user and both try to insert it. A
      * unique index lets one in and refuses the other with a duplicate key: in tests the email index, which MongoDB
@@ -110,23 +111,43 @@ class MongoUserCommandRepository(database: MongoDatabase) {
     suspend fun deleteAll() = usersCollection.deleteMany(empty())
 }
 
-/** The update [MongoUserCommandRepository.syncSsoUser] applies: set what the event carries, defaults only on insert. */
-private fun SsoUserSync.toUpdate(now: Instant): Bson = combine(
-    buildList {
-        add(set(MongoUser::email.name, email))
-        add(max(MongoUser::emailVerified.name, emailVerified))
-        add(set(MongoUser::updatedAt.name, now))
-        add(setOnInsert(MongoUser::createdAt.name, now))
-        add(setOnInsert(MongoUser::lastLoginDate.name, now))
-        add(username?.let { set(MongoUser::username.name, it) } ?: setOnInsert(MongoUser::username.name, usernameIfNew))
-        add(roles?.let { set(MongoUser::roles.name, it) } ?: setOnInsert(MongoUser::roles.name, rolesIfNew))
-        firstName?.let { add(set(MongoUser::firstName.name, it)) }
-        lastName?.let { add(set(MongoUser::lastName.name, it)) }
-        picture?.let { add(set(MongoUser::profilePicture.name, it)) }
-        phoneNumber?.let { add(set(MongoUser::phoneNumber.name, it)) }
-        address?.let { add(set(MongoUser::address.name, it)) }
-    }
+/**
+ * The update [MongoUserCommandRepository.syncSsoUser] applies. It is a pipeline because several fields depend on what is
+ * stored; every expression of the one stage reads the user as it was before the event.
+ */
+private fun SsoUserSync.toUpdate(now: Instant): List<Bson> = listOf(
+    Aggregates.set(
+        buildList {
+            add(replacing(MongoUser::email.name, email))
+            add(Field(MongoUser::emailVerified.name, Document("\$max", listOf(stored(MongoUser::emailVerified.name), emailVerified))))
+            add(replacing(MongoUser::updatedAt.name, now))
+            add(ifNone(MongoUser::createdAt.name, now))
+            add(ifNone(MongoUser::lastLoginDate.name, now))
+            add(username?.let { replacing(MongoUser::username.name, it) } ?: ifNone(MongoUser::username.name, usernameIfNew))
+            add(roles?.let { replacing(MongoUser::roles.name, it) } ?: ifNone(MongoUser::roles.name, rolesIfNew))
+            firstNameIfNone?.let { add(ifUnnamed(MongoUser::firstName.name, it)) }
+            lastNameIfNone?.let { add(ifUnnamed(MongoUser::lastName.name, it)) }
+            pictureIfNone?.let { add(ifNone(MongoUser::profilePicture.name, it)) }
+            phoneNumber?.let { add(replacing(MongoUser::phoneNumber.name, it)) }
+            address?.let { add(replacing(MongoUser::address.name, it)) }
+        }
+    )
 )
+
+private fun stored(field: String) = "\$$field"
+
+/** A value as it is: without `$literal`, a name starting with `$` would be read as a field of the user. */
+private fun literal(value: Any) = Document("\$literal", value)
+
+private fun replacing(field: String, value: Any) = Field(field, literal(value))
+
+private fun ifNone(field: String, value: Any) = Field(field, Document("\$ifNull", listOf(stored(field), literal(value))))
+
+/** First and last name go together: a user who has only one of them keeps it alone, not completed with the provider's. */
+private fun ifUnnamed(field: String, value: String): Field<Document> {
+    val anyName = Document("\$ifNull", listOf(stored(MongoUser::firstName.name), stored(MongoUser::lastName.name), null))
+    return Field(field, Document("\$cond", listOf(Document("\$eq", listOf(anyName, null)), literal(value), stored(field))))
+}
 
 private fun MongoUser.toUserEntity(): UserEntity = UserEntity(
     username = username,

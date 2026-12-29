@@ -12,16 +12,7 @@ import kotlinx.coroutines.test.runTest
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseManager
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.resumeStatefulApiIntegration
@@ -48,17 +39,16 @@ private const val BATCH = 10
 private const val OTHER_WORKER = "another worker"
 private const val OTHER_ITEM = "item of the other worker"
 
-private val SILENT = object : ScrapingEngineObserver, ApiIntegrationEngineObserver {
+private val SILENT = object : ScrapingObserverPorts, ApiObserverPorts {
     override suspend fun onSessionStarted(sessionId: String, target: String) {}
     override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
     override suspend fun onSessionCompleted(sessionId: String) {}
-    override suspend fun onSessionFailed(sessionId: String, error: String) {}
     override suspend fun onSessionPaused(sessionId: String) {}
 }
 
 /** One lease, with the ownership rules of the Postgres table. A test sets [owner] to play another worker, or an expiry. */
-private class OneLease : ActiveSessionLeaseManager {
+private class OneLease : LeasePorts {
     var owner: String? = null
 
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean {
@@ -115,7 +105,7 @@ private abstract class PausedSession(private val itemMs: Long) {
     abstract suspend fun create(): PausedSession
     abstract suspend fun resume()
 
-    suspend fun pause() = pauseStatefulScraping(id, sessionRepository = repo, scrapingEngineObserver = SILENT)
+    suspend fun pause() = pauseStatefulScraping(id, sessions = repo, pauser = repo, pausedObserver = SILENT)
 
     protected suspend fun collect(item: String) {
         atOnce++
@@ -141,21 +131,12 @@ private abstract class PausedSession(private val itemMs: Long) {
 }
 
 private class PausedScraping(private val items: Int, itemMs: Long = ITEM_MS) : PausedSession(itemMs) {
-    private val state = object : ScrapingStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = lease
-    }
-    private val execution = object : ScrapingExecutionPorts {
-        override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
-        override val converter = ScopedUrlToScrapedItemConverter { scrape ->
-            scrape { route ->
-                collect(route.url)
-                CollectedBook(BookInfo.ScrapedBookInfo(id = route.url, title = "t"))
-            }
+    private val ports = ScrapingEnginePorts(repo, lease, SILENT)
+    private val convertUrls = ScopedUrlToScrapedItemConverter { scrape ->
+        scrape { route ->
+            collect(route.url)
+            CollectedBook(BookInfo.ScrapedBookInfo(id = route.url, title = "t"))
         }
-        override val bookStorer = store
-        override val failureHandler = HarvestingFailureHandler { _, error -> throw error }
     }
 
     override suspend fun create(): PausedScraping {
@@ -175,25 +156,25 @@ private class PausedScraping(private val items: Int, itemMs: Long = ITEM_MS) : P
     override fun itemOfOtherWorker() = url(OTHER_ITEM, PROCESSING)
 
     override suspend fun resume() =
-        resumeStatefulScraping(id, statePorts = state, executionPorts = execution, engineObserver = SILENT)
+        resumeStatefulScraping(
+            id,
+            ports = ports,
+            harvestCatalog = NOTHING_TO_HARVEST,
+            convertUrls = convertUrls,
+            storeBooks = store,
+            recordRuntime = RUNTIME_NOT_RECORDED,
+        )
 }
 
 private class PausedApi(items: Int, itemMs: Long = ITEM_MS) : PausedSession(itemMs) {
-    private val state = object : ApiIntegrationStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = lease
-    }
-    private val execution = object : ApiIntegrationExecutionPorts {
-        override val fetcher = ApiBooksPageFetcher { query ->
-            val name = "${query.pageIndex + 1}"
-            collect(name)
-            val book = BookInfo.ApiBookInfo(
-                id = name, isbn = "", title = "t", cover = "", category = "", detailUrl = "", description = "",
-            )
-            ApiFetchResult.Success(listOf(CollectedBook(book)), isLastPage = query.pageIndex == items - 1)
-        }
-        override val storer = store
+    private val ports = ApiEnginePorts(repo, lease, SILENT)
+    private val fetchPage = ApiBooksPageFetcher { query ->
+        val name = "${query.pageIndex + 1}"
+        collect(name)
+        val book = BookInfo.ApiBookInfo(
+            id = name, isbn = "", title = "t", cover = "", category = "", detailUrl = "", description = "",
+        )
+        ApiFetchResult.Success(listOf(CollectedBook(book)), isLastPage = query.pageIndex == items - 1)
     }
 
     override suspend fun create(): PausedApi {
@@ -210,7 +191,13 @@ private class PausedApi(items: Int, itemMs: Long = ITEM_MS) : PausedSession(item
     override fun itemOfOtherWorker() = ApiPage(OTHER_ITEM, id, 0, PROCESSING, null)
 
     override suspend fun resume() =
-        resumeStatefulApiIntegration(id, statePorts = state, executionPorts = execution, engineObserver = SILENT)
+        resumeStatefulApiIntegration(
+            id,
+            ports = ports,
+            fetchPage = fetchPage,
+            storeBooks = store,
+            recordRuntime = RUNTIME_NOT_RECORDED,
+        )
 }
 
 class SessionHandoverTest : BehaviorSpec({

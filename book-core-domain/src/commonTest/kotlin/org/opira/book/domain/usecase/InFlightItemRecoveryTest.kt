@@ -8,16 +8,7 @@ import kotlinx.coroutines.CancellationException
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.resumeStatefulApiIntegration
@@ -36,40 +27,25 @@ import org.opira.book.domain.model.book.scraped.QueuedItemStatus.COMPLETED
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PENDING
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PROCESSING
 
-private val NO_OP_OBSERVER = object : ScrapingEngineObserver, ApiIntegrationEngineObserver {
+private val NO_OP_OBSERVER = object : ScrapingObserverPorts, ApiObserverPorts {
     override suspend fun onSessionStarted(sessionId: String, target: String) {}
     override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
     override suspend fun onSessionCompleted(sessionId: String) {}
-    override suspend fun onSessionFailed(sessionId: String, error: String) {}
     override suspend fun onSessionPaused(sessionId: String) {}
 }
 
-private val ALWAYS_LEASED = object : ActiveSessionLeaseRepository {
+private val ALWAYS_LEASED = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}
-    override suspend fun revokeLease(sessionId: String) {}
 }
 
-private fun scrapingStatePorts(repo: FakeCollectionSessionRepository): ScrapingStatePorts = object : ScrapingStatePorts {
-    override val sessionRepository = repo
-    override val queueRepository = repo
-    override val leaseManager = ALWAYS_LEASED
-}
+private fun scrapingPorts(repo: FakeCollectionSessionRepository) = ScrapingEnginePorts(repo, ALWAYS_LEASED, NO_OP_OBSERVER)
 
-private fun scrapingExecutionPorts(
-    converter: ScopedUrlToScrapedItemConverter,
-    bookStorer: CollectedBookStorer = CollectedBookStorer { books ->
-        StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size))
-    },
-): ScrapingExecutionPorts =
-    object : ScrapingExecutionPorts {
-        override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
-        override val converter = converter
-        override val bookStorer = bookStorer
-        override val failureHandler = HarvestingFailureHandler { _, _ -> }
-    }
+private val storeEveryBook = CollectedBookStorer { books ->
+    StoreOutcome.Stored(ProcessReportModel(bookProcessedCount = books.size, bookProcessSuccessCount = books.size))
+}
 
 private fun collectedBook(url: String) = CollectedBook(BookInfo.ScrapedBookInfo(id = url, title = "Book"))
 
@@ -113,9 +89,11 @@ class InFlightItemRecoveryTest : BehaviorSpec({
         When("the session is resumed") {
             resumeStatefulScraping(
                 session.id,
-                statePorts = scrapingStatePorts(repo),
-                executionPorts = scrapingExecutionPorts(converter),
-                engineObserver = NO_OP_OBSERVER,
+                ports = scrapingPorts(repo),
+                harvestCatalog = NOTHING_TO_HARVEST,
+                convertUrls = converter,
+                storeBooks = storeEveryBook,
+                recordRuntime = RUNTIME_NOT_RECORDED,
             )
 
             Then("the in-flight items are scraped again instead of being skipped forever") {
@@ -153,9 +131,9 @@ class InFlightItemRecoveryTest : BehaviorSpec({
                 processScrapingQueue(
                     sessionId = session.id,
                     workerId = "worker",
-                    statePorts = scrapingStatePorts(repo),
-                    executionPorts = scrapingExecutionPorts(cancellingConverter),
-                    engineObserver = NO_OP_OBSERVER,
+                    ports = scrapingPorts(repo),
+                    convertUrls = cancellingConverter,
+                    storeBooks = storeEveryBook,
                 )
             }
 
@@ -198,9 +176,9 @@ class InFlightItemRecoveryTest : BehaviorSpec({
                 processScrapingQueue(
                     sessionId = session.id,
                     workerId = "worker",
-                    statePorts = scrapingStatePorts(repo),
-                    executionPorts = scrapingExecutionPorts(stoppingConverter, recordingStorer),
-                    engineObserver = NO_OP_OBSERVER,
+                    ports = scrapingPorts(repo),
+                    convertUrls = stoppingConverter,
+                    storeBooks = recordingStorer,
                 )
             }
             val storedBeforeResume = stored.toList()
@@ -208,9 +186,11 @@ class InFlightItemRecoveryTest : BehaviorSpec({
             repo.updateSessionStatus(session.id, CollectionSessionStatus.PAUSED)
             resumeStatefulScraping(
                 session.id,
-                statePorts = scrapingStatePorts(repo),
-                executionPorts = scrapingExecutionPorts(workingConverter, recordingStorer),
-                engineObserver = NO_OP_OBSERVER,
+                ports = scrapingPorts(repo),
+                harvestCatalog = NOTHING_TO_HARVEST,
+                convertUrls = workingConverter,
+                storeBooks = recordingStorer,
+                recordRuntime = RUNTIME_NOT_RECORDED,
             )
 
             Then("the two scraped books are not marked done before they are stored, so a crash then loses neither") {
@@ -243,26 +223,18 @@ class InFlightItemRecoveryTest : BehaviorSpec({
         repo.updateSessionStatus(session.id, CollectionSessionStatus.PAUSED)
         repo.insertQueuedItems(listOf<CollectionQueueItem>(ApiPage("page-0", session.id, 0, PROCESSING, null)))
         var fetchCount = 0
-        val pageFetcher = ApiBooksPageFetcher {
+        val fetchPage = ApiBooksPageFetcher {
             fetchCount++
             ApiFetchResult.Success(emptyList())
-        }
-        val statePorts = object : ApiIntegrationStatePorts {
-            override val sessionRepository = repo
-            override val queueRepository = repo
-            override val leaseManager = ALWAYS_LEASED
-        }
-        val executionPorts = object : ApiIntegrationExecutionPorts {
-            override val fetcher = pageFetcher
-            override val storer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
         }
 
         When("the API session is resumed") {
             resumeStatefulApiIntegration(
                 sessionId = session.id,
-                statePorts = statePorts,
-                executionPorts = executionPorts,
-                engineObserver = NO_OP_OBSERVER,
+                ports = ApiEnginePorts(repo, ALWAYS_LEASED, NO_OP_OBSERVER),
+                fetchPage = fetchPage,
+                storeBooks = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) },
+                recordRuntime = RUNTIME_NOT_RECORDED,
             )
 
             Then("the interrupted page is fetched again and completes") {

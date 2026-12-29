@@ -4,13 +4,7 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.usecase.collection.scraping.processScrapingQueue
 import org.opira.book.domain.model.book.scraped.CollectedBookInfos.AccessRefusedError
@@ -23,20 +17,18 @@ import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PENDING
 private const val FATAL_BATCH = 6
 private const val FIRST_ATTEMPT = 1
 
-private val fatalErrorObserver = object : ScrapingEngineObserver {
+private val fatalErrorObserver = object : ScrapingObserverPorts {
     override suspend fun onSessionStarted(sessionId: String, target: String) {}
     override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
     override suspend fun onSessionCompleted(sessionId: String) {}
-    override suspend fun onSessionFailed(sessionId: String, error: String) {}
     override suspend fun onSessionPaused(sessionId: String) {}
 }
 
-private val fatalErrorLeases = object : ActiveSessionLeaseRepository {
+private val fatalErrorLeases = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}
-    override suspend fun revokeLease(sessionId: String) {}
 }
 
 /** A repository whose queue claim fails, to exercise the fatal error that escapes the batch handler. */
@@ -71,22 +63,12 @@ private class FatalErrorRun(
             else -> 0
         }
 
-    private val ports = object : ScrapingExecutionPorts {
-        override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
-        override val converter = ScopedUrlToScrapedItemConverter { scrape ->
-            scrape { route ->
-                attempted += route.url
-                onAttemptStart(attempted.size, this@FatalErrorRun)
-                AccessRefusedError("refused", route.url)
-            }
+    private val convertUrls = ScopedUrlToScrapedItemConverter { scrape ->
+        scrape { route ->
+            attempted += route.url
+            onAttemptStart(attempted.size, this@FatalErrorRun)
+            AccessRefusedError("refused", route.url)
         }
-        override val bookStorer = CollectedBookStorer { error("The book store is unavailable") }
-        override val failureHandler = HarvestingFailureHandler { _, _ -> }
-    }
-    private val state = object : ScrapingStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = fatalErrorLeases
     }
 
     suspend fun run(): FatalErrorRun {
@@ -111,9 +93,9 @@ private class FatalErrorRun(
         processScrapingQueue(
             sessionId = sessionId,
             workerId = "worker",
-            statePorts = state,
-            executionPorts = ports,
-            engineObserver = fatalErrorObserver,
+            ports = ScrapingEnginePorts(repo, fatalErrorLeases, fatalErrorObserver),
+            convertUrls = convertUrls,
+            storeBooks = CollectedBookStorer { error("The book store is unavailable") },
         )
         return this
     }

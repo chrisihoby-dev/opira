@@ -1,6 +1,7 @@
 package org.opira.book.application.usecase.collection.session
 
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionRepository
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionPageProvider
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionProvider
 import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.CollectionSessionPagedResult
 import org.opira.book.domain.model.book.scraped.CollectionSessionQuery
@@ -11,9 +12,9 @@ import org.opira.book.domain.model.book.scraped.CollectionSessionQuery
  * @param sessionId The unique ID of the collection session.
  * @return The [CollectionSession] model if found, or `null` otherwise.
  */
-context(sessionRepository: CollectionSessionRepository)
+context(sessions: CollectionSessionProvider)
 suspend fun getCollectionSession(sessionId: String): CollectionSession? {
-    return sessionRepository.getSession(sessionId)
+    return sessions.getSession(sessionId)
 }
 
 /**
@@ -22,9 +23,9 @@ suspend fun getCollectionSession(sessionId: String): CollectionSession? {
  * @param query Query filters including status, type, date range, pagination index, and page size.
  * @return [CollectionSessionPagedResult] containing the matching items and pagination metadata.
  */
-context(sessionRepository: CollectionSessionRepository)
+context(sessions: CollectionSessionPageProvider)
 suspend fun listCollectionSessions(
     query: CollectionSessionQuery
 ): CollectionSessionPagedResult {
-    return sessionRepository.getSessions(query)
+    return sessions.getSessions(query)
 }

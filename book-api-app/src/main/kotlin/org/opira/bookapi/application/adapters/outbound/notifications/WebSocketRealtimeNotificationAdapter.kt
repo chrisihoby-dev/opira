@@ -3,7 +3,7 @@ package org.opira.bookapi.application.adapters.outbound.notifications
 import org.opira.bookapi.application.adapters.websocket.WebSocketNotificationSender
 import org.opira.common.notifier.GlobalMessage
 import org.opira.common.notifier.MessageType
-import org.opira.user.application.ports.outbound.notification.RealtimeNotificationPort
+import org.opira.user.application.ports.outbound.notification.RealtimeNotificationSender
 import org.opira.user.domain.core.UserNotification
 
 /**
@@ -11,7 +11,7 @@ import org.opira.user.domain.core.UserNotification
  */
 class WebSocketRealtimeNotificationAdapter(
     private val sender: WebSocketNotificationSender
-) : RealtimeNotificationPort {
+) : RealtimeNotificationSender {
 
     override suspend fun invoke(notification: UserNotification): Boolean {
         val globalMessage = GlobalMessage(

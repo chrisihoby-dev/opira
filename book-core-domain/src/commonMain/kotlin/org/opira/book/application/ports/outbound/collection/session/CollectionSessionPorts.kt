@@ -22,14 +22,11 @@ fun interface CollectionSessionProvider {
 }
 
 /**
- * Outbound port for updating collection session lifecycle status.
+ * Outbound port for updating collection session lifecycle status, whatever the current one is. To pause a session with its
+ * reason, use [CollectionSessionPauseCasUpdater].
  */
 fun interface CollectionSessionStatusUpdater {
-    suspend fun updateSessionStatus(sessionId: String, status: CollectionSessionStatus, pauseReason: String?)
-
-    suspend fun updateSessionStatus(sessionId: String, status: CollectionSessionStatus) {
-        updateSessionStatus(sessionId, status, null)
-    }
+    suspend fun updateSessionStatus(sessionId: String, status: CollectionSessionStatus)
 }
 
 /**
@@ -100,7 +97,7 @@ fun interface CollectionSessionEndUpdater {
 /**
  * Outbound port for querying paginated collection sessions.
  */
-fun interface CollectionSessionsProvider {
+fun interface CollectionSessionPageProvider {
     suspend fun getSessions(query: CollectionSessionQuery): CollectionSessionPagedResult
 }
 
@@ -121,18 +118,3 @@ fun interface CollectionSessionHarvestingStatusUpdater {
         markHarvestingComplete(sessionId, null)
     }
 }
-
-/**
- * Aggregated repository port managing persistence and querying of collection sessions.
- */
-interface CollectionSessionRepository :
-    CollectionSessionCreator,
-    CollectionSessionProvider,
-    CollectionSessionsProvider,
-    CollectionSessionStatusUpdater,
-    CollectionSessionStatusCasUpdater,
-    CollectionSessionPauseCasUpdater,
-    CollectionSessionHarvestingStatusUpdater,
-    CollectionSessionCountsUpdater,
-    CollectionSessionEndUpdater,
-    CollectionSessionConfigUpdater

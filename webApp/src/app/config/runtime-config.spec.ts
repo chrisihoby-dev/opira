@@ -16,6 +16,7 @@ describe('sameOriginEnvironment', () => {
       scrapperWsBaseUrl: 'ws://localhost:4200/scraper',
       googleSignInEnabled: true,
       googleBooksEnabled: true,
+      mailCatcherUrl: '',
     });
   });
 
@@ -36,6 +37,7 @@ describe('parseRuntimeConfig', () => {
         apiBaseUrl: 'http://localhost:8083',
         scrapperApiBaseUrl: 'http://localhost:8081//',
         scrapperWsBaseUrl: 'wss://scraper.example.org',
+        mailCatcherUrl: 'http://localhost:8025/',
       }),
     ).toEqual({
       supabaseAnonKey: 'anon-key',
@@ -43,6 +45,7 @@ describe('parseRuntimeConfig', () => {
       apiBaseUrl: 'http://localhost:8083',
       scrapperApiBaseUrl: 'http://localhost:8081',
       scrapperWsBaseUrl: 'wss://scraper.example.org',
+      mailCatcherUrl: 'http://localhost:8025',
     });
   });
 

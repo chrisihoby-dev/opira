@@ -9,7 +9,7 @@ import org.opira.user.domain.core.UserNotification
  * @param pageSize maximum number of notifications in the page
  * @return the page's notifications; empty when there are none or the store failed (failures are logged by the adapter)
  */
-fun interface FetchUserNotificationsPort {
+fun interface UserNotificationsFetcher {
     suspend operator fun invoke(userId: String, page: Int, pageSize: Int): List<UserNotification>
 }
 
@@ -19,7 +19,7 @@ fun interface FetchUserNotificationsPort {
  * @return `true` when a notification was changed; `false` when it does not exist for this user,
  *   was already read, or the store failed
  */
-fun interface MarkNotificationReadPort {
+fun interface NotificationReadMarker {
     suspend operator fun invoke(userId: String, notificationId: String): Boolean
 }
 
@@ -28,6 +28,6 @@ fun interface MarkNotificationReadPort {
  *
  * @return `true` when the store accepted the update; `false` when it failed
  */
-fun interface MarkAllNotificationsReadPort {
+fun interface AllNotificationsReadMarker {
     suspend operator fun invoke(userId: String): Boolean
 }

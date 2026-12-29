@@ -10,17 +10,7 @@ import kotlinx.coroutines.CancellationException
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
-import org.opira.book.application.ports.outbound.collection.session.CollectionQueueRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.resumeStatefulApiIntegration
@@ -42,20 +32,18 @@ import org.opira.book.domain.model.book.scraped.RouteInfos
 
 private const val LAST_PAGE = 2
 
-private val SILENT = object : ScrapingEngineObserver, ApiIntegrationEngineObserver {
+private val SILENT = object : ScrapingObserverPorts, ApiObserverPorts {
     override suspend fun onSessionStarted(sessionId: String, target: String) {}
     override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
     override suspend fun onSessionCompleted(sessionId: String) {}
-    override suspend fun onSessionFailed(sessionId: String, error: String) {}
     override suspend fun onSessionPaused(sessionId: String) {}
 }
 
-private val LEASES = object : ActiveSessionLeaseRepository {
+private val LEASES = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}
-    override suspend fun revokeLease(sessionId: String) {}
 }
 
 /** A store whose next answers can be replaced: [beforeStoring] runs first and may answer or throw in its place. */
@@ -73,21 +61,14 @@ private class FakeStore(var beforeStoring: () -> StoreOutcome? = { null }) {
 private val DOWN = StoreOutcome.NotStored("the store is down.")
 
 /** An API session of [LAST_PAGE] + 1 pages, one book each, fetched one page at a time. */
-private class ApiRun(val store: FakeStore, wrapQueue: (CollectionQueueRepository) -> CollectionQueueRepository = { it }) {
+private class ApiRun(val store: FakeStore, wrapQueue: (QueuePorts) -> QueuePorts = { it }) {
     private val repo = FakeCollectionSessionRepository()
-    private val state = object : ApiIntegrationStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = wrapQueue(repo)
-        override val leaseManager = LEASES
-    }
-    private val execution = object : ApiIntegrationExecutionPorts {
-        override val fetcher = ApiBooksPageFetcher { query ->
-            val book = BookInfo.ApiBookInfo(
-                id = "p${query.pageIndex}", isbn = "", title = "t", cover = "", category = "", detailUrl = "", description = "",
-            )
-            ApiFetchResult.Success(listOf(CollectedBook(book)), isLastPage = query.pageIndex == LAST_PAGE)
-        }
-        override val storer = store.port
+    private val ports = ApiEnginePorts(sessions = repo, queue = wrapQueue(repo), leases = LEASES, observer = SILENT)
+    private val fetchPage = ApiBooksPageFetcher { query ->
+        val book = BookInfo.ApiBookInfo(
+            id = "p${query.pageIndex}", isbn = "", title = "t", cover = "", category = "", detailUrl = "", description = "",
+        )
+        ApiFetchResult.Success(listOf(CollectedBook(book)), isLastPage = query.pageIndex == LAST_PAGE)
     }
     private lateinit var id: String
 
@@ -98,7 +79,13 @@ private class ApiRun(val store: FakeStore, wrapQueue: (CollectionQueueRepository
             ),
         ) as CollectionSession.ApiCollection
         id = session.id
-        startStatefulApiIntegration(session, statePorts = state, executionPorts = execution, engineObserver = SILENT)
+        startStatefulApiIntegration(
+            session,
+            ports = ports,
+            fetchPage = fetchPage,
+            storeBooks = store.port,
+            recordRuntime = RUNTIME_NOT_RECORDED,
+        )
     }
 
     /** What the recovery of an abandoned session does: pause it, so that it can be resumed. */
@@ -108,7 +95,13 @@ private class ApiRun(val store: FakeStore, wrapQueue: (CollectionQueueRepository
     }
 
     suspend fun resume() =
-        resumeStatefulApiIntegration(id, statePorts = state, executionPorts = execution, engineObserver = SILENT)
+        resumeStatefulApiIntegration(
+            id,
+            ports = ports,
+            fetchPage = fetchPage,
+            storeBooks = store.port,
+            recordRuntime = RUNTIME_NOT_RECORDED,
+        )
 
     fun session() = repo.sessions.getValue(id)
     fun queue() = repo.queuedItems.values.map { it.id.substringAfterLast('_') to it.status }
@@ -128,23 +121,20 @@ class UnsavedBatchTest : BehaviorSpec({
         repo.updateSessionStatus(id, PAUSED)
         repo.insertQueuedItems(listOf("a", "b", "broken").map { ScrapeUrl(it, id, it, null, QueuedItemStatus.PENDING, null) })
         var broken = true
-        val state = object : ScrapingStatePorts {
-            override val sessionRepository = repo
-            override val queueRepository = repo
-            override val leaseManager = LEASES
-        }
-        val execution = object : ScrapingExecutionPorts {
-            override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
-            override val converter = ScopedUrlToScrapedItemConverter { scrape ->
-                scrape { route ->
-                    val url = (route as RouteInfos.UrlInfosRoute).url
-                    if (url == "broken" && broken) BookPageError("bad page", url) else CollectedBook(BookInfo.ScrapedBookInfo(id = url, title = "t"))
-                }
+        val convertUrls = ScopedUrlToScrapedItemConverter { scrape ->
+            scrape { route ->
+                val url = (route as RouteInfos.UrlInfosRoute).url
+                if (url == "broken" && broken) BookPageError("bad page", url) else CollectedBook(BookInfo.ScrapedBookInfo(id = url, title = "t"))
             }
-            override val bookStorer = store.port
-            override val failureHandler = HarvestingFailureHandler { _, error -> throw error }
         }
-        suspend fun resume() = resumeStatefulScraping(id, statePorts = state, executionPorts = execution, engineObserver = SILENT)
+        suspend fun resume() = resumeStatefulScraping(
+            id,
+            ports = ScrapingEnginePorts(repo, LEASES, SILENT),
+            harvestCatalog = NOTHING_TO_HARVEST,
+            convertUrls = convertUrls,
+            storeBooks = store.port,
+            recordRuntime = RUNTIME_NOT_RECORDED,
+        )
 
         When("the batch cannot be stored") {
             resume()
@@ -232,7 +222,7 @@ class UnsavedBatchTest : BehaviorSpec({
         val store = FakeStore()
         var inserts = 0
         val run = ApiRun(store) { queue ->
-            object : CollectionQueueRepository by queue {
+            object : QueuePorts by queue {
                 override suspend fun insertQueuedItems(items: List<CollectionQueueItem>) {
                     // The first insert is the start of the session, the second one queues the page after page 0.
                     if (++inserts == 2) throw CancellationException("worker stopped")

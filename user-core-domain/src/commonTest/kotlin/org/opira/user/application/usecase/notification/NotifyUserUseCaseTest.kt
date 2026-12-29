@@ -7,14 +7,14 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CancellationException
 import org.opira.user.application.ports.inbound.notification.NotifyUserUseCase
 import org.opira.user.application.ports.inbound.notification.invoke
-import org.opira.user.application.ports.outbound.notification.GetNotificationSettingsPort
 import org.opira.user.application.ports.outbound.notification.NotificationDeliveryPorts
 import org.opira.user.application.ports.outbound.notification.NotificationIdGenerator
+import org.opira.user.application.ports.outbound.notification.NotificationSaver
+import org.opira.user.application.ports.outbound.notification.NotificationSettingsFetcher
 import org.opira.user.application.ports.outbound.notification.NotificationStoragePorts
-import org.opira.user.application.ports.outbound.notification.PushNotificationPort
-import org.opira.user.application.ports.outbound.notification.RealtimeNotificationPort
-import org.opira.user.application.ports.outbound.notification.SaveNotificationPort
-import org.opira.user.application.ports.outbound.notification.UserPresencePort
+import org.opira.user.application.ports.outbound.notification.PushNotificationSender
+import org.opira.user.application.ports.outbound.notification.RealtimeNotificationSender
+import org.opira.user.application.ports.outbound.notification.UserPresenceChecker
 import org.opira.user.domain.core.NotificationDeliveryResult
 import org.opira.user.domain.core.NotificationType
 import org.opira.user.domain.core.UserNotification
@@ -28,13 +28,13 @@ class NotifyUserUseCaseTest : BehaviorSpec({
 
         When("persistence fails") {
             val deliveryPorts = object : NotificationDeliveryPorts {
-                override val presence = UserPresencePort { true }
-                override val realtime = RealtimeNotificationPort { true }
-                override val push = PushNotificationPort { _, _, _ -> true }
+                override val presence = UserPresenceChecker { true }
+                override val realtime = RealtimeNotificationSender { true }
+                override val push = PushNotificationSender { _, _, _ -> true }
             }
             val storagePorts = object : NotificationStoragePorts {
-                override val save = SaveNotificationPort { false }
-                override val settings = GetNotificationSettingsPort { null }
+                override val save = NotificationSaver { false }
+                override val settings = NotificationSettingsFetcher { null }
                 override val idGenerator = idGen
             }
 
@@ -67,22 +67,22 @@ class NotifyUserUseCaseTest : BehaviorSpec({
             var pushCalled = false
 
             val deliveryPorts = object : NotificationDeliveryPorts {
-                override val presence = UserPresencePort { true }
-                override val realtime = RealtimeNotificationPort { notif ->
+                override val presence = UserPresenceChecker { true }
+                override val realtime = RealtimeNotificationSender { notif ->
                     realtimeReceived = notif
                     true
                 }
-                override val push = PushNotificationPort { _, _, _ ->
+                override val push = PushNotificationSender { _, _, _ ->
                     pushCalled = true
                     true
                 }
             }
             val storagePorts = object : NotificationStoragePorts {
-                override val save = SaveNotificationPort { notif ->
+                override val save = NotificationSaver { notif ->
                     savedNotification = notif
                     true
                 }
-                override val settings = GetNotificationSettingsPort { null }
+                override val settings = NotificationSettingsFetcher { null }
                 override val idGenerator = idGen
             }
 
@@ -121,16 +121,16 @@ class NotifyUserUseCaseTest : BehaviorSpec({
             var pushDeliveredToUser: String? = null
 
             val deliveryPorts = object : NotificationDeliveryPorts {
-                override val presence = UserPresencePort { false }
-                override val realtime = RealtimeNotificationPort { false }
-                override val push = PushNotificationPort { uid, _, _ ->
+                override val presence = UserPresenceChecker { false }
+                override val realtime = RealtimeNotificationSender { false }
+                override val push = PushNotificationSender { uid, _, _ ->
                     pushDeliveredToUser = uid
                     true
                 }
             }
             val storagePorts = object : NotificationStoragePorts {
-                override val save = SaveNotificationPort { true }
-                override val settings = GetNotificationSettingsPort { uid ->
+                override val save = NotificationSaver { true }
+                override val settings = NotificationSettingsFetcher { uid ->
                     UserNotificationSettings(userId = uid, fcmToken = "token-xyz", isPushEnabled = true)
                 }
                 override val idGenerator = idGen
@@ -163,16 +163,16 @@ class NotifyUserUseCaseTest : BehaviorSpec({
             var pushCalled = false
 
             val deliveryPorts = object : NotificationDeliveryPorts {
-                override val presence = UserPresencePort { false }
-                override val realtime = RealtimeNotificationPort { false }
-                override val push = PushNotificationPort { _, _, _ ->
+                override val presence = UserPresenceChecker { false }
+                override val realtime = RealtimeNotificationSender { false }
+                override val push = PushNotificationSender { _, _, _ ->
                     pushCalled = true
                     true
                 }
             }
             val storagePorts = object : NotificationStoragePorts {
-                override val save = SaveNotificationPort { true }
-                override val settings = GetNotificationSettingsPort { uid ->
+                override val save = NotificationSaver { true }
+                override val settings = NotificationSettingsFetcher { uid ->
                     UserNotificationSettings(userId = uid, fcmToken = "token-xyz", isPushEnabled = false)
                 }
                 override val idGenerator = idGen
@@ -205,16 +205,16 @@ class NotifyUserUseCaseTest : BehaviorSpec({
             var pushDelivered = false
 
             val deliveryPorts = object : NotificationDeliveryPorts {
-                override val presence = UserPresencePort { true }
-                override val realtime = RealtimeNotificationPort { false }
-                override val push = PushNotificationPort { _, _, _ ->
+                override val presence = UserPresenceChecker { true }
+                override val realtime = RealtimeNotificationSender { false }
+                override val push = PushNotificationSender { _, _, _ ->
                     pushDelivered = true
                     true
                 }
             }
             val storagePorts = object : NotificationStoragePorts {
-                override val save = SaveNotificationPort { true }
-                override val settings = GetNotificationSettingsPort { uid ->
+                override val save = NotificationSaver { true }
+                override val settings = NotificationSettingsFetcher { uid ->
                     UserNotificationSettings(userId = uid, fcmToken = "token-xyz", isPushEnabled = true)
                 }
                 override val idGenerator = idGen
@@ -245,15 +245,15 @@ class NotifyUserUseCaseTest : BehaviorSpec({
 
         When("a coroutine cancellation occurs in save port") {
             val deliveryPorts = object : NotificationDeliveryPorts {
-                override val presence = UserPresencePort { true }
-                override val realtime = RealtimeNotificationPort { true }
-                override val push = PushNotificationPort { _, _, _ -> true }
+                override val presence = UserPresenceChecker { true }
+                override val realtime = RealtimeNotificationSender { true }
+                override val push = PushNotificationSender { _, _, _ -> true }
             }
             val storagePorts = object : NotificationStoragePorts {
-                override val save = SaveNotificationPort {
+                override val save = NotificationSaver {
                     throw CancellationException("Coroutine was cancelled")
                 }
-                override val settings = GetNotificationSettingsPort { null }
+                override val settings = NotificationSettingsFetcher { null }
                 override val idGenerator = idGen
             }
 

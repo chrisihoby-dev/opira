@@ -29,37 +29,8 @@ fun interface SessionCompletedObserver {
 }
 
 /**
- * Observer notification when a session encounters a terminal failure.
- */
-fun interface SessionFailedObserver {
-    suspend fun onSessionFailed(sessionId: String, error: String)
-}
-
-/**
  * Observer notification when a session is paused.
  */
 fun interface SessionPausedObserver {
     suspend fun onSessionPaused(sessionId: String)
 }
-
-/**
- * Comprehensive observer interface for web scraping collection engines.
- */
-interface ScrapingEngineObserver :
-    SessionStartedObserver,
-    HarvestCompletedObserver,
-    BatchScrapedObserver,
-    SessionCompletedObserver,
-    SessionFailedObserver,
-    SessionPausedObserver
-
-/**
- * Comprehensive observer interface for API collection integration engines.
- */
-interface ApiIntegrationEngineObserver :
-    SessionStartedObserver,
-    BatchScrapedObserver,
-    SessionCompletedObserver,
-    SessionFailedObserver,
-    SessionPausedObserver
-

@@ -13,7 +13,7 @@ import arrow.resilience.transact
 import co.touchlab.kermit.Logger
 import org.opira.user.application.ports.outbound.auth.AuthRegistrationPorts
 import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
-import org.opira.user.application.ports.outbound.auth.UserStoragePorts
+import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UserUniquenessPorts
 import org.opira.user.domain.core.DEFAULT_USER_ROLE
 import org.opira.user.domain.core.DomainError
@@ -32,7 +32,7 @@ private val logger = Logger.withTag("SignUpUser")
 
 context(
     uniqueness: UserUniquenessPorts,
-    storage: UserStoragePorts,
+    saveUser: UserSaver,
     auth: AuthRegistrationPorts
 )
 suspend fun standardSignUp(
@@ -67,9 +67,9 @@ suspend fun ssoSignUp(
                 emailVerified = command.emailVerified,
                 usernameIfNew = command.email.substringBefore("@"),
                 rolesIfNew = command.roles,
-                firstName = command.firstName?.takeIf(String::isNotBlank),
-                lastName = command.lastName?.takeIf(String::isNotBlank),
-                picture = command.picture?.takeIf(String::isNotBlank),
+                firstNameIfNone = command.firstName?.takeIf(String::isNotBlank),
+                lastNameIfNone = command.lastName?.takeIf(String::isNotBlank),
+                pictureIfNone = command.picture?.takeIf(String::isNotBlank),
                 phoneNumber = command.phoneNumber?.takeIf(String::isNotBlank),
                 address = command.address?.takeIf(String::isNotBlank),
             )
@@ -87,7 +87,7 @@ private fun signUpFailed(cause: Throwable): SignupError {
  * Creates the account on the auth server, then stores the user. When storing is refused, the step raises the
  * [RegistrationError] and `transact` deletes the account it created before the error reaches the caller.
  */
-context(_: Raise<RegistrationError>, storage: UserStoragePorts, auth: AuthRegistrationPorts)
+context(_: Raise<RegistrationError>, saveUser: UserSaver, auth: AuthRegistrationPorts)
 suspend fun handleUserRegistration(
     user: UserEntity,
     password: String?,
@@ -102,7 +102,7 @@ suspend fun handleUserRegistration(
     }) { if (it is SignupSuccess) auth.canceler(it.userId) }
     if (signupResponse is SignupSuccess) {
         saga({
-            val result = storage.saver(
+            val result = saveUser(
                 user.copy(
                     userId = signupResponse.userId,
                     email = signupResponse.email,

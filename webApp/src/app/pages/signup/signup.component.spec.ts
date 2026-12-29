@@ -24,6 +24,10 @@ describe('SignupComponent', () => {
   });
 
   describe('a sign-up', () => {
+    afterEach(() => {
+      environment.mailCatcherUrl = '';
+    });
+
     async function signUp(emailConfirmationRequired: boolean) {
       mockAuthService.signUp.mockReturnValue(of({successMessage: 'created', emailConfirmationRequired}));
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -37,11 +41,24 @@ describe('SignupComponent', () => {
     it('says where the confirmation link went, instead of opening the home page as if the account worked', async () => {
       const {page, navigate} = await signUp(true);
 
-      expect(page.querySelector('[role="status"]')?.textContent).toContain('reader@example.org');
+      expect(page.querySelector('[role="status"]')?.textContent).toContain('We sent a link to reader@example.org');
+      expect(page.querySelector('[role="status"] a')).toBeNull();
       expect(page.querySelector('form')).toBeNull();
       expect(page.querySelector('.oauth-btn')).toBeNull();
       expect(page.querySelector('a[href="/login"]')).toBeTruthy();
       expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('says where the mail is when the stack keeps its mails, instead of sending the user to an inbox it never reaches', async () => {
+      environment.mailCatcherUrl = 'http://localhost:8025';
+
+      const {page} = await signUp(true);
+
+      const status = page.querySelector('[role="status"]');
+      expect(status?.querySelector('a')?.getAttribute('href')).toBe('http://localhost:8025');
+      expect(status?.textContent).toContain('stay on this computer');
+      expect(status?.textContent).toContain('reader@example.org');
+      expect(status?.textContent).not.toContain('We sent a link');
     });
 
     it('opens the home page when nothing is left to confirm', async () => {

@@ -213,7 +213,7 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
             }
 
             When("a Supabase UPDATE event is received for an existing SSO user") {
-                Then("it should update OAuth metadata while strictly preserving phoneNumber, address, and username") {
+                Then("it should keep everything the user chose, their name and picture included") {
                     testApplication {
                         val client = createHttpClientForTesting()
                         environment {
@@ -228,7 +228,7 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
                             configureUserApiRouting()
                         }
 
-                        // Pre-populate MongoDB with an existing user having custom phoneNumber, address, and username
+                        // A user who changed their profile here; the auth server then sends the name and picture Google gave it
                         mongoUserCommandRepository.saveUser(
                             UserEntity(
                                 userId = TEST_AUTH_ID,
@@ -273,10 +273,9 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
                         updatedUser.shouldNotBeNull()
                         updatedUser.userId shouldBe TEST_AUTH_ID
                         updatedUser.email shouldBe TEST_EMAIL
-                        updatedUser.firstName shouldBe "Updated"
-                        updatedUser.name shouldBe "GoogleName"
-                        updatedUser.picture shouldBe "https://google.com/updated-avatar.png"
-                        // PRESERVED user-managed fields:
+                        updatedUser.firstName shouldBe "OldFirst"
+                        updatedUser.name shouldBe "OldLast"
+                        updatedUser.picture shouldBe "https://old.com/avatar.png"
                         updatedUser.phoneNumber shouldBe "123456789"
                         updatedUser.address shouldBe "456 Existing St"
                         updatedUser.username shouldBe "custom_username"

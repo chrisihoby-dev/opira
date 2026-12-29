@@ -58,6 +58,7 @@ val appModule = module {
             loginUseCase = get(),
             emailUniquenessChecker = get(),
             usernameUniquenessChecker = get(),
+            mailCatcherFinder = get(),
             googleSignInEnabled = get<AppConfig>().googleSignInEnabled,
         )
     }

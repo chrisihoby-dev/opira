@@ -10,7 +10,6 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.batchUpsert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
-import org.opira.book.application.ports.outbound.collection.session.CollectionQueueRepository
 import org.opira.book.domain.model.book.scraped.CollectionQueueItem
 import org.opira.book.domain.model.book.scraped.QueuedItemStatus
 
@@ -66,13 +65,6 @@ class PostgresCollectionQueueRepository(private val database: Database) : Collec
 
     override suspend fun getQueuedItems(sessionId: String): List<CollectionQueueItem> = database.dbQuery {
         CollectionQueueItemsTable.selectAll().where { CollectionQueueItemsTable.sessionId eq sessionId }
-            .map { rowToQueueItem(it) }
-    }
-
-    override suspend fun getNextPendingItems(sessionId: String, limit: Int): List<CollectionQueueItem> = database.dbQuery {
-        CollectionQueueItemsTable.selectAll()
-            .where { (CollectionQueueItemsTable.sessionId eq sessionId) and (CollectionQueueItemsTable.status eq QueuedItemStatus.PENDING.name) }
-            .limit(limit)
             .map { rowToQueueItem(it) }
     }
 

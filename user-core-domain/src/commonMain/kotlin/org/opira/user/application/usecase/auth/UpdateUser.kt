@@ -16,7 +16,7 @@ import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
 import org.opira.user.application.ports.outbound.auth.EmailVerificationMarker
 import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
 import org.opira.user.application.ports.outbound.auth.UserAuthSyncer
-import org.opira.user.application.ports.outbound.search.UserFinder
+import org.opira.user.application.ports.outbound.auth.UserByIdFinder
 import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
 import org.opira.user.domain.core.ConfirmEmailCommand
@@ -35,7 +35,7 @@ import org.opira.user.domain.core.SsoUserSync
 import org.opira.user.domain.core.toUserEntity
 
 context(
-    userFinder: UserFinder,
+    findUserById: UserByIdFinder,
     persistUser: UserSaver,
     syncUserAuth: UserAuthSyncer,
     emailUniquenessChecker: EmailUniquenessChecker,
@@ -93,28 +93,11 @@ suspend fun standardUpdateUser(
         transform = { it }
     )
 
-context(
-    userFinder: UserFinder,
-    persistUser: UserSaver,
-    syncUserAuth: UserAuthSyncer,
-    emailUniquenessChecker: EmailUniquenessChecker,
-    usernameUniquenessChecker: UsernameUniquenessChecker
-)
-suspend fun updateUser(
-    command: StandardUpdateUserCommand
-): UserUpdateResponse = standardUpdateUser(
-    userFinder = userFinder,
-    persistUser = persistUser,
-    syncUserAuth = syncUserAuth,
-    emailUniquenessChecker = emailUniquenessChecker,
-    usernameUniquenessChecker = usernameUniquenessChecker,
-    command = command
-)
-
 /**
  * Stores what an auth-server UPDATE event says about an SSO user. One sign-in sends several of these at nearly the
  * same moment, some of them before its INSERT is handled, so an event for a user not stored yet creates it. Only the
- * fields the event carries change: a username, phone or address the user set stays (see [SsoUserSync]).
+ * fields the event carries change, and the provider's name and picture only fill a gap: what the user chose stays (see
+ * [SsoUserSync]).
  */
 context(syncSsoUser: SsoUserSyncer)
 suspend fun ssoUpdateUser(
@@ -182,15 +165,15 @@ private fun ssoUserSync(command: SsoUpdateUserCommand): SsoUserSync {
         usernameIfNew = email.substringBefore("@"),
         username = command.username?.takeIf(String::isNotBlank),
         roles = command.roles,
-        firstName = command.firstName?.takeIf(String::isNotBlank),
-        lastName = command.lastName?.takeIf(String::isNotBlank),
-        picture = command.picture?.takeIf(String::isNotBlank),
+        firstNameIfNone = command.firstName?.takeIf(String::isNotBlank),
+        lastNameIfNone = command.lastName?.takeIf(String::isNotBlank),
+        pictureIfNone = command.picture?.takeIf(String::isNotBlank),
         phoneNumber = command.phoneNumber?.takeIf(String::isNotBlank),
         address = command.address?.takeIf(String::isNotBlank),
     )
 }
 
-context(_: Raise<Nel<DomainError>>, userFinder: UserFinder)
+context(_: Raise<Nel<DomainError>>, findUserById: UserByIdFinder)
 private suspend fun fetchOldUser(userId: String?): UserEntity {
     ensureNotNull(userId) {
         NonEmptyList(
@@ -200,7 +183,7 @@ private suspend fun fetchOldUser(userId: String?): UserEntity {
             ), emptyList()
         )
     }
-    return userFinder.findUserById(userId)?.toUserEntity()
+    return findUserById(userId)?.toUserEntity()
         ?: raise(NonEmptyList(DomainError("User with id $userId not found", UserFieldErrorSource.GENERIC), emptyList()))
 }
 

@@ -6,16 +6,7 @@ import io.kotest.matchers.shouldBe
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
 import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.processApiIntegrationQueue
@@ -35,11 +26,10 @@ import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PENDING
 
 private const val QUEUED_URLS = 3
 
-private val alwaysLeased = object : ActiveSessionLeaseRepository {
+private val alwaysLeased = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}
-    override suspend fun revokeLease(sessionId: String) {}
 }
 
 /**
@@ -73,29 +63,18 @@ private suspend fun runScrapingQueue(startStatus: CollectionSessionStatus, queue
     val scraped = mutableListOf<String>()
     var completedEvents = 0
 
-    val observer = object : ScrapingEngineObserver {
+    val observer = object : ScrapingObserverPorts {
         override suspend fun onSessionStarted(sessionId: String, target: String) {}
         override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
         override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
         override suspend fun onSessionCompleted(sessionId: String) { completedEvents++ }
-        override suspend fun onSessionFailed(sessionId: String, error: String) {}
         override suspend fun onSessionPaused(sessionId: String) {}
     }
-    val ports = object : ScrapingExecutionPorts {
-        override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
-        override val converter = ScopedUrlToScrapedItemConverter { scrape ->
-            scrape { route ->
-                scraped += route.url
-                AccessRefusedError("not needed here", route.url)
-            }
+    val convertUrls = ScopedUrlToScrapedItemConverter { scrape ->
+        scrape { route ->
+            scraped += route.url
+            AccessRefusedError("not needed here", route.url)
         }
-        override val bookStorer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
-        override val failureHandler = HarvestingFailureHandler { _, error -> throw error }
-    }
-    val state = object : ScrapingStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = alwaysLeased
     }
 
     val sessionId = repo.createSession(
@@ -113,7 +92,13 @@ private suspend fun runScrapingQueue(startStatus: CollectionSessionStatus, queue
         (0 until queued).map { ScrapeUrl("url-$it", sessionId, "https://books.toscrape.com/$it", null, PENDING, null) }
     )
 
-    processScrapingQueue(sessionId = sessionId, workerId = "worker", statePorts = state, executionPorts = ports, engineObserver = observer)
+    processScrapingQueue(
+        sessionId = sessionId,
+        workerId = "worker",
+        ports = ScrapingEnginePorts(repo, alwaysLeased, observer),
+        convertUrls = convertUrls,
+        storeBooks = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) },
+    )
 
     val after = repo.getSession(sessionId)!!
     return QueueOutcome(
@@ -130,21 +115,11 @@ private suspend fun runEmptyApiQueue(pauses: Boolean): QueueOutcome {
     val repo = PausedDuringClaimRepository(pauses)
     var completedEvents = 0
 
-    val observer = object : ApiIntegrationEngineObserver {
+    val observer = object : ApiObserverPorts {
         override suspend fun onSessionStarted(sessionId: String, target: String) {}
         override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
         override suspend fun onSessionCompleted(sessionId: String) { completedEvents++ }
-        override suspend fun onSessionFailed(sessionId: String, error: String) {}
         override suspend fun onSessionPaused(sessionId: String) {}
-    }
-    val ports = object : ApiIntegrationExecutionPorts {
-        override val fetcher = ApiBooksPageFetcher { ApiFetchResult.Success(emptyList()) }
-        override val storer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
-    }
-    val state = object : ApiIntegrationStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = alwaysLeased
     }
 
     val sessionId = repo.createSession(
@@ -158,7 +133,13 @@ private suspend fun runEmptyApiQueue(pauses: Boolean): QueueOutcome {
     ).id
     repo.updateSessionStatus(sessionId, IN_PROGRESS)
 
-    processApiIntegrationQueue(sessionId = sessionId, workerId = "worker", statePorts = state, executionPorts = ports, engineObserver = observer)
+    processApiIntegrationQueue(
+        sessionId = sessionId,
+        workerId = "worker",
+        ports = ApiEnginePorts(repo, alwaysLeased, observer),
+        fetchPage = ApiBooksPageFetcher { ApiFetchResult.Success(emptyList()) },
+        storeBooks = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) },
+    )
 
     val after = repo.getSession(sessionId)!!
     return QueueOutcome(after.status, after.endedAt != null, completedEvents, emptyList(), emptySet())

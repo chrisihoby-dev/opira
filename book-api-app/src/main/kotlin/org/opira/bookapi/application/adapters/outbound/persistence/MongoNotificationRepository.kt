@@ -11,11 +11,11 @@ import org.opira.bookapi.application.adapters.outbound.persistence.model.MongoNo
 import org.opira.bookapi.application.adapters.outbound.persistence.model.toDomain
 import org.opira.bookapi.application.adapters.outbound.persistence.model.toMongo
 import org.opira.common.notifications.Notification
-import org.opira.user.application.ports.outbound.notification.SaveNotificationPort
+import org.opira.user.application.ports.outbound.notification.NotificationSaver
 import org.opira.user.domain.core.UserNotification
 import org.slf4j.LoggerFactory
 
-class MongoNotificationRepository(database: MongoDatabase) : SaveNotificationPort {
+class MongoNotificationRepository(database: MongoDatabase) : NotificationSaver {
     private val collection = database.getCollection<MongoNotification>("notifications")
     private val logger = LoggerFactory.getLogger(javaClass)
 

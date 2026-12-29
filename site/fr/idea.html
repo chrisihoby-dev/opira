@@ -10,7 +10,7 @@
   <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/idea.html">
   <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/idea.html">
   <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/idea.html">
-  <meta name="translation-of" content="a03a672093e8">
+  <meta name="translation-of" content="9d2e9646e390">
   <meta property="og:site_name" content="Opira">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
@@ -117,7 +117,7 @@
       <li>
         <div class="step-body">
           <span class="step-title"><span class="tag adapter">Adapter</span>La route</span>
-          <p><code>POST /<wbr>collection/<wbr>session/<wbr>start</code> transforme la requête en <code>CollectionTarget</code> et appelle le service. On n&rsquo;y trouve aucune règle métier.</p>
+          <p><code>POST /<wbr>collection/<wbr>session/<wbr>start</code> refuse une recherche vide, transforme la requête en <code>CollectionTarget</code> en respectant les limites de rythme de la source, puis appelle le service.</p>
           <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/adapters/inbound/collection/handler/CollectionHandler.kt"><code>CollectionHandler.kt</code></a></p>
         </div>
       </li>
@@ -131,7 +131,7 @@
       <li>
         <div class="step-body">
           <span class="step-title"><span class="tag port">Port</span>Le lancement</span>
-          <p><code>StartCollectionUseCase</code> est un port à une seule fonction. Son implémentation crée la session via le port <code>CollectionSessionRepository</code> (qui s&rsquo;appuie sur Postgres), lance le travail en arrière-plan et renvoie aussitôt l&rsquo;identifiant de la session.</p>
+          <p><code>StartCollectionUseCase</code> est un port à une seule fonction. Son implémentation enregistre la nouvelle session dans Postgres, lance le travail en arrière-plan et renvoie aussitôt l&rsquo;identifiant de la session.</p>
           <p class="where"><a href="https://github.com/chrisihoby-dev/opira/blob/main/scraper-app/src/main/kotlin/org/opira/scrapapi/scraper/infrastructure/config/SharedCollectionModule.kt"><code>SharedCollectionModule.kt</code></a></p>
         </div>
       </li>
@@ -173,9 +173,10 @@
 
     <p>Et voici la signature du moteur, sans le corps de la fonction&nbsp;:</p>
     <pre><code><span class="t-k">context</span>(
-    statePorts: <span class="t-t">ApiIntegrationStatePorts</span>,
-    executionPorts: <span class="t-t">ApiIntegrationExecutionPorts</span>,
-    engineObserver: <span class="t-t">ApiIntegrationEngineObserver</span>
+    ports: <span class="t-t">ApiStartPorts</span>,
+    fetchPage: <span class="t-t">ApiBooksPageFetcher</span>,
+    storeBooks: <span class="t-t">CollectedBookStorer</span>,
+    recordRuntime: <span class="t-t">SessionRuntimeRecorder</span>
 )
 <span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">startStatefulApiIntegration</span>(session: <span class="t-t">ApiCollection</span>) { <span class="t-c">...</span> }</code></pre>
     <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/api/StatefulApiIntegrationEngine.kt"><code>StatefulApiIntegrationEngine.kt</code></a></p>
@@ -196,7 +197,7 @@
           <tr role="row"><td role="cell" data-label="Élément">Une <code>fun interface</code> par rôle</td><td role="cell" data-label="Ce qui bloque la compilation ou le build">Un port branché à la place d&rsquo;un autre</td><td role="cell" data-label="Dans Opira">L&rsquo;enregistrement en base et l&rsquo;envoi au serveur d&rsquo;authentification&nbsp;: on pouvait les intervertir tant que chacun n&rsquo;avait pas son propre type (<a href="evidence.html#swapped">Constats 7</a>)</td></tr>
           <tr role="row"><td role="cell" data-label="Élément">Des commandes et des réponses <code>sealed</code></td><td role="cell" data-label="Ce qui bloque la compilation ou le build">Une commande ou un résultat qu&rsquo;on a oublié de traiter</td><td role="cell" data-label="Dans Opira">Dès qu&rsquo;on ajoute un résultat possible à la mise à jour d&rsquo;un profil, la compilation s&rsquo;arrête aux deux endroits qui doivent le traiter&nbsp;: la route de l&rsquo;API du catalogue et l&rsquo;écran mobile de modification du profil (<a href="concepts.html#commands">Concepts 3</a>)</td></tr>
           <tr role="row"><td role="cell" data-label="Élément">Des erreurs typées avec <code>Raise</code></td><td role="cell" data-label="Ce qui bloque la compilation ou le build">Appeler une fonction qui peut échouer sans traiter ses erreurs ni les déclarer</td><td role="cell" data-label="Dans Opira">Pour un livre qui a trois problèmes, les trois sont signalés (<a href="concepts.html#errors">Concepts 4</a>). En revanche, un <code>throw</code> dans une telle fonction passe inaperçu&nbsp;: rien dans son type n&rsquo;indique qu&rsquo;elle peut lever une exception</td></tr>
-          <tr role="row"><td role="cell" data-label="Élément">Konsist et Detekt</td><td role="cell" data-label="Ce qui bloque la compilation ou le build">Une frontière franchie, deux ports du même type, un import inutile, les problèmes relevés par Detekt</td><td role="cell" data-label="Dans Opira">17 règles Konsist (<a href="concepts.html#rules">Concepts 8</a>)</td></tr>
+          <tr role="row"><td role="cell" data-label="Élément">Konsist et Detekt</td><td role="cell" data-label="Ce qui bloque la compilation ou le build">Une frontière franchie, deux ports du même type, un port superflu, un import inutile, les problèmes relevés par Detekt</td><td role="cell" data-label="Dans Opira">18 règles Konsist (<a href="concepts.html#rules">Concepts 8</a>)</td></tr>
         </tbody>
       </table>
     </div>
@@ -206,9 +207,10 @@
     <div class="cards">
       <section class="card neutral" aria-label="Des choix pragmatiques">
         <ul>
-          <li><strong>Les ports sont regroupés pour garder des signatures courtes.</strong> Presque tous les ports n&rsquo;ont qu&rsquo;une fonction. Quand un cas d&rsquo;usage a besoin de beaucoup de ports, et toujours des mêmes, il les reçoit par groupes (<code>ApiIntegrationStatePorts</code>, <code>ApiIntegrationExecutionPorts</code>). C&rsquo;est un compromis&nbsp;: un cas d&rsquo;usage peut ainsi recevoir des ports dont il ne se sert pas. Le repository des sessions, dans le groupe du moteur, réunit dix petits ports, et la collecte par API n&rsquo;en utilise que sept.</li>
+          <li><strong>Les ports ne sont regroupés que si c&rsquo;est nécessaire.</strong> Presque tous les ports n&rsquo;ont qu&rsquo;une fonction, et une petite étape déclare simplement les quelques ports qu&rsquo;elle appelle. Un groupe n&rsquo;existe que si une fonction a besoin de plus de cinq ports, ou si plusieurs fonctions ont besoin des mêmes. Lancer une session de collecte par API demande 21 ports&nbsp;: 18 d&rsquo;entre eux arrivent donc en un seul groupe, <code>ApiStartPorts</code>, construit à partir des groupes plus petits des étapes à enchaîner. Un groupe contient exactement ce dont la fonction qui le reçoit a besoin, pour elle-même et pour les fonctions qu&rsquo;elle appelle&nbsp;: s&rsquo;il en contient davantage, une règle Konsist fait échouer le build (<a href="concepts.html#rules">Concepts 8</a>).</li>
           <li><strong>Un petit cas d&rsquo;usage peut rester dans l&rsquo;assemblage.</strong> Lancer une session, c&rsquo;est seulement la créer et démarrer le travail&nbsp;: une courte lambda dans le module d&rsquo;injection de dépendances suffit, inutile d&rsquo;en faire une fonction du domaine. Elle ne contient aucune règle à tester isolément.</li>
           <li><strong>Les cas d&rsquo;usage les plus simples restent des classes.</strong> Quand un cas d&rsquo;usage n&rsquo;est qu&rsquo;un point d&rsquo;entrée vers un port, sans règles ni enchaînement d&rsquo;appels, c&rsquo;est une classe qui reçoit ce port dans son constructeur. La recherche d&rsquo;utilisateurs s&rsquo;appuie sur le même <code>UserFinder</code> pour ses cinq types de recherche&nbsp;: la dépendance n&rsquo;est ainsi déclarée qu&rsquo;une fois, au lieu de cinq. Les context parameters sont réservés aux cas d&rsquo;usage qui ont des règles et plusieurs étapes, là où il est utile de voir les ports de chacune.</li>
+          <li><strong>Quelques règles restent en périphérie.</strong> C&rsquo;est la couche web, qui connaît l&rsquo;utilisateur connecté, qui décide qui peut consulter un profil ou une session de collecte. D&rsquo;autres règles sont appliquées par la base de données en une seule opération&nbsp;: par exemple, collecter à nouveau un livre n&rsquo;efface jamais une valeur déjà connue, même si deux workers l&rsquo;enregistrent en même temps. Leurs ports précisent ce que tout adapter doit garantir.</li>
         </ul>
       </section>
     </div>

@@ -31,7 +31,12 @@ export class LoginComponent implements OnInit {
 
   /** The address of a refused sign-in whose email is not confirmed: the page offers to send the link again. */
   readonly unconfirmedEmail = signal<string | null>(null);
-  readonly noticeMsg = signal<string>('');
+
+  /** The address a new link was just sent for. */
+  readonly linkSentTo = signal<string | null>(null);
+
+  /** Set when the stack keeps its mails instead of sending them: the link is there (as on the sign-up page). */
+  readonly mailCatcherUrl = environment.mailCatcherUrl;
 
   /** Off when the auth server has no Google provider: the button would only fail. */
   readonly googleSignInEnabled = environment.googleSignInEnabled;
@@ -63,7 +68,7 @@ export class LoginComponent implements OnInit {
   async onSubmit(): Promise<void> {
     this.submitted.set(true);
     this.errorMsg.set('');
-    this.noticeMsg.set('');
+    this.linkSentTo.set(null);
     this.unconfirmedEmail.set(null);
 
     if (this.loginForm().invalid()) {
@@ -79,7 +84,12 @@ export class LoginComponent implements OnInit {
       // The auth server says this only after the right password, so it reveals nothing about other accounts.
       if (isAuthApiError(err) && err.code === 'email_not_confirmed') {
         this.unconfirmedEmail.set(emailVal);
-        this.errorMsg.set('Your email is not confirmed yet. Open the link we sent you, then sign in.');
+        // With a mail catcher, the page itself adds where the link is.
+        this.errorMsg.set(
+          this.mailCatcherUrl
+            ? 'Your email is not confirmed yet.'
+            : 'Your email is not confirmed yet. Open the link we sent you, then sign in.',
+        );
         return;
       }
       this.errorMsg.set(this.extractErrorMessage(err, 'Login failed'));
@@ -95,7 +105,7 @@ export class LoginComponent implements OnInit {
     try {
       await this.supabase.resendConfirmation(address);
       this.unconfirmedEmail.set(null);
-      this.noticeMsg.set(`We sent a new link to ${address}.`);
+      this.linkSentTo.set(address);
     } catch (err: unknown) {
       this.errorMsg.set(this.extractErrorMessage(err, 'The link could not be sent'));
       console.error('Confirmation resend error', err);

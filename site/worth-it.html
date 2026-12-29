@@ -65,13 +65,14 @@
     <h2 id="costs"><span class="number">1.</span> What the advantages cost, especially in a company</h2>
     <ul>
       <li><strong>A style to learn.</strong> Single-method ports, context parameters and typed errors are not what most Kotlin teams write. Every reviewer and every new hire has to learn them, and a company that has agreed on a coding style pays for each departure from it: onboarding, hiring, tooling and review.</li>
-      <li><strong>The cost comes first, the benefit later.</strong> Every capability goes through a port, an adapter and a wiring line, plain CRUD included (<a href="evidence.html#cost">what it cost</a>). The benefit shows when something changes, such as a source added or replaced (<a href="evidence.html#bought">what it bought</a>). A team judged on features delivered sees the cost long before the benefit.</li>
+      <li><strong>The cost comes first, the benefit later.</strong> Every capability goes through a port, an adapter and a wiring line, even one that only forwards a call (<a href="evidence.html#cost">what it cost</a>). The benefit shows when something changes, such as a source added or replaced (<a href="evidence.html#bought">what it bought</a>). A team judged on features delivered sees the cost long before the benefit.</li>
       <li><strong>Recent tools.</strong> Context parameters became stable in Kotlin 2.4 (June 2026), and passing them by name in the wiring uses a compiler option that is still experimental (<code>-Xexplicit-context-arguments</code>); JetBrains plans to make it stable in Kotlin 2.6. Part of Arrow&rsquo;s accumulation API is experimental, and the first Konsist version that reads context parameters is a beta.</li>
     </ul>
     <p>Not every advantage costs something: sealed commands and responses, and building from the domain outward, showed no drawback in Opira&rsquo;s code (<a href="concepts.html#commands">Concepts 3</a> and <a href="concepts.html#inside-out">5</a>).</p>
 
     <h2 id="still-worth"><span class="number">2.</span> Why it can still be worth paying</h2>
     <ul>
+      <li><strong>The cost protects the business rules.</strong> They are the most important reason for the whole approach (<a href="index.html">Home</a>). Every application that goes to production has some, even one that looks like plain storage, and its users pay for a wrong one.</li>
       <li><strong>The idea is older than the style.</strong> Keeping business rules apart from databases and devices is Cockburn&rsquo;s ports and adapters (2005); deciding in pure functions and doing the I/O at the edge is Bernhardt&rsquo;s functional core, imperative shell (2012) (<a href="concepts.html#related">related work</a>). The style on this site is one way to write them in Kotlin today; the separation outlives any one way of writing it.</li>
       <li><strong>It can be adopted in pieces.</strong> The <a href="index.html#pieces">four pieces on Home</a> work alone in an ordinary project. The cheapest are sealed commands and responses, which need no library, and a test that fails the build when the domain imports a framework.</li>
       <li><strong>The ceremony is the cheap part to write.</strong> Ports, adapters and binding lines follow a model: adding a source is the same few files each time (<a href="try-it.html#add-source">exercise 5</a>). Code that repetitive is what a coding assistant writes well from an existing example. That is likely to move most of the style&rsquo;s cost from writing the code to reviewing it.</li>
@@ -80,10 +81,10 @@
     <h2 id="llm"><span class="number">3.</span> Why it fits working with an LLM</h2>
     <p>Of the <a href="index.html#before-code">three things on Home</a>, the first, knowing what the code must do, has to come from people. The other two, once in place, are what an assistant works within. An assistant changing code needs to know what to read, what it must not do, and, quickly, whether its change works. Each concept on this site gives one of those.</p>
     <ol>
-      <li><strong>What to read is in the signature.</strong> A use case declares every port it uses in <code>context(...)</code>, and one that needs less declares less (<a href="concepts.html#context">Concepts 2</a>). Opira&rsquo;s SSO signup declares a single port, which stores the user, so it cannot reach the auth server; an assistant asked to change it has the whole of what it depends on in front of it, without opening the classes behind it.
+      <li><strong>What to read is in the signature.</strong> A use case declares every port it uses in <code>context(...)</code>, and one that needs less declares less (<a href="concepts.html#context">Concepts 2</a>). A Konsist rule fails the build when a use case receives a port it does not need. Opira&rsquo;s SSO signup declares a single port, which stores the user, so it cannot reach the auth server; an assistant asked to change it has the whole of what it depends on in front of it, without opening the classes behind it.
         <pre><code><span class="t-k">context</span>(
     uniqueness: <span class="t-t">UserUniquenessPorts</span>,
-    storage: <span class="t-t">UserStoragePorts</span>,
+    saveUser: <span class="t-t">UserSaver</span>,
     auth: <span class="t-t">AuthRegistrationPorts</span>
 )
 <span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">standardSignUp</span>(

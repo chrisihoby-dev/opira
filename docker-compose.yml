@@ -111,11 +111,10 @@ services:
       retries: 20
       start_period: 5s
 
-  # Catches the mails of the auth server and shows them at http://localhost:8025: nothing leaves this machine. Only with
-  # COMPOSE_PROFILES=mail, for when sign-ups must confirm their address (STACK_EMAIL_AUTOCONFIRM=false).
+  # Keeps the mails of the auth server and shows them at http://localhost:8025: nothing leaves this machine. Used unless
+  # STACK_SMTP_HOST names a mail server. It always runs, so that no second setting is needed; by default no mail is sent.
   mailpit:
     image: axllent/mailpit:v1.35.1
-    profiles: [mail]
     restart: unless-stopped
     environment:
       MP_DISABLE_VERSION_CHECK: "true"
@@ -165,6 +164,7 @@ services:
       GOTRUE_MAILER_AUTOCONFIRM: ${STACK_EMAIL_AUTOCONFIRM:-true}
       GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
       GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify
+      # Empty: Mailpit, and auth-start.sh then ignores the port, the user and the password.
       GOTRUE_SMTP_HOST: ${STACK_SMTP_HOST:-mailpit}
       GOTRUE_SMTP_PORT: ${STACK_SMTP_PORT:-1025}
       GOTRUE_SMTP_USER: ${STACK_SMTP_USER:-}
@@ -380,6 +380,10 @@ services:
       # value means off: `${KEY:+true}` is "true" only while KEY is set.
       GOOGLE_SIGNIN_ENABLED: ${STACK_GOOGLE_SIGNIN:-false}
       GOOGLE_BOOKS_ENABLED: ${GOOGLE_BOOKS_API_KEY:+true}
+      # The sign-up and login pages say where the mails are while Mailpit keeps them. Only whether another server is set,
+      # not its name.
+      MAIL_CATCHER_URL: http://localhost:${MAILPIT_PORT:-8025}
+      OWN_MAIL_SERVER: ${STACK_SMTP_HOST:+true}
       ACCOUNT_RATE_LIMIT_PER_MINUTE: ${ACCOUNT_RATE_LIMIT_PER_MINUTE:-20}
     ports:
       - "${STACK_BIND:-127.0.0.1}:${WEB_PORT:-4200}:80"

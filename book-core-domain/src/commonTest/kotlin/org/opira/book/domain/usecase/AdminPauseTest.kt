@@ -7,7 +7,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.time.Instant
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.inbound.collection.PauseOutcome
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
 import org.opira.book.application.usecase.collection.scraping.pauseStatefulScraping
 import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus
@@ -15,6 +14,7 @@ import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.COMPLETE
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.IN_PROGRESS
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus.PAUSED
 import org.opira.book.domain.model.book.scraped.DataSource
+import org.opira.book.domain.model.book.scraped.PAUSABLE_STATUSES
 
 private val FINISHED_AT = Instant.fromEpochMilliseconds(1_700_000_000_000L)
 private const val ENGINE_REASON = "1 page could not be fetched. Resume the session to retry them."
@@ -33,12 +33,11 @@ private data class AfterAdminPause(
 private suspend fun adminPause(meanwhile: suspend FakeCollectionSessionRepository.(sessionId: String) -> Unit): AfterAdminPause {
     val repo = FakeCollectionSessionRepository()
     val paused = mutableListOf<String>()
-    val observer = object : ScrapingEngineObserver {
+    val observer = object : ScrapingObserverPorts {
         override suspend fun onSessionStarted(sessionId: String, target: String) {}
         override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
         override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
         override suspend fun onSessionCompleted(sessionId: String) {}
-        override suspend fun onSessionFailed(sessionId: String, error: String) {}
         override suspend fun onSessionPaused(sessionId: String) { paused += sessionId }
     }
     val sessionId = repo.createSession(
@@ -55,8 +54,9 @@ private suspend fun adminPause(meanwhile: suspend FakeCollectionSessionRepositor
 
     val outcome = pauseStatefulScraping(
         sessionId = sessionId,
-        sessionRepository = repo,
-        scrapingEngineObserver = observer,
+        sessions = repo,
+        pauser = repo,
+        pausedObserver = observer,
     )
     return AfterAdminPause(outcome, repo.getSession(sessionId)!!, paused)
 }
@@ -100,7 +100,7 @@ class AdminPauseTest : BehaviorSpec({
         }
 
         When("the engine paused it itself, with a reason, after the route's check") {
-            val after = adminPause { id -> updateSessionStatus(id, PAUSED, ENGINE_REASON) }
+            val after = adminPause { id -> compareAndPause(id, PAUSABLE_STATUSES, ENGINE_REASON) }
 
             Then("the engine's pause and its reason are kept, and the pause is not reported twice") {
                 after.outcome shouldBe PauseOutcome.NotPaused(PAUSED)

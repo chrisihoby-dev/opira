@@ -9,6 +9,8 @@
 #   API_BASE_URL           the book API, when it is not at <origin>/api
 #   SCRAPER_API_BASE_URL   the collection service, when it is not at <origin>/scraper
 #   SCRAPER_WS_BASE_URL    its WebSocket address, when it is not at ws(s)://<host>/scraper
+#   MAIL_CATCHER_URL       where the stack shows the mails it keeps instead of sending them: the sign-up and login pages
+#                          send the user there. Not written when OWN_MAIL_SERVER is "true", since the mails then reach their inbox
 #
 # Two feature flags hide what cannot work without the visitor's own credentials. They are ON in the app unless set here:
 #
@@ -59,6 +61,9 @@ add supabaseUrl "${SUPABASE_URL:-}"
 add apiBaseUrl "${API_BASE_URL:-}"
 add scrapperApiBaseUrl "${SCRAPER_API_BASE_URL:-}"
 add scrapperWsBaseUrl "${SCRAPER_WS_BASE_URL:-}"
+if [ "${OWN_MAIL_SERVER:-}" != "true" ]; then
+  add mailCatcherUrl "${MAIL_CATCHER_URL:-}"
+fi
 add_flag googleSignInEnabled "${GOOGLE_SIGNIN_ENABLED+set}" "${GOOGLE_SIGNIN_ENABLED:-}"
 add_flag googleBooksEnabled "${GOOGLE_BOOKS_ENABLED+set}" "${GOOGLE_BOOKS_ENABLED:-}"
 

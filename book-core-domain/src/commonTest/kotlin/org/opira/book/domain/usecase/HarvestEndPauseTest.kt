@@ -4,33 +4,23 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
-import org.opira.book.application.ports.outbound.collection.observer.ScrapingEngineObserver
-import org.opira.book.application.ports.outbound.collection.scraping.HarvestingFailureHandler
-import org.opira.book.application.ports.outbound.collection.scraping.ScopedUrlToScrapedItemConverter
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingExecutionPorts
-import org.opira.book.application.ports.outbound.collection.scraping.ScrapingStatePorts
-import org.opira.book.application.ports.outbound.collection.scraping.SearchCatalogHarvester
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
-import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.usecase.collection.scraping.executeHarvesting
 import org.opira.book.application.usecase.collection.scraping.pauseStatefulScraping
 import org.opira.book.domain.model.book.scraped.CollectionSession.WebScrape
 import org.opira.book.domain.model.book.scraped.CollectionSessionStatus
 import org.opira.book.domain.model.book.scraped.DataSource
 
-private val noLeases = object : ActiveSessionLeaseRepository {
+private val noLeases = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}
-    override suspend fun revokeLease(sessionId: String) {}
 }
 
-private open class QuietObserver : ScrapingEngineObserver {
+private open class QuietObserver : ScrapingObserverPorts {
     override suspend fun onSessionStarted(sessionId: String, target: String) {}
     override suspend fun onHarvestCompleted(sessionId: String, count: Int) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
     override suspend fun onSessionCompleted(sessionId: String) {}
-    override suspend fun onSessionFailed(sessionId: String, error: String) {}
     override suspend fun onSessionPaused(sessionId: String) {}
 }
 
@@ -47,24 +37,12 @@ private class HarvestEndRun(pauseAtHarvestEnd: Boolean) {
             if (pauseAtHarvestEnd) {
                 pauseStatefulScraping(
                     sessionId = sessionId,
-                    sessionRepository = repo,
-                    scrapingEngineObserver = QuietObserver(),
+                    sessions = repo,
+                    pauser = repo,
+                    pausedObserver = QuietObserver(),
                 )
             }
         }
-    }
-
-    private val ports = object : ScrapingExecutionPorts {
-        override val catalogHarvester = SearchCatalogHarvester { _, _ -> }
-        override val converter = ScopedUrlToScrapedItemConverter { error("no scraping in the harvest stage") }
-        override val bookStorer = CollectedBookStorer { error("no storing in the harvest stage") }
-        override val failureHandler = HarvestingFailureHandler { _, error -> throw error }
-    }
-
-    private val state = object : ScrapingStatePorts {
-        override val sessionRepository = repo
-        override val queueRepository = repo
-        override val leaseManager = noLeases
     }
 
     suspend fun run(): CollectionSessionAfterHarvest {
@@ -82,9 +60,8 @@ private class HarvestEndRun(pauseAtHarvestEnd: Boolean) {
         executeHarvesting(
             session = harvesting,
             parentJob = null,
-            statePorts = state,
-            executionPorts = ports,
-            engineObserver = observer,
+            ports = ScrapingEnginePorts(repo, noLeases, observer),
+            harvestCatalog = NOTHING_TO_HARVEST,
         )
 
         val after = repo.getSession(sessionId)!!

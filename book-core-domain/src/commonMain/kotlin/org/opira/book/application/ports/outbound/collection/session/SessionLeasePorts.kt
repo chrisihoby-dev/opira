@@ -27,13 +27,3 @@ fun interface SessionLeaseReleaser {
 fun interface SessionLeaseRevoker {
     suspend fun revokeLease(sessionId: String)
 }
-
-/**
- * Composite interface used by workers to manage their own active leases.
- */
-interface ActiveSessionLeaseManager : SessionLeaseAcquirer, SessionLeaseRenewer, SessionLeaseReleaser
-
-/**
- * Complete repository interface encompassing all lease operations.
- */
-interface ActiveSessionLeaseRepository : ActiveSessionLeaseManager, SessionLeaseRevoker

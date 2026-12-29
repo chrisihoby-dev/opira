@@ -5,10 +5,6 @@ import io.kotest.matchers.shouldBe
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
 import org.opira.book.application.ports.outbound.collection.api.ApiBooksPageFetcher
 import org.opira.book.application.ports.outbound.collection.api.ApiFetchResult
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationExecutionPorts
-import org.opira.book.application.ports.outbound.collection.api.ApiIntegrationStatePorts
-import org.opira.book.application.ports.outbound.collection.observer.ApiIntegrationEngineObserver
-import org.opira.book.application.ports.outbound.collection.session.ActiveSessionLeaseRepository
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.ports.outbound.collection.storage.StoreOutcome
 import org.opira.book.application.usecase.collection.api.apiPauseReason
@@ -23,19 +19,17 @@ import org.opira.book.domain.model.book.scraped.QueuedItemStatus.PENDING
 private const val TIMEOUT = "Gutendex did not answer in time"
 private const val BATCH_SIZE = 3
 
-private val SILENT_OBSERVER = object : ApiIntegrationEngineObserver {
+private val SILENT_OBSERVER = object : ApiObserverPorts {
     override suspend fun onSessionStarted(sessionId: String, target: String) {}
     override suspend fun onBatchScraped(sessionId: String, successCount: Int, failureCount: Int, externalErrors: Int) {}
     override suspend fun onSessionCompleted(sessionId: String) {}
-    override suspend fun onSessionFailed(sessionId: String, error: String) {}
     override suspend fun onSessionPaused(sessionId: String) {}
 }
 
-private val LEASED = object : ActiveSessionLeaseRepository {
+private val LEASED = object : LeasePorts {
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun renewLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean = true
     override suspend fun releaseLease(sessionId: String, workerId: String) {}
-    override suspend fun revokeLease(sessionId: String) {}
 }
 
 class ApiPauseReasonTest : BehaviorSpec({
@@ -55,24 +49,17 @@ class ApiPauseReasonTest : BehaviorSpec({
         repo.insertQueuedItems(
             (0 until BATCH_SIZE).map<Int, CollectionQueueItem> { ApiPage("page-$it", session.id, it, PENDING, null) },
         )
-        val statePorts = object : ApiIntegrationStatePorts {
-            override val sessionRepository = repo
-            override val queueRepository = repo
-            override val leaseManager = LEASED
-        }
-        val executionPorts = object : ApiIntegrationExecutionPorts {
-            override val fetcher = ApiBooksPageFetcher { query ->
-                if (query.pageIndex == 0) ApiFetchResult.Success(emptyList()) else ApiFetchResult.FatalError.GenericError(TIMEOUT)
-            }
-            override val storer = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) }
+        val fetchPage = ApiBooksPageFetcher { query ->
+            if (query.pageIndex == 0) ApiFetchResult.Success(emptyList()) else ApiFetchResult.FatalError.GenericError(TIMEOUT)
         }
 
         When("the session runs") {
             resumeStatefulApiIntegration(
                 sessionId = session.id,
-                statePorts = statePorts,
-                executionPorts = executionPorts,
-                engineObserver = SILENT_OBSERVER,
+                ports = ApiEnginePorts(repo, LEASED, SILENT_OBSERVER),
+                fetchPage = fetchPage,
+                storeBooks = CollectedBookStorer { StoreOutcome.Stored(ProcessReportModel()) },
+                recordRuntime = RUNTIME_NOT_RECORDED,
             )
             val finalSession = repo.getSession(session.id)!!
 
