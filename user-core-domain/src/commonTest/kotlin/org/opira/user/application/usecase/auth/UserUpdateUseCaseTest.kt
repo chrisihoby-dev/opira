@@ -254,16 +254,16 @@ class UserUpdateUseCaseTest : BehaviorSpec({
         When("ssoUpdateUser is executed") {
             val result = ssoUpdateUser(syncSsoUser = syncSsoUser, command = ssoData)
 
-            Then("it hands over only what the event carries, and answers with the user as stored") {
+            Then("it hands over only what the event carries, the name and picture as a fallback, and answers with the user as stored") {
                 result shouldBe UserUpdateSuccess(storedUser)
                 synced shouldBe SsoUserSync(
                     userId = "uid-123",
                     email = "sso.updated@example.com",
                     emailVerified = true,
                     usernameIfNew = "sso.updated",
-                    firstName = "GoogleFirst",
-                    lastName = "GoogleLast",
-                    picture = "https://google.com/pic.jpg",
+                    firstNameIfNone = "GoogleFirst",
+                    lastNameIfNone = "GoogleLast",
+                    pictureIfNone = "https://google.com/pic.jpg",
                 )
             }
         }

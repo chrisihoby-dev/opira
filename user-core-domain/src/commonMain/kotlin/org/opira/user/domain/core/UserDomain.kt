@@ -80,6 +80,10 @@ data class ConfirmEmailCommand(val userId: String) : UpdateUserCommand
  * order, so each is applied on its own terms: a field left null is not in the event and keeps the stored value,
  * [usernameIfNew] and [rolesIfNew] are used only when the event creates the user, and [emailVerified] can make the
  * user verified but never undoes it (an older event that still says "not confirmed" may be handled last).
+ *
+ * The provider's name and picture only fill a gap: [firstNameIfNone] and [lastNameIfNone] are used when the user has
+ * neither a first nor a last name, [pictureIfNone] when they have no picture. The provider sends its own again at each
+ * sign-in and after each profile update, so anything else would undo what the user chose here.
  */
 data class SsoUserSync(
     val userId: String,
@@ -89,9 +93,9 @@ data class SsoUserSync(
     val rolesIfNew: List<String> = listOf(DEFAULT_USER_ROLE),
     val username: String? = null,
     val roles: List<String>? = null,
-    val firstName: String? = null,
-    val lastName: String? = null,
-    val picture: String? = null,
+    val firstNameIfNone: String? = null,
+    val lastNameIfNone: String? = null,
+    val pictureIfNone: String? = null,
     val phoneNumber: String? = null,
     val address: String? = null,
 )

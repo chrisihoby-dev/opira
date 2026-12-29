@@ -96,7 +96,8 @@ suspend fun standardUpdateUser(
 /**
  * Stores what an auth-server UPDATE event says about an SSO user. One sign-in sends several of these at nearly the
  * same moment, some of them before its INSERT is handled, so an event for a user not stored yet creates it. Only the
- * fields the event carries change: a username, phone or address the user set stays (see [SsoUserSync]).
+ * fields the event carries change, and the provider's name and picture only fill a gap: what the user chose stays (see
+ * [SsoUserSync]).
  */
 context(syncSsoUser: SsoUserSyncer)
 suspend fun ssoUpdateUser(
@@ -164,9 +165,9 @@ private fun ssoUserSync(command: SsoUpdateUserCommand): SsoUserSync {
         usernameIfNew = email.substringBefore("@"),
         username = command.username?.takeIf(String::isNotBlank),
         roles = command.roles,
-        firstName = command.firstName?.takeIf(String::isNotBlank),
-        lastName = command.lastName?.takeIf(String::isNotBlank),
-        picture = command.picture?.takeIf(String::isNotBlank),
+        firstNameIfNone = command.firstName?.takeIf(String::isNotBlank),
+        lastNameIfNone = command.lastName?.takeIf(String::isNotBlank),
+        pictureIfNone = command.picture?.takeIf(String::isNotBlank),
         phoneNumber = command.phoneNumber?.takeIf(String::isNotBlank),
         address = command.address?.takeIf(String::isNotBlank),
     )

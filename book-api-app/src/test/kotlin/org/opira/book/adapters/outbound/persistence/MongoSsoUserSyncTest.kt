@@ -36,9 +36,9 @@ private fun googleSync(userId: String, emailVerified: Boolean) = SsoUserSync(
     email = "$userId@example.com",
     emailVerified = emailVerified,
     usernameIfNew = userId,
-    firstName = "Jane",
-    lastName = "Doe",
-    picture = "https://example.com/$userId.png",
+    firstNameIfNone = "Jane",
+    lastNameIfNone = "Doe",
+    pictureIfNone = "https://example.com/$userId.png",
 )
 
 class MongoSsoUserSyncTest : BehaviorSpec() {
@@ -70,25 +70,66 @@ class MongoSsoUserSyncTest : BehaviorSpec() {
             }
         }
 
-        Given("a user stored with a username, a phone and an address of their own") {
+        Given("a user stored with a name, a picture, a username, a phone and an address of their own") {
             repository.syncSsoUser(googleSync("auth-own", emailVerified = true))
             users.updateOne(
                 eq("authUserId", "auth-own"),
-                combine(set("username", "janes-pick"), set("phoneNumber", "123"), set("address", "1 Main St")),
+                combine(
+                    set("firstName", "Janet"), set("lastName", "Smith"), set("profilePicture", "https://example.com/own.png"),
+                    set("username", "janes-pick"), set("phoneNumber", "123"), set("address", "1 Main St"),
+                ),
             )
 
-            When("a later event, older and not confirmed, renames them") {
-                val stored = repository.syncSsoUser(
-                    googleSync("auth-own", emailVerified = false).copy(firstName = "Janet", picture = null),
-                )
+            When("a later event, older and not confirmed, brings the provider's name and picture again") {
+                val stored = repository.syncSsoUser(googleSync("auth-own", emailVerified = false))
 
-                Then("the name changes, and what the event does not carry stays, verified included") {
+                Then("everything the user chose stays, verified included") {
                     stored.firstName shouldBe "Janet"
-                    stored.picture shouldBe "https://example.com/auth-own.png"
+                    stored.lastName shouldBe "Smith"
+                    stored.picture shouldBe "https://example.com/own.png"
                     stored.username shouldBe "janes-pick"
                     stored.phoneNumber shouldBe "123"
                     stored.address shouldBe "1 Main St"
                     users.countDocuments(and(eq("authUserId", "auth-own"), eq("emailVerified", true))) shouldBe 1L
+                }
+            }
+        }
+
+        Given("a user stored without a name or a picture") {
+            repository.syncSsoUser(
+                googleSync("auth-bare", emailVerified = true).copy(firstNameIfNone = null, lastNameIfNone = null, pictureIfNone = null),
+            )
+
+            When("an event brings the provider's") {
+                val stored = repository.syncSsoUser(googleSync("auth-bare", emailVerified = true))
+
+                Then("they fill the gap") {
+                    stored.firstName shouldBe "Jane"
+                    stored.lastName shouldBe "Doe"
+                    stored.picture shouldBe "https://example.com/auth-bare.png"
+                }
+            }
+        }
+
+        Given("a user who has only a first name") {
+            repository.syncSsoUser(googleSync("auth-first", emailVerified = true).copy(firstNameIfNone = "Prince", lastNameIfNone = null))
+
+            When("an event brings the provider's first and last names") {
+                val stored = repository.syncSsoUser(googleSync("auth-first", emailVerified = true))
+
+                Then("the two names are not mixed") {
+                    stored.firstName shouldBe "Prince"
+                    stored.lastName shouldBe null
+                }
+            }
+        }
+
+        Given("a provider's name that starts with a dollar, like a MongoDB field path") {
+            When("it is stored for a new user") {
+                val stored = repository.syncSsoUser(googleSync("auth-dollar", emailVerified = true).copy(firstNameIfNone = "\$email"))
+
+                Then("it is kept as it is, not replaced by the field it names") {
+                    stored.firstName shouldBe "\$email"
                 }
             }
         }

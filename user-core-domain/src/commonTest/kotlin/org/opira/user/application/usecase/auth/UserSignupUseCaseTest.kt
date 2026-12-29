@@ -463,8 +463,8 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     emailVerified = true,
                     usernameIfNew = "jane.doe",
                     rolesIfNew = listOf("user"),
-                    firstName = "Jane",
-                    picture = "https://example.com/jane.png",
+                    firstNameIfNone = "Jane",
+                    pictureIfNone = "https://example.com/jane.png",
                 )
             }
         }
