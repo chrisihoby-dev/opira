@@ -60,8 +60,21 @@ if [ -z "${GOTRUE_RATE_LIMIT_EMAIL_SENT:-}" ]; then
   export GOTRUE_RATE_LIMIT_EMAIL_SENT
 fi
 
-# In the background: the auth server starts at once, with or without mail.
+# Says at each start where the confirmation mails go, so that nobody waits for one in the wrong inbox. Never the user or
+# the password.
+say_where_mails_go() {
+  if [ "${GOTRUE_SMTP_HOST:-}" = "mailpit" ]; then
+    echo "[supabase-auth] Confirmation mails are NOT sent: STACK_SMTP_HOST is empty, so they stay in this stack."
+    echo "[supabase-auth] Read them at http://localhost:8025 by default. To send them to real inboxes, set the STACK_SMTP_..."
+    echo "[supabase-auth] settings: see webApp/README.md, \"Confirming emails\"."
+  else
+    echo "[supabase-auth] Confirmation mails are sent through ${GOTRUE_SMTP_HOST:-}:${GOTRUE_SMTP_PORT:-}."
+  fi
+}
+
+# The check runs in the background: the auth server starts at once, with or without mail.
 if is_off "${GOTRUE_MAILER_AUTOCONFIRM:-}"; then
+  say_where_mails_go
   warn_without_mail_server &
 fi
 

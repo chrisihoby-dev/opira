@@ -6,15 +6,29 @@
     <p class="subtitle">to continue to your account</p>
 
     @if (errorMsg()) {
-      <p class="error" role="alert">{{ errorMsg() }}</p>
+      <p class="error" role="alert">
+        {{ errorMsg() }}
+        @if (mailCatcherUrl && unconfirmedEmail()) {
+          This is a local demo: open
+          <a class="link" [href]="mailCatcherUrl" target="_blank" rel="noopener">{{ mailCatcherUrl }}</a>
+          to find the link, then sign in.
+        }
+      </p>
     }
     @if (unconfirmedEmail(); as address) {
       <button class="link-btn" type="button" [disabled]="loading()" (click)="resendConfirmation(address)">
         Send the link again
       </button>
     }
-    @if (noticeMsg()) {
-      <p class="notice" role="status">{{ noticeMsg() }}</p>
+    @if (linkSentTo(); as address) {
+      <p class="notice" role="status">
+        @if (mailCatcherUrl) {
+          The new link for {{ address }} is at
+          <a class="link" [href]="mailCatcherUrl" target="_blank" rel="noopener">{{ mailCatcherUrl }}</a>.
+        } @else {
+          We sent a new link to {{ address }}.
+        }
+      </p>
     }
 
     <form [formRoot]="loginForm" (submit)="onSubmit()" novalidate>

@@ -380,7 +380,8 @@ services:
       # value means off: `${KEY:+true}` is "true" only while KEY is set.
       GOOGLE_SIGNIN_ENABLED: ${STACK_GOOGLE_SIGNIN:-false}
       GOOGLE_BOOKS_ENABLED: ${GOOGLE_BOOKS_API_KEY:+true}
-      # The sign-up page says where the mails are while Mailpit keeps them. Only whether another server is set, not its name.
+      # The sign-up and login pages say where the mails are while Mailpit keeps them. Only whether another server is set,
+      # not its name.
       MAIL_CATCHER_URL: http://localhost:${MAILPIT_PORT:-8025}
       OWN_MAIL_SERVER: ${STACK_SMTP_HOST:+true}
       ACCOUNT_RATE_LIMIT_PER_MINUTE: ${ACCOUNT_RATE_LIMIT_PER_MINUTE:-20}

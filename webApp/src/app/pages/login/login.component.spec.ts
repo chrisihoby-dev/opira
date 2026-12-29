@@ -109,20 +109,50 @@ describe('LoginComponent', () => {
       return {fixture, page, resend: () => page.querySelector<HTMLButtonElement>('.link-btn')};
     }
     const notConfirmed = new AuthApiError('Email not confirmed', 400, 'email_not_confirmed');
+    const text = (page: HTMLElement, role: string) =>
+      page.querySelector(`[role="${role}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
+
+    afterEach(() => {
+      environment.mailCatcherUrl = '';
+    });
 
     it('is told so and can have the link sent again', async () => {
       mockSupabase.resendConfirmation.mockResolvedValue(undefined);
       const {fixture, page, resend} = await signIn(notConfirmed);
-      expect(page.querySelector('[role="alert"]')?.textContent).toContain('not confirmed yet');
+      expect(text(page, 'alert')).toBe('Your email is not confirmed yet. Open the link we sent you, then sign in.');
 
       resend()?.click();
       await fixture.whenStable();
       fixture.detectChanges();
 
       expect(mockSupabase.resendConfirmation).toHaveBeenCalledWith('reader@example.org');
-      expect(page.querySelector('[role="status"]')?.textContent).toContain('reader@example.org');
+      expect(text(page, 'status')).toBe('We sent a new link to reader@example.org.');
       expect(page.querySelector('[role="alert"]')).toBeNull();
       expect(resend()).toBeNull();
+    });
+
+    it('is sent to the mails the stack keeps, not to an inbox they never reach', async () => {
+      environment.mailCatcherUrl = 'http://localhost:8025';
+      mockSupabase.resendConfirmation.mockResolvedValue(undefined);
+      const {fixture, page, resend} = await signIn(notConfirmed);
+      expect(text(page, 'alert')).toBe(
+        'Your email is not confirmed yet. This is a local demo: open http://localhost:8025 to find the link, then sign in.',
+      );
+      expect(page.querySelector('[role="alert"] a')?.getAttribute('href')).toBe('http://localhost:8025');
+
+      resend()?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(text(page, 'status')).toBe('The new link for reader@example.org is at http://localhost:8025.');
+      expect(page.querySelector('[role="status"] a')?.getAttribute('href')).toBe('http://localhost:8025');
+    });
+
+    it('hears nothing about the kept mails when the sign-in is refused for another reason', async () => {
+      environment.mailCatcherUrl = 'http://localhost:8025';
+      const {page} = await signIn(new AuthApiError('Invalid login credentials', 400, 'invalid_credentials'));
+
+      expect(text(page, 'alert')).toBe('Invalid login credentials');
     });
 
     it('sees why the link was not sent, and can try again', async () => {

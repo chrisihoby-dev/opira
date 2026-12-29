@@ -9,8 +9,8 @@
 #   API_BASE_URL           the book API, when it is not at <origin>/api
 #   SCRAPER_API_BASE_URL   the collection service, when it is not at <origin>/scraper
 #   SCRAPER_WS_BASE_URL    its WebSocket address, when it is not at ws(s)://<host>/scraper
-#   MAIL_CATCHER_URL       where the stack shows the mails it keeps instead of sending them: the sign-up page sends the
-#                          user there. Not written when OWN_MAIL_SERVER is "true", since the mails then reach their inbox
+#   MAIL_CATCHER_URL       where the stack shows the mails it keeps instead of sending them: the sign-up and login pages
+#                          send the user there. Not written when OWN_MAIL_SERVER is "true", since the mails then reach their inbox
 #
 # Two feature flags hide what cannot work without the visitor's own credentials. They are ON in the app unless set here:
 #

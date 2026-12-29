@@ -21,7 +21,7 @@ In the Docker stack the web container writes `config.json` when it starts, from 
 | :--- | :--- |
 | `SUPABASE_ANON_KEY` | the public key of role `anon` (the compose file sets the demo one) |
 | `SUPABASE_URL`, `API_BASE_URL`, `SCRAPER_API_BASE_URL`, `SCRAPER_WS_BASE_URL` | only when a backend is **not** on the web origin |
-| `MAIL_CATCHER_URL`, `OWN_MAIL_SERVER` | where the stack shows the mails it keeps; the sign-up page sends the user there. Not written when `OWN_MAIL_SERVER` is `true`: the mails then reach the user's inbox. The compose file sets both |
+| `MAIL_CATCHER_URL`, `OWN_MAIL_SERVER` | where the stack shows the mails it keeps; the sign-up and login pages send the user there. Not written when `OWN_MAIL_SERVER` is `true`: the mails then reach the user's inbox. The compose file sets both |
 | `GOOGLE_SIGNIN_ENABLED`, `GOOGLE_BOOKS_ENABLED` | feature flags: hide the Google button (login and sign-up) and the Google Books source. **On unless set**; a variable that is set, even empty, is written as `true` only if it says exactly `true`. The compose file sets them from the credentials you give it (below) |
 
 The values are public (the browser reads them): never put a secret there. To change the configuration, change the
@@ -61,10 +61,10 @@ new account, which opens only once the link is followed. The login page can send
 
 `STACK_SMTP_HOST` alone decides where those mails go:
 
-| `STACK_SMTP_HOST` | The mails | The sign-up page |
+| `STACK_SMTP_HOST` | The mails | The sign-up and login pages |
 | :--- | :--- | :--- |
-| empty | stay in the stack: Mailpit, a local mail catcher, shows them at `http://localhost:8025` (`MAILPIT_PORT`), on this machine only | says where to find the mail |
-| a mail server | go through it to the user's inbox | says that a link was sent |
+| empty | stay in the stack: Mailpit, a local mail catcher, shows them at `http://localhost:8025` (`MAILPIT_PORT`), on this machine only | say where to find the mail |
+| a mail server | go through it to the user's inbox | say that a link was sent |
 
 Mailpit needs no account, and a test with somebody else's address never reaches them. It proves nothing about who owns an
 address, since whoever opens it reads every link: if others use your stack, set a mail server.
@@ -83,6 +83,8 @@ STACK_SMTP_SENDER=you@gmail.com
 The auth server then sends at most 30 mails an hour, for everybody together: one visitor can use them up, and the next ones
 wait. `STACK_EMAILS_PER_HOUR` changes the number; a high one lets strangers receive more mails they did not ask for. Mailpit
 sends nothing out, so it has a high number (10,000).
+
+The auth server's log says at each start where the mails go (`docker compose logs supabase-auth`).
 
 What happens in each case:
 
