@@ -1,5 +1,47 @@
 # Changelog
 
+## [2.2.0](https://github.com/chrisihoby-dev/opira/compare/v2.1.11...v2.2.0) (2026-12-29)
+
+
+### Features
+
+* **stack:** let one setting choose the mail server ([2e2c886](https://github.com/chrisihoby-dev/opira/commit/2e2c8864fbc8853a699a469e5d52817a72df6fe4))
+* **stack:** say where the confirmation mails are ([fcfc853](https://github.com/chrisihoby-dev/opira/commit/fcfc8538e59b51bd88cc77a1b25ff41029b4789e))
+
+
+### Bug Fixes
+
+* log the right year in the last days of December ([e1d36e0](https://github.com/chrisihoby-dev/opira/commit/e1d36e010ec29c0ae20853f03d8132c6b257038d))
+* **mobile:** say where the confirmation mails are ([650664e](https://github.com/chrisihoby-dev/opira/commit/650664ec48b1031ad44cd29794927fe4b6284585))
+* **user:** keep the name and picture a Google user chose ([55fcd91](https://github.com/chrisihoby-dev/opira/commit/55fcd91f68f4ef026e8ef05afdc147dcca0f6733))
+
+
+### Refactoring
+
+* **book:** give each step of the API engine only the ports it uses ([0012af7](https://github.com/chrisihoby-dev/opira/commit/0012af7810441cd2d663dd7b585fd22b29390344))
+* **book:** give each step of the scraping engine only the ports it uses ([031e58f](https://github.com/chrisihoby-dev/opira/commit/031e58f296de654c18661f562a936e113b229da5))
+* **book:** give three session functions only the ports they use ([41dc5db](https://github.com/chrisihoby-dev/opira/commit/41dc5db90920d90618efb9ea381757a3d8e4c687))
+* **book:** move the collection repositories out of the domain ([ea30d33](https://github.com/chrisihoby-dev/opira/commit/ea30d333bd6f34e7004c4fb732b469d410f92355))
+* give each port a name of its own ([67c4f69](https://github.com/chrisihoby-dev/opira/commit/67c4f69742e4cfac0b4949042c81c07faefb8fbb))
+* remove three leftovers around the ports ([36c120d](https://github.com/chrisihoby-dev/opira/commit/36c120d7cf2670a0f4bdf74988905192f9f6fdc2))
+* **user:** give signup the port that saves a user directly ([6101876](https://github.com/chrisihoby-dev/opira/commit/6101876bda56950625c22c1121743427d8887c55))
+* **user:** give the profile update and notifications only the ports they use ([b186b8d](https://github.com/chrisihoby-dev/opira/commit/b186b8d8042d04598990a8cbc0d7b4e3a6bf813b))
+* **user:** move the push token rule into the domain ([a04bc0a](https://github.com/chrisihoby-dev/opira/commit/a04bc0aab764c4cd71c8e26b5fd237ccc379ce58))
+* **user:** write saving the notification settings as a function ([7ffc108](https://github.com/chrisihoby-dev/opira/commit/7ffc108d1fd6d3dd331452e31e18276a3af4bc18))
+
+
+### Build
+
+* **deps:** update Koog to 1.5.0 ([0435c5c](https://github.com/chrisihoby-dev/opira/commit/0435c5c4c306b8462c31324cc114940ef5bc0c62))
+
+
+### Documentation
+
+* **site:** correct the rules at the edges and the exercises' date ([4cc18c9](https://github.com/chrisihoby-dev/opira/commit/4cc18c9aee60671826dbb7735b5887574769c283))
+* **site:** say that protecting the business rules comes first ([8900b33](https://github.com/chrisihoby-dev/opira/commit/8900b333eabf9ede1abb9f21e0d4f758a9f2710a))
+* **site:** say which rules stay outside the domain ([11af0b7](https://github.com/chrisihoby-dev/opira/commit/11af0b7d17ada62c1a666de5e2975adf01588529))
+* **site:** show that each step receives only the ports it uses ([71f86a0](https://github.com/chrisihoby-dev/opira/commit/71f86a0109bbdd57365625698b906b9e7b700b61))
+
 ## [2.1.11](https://github.com/chrisihoby-dev/opira/compare/v2.1.10...v2.1.11) (2026-12-24)
 
 
