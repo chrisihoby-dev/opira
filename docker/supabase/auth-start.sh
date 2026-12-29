@@ -22,11 +22,18 @@ is_off() {
 
 if ! is_off "${GOTRUE_EXTERNAL_GOOGLE_ENABLED:-}" && ! is_off "${GOTRUE_MAILER_AUTOCONFIRM:-}"; then
   echo "[supabase-auth] NOT STARTED: Google sign-in needs confirmed e-mail addresses, and auto-confirm is on." >&2
-  echo "[supabase-auth] Set STACK_EMAIL_AUTOCONFIRM=false, and COMPOSE_PROFILES=mail for the local mail catcher" >&2
-  echo "[supabase-auth] (or STACK_SMTP_HOST for a mail server of your own). See .env.example, \"Google sign-in\"." >&2
+  echo "[supabase-auth] Set STACK_EMAIL_AUTOCONFIRM=false. The mails then stay in the stack (see them at" >&2
+  echo "[supabase-auth] http://localhost:8025 by default), unless STACK_SMTP_HOST names a mail server. See .env.example, \"Google sign-in\"." >&2
   exit 1
 fi
 
+# STACK_SMTP_HOST alone chooses the mail server. Without it, the port, the user and the password of a server used before
+# may still be set: the local mail catcher takes none of them.
+if [ "${GOTRUE_SMTP_HOST:-}" = "mailpit" ]; then
+  export GOTRUE_SMTP_PORT=1025 GOTRUE_SMTP_USER= GOTRUE_SMTP_PASS=
+fi
+
+# It never switches to the local mail catcher by itself: people would wait for a mail that never comes.
 # A few tries, since the mail server may be starting too. It only tests the connection, not the login or the sending.
 warn_without_mail_server() {
   host="${GOTRUE_SMTP_HOST:-}"
@@ -37,8 +44,8 @@ warn_without_mail_server() {
   done
   echo "[supabase-auth] WARNING: e-mail addresses must be confirmed, but no mail server answers at $host:$port." >&2
   echo "[supabase-auth] Until one does, new accounts and older unconfirmed ones cannot log in." >&2
-  echo "[supabase-auth] Set COMPOSE_PROFILES=mail for the local mail catcher, or STACK_SMTP_HOST for a mail server" >&2
-  echo "[supabase-auth] of your own. See webApp/README.md, \"Confirming emails\"." >&2
+  echo "[supabase-auth] Check STACK_SMTP_HOST and STACK_SMTP_PORT, or leave STACK_SMTP_HOST empty to keep the mails in the" >&2
+  echo "[supabase-auth] stack (http://localhost:8025 by default). See webApp/README.md, \"Confirming emails\"." >&2
 }
 
 # How many mails may leave in an hour, for everybody together. The local mail catcher sends nothing out, so its number is

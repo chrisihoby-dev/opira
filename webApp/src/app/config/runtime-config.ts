@@ -4,7 +4,7 @@ import {trimTrailingSlashes} from '../utils/security.utils';
 /** Where the stack's web container writes its configuration (see `docker-entrypoint.d/40-runtime-config.sh`). */
 export const RUNTIME_CONFIG_PATH = '/config.json';
 
-const URL_KEYS = ['supabaseUrl', 'apiBaseUrl', 'scrapperApiBaseUrl', 'scrapperWsBaseUrl'] as const;
+const URL_KEYS = ['supabaseUrl', 'apiBaseUrl', 'scrapperApiBaseUrl', 'scrapperWsBaseUrl', 'mailCatcherUrl'] as const;
 const BOOLEAN_KEYS = ['googleSignInEnabled', 'googleBooksEnabled'] as const;
 const ALLOWED_PROTOCOLS = new Set(['http:', 'https:', 'ws:', 'wss:']);
 

@@ -30,6 +30,9 @@ export class SignupComponent {
   /** Off when the auth server has no Google provider: the button would only fail (as on the login page). */
   readonly googleSignInEnabled = environment.googleSignInEnabled;
 
+  /** Set when the stack keeps its mails instead of sending them: the link is there, not in the user's inbox. */
+  readonly mailCatcherUrl = environment.mailCatcherUrl;
+
   readonly signupModel = signal({
     username: '',
     email: '',

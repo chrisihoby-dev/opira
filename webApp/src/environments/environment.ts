@@ -24,6 +24,8 @@ export interface AppEnvironment {
   googleSignInEnabled: boolean;
   /** Whether Google Books can be collected: off when the collection service has no Google Books API key. */
   googleBooksEnabled: boolean;
+  /** Where the stack shows the mails it keeps instead of sending them; empty when a mail server sends them. */
+  mailCatcherUrl: string;
 }
 
 /** The environment of an app served from [origin], with the backends behind the same origin. */
@@ -40,6 +42,7 @@ export function sameOriginEnvironment(origin: string): AppEnvironment {
     // the Docker stack turns them off unless the matching credentials are configured.
     googleSignInEnabled: true,
     googleBooksEnabled: true,
+    mailCatcherUrl: '',
   };
 }
 

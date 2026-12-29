@@ -5,9 +5,17 @@
     @if (confirmationSentTo(); as address) {
       <div class="confirm-email" role="status">
         <h2 class="title">Check your email</h2>
-        <p>
-          We sent a link to <strong>{{ address }}</strong>. Open it to confirm the address, then sign in.
-        </p>
+        @if (mailCatcherUrl) {
+          <p>
+            This is a local demo: its mails stay on this computer. Open
+            <a class="link" [href]="mailCatcherUrl" target="_blank" rel="noopener">{{ mailCatcherUrl }}</a>
+            to find the link sent to <strong>{{ address }}</strong>, then sign in.
+          </p>
+        } @else {
+          <p>
+            We sent a link to <strong>{{ address }}</strong>. Open it to confirm the address, then sign in.
+          </p>
+        }
         <p>Nothing there? Sign in, and we will offer to send it again.</p>
       </div>
       <a class="primary-btn as-link" routerLink="/login">GO TO SIGN IN</a>
