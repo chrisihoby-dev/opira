@@ -25,16 +25,6 @@ describe('BookCardComponent', () => {
     }).compileComponents();
   });
 
-  /** The text of the "Language" line of a card showing [book]. */
-  function languageShown(book: BookSearchItemDto): string {
-    const fixture = TestBed.createComponent(BookCardComponent);
-    fixture.componentRef.setInput('book', book);
-    fixture.componentRef.setInput('showErrors', false);
-    fixture.detectChanges();
-    const pill = (fixture.nativeElement as HTMLElement).querySelector('.lang-pill');
-    return pill?.textContent?.trim() ?? '';
-  }
-
   /** The rendered card of [book]. */
   function render(book: BookSearchItemDto | ErroneousBookSearchItemDto): HTMLElement {
     const fixture = TestBed.createComponent(BookCardComponent);
@@ -128,21 +118,48 @@ describe('BookCardComponent', () => {
     expect(render(searchItem).querySelector('.missing-chip')).toBeNull();
   });
 
-  it('does not show a language row for an erroneous record, which has none, but keeps it for a valid book', () => {
-    const labels = (card: HTMLElement) => Array.from(card.querySelectorAll('.label')).map((l) => l.textContent?.trim());
+  /** What the card says about the book, one entry per line, in the order of the page. */
+  function linesOf(book: BookSearchItemDto | ErroneousBookSearchItemDto): string[] {
+    return Array.from(render(book).querySelectorAll('.about > *')).map((e) => (e.textContent ?? '').replace(/\s+/g, ' ').trim());
+  }
 
-    expect(labels(render(erroneous))).not.toContain('Language');
-    expect(labels(render({...searchItem, language: 'en'}))).toContain('Language');
+  const complete: BookSearchItemDto = {
+    ...searchItem,
+    publishedDate: '1969-10-15',
+    pageCount: 256,
+    language: 'en',
+    categories: ['Science Fiction', 'Novels'],
+    downloadLinks: {EPUB: 'https://example.org/dune.epub'},
+  };
+
+  it('says the title, the authors, the facts, the subjects and the free download, in this order', () => {
+    expect(linesOf(complete)).toEqual([
+      'Dune Messiah',
+      'Frank Herbert',
+      '1969 · 256 pages · English',
+      'Science Fiction, Novels',
+      'Free download',
+    ]);
   });
 
-  it('shows the language a search result carries', () => {
-    expect(languageShown({...searchItem, language: 'en'})).toBe('en');
-    expect(languageShown({...searchItem, language: 'fr'})).toBe('fr');
+  it('adds the source for an admin only', () => {
+    isAdmin.set(true);
+    expect(linesOf(complete).at(-1)).toBe('Free download API');
+    expect(linesOf({...searchItem, source: 'SCRAP'}).at(-1)).toBe('Web');
+
+    isAdmin.set(false);
+    expect(linesOf({...searchItem, source: 'SCRAP'})).toEqual(['Dune Messiah', 'Frank Herbert', 'Science Fiction']);
   });
 
-  it('shows a dash, not a guess, when the language is not known', () => {
-    expect(languageShown(searchItem)).toBe('-');
-    expect(languageShown({...searchItem, language: null})).toBe('-');
-    expect(languageShown({...searchItem, language: ''})).toBe('-');
+  it('leaves out what is not known, with neither a dash nor a guess', () => {
+    expect(linesOf({...searchItem, authors: [], categories: [], language: null, downloadLinks: {}})).toEqual(['Dune Messiah']);
+    expect(linesOf({...searchItem, title: null, authors: [], categories: []})).toEqual(['Untitled']);
+  });
+
+  it('puts nothing over the cover: its own title stays readable', () => {
+    isAdmin.set(true);
+    const cover = render(complete).querySelector('.cover-wrapper') as HTMLElement;
+
+    expect(Array.from(cover.children).map((e) => e.tagName)).toEqual(['IMG']);
   });
 });

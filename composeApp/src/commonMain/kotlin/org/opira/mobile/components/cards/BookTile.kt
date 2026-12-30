@@ -7,35 +7,27 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import compose.icons.FeatherIcons
-import compose.icons.feathericons.Download
 import org.opira.book.domain.model.book.model.BookSummaryItem
 import org.opira.mobile.theme.Dimens
-import org.opira.mobile.theme.successColor
 
 private const val COVER_RATIO = 2f / 3f
 private const val COVER_BORDER_DP = 1
 private const val COVER_PADDING_DP = 10
 private const val MAX_TITLE_LINES = 2
-private const val DOWNLOAD_ICON_SIZE_DP = 14
 private const val PLACEHOLDER_TITLE_HEIGHT_DP = 14
 private const val PLACEHOLDER_AUTHOR_HEIGHT_DP = 11
 private const val PLACEHOLDER_TITLE_WIDTH = 0.9f
@@ -111,25 +103,4 @@ private fun PlaceholderLine(width: Float, height: Int) {
             .clip(MaterialTheme.shapes.extraSmall)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
     )
-}
-
-@Composable
-private fun FreeDownload() {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.xxs),
-    ) {
-        Icon(
-            imageVector = FeatherIcons.Download,
-            contentDescription = null,
-            tint = MaterialTheme.successColor,
-            modifier = Modifier.size(DOWNLOAD_ICON_SIZE_DP.dp),
-        )
-        Text(
-            text = "Free download",
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.successColor,
-        )
-    }
 }

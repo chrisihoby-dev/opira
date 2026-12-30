@@ -48,6 +48,7 @@
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .paginator select {
@@ -95,17 +96,44 @@
   cursor: not-allowed;
 }
 
+/* A phone: the size of a page and the position on the first line, then the four buttons across the width */
 @media (max-width: 600px) {
   .paginator {
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
     padding: 8px 12px;
   }
 
+  .paginator .pager-controls {
+    display: contents;
+  }
+
+  .paginator .page-size,
+  .paginator .pager-status {
+    grid-column: span 2;
+    grid-row: 1;
+  }
+
+  .paginator .pager-status {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding: 0;
+  }
+
+  .paginator:not(:has(.page-size)) .pager-status {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+
+  .paginator .page-size-label > span,
   .paginator .btn-text {
     display: none;
   }
 
+  .paginator select,
   .paginator .pager-btn {
-    padding: 6px 9px;
+    justify-content: center;
+    min-height: 44px;
   }
 }

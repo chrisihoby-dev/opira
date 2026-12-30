@@ -2,8 +2,9 @@
   padding: 2rem 1rem 3.5rem;
 }
 
+/* Never wider than the page's own padding leaves, or a phone shows two different margins */
 .catalog-container {
-  width: min(1240px, 94vw);
+  width: min(1240px, 94vw, 100%);
   margin: 0 auto;
 }
 
@@ -69,6 +70,11 @@
   background: var(--glass-bg-strong);
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* The hint ends with "…" on a narrow screen, not in the middle of a letter */
+.search-bar input[type='search']:placeholder-shown {
+  text-overflow: ellipsis;
 }
 
 .search-bar input[type='search']:focus {
@@ -402,4 +408,20 @@
 .empty-action:hover,
 .empty-action:focus-visible {
   background: var(--primary-wash);
+}
+
+/* As the card, whose cover goes beside the text at this width (book-card.component.css) */
+@media (max-width: 560px) {
+  .skeleton-card {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    align-content: start;
+    gap: 0.75rem 1rem;
+  }
+
+  .skeleton-cover {
+    grid-row: span 4;
+    height: 128px;
+    aspect-ratio: auto;
+  }
 }

@@ -2,31 +2,6 @@
 <div class="book-card" role="presentation" (click)="onCardClick($event)">
   <p-card styleClass="glass-book-card">
     <div class="content">
-      @if (isAdmin() && bookSource) {
-        <div class="source-badge-container">
-          @if (bookSource === 'API') {
-            <span class="source-badge api">
-              <i class="pi pi-database" aria-hidden="true"></i>
-              <span>API</span>
-            </span>
-          } @else {
-            <span class="source-badge web">
-              <i class="pi pi-globe" aria-hidden="true"></i>
-              <span>Web</span>
-            </span>
-          }
-        </div>
-      }
-
-      @if (hasDownloadLinks) {
-        <div class="download-badge-container">
-          <span class="download-badge" title="Downloadable book formats available">
-            <i class="pi pi-download" aria-hidden="true"></i>
-            <span>Download</span>
-          </span>
-        </div>
-      }
-
       @if (!isInfrastructureError) {
         <div class="cover-wrapper">
           <img
@@ -36,77 +11,59 @@
             (error)="onImgError($event)"
           />
         </div>
-
-        <div class="book-title" [title]="bookTitle ?? ''">{{ bookTitle || 'Untitled' }}</div>
-
-        <div class="meta">
-          <div class="line">
-            <span class="label">Authors</span>
-            <span class="value">{{ bookAuthors.join(', ') || '-' }}</span>
-          </div>
-          <div class="line">
-            <span class="label">Categories</span>
-            <span class="value">{{ bookCategories.join(', ') || '-' }}</span>
-          </div>
-          @if (missingFieldLabels.length) {
-            <div class="line">
-              <span class="label">Lacks</span>
-              <span class="value chips">
-                @for (name of missingFieldLabels; track name) {
-                  <span class="missing-chip">{{ name }}</span>
-                }
-              </span>
-            </div>
-          }
-          @if (!isErroneousRecord || bookLanguage) {
-            <div class="line">
-              <span class="label">Language</span>
-              <span class="value lang-pill">{{ bookLanguage || '-' }}</span>
-            </div>
-          }
-          @if (isAdmin() && bookDetailUrl) {
-            <div class="line">
-              <span class="label">Source</span>
-              <span class="value">
-                <a
-                  [href]="bookDetailUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="source-link"
-                >
-                  Open original <i class="pi pi-external-link" aria-hidden="true"></i>
-                </a>
-              </span>
-            </div>
-          }
-        </div>
       } @else {
         <div class="infra-error-banner">
           <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
           <span>Infrastructure Error</span>
         </div>
-        <div class="meta">
-          <div class="line">
-            <span class="label">ID</span>
-            <span class="value mono">{{ displayBook.id }}</span>
-          </div>
-          @if (isAdmin() && bookDetailUrl) {
-            <div class="line">
-              <span class="label">Source</span>
-              <span class="value">
-                <a
-                  [href]="bookDetailUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="source-link"
-                >
-                  Open original <i class="pi pi-external-link" aria-hidden="true"></i>
-                </a>
-              </span>
+      }
+
+      <!-- The mobile app's card (BookCard.kt) gives the same information in the same order. -->
+      <div class="about">
+        @if (!isInfrastructureError) {
+          <div class="book-title" [title]="bookTitle ?? ''">{{ bookTitle || 'Untitled' }}</div>
+          @if (bookAuthors.length) {
+            <div class="authors">{{ bookAuthors.join(', ') }}</div>
+          }
+          @if (facts) {
+            <div class="facts">{{ facts }}</div>
+          }
+          @if (bookCategories.length) {
+            <div class="subjects">{{ bookCategories.join(', ') }}</div>
+          }
+          @if (missingFieldLabels.length) {
+            <div class="lacks">
+              <span class="label">Lacks</span>
+              @for (name of missingFieldLabels; track name) {
+                <span class="missing-chip">{{ name }}</span>
+              }
             </div>
           }
-        </div>
-      }
+        } @else {
+          <div><span class="label">ID</span> <span class="record-id">{{ displayBook.id }}</span></div>
+        }
+
+        @if (hasDownloadLinks || (isAdmin() && (bookSource || bookDetailUrl))) {
+          <div class="availability">
+            @if (hasDownloadLinks) {
+              <span class="free-download">
+                <i class="pi pi-download" aria-hidden="true"></i>
+                Free download
+              </span>
+            }
+            @if (isAdmin() && bookSource) {
+              <span class="source-badge" [class.api]="bookSource === 'API'">
+                {{ bookSource === 'API' ? 'API' : 'Web' }}
+              </span>
+            }
+            @if (isAdmin() && bookDetailUrl) {
+              <a [href]="bookDetailUrl" target="_blank" rel="noopener noreferrer" class="source-link">
+                Open original <i class="pi pi-external-link" aria-hidden="true"></i>
+              </a>
+            }
+          </div>
+        }
+      </div>
 
       @if (showErrors()) {
         <div class="errors-section">

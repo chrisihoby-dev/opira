@@ -5,6 +5,7 @@ import {Button} from 'primeng/button';
 import {BookSearchItemDto, ErroneousBookDto, ErroneousBookSearchItemDto, BookErrorDetailDto, MissingFieldKey} from '../../services/dtos/book-search/book-search.dto';
 import {BookDto} from '../../services/dtos/book/book.dto';
 import {SupabaseService} from '../../services/supabase.service';
+import {BookFacts, factsLine} from '../../utils/book-facts.utils';
 import {fieldLabel} from '../../utils/erroneous-filter.utils';
 import {isOnInteractiveElement} from '../../utils/click.utils';
 import {nextCoverSource, toSafeExternalUrl} from '../../utils/security.utils';
@@ -28,11 +29,6 @@ export class BookCardComponent {
   readonly showErrors = input<boolean>(true);
 
   readonly view = output<AnyBookItem>();
-
-  /** An erroneous record (it has a list of errors); these have no language to show. */
-  get isErroneousRecord(): boolean {
-    return 'errors' in this.book();
-  }
 
   /** What an erroneous record lacks, named as on the list page, so the card says it at a glance. */
   get missingFieldLabels(): string[] {
@@ -95,9 +91,9 @@ export class BookCardComponent {
     return 'categories' in b ? (b as {categories?: string[]}).categories ?? [] : [];
   }
 
-  get bookLanguage(): string | null {
-    const b = this.book();
-    return 'language' in b ? (b as {language?: string | null}).language ?? null : null;
+  /** The year, the length and the language on one line; an erroneous record carries no language. */
+  get facts(): string {
+    return factsLine(this.book() as BookFacts);
   }
 
   get bookDetailUrl(): string | null {
