@@ -23,6 +23,7 @@ import org.opira.book.domain.model.book.model.BookSummaryItem
 import org.opira.book.domain.model.book.model.FacetBucket
 import org.opira.book.domain.model.book.model.FilterKind
 import org.opira.book.domain.model.book.model.SearchResultModel
+import org.opira.common.adapters.outbound.book.BookSearchException
 import org.opira.common.notifications.NotificationRepository
 import org.opira.common.notifier.GlobalNotifier
 import org.opira.common.services.SessionManager
@@ -258,6 +259,91 @@ class BookSearchViewModelTest : BehaviorSpec({
         Then("the books show and there are no facets") {
             viewModel.uiState.value.booksWrapper.shouldNotBeNull().books.size shouldBe 1
             viewModel.uiState.value.facets.shouldBeNull()
+        }
+    }
+
+    listOf(
+        "the server cannot be reached" to IllegalStateException("offline"),
+        "the server answers with an error" to BookSearchException("Search failed", "database"),
+    ).forEach { (case, failure) ->
+        Given("a search that gets no answer: $case") {
+            val searcher = ControlledSearcher()
+            val viewModel = viewModelWith(searcher)
+            dispatcher.scheduler.advanceUntilIdle()
+            searcher.pending.single().completeExceptionally(failure)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            Then("the state says that it failed, so the screen does not say that there is no book") {
+                viewModel.uiState.value.failed shouldBe true
+                viewModel.uiState.value.isLoading shouldBe false
+            }
+
+            When("the reader tries again") {
+                viewModel.onIntent(BookSearchIntent.ExecuteSearch)
+                dispatcher.scheduler.advanceUntilIdle()
+                val (failed, isLoading) = viewModel.uiState.value.let { it.failed to it.isLoading }
+                searcher.pending.last().complete(result("Dracula"))
+                dispatcher.scheduler.advanceUntilIdle()
+
+                Then("it is loading, no longer failed, and the books follow") {
+                    failed shouldBe false
+                    isLoading shouldBe true
+                    viewModel.uiState.value.failed shouldBe false
+                    viewModel.uiState.value.booksWrapper.shouldNotBeNull().books.map { it.title } shouldBe listOf("Dracula")
+                }
+            }
+        }
+    }
+
+    Given("an answer with no book in it") {
+        val (viewModel, _) = startedWith(result())
+
+        Then("it is an answer, not a failure") {
+            viewModel.uiState.value.failed shouldBe false
+            viewModel.uiState.value.booksWrapper.shouldNotBeNull().books shouldBe emptyList()
+        }
+    }
+
+    Given("books on the screen, and a filter chosen in the sheet while the server is away") {
+        val (viewModel, searcher) = startedWith(result("Dracula"))
+        viewModel.onIntent(BookSearchIntent.OpenFilters)
+        viewModel.onIntent(BookSearchIntent.ToggleFilter(FilterKind.LANGUAGE, "fr"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        When("the search fails") {
+            searcher.pending.last().completeExceptionally(IllegalStateException("offline"))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            Then("the books of the search before are not shown as its results, and the sheet no longer hides the message") {
+                viewModel.uiState.value.failed shouldBe true
+                viewModel.uiState.value.booksWrapper.shouldBeNull()
+                viewModel.uiState.value.filtersOpen shouldBe false
+            }
+
+            Then("the filter stays, for the next try") {
+                viewModel.uiState.value.searchQuery.filters.languages shouldBe setOf("fr")
+            }
+        }
+    }
+
+    Given("a slow search replaced by a newer one") {
+        val (viewModel, searcher) = startedWith(result("Dracula"))
+        viewModel.onIntent(BookSearchIntent.ToggleFilter(FilterKind.LANGUAGE, "en"))
+        dispatcher.scheduler.advanceUntilIdle()
+        val slowAnswer = searcher.pending.last()
+        viewModel.onIntent(BookSearchIntent.ToggleFilter(FilterKind.LANGUAGE, "fr"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        When("the newer one is answered and the older one fails after it") {
+            searcher.pending.last().complete(result("Newer"))
+            dispatcher.scheduler.advanceUntilIdle()
+            slowAnswer.completeExceptionally(IllegalStateException("offline"))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            Then("the newer books stay, with no failure") {
+                viewModel.uiState.value.failed shouldBe false
+                viewModel.uiState.value.booksWrapper.shouldNotBeNull().books.map { it.title } shouldBe listOf("Newer")
+            }
         }
     }
 

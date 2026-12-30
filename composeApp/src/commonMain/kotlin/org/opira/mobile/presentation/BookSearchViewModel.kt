@@ -43,6 +43,8 @@ data class BookSearchUiState(
     val searchQuery: BookSearchQuery = BookSearchQuery("", 0, DEFAULT_PAGE_SIZE),
     val booksWrapper: BookResult? = null,
     val isLoading: Boolean = false,
+    /** The last search got no answer: the screen says so, and never that there is no book. */
+    val failed: Boolean = false,
     /** Whether the filter sheet is open. */
     val filtersOpen: Boolean = false,
 ) {
@@ -112,30 +114,37 @@ class BookSearchViewModel(
      * A new search replaces the one in flight: with filters tapped quickly, a slow older answer must never show over a
      * newer one.
      */
-    @Suppress("SwallowedException")
     fun searchBooks() {
         val request = ++latestRequest
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            uiState.update { it.copy(isLoading = true) }
-            try {
-                val query = uiState.value.searchQuery.copy(page = 0, pageSize = DEFAULT_PAGE_SIZE)
-                val response = booksPaginatedSearcher(query = query)
-                if (request == latestRequest && response is BookResult) {
-                    uiState.update { it.copy(booksWrapper = response, searchQuery = query) }
+            uiState.update { it.copy(isLoading = true, failed = false) }
+            val query = uiState.value.searchQuery.copy(page = 0, pageSize = DEFAULT_PAGE_SIZE)
+            val answer = readFirstPage(query)
+            if (request == latestRequest) {
+                uiState.update { state ->
+                    if (answer == null) {
+                        // The books of the previous search would not be what was asked.
+                        state.copy(booksWrapper = null, isLoading = false, failed = true, filtersOpen = false)
+                    } else {
+                        state.copy(booksWrapper = answer, searchQuery = query, isLoading = false)
+                    }
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: BookSearchException) {
-                if (request == latestRequest) globalNotifier.showMessage(e.error, ERROR)
-            } catch (@Suppress("TooGenericExceptionCaught") exception: Exception) {
-                if (request == latestRequest) {
-                    globalNotifier.showMessage("Unable to connect to the library server. Please try again.", ERROR)
-                }
-            } finally {
-                if (request == latestRequest) uiState.update { it.copy(isLoading = false) }
             }
         }
+    }
+
+    /** `null` when the server did not answer, or answered with an error. */
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    private suspend fun readFirstPage(query: BookSearchQuery): BookResult? = try {
+        when (val answer = booksPaginatedSearcher(query)) {
+            is BookResult -> answer
+            else -> null
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
     }
 
     /** Changes the filters and searches again from the first page; the search text stays. */

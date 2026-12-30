@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,12 +39,18 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Bell
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import org.koin.compose.viewmodel.koinViewModel
 import org.opira.common.notifications.Notification
 import org.opira.common.notifier.MessageType
 import org.opira.mobile.components.bar.OpiraDetailTopBar
 import org.opira.mobile.presentation.NotificationsIntent
 import org.opira.mobile.presentation.NotificationsViewModel
+import org.opira.mobile.presentation.agoFrom
 import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.glassBorderColor
 import org.opira.mobile.theme.successColor
@@ -60,6 +67,13 @@ private const val DOT_OFFSET_Y_DP = 6
 fun NotificationsScreen(navController: NavController) {
     val viewModel = koinViewModel<NotificationsViewModel>()
     val notifications by viewModel.notifications.collectAsState()
+    // Read again every minute, so that the times stay true while the screen is open.
+    val now by produceState(initialValue = Clock.System.now()) {
+        while (isActive) {
+            delay(1.minutes)
+            value = Clock.System.now()
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.onIntent(NotificationsIntent.MarkAllAsRead)
@@ -100,7 +114,7 @@ fun NotificationsScreen(navController: NavController) {
                 verticalArrangement = Arrangement.spacedBy(Dimens.sm),
             ) {
                 items(notifications) { notification ->
-                    NotificationItem(notification)
+                    NotificationItem(notification, now)
                 }
             }
         }
@@ -108,7 +122,7 @@ fun NotificationsScreen(navController: NavController) {
 }
 
 @Composable
-private fun NotificationItem(notification: Notification) {
+private fun NotificationItem(notification: Notification, now: Instant) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -162,7 +176,7 @@ private fun NotificationItem(notification: Notification) {
                 )
                 Spacer(Modifier.height(Dimens.xs))
                 Text(
-                    text = "Just now",
+                    text = notification.timestamp.agoFrom(now),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.navigation.NavController
 import compose.icons.FeatherIcons
+import compose.icons.feathericons.AlertTriangle
 import compose.icons.feathericons.Search
 import compose.icons.feathericons.X
 import org.koin.compose.viewmodel.koinViewModel
@@ -58,6 +59,7 @@ import org.opira.mobile.components.cards.BookCard
 import org.opira.mobile.components.chips.SearchFiltersRow
 import org.opira.mobile.components.filters.FiltersSheet
 import org.opira.mobile.components.states.EmptySearchState
+import org.opira.mobile.components.states.PageMessage
 import org.opira.mobile.models.Account
 import org.opira.mobile.models.AppRoute
 import org.opira.mobile.models.Login
@@ -68,6 +70,7 @@ import org.opira.mobile.models.navigateTo
 import org.opira.mobile.presentation.BookSearchIntent
 import org.opira.mobile.presentation.BookSearchViewModel
 import org.opira.mobile.theme.Dimens
+import org.opira.mobile.theme.warningColor
 import org.opira.user.domain.core.User
 
 private const val FIRST_ITEM_INDEX = 0
@@ -95,6 +98,7 @@ fun BookSearchScreen(
         totalCount = totalCount,
         hasNextPage = hasNextPage,
         isLoading = uiState.isLoading,
+        failed = uiState.failed,
         user = user,
         unreadNotificationsCount = unreadNotificationsCount,
         currentRoute = navController.currentDestination?.route,
@@ -122,6 +126,7 @@ fun BookSearchContent(
     totalCount: Long,
     hasNextPage: Boolean,
     isLoading: Boolean,
+    failed: Boolean,
     user: User?,
     unreadNotificationsCount: Int,
     currentRoute: String?,
@@ -277,6 +282,15 @@ fun BookSearchContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            } else if (failed) {
+                Spacer(modifier = Modifier.height(Dimens.xs))
+                PageMessage(
+                    icon = FeatherIcons.AlertTriangle,
+                    tint = MaterialTheme.warningColor,
+                    title = "The catalog cannot be reached",
+                    text = "Check your connection, then try again.",
+                    onRetry = onSearch,
+                )
             } else if (books.isEmpty()) {
                 EmptySearchState(
                     searchTerm = searchTerm,
