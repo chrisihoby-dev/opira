@@ -16,8 +16,8 @@
     <div class="loading-state" role="status">Loading...</div>
   }
 
-  @if (isError()) {
-    <div class="empty" role="alert">An error occurred while fetching users.</div>
+  @if (failed()) {
+    <app-load-failed title="The users cannot be loaded" (retry)="usersResource.reload()"></app-load-failed>
   } @else if (!usersResource.isLoading() && items().length === 0) {
     <div class="empty" role="status">No users found.</div>
   } @else if (items().length > 0) {

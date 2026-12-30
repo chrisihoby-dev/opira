@@ -151,6 +151,21 @@ describe('UserEditComponent', () => {
     expect(account.updateUserMetadata).not.toHaveBeenCalled();
   });
 
+  it('shows the role of the session on one\'s own profile, as the menu does', async () => {
+    // The stored record of this admin only says "user".
+    const own = (await open(ADMIN)).page.querySelector('.role-pill');
+    expect(own?.textContent).toBe('Admin');
+
+    TestBed.resetTestingModule();
+    const reader = (await open(ME)).page.querySelector('.role-pill');
+    expect(reader?.textContent).toBe('Member');
+  });
+
+  it('shows the role of their record for another user, not the role of the admin who looks', async () => {
+    const other = (await open(ADMIN, READER.userId)).page.querySelector('.role-pill');
+    expect(other?.textContent).toBe('Member');
+  });
+
   it('lets an admin, and nobody else, choose roles', async () => {
     expect((await open(ME)).page.querySelector('.roles-section')).toBeNull();
 

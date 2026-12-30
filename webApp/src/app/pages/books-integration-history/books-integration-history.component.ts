@@ -19,6 +19,7 @@ import {
   CollectionProgressService,
   IntegrationState,
 } from '../../services/collection-progress.service';
+import {LoadFailedComponent} from '../../components/load-failed/load-failed.component';
 import {PaginatorComponent} from '../../components/paginator/paginator.component';
 import {ResumeSessionRequest} from '../../services/dtos/scrapper/collection.dto';
 import {maxConcurrencyFor, withinSourcePace} from '../../utils/collection-pace.utils';
@@ -44,6 +45,7 @@ function pauseConflictStatus(err: unknown): string | null {
     CardModule,
     InputTextModule,
     Dialog,
+    LoadFailedComponent,
     PaginatorComponent,
   ],
   templateUrl: './books-integration-history.component.html',
@@ -62,6 +64,8 @@ export class BooksIntegrationHistoryComponent implements OnInit, OnDestroy {
   // Paged sessions
   readonly sessions = signal<IntegrationState[]>([]);
   readonly loading = signal<boolean>(false);
+  /** The last request got no list: never shown as "no session". */
+  readonly failed = signal<boolean>(false);
 
   // Active WebSocket subscriptions for currently displayed page
   private readonly pageSubscriptions = new Map<string, Subscription>();
@@ -188,6 +192,7 @@ export class BooksIntegrationHistoryComponent implements OnInit, OnDestroy {
           this.hasNext.set(res.hasNext);
           this.hasPrevious.set(res.hasPrevious);
           this.loading.set(false);
+          this.failed.set(false);
 
           // Stream progress for any active sessions on this page
           mappedItems.forEach((item) => {
@@ -198,7 +203,11 @@ export class BooksIntegrationHistoryComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           console.error('[BooksIntegrationHistory] Failed to load sessions:', err);
+          // The sessions of another page or filter would not be what was asked.
+          this.sessions.set([]);
+          this.currentPage.set(page);
           this.loading.set(false);
+          this.failed.set(true);
         },
       });
   }

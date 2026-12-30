@@ -129,6 +129,11 @@ export class UserEditComponent {
     return !!targetId && targetId !== loggedInId;
   });
 
+  /** The role on one's own profile comes from the session, as in the menu; another user's comes with their record. */
+  readonly showsAdmin = computed(() =>
+    this.isEditingOtherUser() ? !!this.currentUserDto()?.roles?.includes('admin') : this.supabase.isAdmin(),
+  );
+
   onRoleToggle(role: string, event: Event): void {
     const isChecked = (event.target as HTMLInputElement).checked;
     const currentRoles = this.userModel().roles;

@@ -5,7 +5,7 @@
       <p class="subtitle">
         Open a book to inspect its anomalies, then repair its metadata with AI assistance or by hand.
       </p>
-      @if (!loading() || totalCount() > 0) {
+      @if (!failed() && (!loading() || totalCount() > 0)) {
         <p class="total-count" aria-live="polite">
           <strong>{{ totalCount() | number }}</strong>
           {{ totalCount() === 1 ? 'book' : 'books' }} to fix@if (activeChips().length) { with these filters}
@@ -138,6 +138,8 @@
           </div>
         }
       </div>
+    } @else if (failed()) {
+      <app-load-failed title="The erroneous books cannot be loaded" (retry)="booksResource.reload()"></app-load-failed>
     } @else if (items().length === 0) {
       <div class="empty-card">
         <i class="pi pi-check-circle empty-icon" aria-hidden="true"></i>

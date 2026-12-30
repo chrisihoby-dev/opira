@@ -12,72 +12,74 @@
     </a>
   </div>
 
-  <!-- Executive Operations KPI Metrics Strip -->
-  <div class="kpi-strip">
-    <div class="kpi-card">
-      <div class="kpi-icon-wrapper blue">
-        <i class="pi pi-database"></i>
+  <!-- Executive Operations KPI Metrics Strip: without the sessions, its zeros would say that nothing ran -->
+  @if (!failed()) {
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-icon-wrapper blue">
+          <i class="pi pi-database"></i>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Total Ingested</span>
+          <span class="kpi-value">{{ totalProcessedBooks() }}</span>
+          <span class="kpi-subtext text-success">
+            <i class="pi pi-check"></i> {{ totalSuccessBooks() }} successful
+          </span>
+        </div>
       </div>
-      <div class="kpi-content">
-        <span class="kpi-label">Total Ingested</span>
-        <span class="kpi-value">{{ totalProcessedBooks() }}</span>
-        <span class="kpi-subtext text-success">
-          <i class="pi pi-check"></i> {{ totalSuccessBooks() }} successful
-        </span>
-      </div>
-    </div>
 
-    <div class="kpi-card">
-      <div class="kpi-icon-wrapper" [class.active-pulse]="activeWorkflowsCount() > 0">
-        <i class="pi" [ngClass]="activeWorkflowsCount() > 0 ? 'pi-spin pi-spinner' : 'pi-bolt'"></i>
+      <div class="kpi-card">
+        <div class="kpi-icon-wrapper" [class.active-pulse]="activeWorkflowsCount() > 0">
+          <i class="pi" [ngClass]="activeWorkflowsCount() > 0 ? 'pi-spin pi-spinner' : 'pi-bolt'"></i>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Active Workflows</span>
+          <span class="kpi-value" [class.text-primary]="activeWorkflowsCount() > 0">
+            {{ activeWorkflowsCount() }}
+          </span>
+          <span class="kpi-subtext">
+            @if (activeWorkflowsCount() > 0) {
+              Running in background
+            } @else {
+              All pipelines idle
+            }
+          </span>
+        </div>
       </div>
-      <div class="kpi-content">
-        <span class="kpi-label">Active Workflows</span>
-        <span class="kpi-value" [class.text-primary]="activeWorkflowsCount() > 0">
-          {{ activeWorkflowsCount() }}
-        </span>
-        <span class="kpi-subtext">
-          @if (activeWorkflowsCount() > 0) {
-            Running in background
-          } @else {
-            All pipelines idle
-          }
-        </span>
-      </div>
-    </div>
 
-    <div class="kpi-card">
-      <div class="kpi-icon-wrapper warn">
-        <i class="pi pi-pause"></i>
+      <div class="kpi-card">
+        <div class="kpi-icon-wrapper warn">
+          <i class="pi pi-pause"></i>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Paused Sessions</span>
+          <span class="kpi-value" [class.text-warn]="pausedSessionsCount() > 0">
+            {{ pausedSessionsCount() }}
+          </span>
+          <span class="kpi-subtext">Awaiting resume</span>
+        </div>
       </div>
-      <div class="kpi-content">
-        <span class="kpi-label">Paused Sessions</span>
-        <span class="kpi-value" [class.text-warn]="pausedSessionsCount() > 0">
-          {{ pausedSessionsCount() }}
-        </span>
-        <span class="kpi-subtext">Awaiting resume</span>
-      </div>
-    </div>
 
-    <div class="kpi-card">
-      <div class="kpi-icon-wrapper danger">
-        <i class="pi pi-exclamation-triangle"></i>
-      </div>
-      <div class="kpi-content">
-        <span class="kpi-label">Failure Items</span>
-        <span class="kpi-value" [class.text-danger]="totalFailuresCount() > 0">
-          {{ totalFailuresCount() }}
-        </span>
-        <span class="kpi-subtext">
-          @if (totalFailuresCount() > 0) {
-            Errors recorded
-          } @else {
-            Zero error rate
-          }
-        </span>
+      <div class="kpi-card">
+        <div class="kpi-icon-wrapper danger">
+          <i class="pi pi-exclamation-triangle"></i>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Failure Items</span>
+          <span class="kpi-value" [class.text-danger]="totalFailuresCount() > 0">
+            {{ totalFailuresCount() }}
+          </span>
+          <span class="kpi-subtext">
+            @if (totalFailuresCount() > 0) {
+              Errors recorded
+            } @else {
+              Zero error rate
+            }
+          </span>
+        </div>
       </div>
     </div>
-  </div>
+  }
 
   <!-- Filters Toolbar & Search -->
   <p-card styleClass="filter-card">
@@ -164,6 +166,8 @@
         <p class="state-text">Loading integration sessions...</p>
       </div>
     </p-card>
+  } @else if (failed()) {
+    <app-load-failed title="The sessions cannot be loaded" (retry)="loadPage(currentPage())"></app-load-failed>
   } @else if (sessions().length === 0) {
     <!-- Empty State -->
     <p-card styleClass="state-card">

@@ -230,6 +230,27 @@ describe('BooksIntegrationHistoryComponent', () => {
     expect(pressed.map((button) => button.textContent?.trim())).toEqual(['Paused']);
   });
 
+  it('says that the sessions could not be loaded, never that none ran, and tries the same page again', () => {
+    const page = fixture.nativeElement as HTMLElement;
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockCollectionService.getSessions.mockReturnValueOnce(throwError(() => new Error('offline')));
+    component.loadPage(2);
+    fixture.detectChanges();
+    errorSpy.mockRestore();
+
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('The sessions cannot be loaded');
+    expect(page.textContent).not.toContain('No Integration Sessions Found');
+    expect(page.querySelector('.kpi-strip')).toBeNull();
+    expect(component.sessions()).toEqual([]);
+
+    page.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    fixture.detectChanges();
+    expect(mockCollectionService.getSessions).toHaveBeenLastCalledWith(expect.objectContaining({page: 2}));
+    expect(page.querySelector('app-load-failed')).toBeNull();
+    expect(page.querySelector('.kpi-strip')).not.toBeNull();
+    expect(component.sessions().length).toBe(1);
+  });
+
   it('should reload with status filter when setStatusFilter is called', () => {
     component.setStatusFilter('PAUSED');
 

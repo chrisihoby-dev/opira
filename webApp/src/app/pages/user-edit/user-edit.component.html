@@ -58,7 +58,7 @@
               <span class="user-handle">&#64;{{ user.username }}</span>
               <span class="dot-separator">&bull;</span>
               <span class="user-email">{{ user.email }}</span>
-              @if (user.roles?.includes('admin')) {
+              @if (showsAdmin()) {
                 <span class="role-pill admin-pill">Admin</span>
               } @else {
                 <span class="role-pill member-pill">Member</span>

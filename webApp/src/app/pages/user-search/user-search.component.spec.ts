@@ -1,6 +1,6 @@
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, provideRouter} from '@angular/router';
-import {of} from 'rxjs';
+import {Observable, of, throwError} from 'rxjs';
 import {UserSearchComponent} from './user-search.component';
 import {UsersService} from '../../services/users.service';
 import {UserDto} from '../../services/dtos/users/user.dto';
@@ -16,13 +16,13 @@ describe('UserSearchComponent', () => {
     createdAt: '2026-12-01T08:00:00Z',
   };
 
-  async function setup(items: UserDto[]) {
+  async function setup(items: UserDto[], searchUsers?: () => Observable<unknown>) {
     const page = {items, currentPage: 0, pageSize: 10, totalCount: items.length, totalPages: 1, hasNext: false, hasPrevious: false};
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         {provide: ActivatedRoute, useValue: {queryParams: of({})}},
-        {provide: UsersService, useValue: {searchUsers: () => of(page)}},
+        {provide: UsersService, useValue: {searchUsers: searchUsers ?? (() => of(page))}},
       ],
     });
     const fixture = TestBed.createComponent(UserSearchComponent);
@@ -66,5 +66,22 @@ describe('UserSearchComponent', () => {
     const cells = cellsOf(await setup([{...mara, firstName: undefined, name: undefined}]));
 
     expect(cells[1].textContent?.trim()).toBe('—');
+  });
+
+  describe.each([
+    ['the server cannot be reached', () => throwError(() => new Error('offline'))],
+    ['the server answers with an error', () => of({message: 'Search failed', cause: 'database'})],
+  ])('when the list does not come: %s', (_case, answer) => {
+    it('says so, never that there is nothing, and tries again', async () => {
+      const search = vi.fn(answer);
+      const element = await setup([], search);
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain('The users cannot be loaded');
+      expect(element.querySelector('table')).toBeNull();
+      expect(element.textContent).not.toMatch(/no users/i);
+
+      element.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+      TestBed.tick();
+      expect(search).toHaveBeenCalledTimes(2);
+    });
   });
 });
