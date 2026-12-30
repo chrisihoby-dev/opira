@@ -62,6 +62,10 @@ html:root {
   /* The banner's gradient and its text */
   --banner: linear-gradient(110deg, light-dark(#0b3b78, #0a2c57), light-dark(#0f55a8, #0f4a8f), light-dark(#0b746b, #0b5f59));
   --on-banner: #ffffff;
+  /* A control on the banner: text on white, the shade of a pill and its outline */
+  --banner-ink: #0b4386;
+  --banner-shade: rgba(7, 19, 28, 0.22);
+  --banner-line: rgba(255, 255, 255, 0.55);
 
   /* Glass */
   --glass-bg: light-dark(rgba(255, 255, 255, 0.72), rgba(13, 31, 43, 0.74));

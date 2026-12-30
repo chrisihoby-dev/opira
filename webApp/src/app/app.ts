@@ -266,7 +266,7 @@ const THEME_OPTIONS: readonly {choice: ThemeChoice; label: string; icon: string}
               Digital Knowledge Platform
             </span>
             <nav class="footer-links" aria-label="Footer navigation">
-              <a [routerLink]="['/home']" [fragment]="'highlights'" class="link">Highlights</a>
+              <a [routerLink]="['/home']" [fragment]="'how-it-works'" class="link">How it works</a>
               <a routerLink="/search" class="link">Catalog</a>
               <a [routerLink]="['/home']" [fragment]="'contacts'" class="link">Contact</a>
             </nav>
