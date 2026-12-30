@@ -12,7 +12,7 @@ import {
 import {CommonModule} from '@angular/common';
 import {NavigationEnd, Router, RouterLink, RouterOutlet} from '@angular/router';
 import {takeUntilDestroyed, toObservable, toSignal} from '@angular/core/rxjs-interop';
-import {filter, map, startWith} from 'rxjs/operators';
+import {distinctUntilChanged, filter, map, skip, startWith} from 'rxjs/operators';
 import {OpiraMarkComponent} from './components/opira-mark/opira-mark.component';
 import {SupabaseService} from './services/supabase.service';
 import {ThemeChoice, ThemeService} from './services/theme.service';
@@ -33,13 +33,12 @@ const THEME_OPTIONS: readonly {choice: ThemeChoice; label: string; icon: string}
   template: `
     <div class="app-shell">
       @if (showChrome()) {
+        <a class="skip-link" href="#main" (click)="skipToContent($event)">Skip to the content</a>
         <header class="topbar">
-          <div class="brand">
-            <a class="logo" routerLink="/home" aria-label="Opira Library home">
-              <app-opira-mark />
-            </a>
-            <a class="title" routerLink="/home">Opira Library</a>
-          </div>
+          <a class="brand" routerLink="/home">
+            <app-opira-mark class="logo" />
+            <span class="title">Opira Library</span>
+          </a>
 
           <nav class="menu" aria-label="Primary navigation">
             <a
@@ -193,12 +192,13 @@ const THEME_OPTIONS: readonly {choice: ThemeChoice; label: string; icon: string}
           }
 
           <button
+            #mobileMenuToggle
             type="button"
             class="mobile-menu-toggle"
             (click)="toggleMobileMenu()"
             [attr.aria-expanded]="mobileMenuOpen()"
             aria-controls="mobile-nav-drawer"
-            aria-label="Toggle navigation menu"
+            aria-label="Menu"
           >
             <i
               class="pi"
@@ -254,9 +254,9 @@ const THEME_OPTIONS: readonly {choice: ThemeChoice; label: string; icon: string}
         }
       }
 
-      <div class="main-outlet">
+      <main #main id="main" class="main-outlet" tabindex="-1">
         <router-outlet />
-      </div>
+      </main>
 
       @if (showChrome()) {
         <footer class="footer">
@@ -288,6 +288,8 @@ export class App {
   readonly searchDropdown = viewChild<ElementRef<HTMLDetailsElement>>('searchDropdown');
   readonly userDropdown = viewChild<ElementRef<HTMLDetailsElement>>('userDropdown');
   readonly themeDropdown = viewChild<ElementRef<HTMLDetailsElement>>('themeDropdown');
+  readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+  readonly mobileMenuToggle = viewChild<ElementRef<HTMLButtonElement>>('mobileMenuToggle');
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly imageError = signal<boolean>(false);
 
@@ -306,15 +308,61 @@ export class App {
           this.usersService.setCurrentUserProfile(null);
         }
       });
+    this.followNavigation();
   }
 
+  /**
+   * Another page starts at its content. Without this, the link that was followed is gone with the old page, and the
+   * keyboard and a screen reader stay lost at the top. A new search or a new filter is the same page: nothing moves.
+   */
+  private followNavigation(): void {
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        map((event) => event.urlAfterRedirects.split(/[?#]/)[0]),
+        distinctUntilChanged(),
+        skip(1),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.focusContent());
+  }
+
+  private focusContent(): void {
+    this.main().nativeElement.focus({preventScroll: true});
+  }
+
+  skipToContent(event: Event): void {
+    event.preventDefault();
+    this.focusContent();
+    this.main().nativeElement.scrollIntoView();
+  }
+
+  private get openDropdowns(): HTMLDetailsElement[] {
+    return [this.searchDropdown(), this.themeDropdown(), this.userDropdown()]
+      .map((dropdown) => dropdown?.nativeElement)
+      .filter((element) => element !== undefined)
+      .filter((element) => element.open);
+  }
+
+  /** A click or the keyboard's focus somewhere else closes a menu. */
   @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    for (const dropdown of [this.searchDropdown(), this.themeDropdown(), this.userDropdown()]) {
-      const element = dropdown?.nativeElement;
-      if (element && !element.contains(event.target as Node)) {
-        element.open = false;
-      }
+  @HostListener('document:focusin', ['$event'])
+  closeDropdownsLeft(event: Event): void {
+    for (const dropdown of this.openDropdowns) {
+      if (!dropdown.contains(event.target as Node)) dropdown.open = false;
+    }
+  }
+
+  /** Escape closes the open menu and gives the focus back to the button that opened it. */
+  @HostListener('document:keydown.escape')
+  closeMenus(): void {
+    for (const dropdown of this.openDropdowns) {
+      dropdown.open = false;
+      dropdown.querySelector('summary')?.focus();
+    }
+    if (this.mobileMenuOpen()) {
+      this.closeMobileMenu();
+      this.mobileMenuToggle()?.nativeElement.focus();
     }
   }
 

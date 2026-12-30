@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,6 +38,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import compose.icons.FeatherIcons
@@ -201,7 +207,7 @@ fun SettingsContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(Dimens.xs),
                 ) {
                     ThemeModeChip(
@@ -227,88 +233,34 @@ fun SettingsContent(
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.md),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(
-                            imageVector = FeatherIcons.Moon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(Dimens.iconSizeSmall),
-                        )
-                        Column {
-                            Text("Dark Mode", style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                text = if (uiState.themeMode == ThemeMode.SYSTEM) {
-                                    "System preference active"
-                                } else if (isDark) {
-                                    "Dark mode enabled"
-                                } else {
-                                    "Light mode enabled"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    Switch(
-                        checked = isDark,
-                        onCheckedChange = { onIntent(SettingsIntent.ToggleDarkMode(isDark)) },
-                    )
-                }
+                SwitchRow(
+                    icon = FeatherIcons.Moon,
+                    title = "Dark Mode",
+                    text = when {
+                        uiState.themeMode == ThemeMode.SYSTEM -> "System preference active"
+                        isDark -> "Dark mode enabled"
+                        else -> "Light mode enabled"
+                    },
+                    checked = isDark,
+                    onToggle = { onIntent(SettingsIntent.ToggleDarkMode(isDark)) },
+                )
             }
 
             // Push Notifications Section
             InfoSection(title = "Notifications") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.md),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(
-                            imageVector = FeatherIcons.Bell,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(Dimens.iconSizeSmall),
-                        )
-                        Column {
-                            Text("Push Notifications", style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                text = if (user == null) {
-                                    "Sign in to configure push notifications"
-                                } else {
-                                    "Receive book recommendations and system alerts"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    if (uiState.isUpdatingNotifications) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(Dimens.iconSizeMedium),
-                            strokeWidth = PROGRESS_STROKE_WIDTH_DP.dp,
-                        )
+                SwitchRow(
+                    icon = FeatherIcons.Bell,
+                    title = "Push Notifications",
+                    text = if (user == null) {
+                        "Sign in to configure push notifications"
                     } else {
-                        Switch(
-                            checked = uiState.notificationsEnabled,
-                            enabled = user != null,
-                            onCheckedChange = { onIntent(SettingsIntent.ToggleNotifications) },
-                        )
-                    }
-                }
+                        "Receive book recommendations and system alerts"
+                    },
+                    checked = uiState.notificationsEnabled,
+                    enabled = user != null,
+                    isBusy = uiState.isUpdatingNotifications,
+                    onToggle = { onIntent(SettingsIntent.ToggleNotifications) },
+                )
             }
 
             // About Opira Section
@@ -357,6 +309,55 @@ fun SettingsContent(
     }
 }
 
+/** A setting that is on or off. The whole line is the switch, so a screen reader says what it switches. */
+@Composable
+private fun SwitchRow(
+    icon: ImageVector,
+    title: String,
+    text: String,
+    checked: Boolean,
+    onToggle: () -> Unit,
+    enabled: Boolean = true,
+    isBusy: Boolean = false,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = Dimens.touchTarget)
+            .toggleable(
+                value = checked,
+                enabled = enabled && !isBusy,
+                role = Role.Switch,
+                onValueChange = { onToggle() },
+            ),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(Dimens.iconSizeSmall),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (isBusy) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(Dimens.iconSizeMedium),
+                strokeWidth = PROGRESS_STROKE_WIDTH_DP.dp,
+            )
+        } else {
+            Switch(checked = checked, enabled = enabled, onCheckedChange = null)
+        }
+    }
+}
+
 @Composable
 private fun ThemeModeChip(
     selected: Boolean,
@@ -381,6 +382,6 @@ private fun ThemeModeChip(
             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
             selectedLeadingIconColor = MaterialTheme.colorScheme.primary,
         ),
-        modifier = modifier,
+        modifier = modifier.semantics { role = Role.RadioButton },
     )
 }

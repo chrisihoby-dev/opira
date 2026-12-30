@@ -11,8 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -23,6 +21,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,13 +30,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.opira.mobile.models.AppRoute
@@ -107,6 +107,7 @@ fun BottomMenuBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .selectableGroup()
                     .padding(horizontal = ROW_HORIZONTAL_PAD_DP.dp),
                 horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically,
@@ -167,7 +168,6 @@ private fun DockNavigationItemView(
 
     val backgroundModifier = if (isSelected) {
         Modifier
-            .clip(RoundedCornerShape(DockDimens.itemPillRadius))
             .background(MaterialTheme.colorScheme.primary)
             .padding(
                 horizontal = ACTIVE_PILL_PAD_HORIZ_DP.dp,
@@ -175,7 +175,6 @@ private fun DockNavigationItemView(
             )
     } else {
         Modifier
-            .clip(RoundedCornerShape(DockDimens.itemPillRadius))
             .padding(
                 horizontal = INACTIVE_PAD_HORIZ_DP.dp,
                 vertical = INACTIVE_PAD_VERT_DP.dp,
@@ -185,19 +184,15 @@ private fun DockNavigationItemView(
     Row(
         modifier = Modifier
             .scale(scale)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                enabled = isEnabled,
-                onClick = onClick,
-            )
+            .clip(RoundedCornerShape(DockDimens.itemPillRadius))
+            .selectable(selected = isSelected, enabled = isEnabled, role = Role.Tab, onClick = onClick)
             .then(backgroundModifier),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         Icon(
             imageVector = if (isSelected) item.selectedIcon ?: item.icon else item.icon,
-            contentDescription = item.title,
+            contentDescription = item.title.takeUnless { isSelected },
             tint = iconColor,
             modifier = Modifier.size(DockDimens.iconSize),
         )

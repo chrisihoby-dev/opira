@@ -274,6 +274,11 @@ label {
   color: var(--muted);
 }
 
+/* Without an error it takes no room between the fields */
+.field-errors:empty {
+  display: none;
+}
+
 .error-text {
   font-size: 0.75rem;
   color: var(--danger);

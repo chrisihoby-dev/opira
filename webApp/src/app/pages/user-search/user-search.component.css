@@ -40,7 +40,7 @@
   border-radius: 11px;
   font-size: 0.95rem;
   line-height: 1.25rem;
-  min-height: 2.6rem;
+  min-height: 44px;
   color: var(--text);
   caret-color: var(--text);
   background: var(--glass-bg-strong);
@@ -55,7 +55,7 @@
 
 .search-bar button[type='submit'] {
   padding: 0.65rem 1.25rem;
-  min-height: 2.6rem;
+  min-height: 44px;
   border-radius: 11px;
   border: none;
   background: var(--primary);
@@ -186,4 +186,11 @@
 .btn-icon:hover {
   background-color: var(--surface-soft);
   color: var(--primary);
+}
+
+@media (max-width: 768px) {
+  .btn-icon {
+    width: 44px;
+    height: 44px;
+  }
 }

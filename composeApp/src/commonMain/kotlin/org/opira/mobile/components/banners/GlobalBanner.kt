@@ -28,6 +28,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.AccessibilityManager
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import compose.icons.FeatherIcons
@@ -36,6 +41,7 @@ import compose.icons.feathericons.AlertTriangle
 import compose.icons.feathericons.CheckCircle
 import compose.icons.feathericons.Info
 import compose.icons.feathericons.X
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import org.opira.common.notifier.GlobalMessage
@@ -44,6 +50,8 @@ import org.opira.mobile.theme.successColor
 import org.opira.mobile.theme.successContainerColor
 import org.opira.mobile.theme.warningColor
 import org.opira.mobile.theme.warningContainerColor
+
+private const val SHOWN_FOR_MILLIS = 3000L
 
 @Composable
 fun GlobalBanner(globalMessage: GlobalMessage?, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
@@ -62,8 +70,9 @@ fun GlobalBanner(globalMessage: GlobalMessage?, onDismiss: () -> Unit, modifier:
         exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut()
     ) {
         currentMessage?.let { message ->
+            val accessibility = LocalAccessibilityManager.current
             LaunchedEffect(message.id) {
-                delay(3000.milliseconds)
+                delay(shownFor(message, accessibility))
                 onDismiss()
             }
 
@@ -75,6 +84,15 @@ fun GlobalBanner(globalMessage: GlobalMessage?, onDismiss: () -> Unit, modifier:
     }
 }
 
+/** The phone can ask for more time, for someone who reads slowly or listens to the screen. */
+private fun shownFor(message: GlobalMessage, accessibility: AccessibilityManager?): Duration =
+    accessibility?.calculateRecommendedTimeoutMillis(
+        originalTimeoutMillis = SHOWN_FOR_MILLIS,
+        containsIcons = true,
+        containsText = true,
+        containsControls = message.isDismissible,
+    )?.milliseconds ?: SHOWN_FOR_MILLIS.milliseconds
+
 @Composable
 private fun GlobalBannerContent(message: GlobalMessage, onDismiss: () -> Unit) {
     val style = bannerStyle(message.type)
@@ -83,7 +101,8 @@ private fun GlobalBannerContent(message: GlobalMessage, onDismiss: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .systemBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
         color = style.backgroundColor,
         contentColor = style.contentColor,
         shape = MaterialTheme.shapes.medium,

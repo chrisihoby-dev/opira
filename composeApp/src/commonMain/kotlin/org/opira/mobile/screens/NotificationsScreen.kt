@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -109,7 +110,9 @@ fun NotificationsScreen(navController: NavController) {
 @Composable
 private fun NotificationItem(notification: Notification) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { },
         border = BorderStroke(CARD_BORDER_DP.dp, MaterialTheme.glassBorderColor),
         colors = CardDefaults.cardColors(
             containerColor = if (notification.isRead) {

@@ -51,7 +51,6 @@ fun BookCard(
             BookCardCover(
                 rawCoverUrl = book.cover,
                 originalCover = book.originalCover,
-                title = book.title.orEmpty(),
             )
             BookCardMetadata(book = book, isAdmin = isAdmin)
         }
@@ -62,12 +61,11 @@ fun BookCard(
 private fun BookCardCover(
     rawCoverUrl: String?,
     originalCover: String?,
-    title: String,
 ) {
     BookCover(
         cover = rawCoverUrl,
         originalCover = originalCover,
-        description = "$title cover",
+        description = null,
         modifier = Modifier
             .size(COVER_WIDTH_DP.dp, COVER_HEIGHT_DP.dp)
             .shadow(

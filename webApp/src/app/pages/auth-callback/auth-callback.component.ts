@@ -19,7 +19,7 @@ import {sanitizeOAuthError} from '../../utils/security.utils';
     <div class="callback-container">
       <div class="callback-card">
         <i class="pi pi-spin pi-spinner spinner" aria-hidden="true"></i>
-        <h2 class="title">Signing you in</h2>
+        <h1 class="title">Signing you in</h1>
         <p class="subtitle">{{ statusMessage() }}</p>
       </div>
     </div>

@@ -2,15 +2,18 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
 } from '@angular/core';
 import {HttpErrorResponse} from '@angular/common/http';
+import {Title} from '@angular/platform-browser';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {rxResource, toSignal} from '@angular/core/rxjs-interop';
 import {of, throwError} from 'rxjs';
 import {catchError} from 'rxjs/operators';
 import {BookDto} from '../../services/dtos/book/book.dto';
 import {BookService} from '../../services/book.service';
+import {tabTitle} from '../../services/page-title.strategy';
 import {SupabaseService} from '../../services/supabase.service';
 import {factsLine, subjectKey, validIsbn} from '../../utils/book-facts.utils';
 import {nextCoverSource, toSafeCoverUrl, toSafeExternalUrl} from '../../utils/security.utils';
@@ -40,6 +43,7 @@ export class BookDetailComponent {
   private readonly router = inject(Router);
   private readonly bookService = inject(BookService);
   private readonly supabase = inject(SupabaseService);
+  private readonly tab = inject(Title);
 
   readonly isAdmin = this.supabase.isAdmin;
 
@@ -85,6 +89,13 @@ export class BookDetailComponent {
     if (this.bookResource.isLoading()) return 'loading';
     return this.answer() === null ? 'missing' : 'error';
   });
+
+  constructor() {
+    effect(() => {
+      if (this.state() === 'ready') this.tab.setTitle(tabTitle(this.bookTitle()));
+      if (this.state() === 'missing') this.tab.setTitle(tabTitle('Book not found'));
+    });
+  }
 
   /** The page opened with what the search knew of the book, and the rest did not come. */
   readonly restIsMissing = computed(

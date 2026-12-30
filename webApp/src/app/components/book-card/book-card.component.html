@@ -99,6 +99,7 @@
         <p-button
           type="button"
           label="View Details"
+          [ariaLabel]="'View Details of ' + (bookTitle || 'this book')"
           icon="pi pi-search"
           styleClass="p-button-text p-button-sm p-button-rounded"
           (onClick)="onViewClick()"

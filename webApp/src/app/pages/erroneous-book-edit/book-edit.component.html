@@ -1,8 +1,8 @@
 <div class="page light-bg">
   <div class="header">
-    <h2 class="title">
+    <h1 class="title">
       {{ aiFixedBook() ? 'Edit AI Suggestion book details' : 'Edit Book Details' }}
-    </h2>
+    </h1>
   </div>
 
   <p-card class="p-shadow-6">
@@ -72,7 +72,7 @@
       </div>
     }
     @if (errorMessage(); as err) {
-      <div class="alert error">{{ err }}</div>
+      <div class="alert error" role="alert">{{ err }}</div>
     }
     @if (nextMessage(); as note) {
       <div class="alert warning" role="status">{{ note }}</div>

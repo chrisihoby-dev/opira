@@ -229,6 +229,8 @@ object Dimens {
     val lg = 24.dp
     val xl = 32.dp
     val buttonHeight = 56.dp
+    /** The smallest side of what a finger touches. */
+    val touchTarget = 48.dp
     val iconSizeSmall = 20.dp
     val iconSizeMedium = 24.dp
     val iconSizeLarge = 64.dp

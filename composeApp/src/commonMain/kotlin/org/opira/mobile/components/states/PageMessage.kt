@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import org.opira.mobile.components.cards.AppCard
@@ -36,7 +38,12 @@ fun PageMessage(
         ) {
             Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(Dimens.xl))
             Spacer(Modifier.height(Dimens.sm))
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() },
+            )
             Spacer(Modifier.height(Dimens.xxs))
             Text(
                 text = text,

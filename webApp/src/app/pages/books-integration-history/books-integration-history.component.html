@@ -1,7 +1,7 @@
 <div class="page light-bg">
   <div class="page-header mb-4">
     <div>
-      <h2 class="title mb-1">Integration Operations & History</h2>
+      <h1 class="title mb-1">Integration Operations & History</h1>
       <p class="subtitle text-secondary">
         Monitor real-time ingestion progress, resume paused workflows, and inspect operational logs.
       </p>
@@ -173,7 +173,7 @@
     <p-card styleClass="mb-4 text-center p-5">
       <div class="empty-state">
         <i class="pi pi-inbox text-4xl text-secondary mb-3"></i>
-        <h4 class="font-semibold mb-1">No Integration Sessions Found</h4>
+        <h2 class="empty-title mb-1">No Integration Sessions Found</h2>
         <p class="text-secondary mb-4">
           @if (selectedStatus() !== 'ALL' || selectedDataSource() !== 'ALL') {
             No sessions match the selected filters. Try changing or clearing your filters.
@@ -194,6 +194,7 @@
     <!-- Paginator Top -->
     <div class="mb-3">
       <app-paginator
+        label="Pages, above the list"
         [currentPage]="currentPage()"
         [totalPages]="totalPages()"
         [totalCount]="totalCount()"
@@ -215,7 +216,7 @@
       <p-card styleClass="mb-4 text-center p-5">
         <div class="empty-state">
           <i class="pi pi-search text-4xl text-secondary mb-3"></i>
-          <h4 class="font-semibold mb-1">No Matching Sessions</h4>
+          <h2 class="empty-title mb-1">No Matching Sessions</h2>
           <p class="text-secondary mb-4">
             No integration sessions match your search query "{{ searchQuery() }}".
           </p>
@@ -491,6 +492,7 @@
     <!-- Paginator Bottom -->
     <div class="mt-4 mb-4">
       <app-paginator
+        label="Pages, below the list"
         [currentPage]="currentPage()"
         [totalPages]="totalPages()"
         [totalCount]="totalCount()"

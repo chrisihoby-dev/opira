@@ -95,6 +95,19 @@ describe('UserEditComponent', () => {
     expect(await save()).toEqual({banner: [], fields: [taken], success: []});
   });
 
+  it('ties an error to its field, so a screen reader says it with the field', async () => {
+    const {page, save} = await open(ADMIN, 'reader-1');
+    const phone = page.querySelector('#phoneNumber')!;
+    const described = () => page.querySelector(`#${phone.getAttribute('aria-describedby')}`)?.textContent?.trim();
+    expect([phone.getAttribute('aria-invalid'), described()]).toEqual(['false', '']);
+
+    const wrong = 'Not a phone number';
+    users.adminUpdateUser.mockReturnValueOnce(of({code: 400, errorMessages: [wrong], fieldErrors: {PHONE_NUMBER: [wrong]}}));
+    await save();
+
+    expect([phone.getAttribute('aria-invalid'), described()]).toEqual(['true', wrong]);
+  });
+
   it.each([
     ['belongs to no field', {code: 400, errorMessages: ['The save failed'], fieldErrors: {}}],
     ['belongs to a field the page does not show', {code: 400, errorMessages: ['The save failed'], fieldErrors: {GENERIC: ['The save failed']}}],

@@ -1,9 +1,9 @@
 <div class="page light-bg">
   <div class="header">
-    <button class="link-btn" type="button" (click)="onBack()">
+    <button class="link-btn" type="button" aria-label="Go back" (click)="onBack()">
       <i class="pi pi-arrow-left" aria-hidden="true"></i>
     </button>
-    <h2 class="title">Book Details</h2>
+    <h1 class="title">Book Details</h1>
   </div>
 
   @if (book) {
@@ -22,7 +22,7 @@
         <div class="info-col" [style.grid-column]="isInfrastructureError ? '1 / -1' : null">
           @if (!isInfrastructureError) {
             <!-- Title + byline -->
-            <h1 class="book-heading" [title]="bookTitle ?? ''">{{ bookTitle || 'Untitled' }}</h1>
+            <h2 class="book-heading" [title]="bookTitle ?? ''">{{ bookTitle || 'Untitled' }}</h2>
             <div class="byline" [class.muted]="!bookAuthors.length">
               @if (bookAuthors.length) {
                 by {{ bookAuthors.join(', ') }}
@@ -101,7 +101,7 @@
               </div>
             </p-card>
           } @else {
-            <h1 class="book-heading">Infrastructure Error</h1>
+            <h2 class="book-heading">Infrastructure Error</h2>
             <div class="byline">
               <strong>ID:</strong> {{ book.id }}
             </div>

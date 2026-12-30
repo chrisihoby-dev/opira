@@ -29,6 +29,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -85,7 +88,7 @@ fun ProfileGlassHeroHeader(
                 .background(MaterialTheme.colorScheme.primaryContainer)
                 .border(AVATAR_BORDER_DP.dp, Color.White.copy(alpha = AVATAR_BORDER_ALPHA), CircleShape)
                 .let { base ->
-                    if (onAvatarClick != null) base.clickable(onClick = onAvatarClick) else base
+                    if (onAvatarClick != null) base.clickable(role = Role.Button, onClick = onAvatarClick) else base
                 }
 
             Box(
@@ -95,7 +98,7 @@ fun ProfileGlassHeroHeader(
                 if (avatarModel != null) {
                     AsyncImage(
                         model = avatarModel,
-                        contentDescription = "Profile Picture",
+                        contentDescription = "Profile picture".takeIf { onAvatarClick == null },
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
                     )
@@ -117,7 +120,7 @@ fun ProfileGlassHeroHeader(
                     ) {
                         Icon(
                             imageVector = FeatherIcons.Edit2,
-                            contentDescription = "Change Picture",
+                            contentDescription = "Change the profile picture",
                             tint = Color.White,
                             modifier = Modifier.size(Dimens.iconSizeMedium),
                         )
@@ -175,7 +178,9 @@ fun InfoSection(
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = Dimens.xxs, bottom = Dimens.xs),
+            modifier = Modifier
+                .padding(start = Dimens.xxs, bottom = Dimens.xs)
+                .semantics { heading() },
         )
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -202,7 +207,7 @@ fun InfoSection(
 }
 
 /**
- * A single row of information with an icon, label, and value.
+ * A single row of information with an icon, label, and value, read as one line by a screen reader.
  */
 @Composable
 fun InfoRow(
@@ -212,7 +217,9 @@ fun InfoRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(

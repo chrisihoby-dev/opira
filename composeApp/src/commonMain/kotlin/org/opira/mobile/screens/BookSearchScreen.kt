@@ -37,6 +37,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.navigation.NavController
 import compose.icons.FeatherIcons
@@ -207,7 +211,7 @@ fun BookSearchContent(
                 leadingIcon = {
                     Icon(
                         imageVector = FeatherIcons.Search,
-                        contentDescription = "Search Icon",
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
@@ -216,7 +220,7 @@ fun BookSearchContent(
                         IconButton(onClick = onClearSearch) {
                             Icon(
                                 imageVector = FeatherIcons.X,
-                                contentDescription = "Clear Search",
+                                contentDescription = "Clear the search",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -228,7 +232,10 @@ fun BookSearchContent(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                 ),
-                modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(fieldFocus)
+                    .semantics { contentDescription = "Search the catalog" },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
                     onSearch = {
@@ -302,6 +309,7 @@ fun BookSearchContent(
                         },
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
 

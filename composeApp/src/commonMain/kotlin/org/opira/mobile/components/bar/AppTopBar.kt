@@ -35,6 +35,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,6 +49,7 @@ import compose.icons.feathericons.Bell
 import compose.icons.feathericons.LogIn
 import compose.icons.feathericons.MessageCircle
 import org.opira.mobile.components.OpiraMark
+import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.glassBorderColor
 import org.opira.mobile.theme.glassSurfaceColor
 
@@ -55,7 +60,6 @@ private const val BACK_BUTTON_SIZE_DP = 38
 private const val BACK_ICON_SIZE_DP = 18
 private const val BACK_BORDER_WIDTH_DP = 1
 private const val BACK_BUTTON_PAD_DP = 4
-private const val BAR_BUTTON_TOUCH_DP = 48
 
 /** With the bar's own 4 dp and the 5 dp around the circle, the circle starts at the page's margin of 16 dp. */
 private const val BAR_BUTTON_PAD_DP = 7
@@ -122,6 +126,7 @@ fun AppTopBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
                 )
             }
         },
@@ -224,7 +229,11 @@ fun AppTopBar(
                 if (username != null) {
                     val initial = username.trim().firstOrNull()?.uppercaseChar()?.toString().orEmpty()
                     val avatarClickModifier = if (onProfileClick != null) {
-                        Modifier.clickable(onClick = onProfileClick)
+                        Modifier.clickable(
+                            onClickLabel = "open your profile",
+                            role = Role.Button,
+                            onClick = onProfileClick,
+                        )
                     } else {
                         Modifier
                     }
@@ -257,6 +266,7 @@ fun AppTopBar(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.clearAndSetSemantics { },
                             )
                         }
                         Spacer(Modifier.width(AVATAR_GAP_DP.dp))
@@ -337,6 +347,7 @@ fun OpiraDetailTopBar(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() },
             )
         },
         navigationIcon = {
@@ -370,7 +381,7 @@ fun GlassIconButton(
     enabled: Boolean = true,
     tint: Color = MaterialTheme.colorScheme.onSurface,
 ) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(BAR_BUTTON_TOUCH_DP.dp)) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(Dimens.touchTarget)) {
         Box(
             modifier = Modifier
                 .size(ACTION_BUTTON_SIZE_DP.dp)

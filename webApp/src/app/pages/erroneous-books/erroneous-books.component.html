@@ -1,7 +1,7 @@
 <div class="page">
   <div class="catalog-container">
     <div class="catalog-header">
-      <h2 class="title">Erroneous Books Triage</h2>
+      <h1 class="title">Erroneous Books Triage</h1>
       <p class="subtitle">
         Open a book to inspect its anomalies, then repair its metadata with AI assistance or by hand.
       </p>
@@ -129,11 +129,12 @@
     } @else if (items().length === 0) {
       <div class="empty-card">
         <i class="pi pi-check-circle empty-icon" aria-hidden="true"></i>
-        <h3>No erroneous books found</h3>
+        <h2 class="empty-title">No erroneous books found</h2>
         <p>All records matching your criteria are clean or no matches were found.</p>
       </div>
     } @else {
       <app-paginator
+        label="Pages, above the list"
         [currentPage]="currentPage()"
         [totalPages]="totalPages()"
         [totalCount]="totalCount()"
@@ -185,6 +186,7 @@
                     <p-button
                       type="button"
                       label="View"
+                      [ariaLabel]="'View ' + (book.title || book.id)"
                       icon="pi pi-search"
                       styleClass="p-button-text p-button-sm"
                       (onClick)="onView(book)"
@@ -207,6 +209,7 @@
       }
 
       <app-paginator
+        label="Pages, below the list"
         [currentPage]="currentPage()"
         [totalPages]="totalPages()"
         [totalCount]="totalCount()"

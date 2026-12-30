@@ -65,7 +65,7 @@
   border: 1px solid var(--outline);
   border-radius: 11px;
   font-size: 0.95rem;
-  min-height: 2.6rem;
+  min-height: 44px;
   color: var(--text);
   background: var(--glass-bg-strong);
   outline: none;
@@ -84,7 +84,7 @@
 
 .search-bar button[type='submit'] {
   padding: 0.65rem 1.25rem;
-  min-height: 2.6rem;
+  min-height: 44px;
   border-radius: 11px;
   border: none;
   background: var(--primary);
@@ -381,7 +381,7 @@
   margin-bottom: 0.75rem;
 }
 
-.empty-card h3 {
+.empty-card h2 {
   margin: 0 0 0.35rem;
   font-size: 1.2rem;
   font-weight: 700;
@@ -423,5 +423,23 @@
     grid-row: span 4;
     height: 128px;
     aspect-ratio: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  /* 44 px for a finger, while the chip keeps its height */
+  .filter-chip button {
+    position: relative;
+    min-height: 0;
+  }
+
+  .filter-chip button::after {
+    content: '';
+    position: absolute;
+    inset: -11px;
+  }
+
+  .facet-option {
+    min-height: 44px;
   }
 }

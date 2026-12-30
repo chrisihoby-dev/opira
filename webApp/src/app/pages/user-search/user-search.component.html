@@ -1,5 +1,5 @@
 <div class="page light-bg">
-  <h2 class="title">Search Users</h2>
+  <h1 class="title">Search Users</h1>
 
   <form class="search-bar" (submit)="submitSearch(); $event.preventDefault()">
     <input
@@ -13,16 +13,17 @@
   </form>
 
   @if (usersResource.isLoading()) {
-    <div class="loading-state">Loading...</div>
+    <div class="loading-state" role="status">Loading...</div>
   }
 
   @if (isError()) {
-    <div class="empty">An error occurred while fetching users.</div>
+    <div class="empty" role="alert">An error occurred while fetching users.</div>
   } @else if (!usersResource.isLoading() && items().length === 0) {
-    <div class="empty">No users found.</div>
+    <div class="empty" role="status">No users found.</div>
   } @else if (items().length > 0) {
     <!-- Top paginator -->
     <app-paginator
+      label="Pages, above the list"
       [currentPage]="pageParam()"
       [totalPages]="totalPages()"
       [totalCount]="totalCount()"
@@ -74,7 +75,7 @@
                 <a
                   [routerLink]="['/users', user.userId, 'edit']"
                   class="btn-icon"
-                  aria-label="Edit User"
+                  [attr.aria-label]="'Edit ' + user.username"
                   title="Edit User"
                 >
                   <i class="pi pi-pencil"></i>
@@ -87,6 +88,7 @@
     </div>
     <!-- Bottom paginator -->
     <app-paginator
+      label="Pages, below the list"
       [currentPage]="pageParam()"
       [totalPages]="totalPages()"
       [totalCount]="totalCount()"

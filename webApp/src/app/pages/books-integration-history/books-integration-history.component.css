@@ -611,3 +611,16 @@
 .text-secondary {
   color: var(--muted);
 }
+
+.empty-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .clear-search-btn {
+    right: 0;
+    justify-content: center;
+    width: 44px;
+  }
+}

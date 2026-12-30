@@ -10,14 +10,15 @@ import org.jetbrains.compose.resources.painterResource
 import org.opira.mobile.theme.LocalDarkTheme
 
 /**
- * The Opira mark, in the version drawn for the app's own theme, which may differ from the phone's.
+ * The Opira mark, in the version drawn for the app's own theme, which may differ from the phone's. It always stands beside
+ * a title, so a screen reader passes over it.
  */
 @Composable
 fun OpiraMark(modifier: Modifier = Modifier) {
     val mark = if (LocalDarkTheme.current) Res.drawable.opira_mark_dark else Res.drawable.opira_mark_light
     Image(
         painter = painterResource(mark),
-        contentDescription = "Opira logo",
+        contentDescription = null,
         modifier = modifier,
     )
 }

@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.glassBorderColor
@@ -28,7 +29,7 @@ fun AppCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val cardModifier = if (onClick != null) {
-        modifier.clickable(onClick = onClick)
+        modifier.clickable(role = Role.Button, onClick = onClick)
     } else {
         modifier
     }

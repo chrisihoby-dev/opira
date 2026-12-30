@@ -4,15 +4,15 @@
       <button class="back-btn" (click)="onCancel()" aria-label="Go back">
         <i class="pi pi-arrow-left"></i> Back
       </button>
-      <h2 class="title">
+      <h1 class="title">
         {{ isEditingOtherUser() ? 'Edit User' : 'Edit Profile' }}
-      </h2>
+      </h1>
     </div>
 
     @if (loading()) {
-      <div class="loading">Loading user details...</div>
+      <div class="loading" role="status">Loading user details...</div>
     } @else if (errorMessage() && !currentUserDto()) {
-      <div class="error-banner">
+      <div class="error-banner" role="alert">
         {{ errorMessage() }}
       </div>
     } @else if (currentUserDto(); as user) {
@@ -51,9 +51,9 @@
           </div>
 
           <div class="user-meta-header">
-            <h3 class="user-display-name">
+            <h2 class="user-display-name">
               {{ userDisplayName() }}
-            </h3>
+            </h2>
             <div class="user-subtitle">
               <span class="user-handle">&#64;{{ user.username }}</span>
               <span class="dot-separator">&bull;</span>
@@ -70,10 +70,10 @@
 
       <form [formRoot]="userForm" (submit)="onSubmit()" class="form-container">
         @if (successMessage()) {
-          <div class="success-banner">{{ successMessage() }}</div>
+          <div class="success-banner" role="status">{{ successMessage() }}</div>
         }
         @if (errorMessage()) {
-          <div class="error-banner">{{ errorMessage() }}</div>
+          <div class="error-banner" role="alert">{{ errorMessage() }}</div>
         }
 
         <div class="form-grid">
@@ -84,18 +84,24 @@
               id="username"
               type="text"
               [formField]="userForm.username"
+              aria-describedby="username-error"
               class="form-control"
+              [attr.aria-invalid]="
+                (userForm.username().invalid() && (userForm.username().touched() || submitted())) || !!fieldErrors()['USERNAME']
+              "
               [class.is-invalid]="
                 (userForm.username().invalid() && (userForm.username().touched() || submitted())) ||
                 fieldErrors()['USERNAME']
               "
             />
-            @if (userForm.username().invalid() && (userForm.username().touched() || submitted())) {
-              <div class="error-text">{{ userForm.username().errors()?.[0]?.message }}</div>
-            }
-            @if (fieldErrors()['USERNAME']) {
-              <div class="error-text">{{ fieldErrors()['USERNAME'].join(', ') }}</div>
-            }
+            <div id="username-error" class="field-errors" role="alert">
+              @if (userForm.username().invalid() && (userForm.username().touched() || submitted())) {
+                <div class="error-text">{{ userForm.username().errors()?.[0]?.message }}</div>
+              }
+              @if (fieldErrors()['USERNAME']) {
+                <div class="error-text">{{ fieldErrors()['USERNAME'].join(', ') }}</div>
+              }
+            </div>
           </div>
 
           <!-- Email -->
@@ -111,21 +117,26 @@
               type="email"
               [formField]="userForm.email"
               class="form-control"
-              [attr.aria-describedby]="isEditingOtherUser() ? null : 'email-hint'"
+              [attr.aria-describedby]="isEditingOtherUser() ? 'email-error' : 'email-hint email-error'"
+              [attr.aria-invalid]="
+                (userForm.email().invalid() && (userForm.email().touched() || submitted())) || !!fieldErrors()['EMAIL']
+              "
               [class.is-invalid]="
                 (userForm.email().invalid() && (userForm.email().touched() || submitted())) ||
                 fieldErrors()['EMAIL']
               "
             />
-            @if (userForm.email().invalid() && (userForm.email().touched() || submitted())) {
-              <div class="error-text">{{ userForm.email().errors()?.[0]?.message }}</div>
-            }
             @if (!isEditingOtherUser()) {
               <div id="email-hint" class="hint-text">Only an administrator can change your email.</div>
             }
-            @if (fieldErrors()['EMAIL']) {
-              <div class="error-text">{{ fieldErrors()['EMAIL'].join(', ') }}</div>
-            }
+            <div id="email-error" class="field-errors" role="alert">
+              @if (userForm.email().invalid() && (userForm.email().touched() || submitted())) {
+                <div class="error-text">{{ userForm.email().errors()?.[0]?.message }}</div>
+              }
+              @if (fieldErrors()['EMAIL']) {
+                <div class="error-text">{{ fieldErrors()['EMAIL'].join(', ') }}</div>
+              }
+            </div>
           </div>
 
           <!-- First Name -->
@@ -135,22 +146,35 @@
               id="firstName"
               type="text"
               [formField]="userForm.firstName"
+              aria-describedby="firstName-error"
+              [attr.aria-invalid]="!!fieldErrors()['FIRSTNAME']"
               class="form-control"
             />
-            @if (fieldErrors()['FIRSTNAME']) {
-              <div class="error-text">{{ fieldErrors()['FIRSTNAME'].join(', ') }}</div>
-            }
+            <div id="firstName-error" class="field-errors" role="alert">
+              @if (fieldErrors()['FIRSTNAME']) {
+                <div class="error-text">{{ fieldErrors()['FIRSTNAME'].join(', ') }}</div>
+              }
+            </div>
           </div>
 
           <!-- Last Name -->
           <div class="form-group">
             <label for="lastName">Last Name</label>
-            <input id="lastName" type="text" [formField]="userForm.lastName" class="form-control"/>
-            @if (fieldErrors()['LASTNAME'] || fieldErrors()['NAME']) {
-              <div class="error-text">
-                {{ (fieldErrors()['LASTNAME'] || fieldErrors()['NAME']).join(', ') }}
-              </div>
-            }
+            <input
+              id="lastName"
+              type="text"
+              [formField]="userForm.lastName"
+              class="form-control"
+              aria-describedby="lastName-error"
+              [attr.aria-invalid]="!!(fieldErrors()['LASTNAME'] || fieldErrors()['NAME'])"
+            />
+            <div id="lastName-error" class="field-errors" role="alert">
+              @if (fieldErrors()['LASTNAME'] || fieldErrors()['NAME']) {
+                <div class="error-text">
+                  {{ (fieldErrors()['LASTNAME'] || fieldErrors()['NAME']).join(', ') }}
+                </div>
+              }
+            </div>
           </div>
 
           <!-- Phone Number -->
@@ -160,27 +184,40 @@
               id="phoneNumber"
               type="tel"
               [formField]="userForm.phoneNumber"
+              aria-describedby="phoneNumber-error"
+              [attr.aria-invalid]="!!fieldErrors()['PHONE_NUMBER']"
               class="form-control"
             />
-            @if (fieldErrors()['PHONE_NUMBER']) {
-              <div class="error-text">{{ fieldErrors()['PHONE_NUMBER'].join(', ') }}</div>
-            }
+            <div id="phoneNumber-error" class="field-errors" role="alert">
+              @if (fieldErrors()['PHONE_NUMBER']) {
+                <div class="error-text">{{ fieldErrors()['PHONE_NUMBER'].join(', ') }}</div>
+              }
+            </div>
           </div>
 
           <!-- Address -->
           <div class="form-group full-width">
             <label for="address">Address</label>
-            <input id="address" type="text" [formField]="userForm.address" class="form-control"/>
-            @if (fieldErrors()['ADDRESS']) {
-              <div class="error-text">{{ fieldErrors()['ADDRESS'].join(', ') }}</div>
-            }
+            <input
+              id="address"
+              type="text"
+              [formField]="userForm.address"
+              class="form-control"
+              aria-describedby="address-error"
+              [attr.aria-invalid]="!!fieldErrors()['ADDRESS']"
+            />
+            <div id="address-error" class="field-errors" role="alert">
+              @if (fieldErrors()['ADDRESS']) {
+                <div class="error-text">{{ fieldErrors()['ADDRESS'].join(', ') }}</div>
+              }
+            </div>
           </div>
         </div>
 
         <!-- Roles Section (Admin Only) -->
         @if (isAdmin && isEditingOtherUser()) {
           <div class="roles-section full-width">
-            <h3 class="section-title">User Roles</h3>
+            <h2 class="section-title">User Roles</h2>
             <div class="roles-container">
               @for (role of availableRoles; track role) {
                 <label class="checkbox-label">

@@ -1,7 +1,7 @@
 <div class="page light-bg">
   <div class="page-header mb-4">
     <div>
-      <h2 class="title mb-1">Books Integration</h2>
+      <h1 class="title mb-1">Books Integration</h1>
       <p class="subtitle text-secondary">
         Harvest and ingest book collections from external providers or distributed web scraping sources.
       </p>
@@ -45,7 +45,7 @@
           <div class="cockpit-status-dot" [ngClass]="session.status.toLowerCase()"></div>
           <div>
             <div class="cockpit-title-row">
-              <h3 class="cockpit-title">Live Ingestion Monitor</h3>
+              <h2 class="cockpit-title">Live Ingestion Monitor</h2>
               <code class="session-id-pill">{{ session.id }}</code>
             </div>
             <div class="chips-group mt-1">
@@ -283,7 +283,7 @@
       <div class="banner-body">
         <i class="pi pi-check-circle text-2xl text-success mr-3"></i>
         <div class="banner-text">
-          <h4 class="font-bold mb-1">Integration Session Launched!</h4>
+          <h2 class="banner-title mb-1">Integration Session Launched!</h2>
           <p class="text-sm text-secondary mb-2">
             Session <code>{{ lastStartedSession()?.id }}</code> for
             <strong>{{ lastStartedSession()?.dataSource }}</strong> has been initiated.

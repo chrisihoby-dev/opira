@@ -184,3 +184,22 @@ textarea {
   animation: glass-shimmer 1.6s infinite linear;
   border-radius: 8px;
 }
+
+/* 44 px for a finger. `:where` weighs nothing, so a component that sets its own height keeps it. */
+@media (max-width: 768px) {
+  :where(button, a.p-button, .p-togglebutton, select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])) {
+    min-height: 44px;
+  }
+}
+
+/* For someone who asked the computer for less motion, things change at once instead of moving */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

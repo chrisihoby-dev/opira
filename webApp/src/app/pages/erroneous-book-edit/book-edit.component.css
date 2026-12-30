@@ -271,3 +271,9 @@ textarea.p-inputtextarea,
   background: var(--success-bg); /* emerald-50 */
   color: var(--success); /* emerald-800 */
 }
+
+@media (max-width: 768px) {
+  :host ::ng-deep .p-datepicker-dropdown {
+    min-width: 44px;
+  }
+}

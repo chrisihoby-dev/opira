@@ -10,8 +10,34 @@
 
 .main-outlet {
   flex: 1;
+  /* The header stays in front of the top of the page */
+  scroll-margin-top: 72px;
   display: flex;
   flex-direction: column;
+}
+
+/* It takes the focus when a page opens; a frame around the whole page would say nothing */
+.main-outlet:focus {
+  outline: none;
+}
+
+/* The first stop of the keyboard, seen only there */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 2000;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
 }
 
 /* ==========================================================================
@@ -36,15 +62,16 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  border-radius: 10px;
+  text-decoration: none;
 }
 
 .logo {
   display: inline-flex;
-  text-decoration: none;
   transition: transform 0.2s ease;
 }
 
-.logo:hover {
+.brand:hover .logo {
   transform: scale(1.05);
 }
 
@@ -53,7 +80,6 @@
   font-weight: 800;
   font-size: 1.15rem;
   letter-spacing: -0.02em;
-  text-decoration: none;
   white-space: nowrap;
 }
 
@@ -419,13 +445,62 @@ i.icon {
     display: flex;
   }
 
+  .mobile-link {
+    min-height: 44px;
+  }
+
+  /* 44 px for a finger: the buttons keep their size, the surface around them answers too */
+  .brand,
+  .theme-toggle,
+  .mobile-menu-toggle,
+  .signin-pill,
+  .user-area .chip {
+    position: relative;
+  }
+
+  .brand::after,
+  .theme-toggle::after,
+  .mobile-menu-toggle::after,
+  .signin-pill::after,
+  .user-area .chip::after {
+    content: '';
+    position: absolute;
+    inset: -5px 0;
+  }
+
+  .theme-toggle::after,
+  .mobile-menu-toggle::after {
+    inset: -5px -4px;
+  }
+
+  .brand::after {
+    inset: -6px 0;
+  }
+
+  .dropdown-item {
+    min-height: 44px;
+  }
+
+  .mobile-menu-toggle {
+    min-height: 0;
+  }
+
+  .footer-links {
+    gap: 4px;
+  }
+
+  .footer-links .link {
+    padding: 14px 8px;
+  }
+
   .user-area .name {
     display: none;
   }
 
   .footer-inner {
     flex-direction: column;
-    gap: 10px;
+    gap: 0;
+    padding-bottom: 6px;
     text-align: center;
   }
 }
