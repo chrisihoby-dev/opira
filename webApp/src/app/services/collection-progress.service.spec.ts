@@ -59,6 +59,20 @@ describe('CollectionProgressService where a session ran', () => {
     expect(state.build).toBe('eddc036f (dirty)');
   });
 
+  it('should read when the session started, in the format the scraper sends and Safari refuses', () => {
+    class StrictDate extends Date {
+      constructor(value: string) {
+        super(value.endsWith('Z') ? value : Number.NaN);
+      }
+    }
+    vi.stubGlobal('Date', StrictDate);
+
+    const state = service.mapToIntegrationState({...response, startedAt: '2026-12-30 16:18:35 UTC'});
+    vi.unstubAllGlobals();
+
+    expect(state.timestamp.toISOString()).toBe('2026-12-30T16:18:35.000Z');
+  });
+
   it('should stay empty for a session that never recorded it', () => {
     const state = service.mapToIntegrationState({...response, build: null});
 
