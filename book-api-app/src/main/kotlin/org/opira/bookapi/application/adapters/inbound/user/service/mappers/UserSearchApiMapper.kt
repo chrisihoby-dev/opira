@@ -40,6 +40,7 @@ fun SearchResponse.toApiBaseResponse(parameter: String): ApiSingleResponse = whe
         phoneNumber = this.phoneNumber,
         address = this.address,
         picture = this.picture,
+        roles = this.roles,
     )
 
     is UsernameNotFound -> ApiError(NotFound.value, listOf("User with username '$parameter' not found"))
