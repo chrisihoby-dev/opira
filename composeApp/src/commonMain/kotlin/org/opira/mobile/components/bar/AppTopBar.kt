@@ -1,7 +1,6 @@
 package org.opira.mobile.components.bar
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,7 +33,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,18 +42,14 @@ import compose.icons.feathericons.ArrowLeft
 import compose.icons.feathericons.Bell
 import compose.icons.feathericons.LogIn
 import compose.icons.feathericons.MessageCircle
-import opira.composeapp.generated.resources.Res
-import opira.composeapp.generated.resources.opira_logo
-import org.jetbrains.compose.resources.painterResource
+import org.opira.mobile.components.OpiraMark
 import org.opira.mobile.theme.OpiraBrandColors
 import org.opira.mobile.theme.brandGradient
 import org.opira.mobile.theme.glassBorderColor
 import org.opira.mobile.theme.glassSurfaceColor
 
 private const val THRESHOLD = 99
-private const val LOGO_BADGE_SIZE_DP = 32
-private const val LOGO_INNER_PAD_DP = 3
-private const val LOGO_BORDER_WIDTH_DP = 1
+private const val LOGO_SIZE_DP = 32
 private const val LOGO_GAP_DP = 10
 private const val BACK_BUTTON_SIZE_DP = 38
 private const val BACK_ICON_SIZE_DP = 18
@@ -114,22 +107,7 @@ fun AppTopBar(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!showBack) {
-                    Box(
-                        modifier = Modifier
-                            .size(LOGO_BADGE_SIZE_DP.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.glassSurfaceColor)
-                            .border(LOGO_BORDER_WIDTH_DP.dp, borderColor, CircleShape)
-                            .padding(LOGO_INNER_PAD_DP.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Image(
-                            painter = painterResource(Res.drawable.opira_logo),
-                            contentDescription = "Opira Logo",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit,
-                        )
-                    }
+                    OpiraMark(modifier = Modifier.size(LOGO_SIZE_DP.dp))
                     Spacer(Modifier.width(LOGO_GAP_DP.dp))
                 }
                 Text(

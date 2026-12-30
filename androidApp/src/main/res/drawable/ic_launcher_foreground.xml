@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Opira mark on the launcher icon: always the dark version, on the night background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="108dp"
+        android:height="108dp"
+        android:viewportWidth="108"
+        android:viewportHeight="108">
+    <group
+            android:scaleX="0.65"
+            android:scaleY="0.65"
+            android:translateX="33.2"
+            android:translateY="33.2">
+        <path
+                android:pathData="M22,8 H42 A14,14 0 0 1 56,22 V42 A14,14 0 0 1 42,56 H22 A14,14 0 0 1 8,42 V22 A14,14 0 0 1 22,8 Z"
+                android:strokeColor="@color/launcher_ring"
+                android:strokeWidth="8"/>
+        <path
+                android:pathData="M27,20 H37 A7,7 0 0 1 44,27 V37 A7,7 0 0 1 37,44 H27 A7,7 0 0 1 20,37 V27 A7,7 0 0 1 27,20 Z"
+                android:fillColor="@color/launcher_core"/>
+    </group>
+</vector>

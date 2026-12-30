@@ -154,6 +154,10 @@ val MaterialTheme.dockSpotShadowColor: Color
     @ReadOnlyComposable
     get() = OpiraBrandColors.VioletAccent.copy(alpha = SPOT_SHADOW_ALPHA)
 
+// Whether the app shows its dark theme. The user can choose one that differs from the phone's, so read this rather than
+// isSystemInDarkTheme().
+val LocalDarkTheme = staticCompositionLocalOf { false }
+
 // CompositionLocal to provide spacing tokens.
 val LocalSpacing = staticCompositionLocalOf { Dimens }
 

@@ -45,8 +45,8 @@ import compose.icons.feathericons.Lock
 import compose.icons.feathericons.Mail
 import opira.composeapp.generated.resources.Res
 import opira.composeapp.generated.resources.ic_google
-import opira.composeapp.generated.resources.opira_logo
 import org.jetbrains.compose.resources.painterResource
+import org.opira.mobile.components.OpiraMark
 import org.koin.compose.viewmodel.koinViewModel
 import org.opira.mobile.components.PasswordInputField
 import org.opira.mobile.components.ProfileInputField
@@ -62,7 +62,7 @@ import org.opira.mobile.theme.Dimens
 import org.opira.user.domain.core.LoginErrorSource
 import org.opira.user.domain.core.OAuthProviderType
 
-private const val LOGO_SIZE_DP = 44
+private const val LOGO_SIZE_DP = 64
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,11 +106,7 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top,
         ) {
-            Image(
-                painter = painterResource(Res.drawable.opira_logo),
-                contentDescription = "Opira logo",
-                modifier = Modifier.size(LOGO_SIZE_DP.dp),
-            )
+            OpiraMark(modifier = Modifier.size(LOGO_SIZE_DP.dp))
             Spacer(modifier = Modifier.height(Dimens.xs))
             Text(
                 text = "Welcome back to Opira",

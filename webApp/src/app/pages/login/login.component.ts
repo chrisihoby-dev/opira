@@ -4,6 +4,7 @@ import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {email, form, FormField, FormRoot, required} from '@angular/forms/signals';
 import {isAuthApiError} from '@supabase/supabase-js';
 import {lastValueFrom} from 'rxjs';
+import {OpiraMarkComponent} from '../../components/opira-mark/opira-mark.component';
 import {SupabaseService} from '../../services/supabase.service';
 import {AuthenticationService} from '../../services/authentication.service';
 import {sanitizeOAuthError} from '../../utils/security.utils';
@@ -12,7 +13,7 @@ import {environment} from '../../../environments/environment';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormField, FormRoot, RouterLink],
+  imports: [CommonModule, FormField, FormRoot, RouterLink, OpiraMarkComponent],
   templateUrl: './login.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login.component.css',

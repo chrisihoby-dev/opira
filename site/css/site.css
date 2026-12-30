@@ -282,8 +282,8 @@ body {
   font-family: var(--retro);
 }
 .brand img {
-  width: 1.9rem;
-  height: 1.9rem;
+  width: 2rem;
+  height: 2rem;
 }
 .brand em {
   font-style: normal;

@@ -6,7 +6,7 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowSplashScreenBackground">@color/splash_bg</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launcher_opira</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_opira</item>
     </style>
 
     <style name="Theme.Opira.Splash" parent="@style/Theme.Opira" />

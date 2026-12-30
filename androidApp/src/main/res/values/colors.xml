@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Splash background tuned to align with the app's light theme (seed: #7BDAFF) -->
-    <color name="splash_bg">#F2F8FF</color>
+    <!-- The splash screen, in the light theme -->
+    <color name="splash_bg">#F2F8F9</color>
+    <color name="logo_ring">#0D8278</color>
+    <color name="logo_core">#1558C0</color>
+
+    <!-- The launcher icon is the same in both themes, so values-night does not change these -->
+    <color name="launcher_background">#07131C</color>
+    <color name="launcher_ring">#2FD3B0</color>
+    <color name="launcher_core">#5A9DFF</color>
 </resources>

@@ -13,6 +13,7 @@ import {CommonModule} from '@angular/common';
 import {NavigationEnd, Router, RouterLink, RouterOutlet} from '@angular/router';
 import {takeUntilDestroyed, toObservable, toSignal} from '@angular/core/rxjs-interop';
 import {filter, map, startWith} from 'rxjs/operators';
+import {OpiraMarkComponent} from './components/opira-mark/opira-mark.component';
 import {SupabaseService} from './services/supabase.service';
 import {AuthenticationService} from './services/authentication.service';
 import {UsersService} from './services/users.service';
@@ -20,7 +21,7 @@ import {toSafeExternalUrl} from './utils/security.utils';
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, RouterOutlet, RouterLink],
+  imports: [CommonModule, RouterOutlet, RouterLink, OpiraMarkComponent],
   standalone: true,
   template: `
     <div class="app-shell">
@@ -28,7 +29,7 @@ import {toSafeExternalUrl} from './utils/security.utils';
         <header class="topbar">
           <div class="brand">
             <a class="logo" routerLink="/home" aria-label="Opira Library home">
-              <img src="assets/icons/opira-logo.png" alt="Opira Logo" />
+              <app-opira-mark />
             </a>
             <a class="title" routerLink="/home">Opira Library</a>
           </div>

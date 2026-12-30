@@ -29,6 +29,7 @@ fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable ()
     ) {
         CompositionLocalProvider(
             LocalSpacing provides Dimens,
+            LocalDarkTheme provides darkTheme,
         ) {
             MaterialTheme(
                 shapes = AppShapes,

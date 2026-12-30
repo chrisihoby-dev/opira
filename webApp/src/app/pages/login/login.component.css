@@ -26,13 +26,11 @@
   align-items: stretch;
 }
 
-.avatar {
-  width: 60px;
-  height: 60px;
-  border-radius: 18px;
+.mark {
+  display: flex;
+  width: 64px;
+  height: 64px;
   margin: 0 auto 14px;
-  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #06b6d4 100%);
-  box-shadow: 0 8px 22px rgba(79, 70, 229, 0.3);
 }
 
 .title {
