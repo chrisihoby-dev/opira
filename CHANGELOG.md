@@ -1,5 +1,49 @@
 # Changelog
 
+## [2.3.0](https://github.com/chrisihoby-dev/opira/compare/v2.2.0...v2.3.0) (2026-12-30)
+
+
+### Features
+
+* **mobile:** a home screen that starts with the search and real books ([4068ff3](https://github.com/chrisihoby-dev/opira/commit/4068ff302ad9904ca48d2ebfc79becdd1d72bbda))
+* **ui:** dark theme for the web app, and phone bars that follow the app's theme ([cbc2b05](https://github.com/chrisihoby-dev/opira/commit/cbc2b05e5f4829c58e80976ba92ebfdbe81b52de))
+* **ui:** keyboard, touch and screen reader access on both apps ([b9adc95](https://github.com/chrisihoby-dev/opira/commit/b9adc95a5a4da7f4f606d2e3d7c29d4ec126fad2))
+* **ui:** one colour table for the web app and the mobile app ([53a139e](https://github.com/chrisihoby-dev/opira/commit/53a139e2a3dd3815815917e290c8d31bdc036bad))
+* **ui:** one logo for the site, the web app and the mobile app ([6abe1cf](https://github.com/chrisihoby-dev/opira/commit/6abe1cfacd4ebe7621df7b5194657e128c6ff4aa))
+* **ui:** replace the logo with the folded page ([082ca9b](https://github.com/chrisihoby-dev/opira/commit/082ca9b45d332a1bc3c5367ffa781068f72aa064))
+* **ui:** the same book card on the web app and the mobile app ([2bc8352](https://github.com/chrisihoby-dev/opira/commit/2bc835278bcf6cca4d7e72ead93e6bb41e343da5))
+* **ui:** the same book page on the web app and the mobile app ([e93e911](https://github.com/chrisihoby-dev/opira/commit/e93e9112fa08e53aad7bac427bbd9262445d9295))
+* **ui:** the same sign-in and sign-up pages on both apps ([58a8077](https://github.com/chrisihoby-dev/opira/commit/58a8077187324fbb291c2a716558a833614bfb4c))
+* **web:** a home page that starts with the search and real books ([05dfacd](https://github.com/chrisihoby-dev/opira/commit/05dfacd8d2d4b075799d73594bcabfea8d3c1535))
+
+
+### Bug Fixes
+
+* **book-api:** return a user's roles when answering for one user ([d027a4b](https://github.com/chrisihoby-dev/opira/commit/d027a4bae882e3b6bc9d256b95b9b3d2113f8f6b))
+* **mobile:** recognise a book that is no longer in the catalog ([8d9909b](https://github.com/chrisihoby-dev/opira/commit/8d9909bb948ff576e58174ac7f1c42e83867a6c9))
+* **mobile:** remove the favourite button, which saved nothing ([5ebc6b2](https://github.com/chrisihoby-dev/opira/commit/5ebc6b24f5471e96480791720cbbbed45f0bca50))
+* **mobile:** say when the search gets no answer, and date the notifications ([a02c519](https://github.com/chrisihoby-dev/opira/commit/a02c5199d56e25d1ac14ccf0a998339b444df9fe))
+* **mobile:** show the profile picture ([f551d8e](https://github.com/chrisihoby-dev/opira/commit/f551d8ebfcd2c67e85a6ff25af5b647b135208d0))
+* **mobile:** skip no book after a failed page, and show the session's role ([2366c26](https://github.com/chrisihoby-dev/opira/commit/2366c26079e5f49333bd094a6eb3549f5a88bced))
+* **mobile:** the password field no longer loses characters typed fast ([81fad8d](https://github.com/chrisihoby-dev/opira/commit/81fad8d30131fc6696e13536ca8ecfad89fc5081))
+* **web:** keep the phone header on one line ([e6952f5](https://github.com/chrisihoby-dev/opira/commit/e6952f55cf66daab462008712b3406c868dbfd85))
+* **web:** lay out the admin pages, on phones too ([35be3e9](https://github.com/chrisihoby-dev/opira/commit/35be3e9e8830e37458c3b2a88d689ba121b39d54))
+* **web:** load the book when its form is opened directly ([66378e3](https://github.com/chrisihoby-dev/opira/commit/66378e3ec2de2b5410a5cedf2532134dc561b388))
+* **web:** repair the Contact and How it works links, and the profile page ([94088e7](https://github.com/chrisihoby-dev/opira/commit/94088e7437de7d1e292c30295bcb77b952679fdd))
+* **web:** say when a list could not be loaded, and show one's own role ([2be9073](https://github.com/chrisihoby-dev/opira/commit/2be9073086f42b968de3f38111d2403e57daa757))
+* **web:** show the collection history in Safari too ([4526c65](https://github.com/chrisihoby-dev/opira/commit/4526c650d32865b5125072cb3c92bc61a8c4fe6d))
+
+
+### Continuous Integration
+
+* check that the site's code examples match the code ([b024887](https://github.com/chrisihoby-dev/opira/commit/b024887ab02c0f6bf4c7aa1129cadf5e7de28afe))
+
+
+### Documentation
+
+* **site:** show a real collection in Home's diagram, and the logo when shared ([2b64e2f](https://github.com/chrisihoby-dev/opira/commit/2b64e2f3aeac1e87d9809ed6f45ed259107d40a4))
+* **site:** show both apps and the triage list ([d3df13f](https://github.com/chrisihoby-dev/opira/commit/d3df13f05343ff69f77f73a723891ce6026d5127))
+
 ## [2.2.0](https://github.com/chrisihoby-dev/opira/compare/v2.1.11...v2.2.0) (2026-12-29)
 
 
