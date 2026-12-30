@@ -4,19 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -27,8 +22,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -36,7 +29,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import co.touchlab.kermit.Logger
@@ -47,9 +39,9 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.opira.mobile.components.banners.WelcomeBanner
 import org.opira.mobile.components.bar.AppTopBar
 import org.opira.mobile.components.bar.BottomMenuBar
-import org.opira.mobile.components.cards.AppCard
 import org.opira.mobile.components.cards.BookTile
 import org.opira.mobile.components.cards.BookTilePlaceholder
+import org.opira.mobile.components.states.PageMessage
 import org.opira.mobile.models.Account
 import org.opira.mobile.models.AppRoute
 import org.opira.mobile.models.Login
@@ -158,7 +150,7 @@ private fun LazyGridScope.catalog(catalog: HomeCatalog, onIntent: (HomeIntent) -
             BookTile(book = book, onClick = { onIntent(HomeIntent.OpenBook(book)) })
         }
         HomeCatalog.Empty -> wide("empty") {
-            CatalogMessage(
+            PageMessage(
                 icon = FeatherIcons.BookOpen,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = "No books yet",
@@ -166,7 +158,7 @@ private fun LazyGridScope.catalog(catalog: HomeCatalog, onIntent: (HomeIntent) -
             )
         }
         HomeCatalog.Unreachable -> wide("unreachable") {
-            CatalogMessage(
+            PageMessage(
                 icon = FeatherIcons.AlertTriangle,
                 tint = MaterialTheme.warningColor,
                 title = "The catalog cannot be reached",
@@ -198,37 +190,6 @@ private fun CatalogTitle(catalog: HomeCatalog, onSeeAll: () -> Unit) {
         if (catalog is HomeCatalog.Ready && catalog.hasMore) {
             TextButton(onClick = onSeeAll) {
                 Text("See all ${catalog.totalCount}", fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CatalogMessage(
-    icon: ImageVector,
-    tint: Color,
-    title: String,
-    text: String,
-    onRetry: (() -> Unit)? = null,
-) {
-    AppCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.md),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(Dimens.xl))
-            Spacer(Modifier.height(Dimens.sm))
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(Dimens.xxs))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            if (onRetry != null) {
-                Spacer(Modifier.height(Dimens.sm))
-                Button(onClick = onRetry) { Text("Try again", fontWeight = FontWeight.Bold) }
             }
         }
     }

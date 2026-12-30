@@ -38,3 +38,35 @@ export function factsLine({publishedDate, pageCount, language}: BookFacts): stri
     .filter((fact) => fact !== null)
     .join(' · ');
 }
+
+/** What separates a subject from its subdivision, as in the server's BookFacets.kt: `Dinosaurs -- Juvenile literature`. */
+const SUBJECT_SUBDIVISION = ' -- ';
+
+/** The value the search filters on for a subject written on a book: its heading, trimmed and in lower case. */
+export function subjectKey(subject: string): string {
+  return subject.split(SUBJECT_SUBDIVISION)[0].trim().toLowerCase();
+}
+
+const ISBN_LABEL = /^isbn(-1[03])?:?/i;
+const ISBN_10 = /^\d{9}[\dX]$/;
+const ISBN_13 = /^97[89]\d{10}$/;
+
+function digit(char: string): number {
+  return char === 'X' ? 10 : Number(char);
+}
+
+/**
+ * The ISBN to show, without hyphens or spaces, or `null` when the source's number is not one: Project Gutenberg's own
+ * numbers (`1342`) are kept in the same field. The same test as the server's Isbn.kt, check digit included.
+ */
+export function validIsbn(raw: string | null | undefined): string | null {
+  const isbn = (raw ?? '').trim().replace(ISBN_LABEL, '').replace(/[-\s]/g, '').toUpperCase();
+  const digits = [...isbn].map(digit);
+  if (ISBN_10.test(isbn)) {
+    return digits.reduce((sum, value, index) => sum + (10 - index) * value, 0) % 11 === 0 ? isbn : null;
+  }
+  if (ISBN_13.test(isbn)) {
+    return digits.reduce((sum, value, index) => sum + (index % 2 === 0 ? 1 : 3) * value, 0) % 10 === 0 ? isbn : null;
+  }
+  return null;
+}

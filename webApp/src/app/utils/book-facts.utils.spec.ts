@@ -1,4 +1,4 @@
-import {BookFacts, factsLine} from './book-facts.utils';
+import {BookFacts, factsLine, subjectKey, validIsbn} from './book-facts.utils';
 
 // The mobile app's BookFactsTest.kt holds the same cases.
 describe('the facts line of a book card', () => {
@@ -26,5 +26,28 @@ describe('the facts line of a book card', () => {
 
   it('writes one page in the singular', () => {
     expect(factsLine({...book, pageCount: 1})).toBe('1865 · 1 page · English');
+  });
+});
+
+// The mobile app's BookFactsTest.kt holds the same cases.
+describe('the ISBN shown on a book page', () => {
+  it('is written without hyphens, spaces or label', () => {
+    expect(validIsbn('9780306406157')).toBe('9780306406157');
+    expect(validIsbn('978-3-16-148410-0')).toBe('9783161484100');
+    expect(validIsbn('ISBN 0 306 40615 2')).toBe('0306406152');
+    expect(validIsbn('316148410x')).toBe('316148410X');
+  });
+
+  it('is absent when the number is not an ISBN', () => {
+    for (const number of ['1342', '9780306406158', '0306406153', '9770306406157', '  ', null, undefined]) {
+      expect(validIsbn(number)).toBeNull();
+    }
+  });
+});
+
+describe('the value the search filters on for a subject', () => {
+  it('is its heading in lower case, without the subdivision', () => {
+    expect(subjectKey(' Science Fiction ')).toBe('science fiction');
+    expect(subjectKey('Dinosaurs -- Juvenile literature')).toBe('dinosaurs');
   });
 });

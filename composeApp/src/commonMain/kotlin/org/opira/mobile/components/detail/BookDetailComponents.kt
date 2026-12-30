@@ -9,25 +9,28 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.Button
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import org.opira.mobile.components.cards.BookCover
+import org.opira.mobile.components.cards.FreeDownload
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,28 +38,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import compose.icons.FeatherIcons
-import compose.icons.feathericons.BookOpen
-import compose.icons.feathericons.Calendar
 import compose.icons.feathericons.Cpu
-import compose.icons.feathericons.Download
-import compose.icons.feathericons.FileText
-import compose.icons.feathericons.Globe
-import compose.icons.feathericons.Tag
-import org.opira.mobile.components.cards.LocalStackUrl
-import org.opira.mobile.presentation.coverAddresses
 import org.opira.mobile.theme.BookSpineShape
 import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.glassBorderColor
 import org.opira.mobile.theme.glassSurfaceColor
-import org.opira.mobile.theme.successColor
-import org.opira.mobile.theme.successContainerColor
 
 private const val AI_NOTE_BORDER_ALPHA = 0.25f
 private const val AI_NOTE_ICON_DP = 14
@@ -70,29 +60,11 @@ private const val MAX_DESCRIPTION_COLLAPSED_LINES = 4
 private const val MAX_DESCRIPTION_PREVIEW_LENGTH = 180
 private const val GLOW_ALPHA_PRIMARY = 0.24f
 private const val GLOW_ALPHA_SECONDARY = 0.14f
-private const val PLACEHOLDER_ALPHA = 0.5f
-private const val DOWNLOAD_BORDER_ALPHA = 0.45f
 
+/** The book's whole cover, with its spine, over a soft light in the app's blue and teal. */
 @Composable
-fun BookCoverPoster(
-    title: String,
-    rawCoverUrl: String?,
-    modifier: Modifier = Modifier,
-    originalCover: String? = null,
-) {
-    // The copy on the stack's storage first, then the source's own link when the copy cannot be loaded.
-    val addresses = coverAddresses(rawCoverUrl, originalCover, LocalStackUrl.current)
-    var attempt by remember(addresses) { mutableIntStateOf(0) }
-    val coverUrl = addresses.getOrNull(attempt)
-    val hasCover = coverUrl != null
-    var isLoading by remember(coverUrl) { mutableStateOf(hasCover) }
-    var isError by remember(coverUrl) { mutableStateOf(!hasCover) }
-
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center,
-    ) {
-        // Ambient radial blue and teal glow backdrop behind the book cover
+fun BookCoverPoster(cover: String?, originalCover: String?, modifier: Modifier = Modifier) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
                 .size(GLOW_SIZE_DP.dp)
@@ -107,9 +79,10 @@ fun BookCoverPoster(
                     )
                 )
         )
-
-        // Uncropped 3D physical book frame with spine curvature
-        Box(
+        BookCover(
+            cover = cover,
+            originalCover = originalCover,
+            description = null,
             modifier = Modifier
                 .size(COVER_WIDTH_DP.dp, COVER_HEIGHT_DP.dp)
                 .shadow(
@@ -123,95 +96,28 @@ fun BookCoverPoster(
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .border(COVER_BORDER_DP.dp, MaterialTheme.glassBorderColor, BookSpineShape)
                 .padding(COVER_INNER_PADDING_DP.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (!isError) {
-                AsyncImage(
-                    model = coverUrl,
-                    contentDescription = "$title cover",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit,
-                    onLoading = {
-                        isLoading = true
-                        isError = false
-                    },
-                    onSuccess = {
-                        isLoading = false
-                        isError = false
-                    },
-                    onError = {
-                        if (attempt < addresses.lastIndex) {
-                            attempt++
-                        } else {
-                            isLoading = false
-                            isError = true
-                        }
-                    },
-                )
-            }
-
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(Dimens.iconSizeLarge),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-
-            if (isError) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = PLACEHOLDER_ALPHA)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = FeatherIcons.BookOpen,
-                        contentDescription = "No cover",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(Dimens.iconSizeLarge),
-                    )
-                }
-            }
-        }
+        )
     }
 }
 
+/** The subjects of a book; each opens the search on the books that share it. */
 @Composable
-fun BookStatsRow(
-    pageCount: Int?,
-    publishedDate: String?,
-    category: String?,
-    language: String? = null,
-    modifier: Modifier = Modifier,
-) {
+fun BookSubjects(subjects: List<String>, onSubject: (String) -> Unit, modifier: Modifier = Modifier) {
+    if (subjects.isEmpty()) return
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Dimens.xs, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(Dimens.xs),
     ) {
-        pageCount?.let { count ->
-            StatPill(
-                icon = FeatherIcons.FileText,
-                label = "$count pages",
-            )
-        }
-        publishedDate?.let { date ->
-            val year = extractYearFromDate(date)
-            StatPill(
-                icon = FeatherIcons.Calendar,
-                label = year,
-            )
-        }
-        language?.takeIf { it.isNotBlank() }?.let { lang ->
-            StatPill(
-                icon = FeatherIcons.Globe,
-                label = lang.uppercase(),
-            )
-        }
-        category?.let { cat ->
-            StatPill(
-                icon = FeatherIcons.Tag,
-                label = cat,
+        subjects.forEach { subject ->
+            SuggestionChip(
+                onClick = { onSubject(subject) },
+                label = { Text(subject, fontWeight = FontWeight.SemiBold) },
+                shape = CircleShape,
+                colors = SuggestionChipDefaults.suggestionChipColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+                border = null,
             )
         }
     }
@@ -227,10 +133,11 @@ fun BookDescriptionSection(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = "Overview",
+            text = "Synopsis",
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
         )
         Spacer(modifier = Modifier.height(Dimens.xs))
         Text(
@@ -246,8 +153,8 @@ fun BookDescriptionSection(
         }
         if (description.length > MAX_DESCRIPTION_PREVIEW_LENGTH) {
             Spacer(modifier = Modifier.height(Dimens.xxs))
-            OutlinedButton(onClick = onToggleExpanded) {
-                Text(if (isExpanded) "Show Less" else "Read More")
+            TextButton(onClick = onToggleExpanded) {
+                Text(if (isExpanded) "Show less" else "Read more", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -282,141 +189,39 @@ private fun DescriptionNote(text: String) {
     }
 }
 
-@Composable
-fun BookCategoriesSection(
-    categories: List<String>,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = "Categories",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(modifier = Modifier.height(Dimens.xs))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Dimens.xs),
-            verticalArrangement = Arrangement.spacedBy(Dimens.xs),
-        ) {
-            categories.forEach { category ->
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    border = BorderStroke(COVER_BORDER_DP.dp, MaterialTheme.glassBorderColor),
-                ) {
-                    Text(
-                        text = category,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(horizontal = Dimens.sm, vertical = Dimens.xs),
-                    )
-                }
-            }
-        }
-    }
-}
-
+/** The formats a book can be downloaded in, always in view at the bottom of its page. */
 @Composable
 fun BookDownloadsBottomBar(
     downloadLinks: Map<String, String>,
-    onDownloadClick: (downloadUrl: String, formatName: String) -> Unit,
     modifier: Modifier = Modifier,
+    onDownloadClick: (downloadUrl: String, formatName: String) -> Unit,
 ) {
-    val success = MaterialTheme.successColor
     Surface(
         modifier = modifier,
         shadowElevation = Dimens.xs,
         color = MaterialTheme.glassSurfaceColor,
         border = BorderStroke(COVER_BORDER_DP.dp, MaterialTheme.glassBorderColor),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Dimens.md),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Dimens.xs),
-            ) {
-                Icon(
-                    imageVector = FeatherIcons.Download,
-                    contentDescription = null,
-                    tint = success,
-                    modifier = Modifier.size(Dimens.iconSizeSmall),
-                )
-                Text(
-                    text = "Available Formats",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            Spacer(modifier = Modifier.height(Dimens.sm))
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.md, vertical = Dimens.sm)) {
+            FreeDownload()
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.xs),
-                verticalArrangement = Arrangement.spacedBy(Dimens.xs),
             ) {
                 downloadLinks.forEach { (formatName, downloadUrl) ->
-                    OutlinedButton(
+                    Button(
                         onClick = { onDownloadClick(downloadUrl, formatName) },
-                        border = BorderStroke(COVER_BORDER_DP.dp, success.copy(alpha = DOWNLOAD_BORDER_ALPHA)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = MaterialTheme.successContainerColor,
-                            contentColor = success,
+                        modifier = Modifier.semantics { contentDescription = "Download as $formatName" },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         ),
+                        contentPadding = PaddingValues(horizontal = Dimens.md, vertical = Dimens.xs),
                     ) {
-                        Icon(
-                            imageVector = FeatherIcons.Download,
-                            contentDescription = null,
-                            modifier = Modifier.size(Dimens.iconSizeSmall),
-                        )
-                        Spacer(modifier = Modifier.width(Dimens.xs))
-                        Text(
-                            text = formatName,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Text(text = formatName, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun StatPill(
-    icon: ImageVector,
-    label: String,
-) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(COVER_BORDER_DP.dp, MaterialTheme.glassBorderColor),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = Dimens.sm, vertical = Dimens.xs),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.xxs),
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(Dimens.iconSizeSmall),
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-private fun extractYearFromDate(input: String): String {
-    val regex = Regex("""\b(1[0-9]{3}|2[0-9]{3})\b""")
-    return regex.find(input)?.value ?: input
 }

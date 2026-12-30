@@ -2,6 +2,7 @@ package org.opira.mobile.presentation
 
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
+import org.opira.book.domain.model.book.model.BookItem
 import org.opira.book.domain.model.book.model.BookSummaryItem
 
 private val book = BookSummaryItem(
@@ -11,6 +12,23 @@ private val book = BookSummaryItem(
     cover = null,
     categories = emptyList(),
     isbn = null,
+    authors = listOf("An Author"),
+    publishedDate = "1865-11-26",
+    pageCount = 96,
+    language = "en",
+)
+
+private fun bookWithIsbn(isbn: String?) = BookItem(
+    id = "1",
+    source = "API",
+    title = "A Title",
+    price = null,
+    cover = null,
+    categories = emptyList(),
+    description = null,
+    isbn = isbn,
+    createdAt = null,
+    updatedAt = null,
     authors = listOf("An Author"),
     publishedDate = "1865-11-26",
     pageCount = 96,
@@ -52,6 +70,32 @@ class BookFactsTest : BehaviorSpec({
         When("it has a single page") {
             Then("the word is singular") {
                 book.copy(pageCount = 1).factsLine() shouldBe "1865 · 1 page · English"
+            }
+        }
+    }
+
+    Given("a book on its own page") {
+        Then("its line is the one of the list") {
+            bookWithIsbn(null).factsLine() shouldBe book.factsLine()
+        }
+
+        When("the source gave an ISBN") {
+            Then("it is shown without its hyphens, spaces or label") {
+                bookWithIsbn("9780306406157").shownIsbn() shouldBe "9780306406157"
+                bookWithIsbn("978-3-16-148410-0").shownIsbn() shouldBe "9783161484100"
+                bookWithIsbn("ISBN 0 306 40615 2").shownIsbn() shouldBe "0306406152"
+                bookWithIsbn("316148410x").shownIsbn() shouldBe "316148410X"
+            }
+        }
+
+        When("the number is not an ISBN") {
+            Then("it is not shown as one") {
+                bookWithIsbn("1342").shownIsbn() shouldBe null
+                bookWithIsbn("9780306406158").shownIsbn() shouldBe null
+                bookWithIsbn("0306406153").shownIsbn() shouldBe null
+                bookWithIsbn("9770306406157").shownIsbn() shouldBe null
+                bookWithIsbn("  ").shownIsbn() shouldBe null
+                bookWithIsbn(null).shownIsbn() shouldBe null
             }
         }
     }

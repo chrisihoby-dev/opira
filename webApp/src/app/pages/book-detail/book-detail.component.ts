@@ -4,16 +4,22 @@ import {
   computed,
   inject,
 } from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {ActivatedRoute, Router} from '@angular/router';
+import {HttpErrorResponse} from '@angular/common/http';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {rxResource, toSignal} from '@angular/core/rxjs-interop';
-import {of} from 'rxjs';
+import {of, throwError} from 'rxjs';
 import {catchError} from 'rxjs/operators';
 import {BookDto} from '../../services/dtos/book/book.dto';
 import {BookService} from '../../services/book.service';
 import {SupabaseService} from '../../services/supabase.service';
+import {factsLine, subjectKey, validIsbn} from '../../utils/book-facts.utils';
 import {nextCoverSource, toSafeCoverUrl, toSafeExternalUrl} from '../../utils/security.utils';
 import {DEFAULT_COVER} from '../../utils/default-cover';
+
+const NOT_FOUND = 404;
+
+/** What the page has to show. A server that does not answer is never shown as a missing book. */
+type BookPageState = 'loading' | 'missing' | 'error' | 'ready';
 
 export interface BookDownloadFormat {
   format: string;
@@ -24,7 +30,7 @@ export interface BookDownloadFormat {
 @Component({
   selector: 'app-book-detail',
   standalone: true,
-  imports: [CommonModule],
+  imports: [RouterLink],
   templateUrl: './book-detail.component.html',
   styleUrls: ['./book-detail.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,35 +57,42 @@ export class BookDetailComponent {
       : null;
   })();
 
-  // Declarative resource fetching full book details from GET /books/{id}
+  // Declarative resource fetching full book details from GET /books/{id}; null when the server has no such book
   readonly bookResource = rxResource<BookDto | null, string>({
     params: () => this.bookId(),
     stream: ({params: id}) => {
       if (!id) return of(null);
       return this.bookService.getBookById(id).pipe(
-        catchError((err) => {
+        catchError((err: unknown) => {
+          if (err instanceof HttpErrorResponse && err.status === NOT_FOUND) return of(null);
           console.error('[BookDetailComponent] Failed to load book details:', err);
-          return of(null);
+          return throwError(() => err);
         }),
       );
     },
   });
 
+  /** The server's answer: a book, null when it has none, undefined while there is no answer. */
+  private readonly answer = computed(() => (this.bookResource.hasValue() ? this.bookResource.value() : undefined));
+
   readonly book = computed(() => {
-    return this.bookResource.value() ?? this.initialBook;
+    const answer = this.answer();
+    return answer === undefined ? this.initialBook : answer;
   });
 
-  readonly loading = computed(
-    () => this.bookResource.isLoading() && !this.book(),
-  );
+  readonly state = computed<BookPageState>(() => {
+    if (this.book()) return 'ready';
+    if (this.bookResource.isLoading()) return 'loading';
+    return this.answer() === null ? 'missing' : 'error';
+  });
 
-  readonly notFound = computed(
-    () => !this.bookResource.isLoading() && !this.book(),
+  /** The page opened with what the search knew of the book, and the rest did not come. */
+  readonly restIsMissing = computed(
+    () => this.state() === 'ready' && this.answer() === undefined && !this.bookResource.isLoading(),
   );
 
   readonly bookTitle = computed(() => this.book()?.title || 'Untitled');
   readonly bookAuthors = computed(() => this.book()?.authors || []);
-  readonly bookCategories = computed(() => this.book()?.categories || []);
   readonly bookCover = computed(() => {
     const raw = this.book()?.cover;
     return toSafeCoverUrl(raw) || this.defaultCover;
@@ -91,13 +104,15 @@ export class BookDetailComponent {
   readonly descriptionAiWritten = computed(
     () => this.book()?.descriptionAiWritten === true && this.bookDescription() !== null,
   );
-  readonly bookIsbn = computed(() => this.book()?.isbn || null);
-  readonly bookLanguage = computed(() => this.book()?.language || null);
-  readonly bookPageCount = computed(() => this.book()?.pageCount || null);
-  readonly bookPublishedDate = computed(
-    () => this.book()?.publishedDate || null,
+  /** The year, the length and the language, as on the book cards. */
+  readonly facts = computed(() => factsLine(this.book() ?? {}));
+  readonly subjects = computed(() =>
+    (this.book()?.categories ?? []).map((label) => ({label, key: subjectKey(label)})),
   );
-  readonly bookPrice = computed(() => this.book()?.price ?? null);
+  readonly isbn = computed(() => validIsbn(this.book()?.isbn));
+
+  /** The number the source gave in place of an ISBN, for the admins only. */
+  readonly sourceNumber = computed(() => (this.isbn() ? null : this.book()?.isbn?.trim() || null));
 
   readonly previewLink = computed(() => {
     const b = this.book();
@@ -163,6 +178,10 @@ export class BookDetailComponent {
     if (target && next) {
       target.src = next;
     }
+  }
+
+  reload(): void {
+    this.bookResource.reload();
   }
 
   onBack(): void {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,6 +55,10 @@ private const val BACK_BUTTON_SIZE_DP = 38
 private const val BACK_ICON_SIZE_DP = 18
 private const val BACK_BORDER_WIDTH_DP = 1
 private const val BACK_BUTTON_PAD_DP = 4
+private const val BAR_BUTTON_TOUCH_DP = 48
+
+/** With the bar's own 4 dp and the 5 dp around the circle, the circle starts at the page's margin of 16 dp. */
+private const val BAR_BUTTON_PAD_DP = 7
 private const val ACTION_BUTTON_SIZE_DP = 38
 private const val ACTION_ICON_SIZE_DP = 18
 private const val ACTION_BORDER_WIDTH_DP = 1
@@ -282,7 +288,7 @@ fun AppTopBar(
                         )
                         Spacer(Modifier.width(LOGIN_GAP_DP.dp))
                         Text(
-                            text = "Sign In",
+                            text = "Sign in",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -300,8 +306,8 @@ fun AppTopBar(
 }
 
 /**
- * Polished glassmorphic Top App Bar for detail and sub-screens.
- * Features a frosted glass circular back button, title, and customizable trailing actions slot.
+ * The top bar of a page opened from another one: a round back button, the title, and the page's own [actions]. The first
+ * and the last button stand on the page's margins.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -309,7 +315,7 @@ fun OpiraDetailTopBar(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     val borderColor = MaterialTheme.glassBorderColor
 
@@ -334,24 +340,17 @@ fun OpiraDetailTopBar(
             )
         },
         navigationIcon = {
-            IconButton(
+            GlassIconButton(
+                icon = FeatherIcons.ArrowLeft,
+                contentDescription = "Back",
                 onClick = onBack,
-                modifier = Modifier
-                    .padding(start = BACK_BUTTON_PAD_DP.dp)
-                    .size(BACK_BUTTON_SIZE_DP.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.glassSurfaceColor)
-                    .border(BACK_BORDER_WIDTH_DP.dp, borderColor, CircleShape),
-            ) {
-                Icon(
-                    imageVector = FeatherIcons.ArrowLeft,
-                    contentDescription = "Back",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(BACK_ICON_SIZE_DP.dp),
-                )
-            }
+                modifier = Modifier.padding(horizontal = BAR_BUTTON_PAD_DP.dp).testTag("back_button"),
+            )
         },
-        actions = actions,
+        actions = {
+            actions()
+            Spacer(Modifier.width(BAR_BUTTON_PAD_DP.dp))
+        },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.glassSurfaceColor,
             titleContentColor = MaterialTheme.colorScheme.onSurface,
@@ -361,54 +360,31 @@ fun OpiraDetailTopBar(
     )
 }
 
-/**
- * Reusable frosted glass circular icon button for top bar actions.
- */
-@Composable
-fun GlassIconButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    val borderColor = MaterialTheme.glassBorderColor
-    IconButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .size(ACTION_BUTTON_SIZE_DP.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.glassSurfaceColor)
-            .border(ACTION_BORDER_WIDTH_DP.dp, borderColor, CircleShape),
-    ) {
-        content()
-    }
-}
-
-/**
- * Reusable frosted glass circular icon button accepting an [ImageVector].
- */
+/** A round button of a top bar: a circle to look at, in a larger square to touch. */
 @Composable
 fun GlassIconButton(
     icon: ImageVector,
     contentDescription: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
     enabled: Boolean = true,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
 ) {
-    GlassIconButton(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
-        )
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(BAR_BUTTON_TOUCH_DP.dp)) {
+        Box(
+            modifier = Modifier
+                .size(ACTION_BUTTON_SIZE_DP.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.glassSurfaceColor)
+                .border(ACTION_BORDER_WIDTH_DP.dp, MaterialTheme.glassBorderColor, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
+            )
+        }
     }
 }
-
-
