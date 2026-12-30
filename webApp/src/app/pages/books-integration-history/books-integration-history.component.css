@@ -15,10 +15,11 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 
 .title {
-  margin: 0;
+  margin: 0 0 0.25rem;
   font-size: 1.85rem;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -34,8 +35,9 @@
 /* Executive KPI Metrics Strip */
 .kpi-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .kpi-card {
@@ -126,8 +128,14 @@
   gap: 0.25rem;
 }
 
+.kpi-subtext i,
+.stream-pill i {
+  font-size: 0.75rem;
+}
+
 /* Filter & Search Toolbar Card */
 :host ::ng-deep .filter-card.p-card {
+  margin-bottom: 1.25rem;
   background: var(--glass-bg-strong);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -197,7 +205,7 @@
   display: flex;
   align-items: center;
   flex: 1;
-  min-width: 260px;
+  min-width: min(260px, 100%);
   max-width: 500px;
 }
 
@@ -304,7 +312,50 @@
   100% { transform: scale(0.9); opacity: 0.7; }
 }
 
+/* What stands in place of the list: loading, no session, no match */
+:host ::ng-deep .state-card.p-card {
+  margin-bottom: 1.25rem;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  box-shadow: var(--glass-shadow);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem 0.5rem;
+  text-align: center;
+}
+
+.state-icon {
+  font-size: 2.25rem;
+  color: var(--primary);
+}
+
+.state-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.state-text {
+  max-width: 34rem;
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 /* Session Card */
+.sessions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 :host ::ng-deep .session-card.p-card {
   background: var(--glass-bg);
   backdrop-filter: var(--glass-blur);
@@ -323,6 +374,7 @@
 .session-item {
   display: flex;
   flex-direction: column;
+  gap: 0.9rem;
 }
 
 .session-header {
@@ -480,12 +532,25 @@
   align-items: center;
 }
 
+.stat-value i {
+  margin-left: 0.35rem;
+  font-size: 0.8rem;
+}
+
 .stat-label {
   font-size: 0.75rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin-top: 0.125rem;
+}
+
+.run-origin {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
 /* Diagnostic Alerts */
@@ -553,7 +618,26 @@
 }
 
 /* Resume Dialog */
+.dialog-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
 .dialog-desc {
+  margin: 0;
   font-size: 0.875rem;
   color: var(--muted);
 }
@@ -596,6 +680,10 @@
   gap: 0.5rem;
 }
 
+.text-primary {
+  color: var(--primary);
+}
+
 .text-success {
   color: var(--success);
 }
@@ -612,15 +700,46 @@
   color: var(--muted);
 }
 
-.empty-title {
-  font-size: 1rem;
-  font-weight: 600;
-}
-
 @media (max-width: 768px) {
+  .page {
+    width: auto;
+  }
+
   .clear-search-btn {
     right: 0;
     justify-content: center;
     width: 44px;
+  }
+}
+
+/* Two figures per row, so that the list is not four cards further down */
+@media (max-width: 1000px) {
+  .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .kpi-strip {
+    gap: 0.75rem;
+  }
+
+  .kpi-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.9rem;
+  }
+
+  .kpi-icon-wrapper {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+
+  .source-filter,
+  .source-select {
+    flex: 1;
   }
 }

@@ -190,6 +190,15 @@ textarea {
   :where(button, a.p-button, .p-togglebutton, select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])) {
     min-height: 44px;
   }
+
+  :where(.p-button-icon-only) {
+    min-width: 44px;
+  }
+}
+
+/* A link drawn as a button is not underlined */
+a.p-button {
+  text-decoration: none;
 }
 
 /* For someone who asked the computer for less motion, things change at once instead of moving */

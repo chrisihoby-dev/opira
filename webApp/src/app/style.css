@@ -316,6 +316,10 @@ i.icon {
 }
 
 .user-area .name {
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
   font-size: 0.88rem;
   color: var(--text);
@@ -427,6 +431,28 @@ i.icon {
   color: var(--primary-hover);
 }
 
+/* An admin's menu has two more entries, which do not fit here: it goes behind the menu button, as on a phone */
+@media (max-width: 1150px) {
+  .admin .menu {
+    display: none;
+  }
+
+  .admin .mobile-menu-toggle {
+    display: inline-flex;
+  }
+
+  .admin .mobile-drawer {
+    display: flex;
+  }
+}
+
+/* The picture and its tooltip say who is signed in */
+@media (max-width: 900px) {
+  .user-area .name {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) {
   .topbar {
     padding: 10px 16px;
@@ -491,10 +517,6 @@ i.icon {
 
   .footer-links .link {
     padding: 14px 8px;
-  }
-
-  .user-area .name {
-    display: none;
   }
 
   .footer-inner {

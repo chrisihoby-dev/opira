@@ -1,5 +1,7 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {By} from '@angular/platform-browser';
 import {provideRouter} from '@angular/router';
+import {ButtonDirective} from 'primeng/button';
 import {of, Subject, throwError} from 'rxjs';
 import {HttpErrorResponse, HttpStatusCode} from '@angular/common/http';
 import {BooksIntegrationHistoryComponent} from './books-integration-history.component';
@@ -182,6 +184,50 @@ describe('BooksIntegrationHistoryComponent', () => {
     component.sessions.set([{...sampleIntegrationState, build: null}]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-testid="run-origin"]')).toBeNull();
+  });
+
+  // PrimeNG loads the look of its buttons with the first of them: a class alone leaves a bare link on a page without one.
+  it('draws the link to a new integration as a button, also when no session is there', () => {
+    const buttonLinks = () => fixture.debugElement
+      .queryAll(By.directive(ButtonDirective))
+      .map(({nativeElement}) => `${nativeElement.getAttribute('href')} ${nativeElement.textContent.trim()}`);
+    expect(buttonLinks()).toEqual(['/books-integration New Integration']);
+
+    component.sessions.set([]);
+    fixture.detectChanges();
+
+    expect(buttonLinks()).toEqual(['/books-integration New Integration', '/books-integration Launch New Integration']);
+  });
+
+  it('names the buttons that only show an icon, each with its session', () => {
+    const names = () => Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.action-buttons button'))
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent?.trim());
+    expect(names()).toEqual(['Pause', 'Cancel Session sess-run']);
+
+    component.sessions.set([{...sampleIntegrationState, status: 'PAUSED', loading: false}]);
+    fixture.detectChanges();
+    expect(names()).toEqual(['Resume', 'Cancel Session sess-run']);
+
+    component.sessions.set([{...sampleIntegrationState, status: 'COMPLETED', loading: false}]);
+    fixture.detectChanges();
+    expect(names()).toEqual(['Delete Log of Session sess-run']);
+  });
+
+  it('names the close button of the resume dialog', async () => {
+    component.openResumeDialog({...sampleIntegrationState, status: 'PAUSED'});
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(document.querySelector('.p-dialog-close-button')?.getAttribute('aria-label')).toBe('Close');
+  });
+
+  it('says which status is chosen, not only by its colour', () => {
+    component.setStatusFilter('PAUSED');
+    fixture.detectChanges();
+
+    const pressed = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.status-tab-btn[aria-pressed="true"]'));
+    expect(pressed.map((button) => button.textContent?.trim())).toEqual(['Paused']);
   });
 
   it('should reload with status filter when setStatusFilter is called', () => {

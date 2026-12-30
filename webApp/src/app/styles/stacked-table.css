@@ -1,0 +1,76 @@
+/*
+ * A table that turns into a list of cards on a phone or a tablet, so that no column needs a sideways scroll.
+ * Add this file to the component's `styleUrls`, after its own styles. In the template:
+ * - `stacked-table` on the table, and `data-label` (the column's name) on each cell;
+ * - `row-title` on the cell that names the row, `row-action` on the one with its button: they share the first line;
+ * - the table roles, written out: a browser drops its own when `display` changes, and a screen reader loses the table.
+ */
+@media (max-width: 900px) {
+  .stacked-table,
+  .stacked-table tbody {
+    display: block;
+  }
+
+  /* Out of sight, still read aloud with each cell */
+  .stacked-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .stacked-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stacked-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .stacked-table td {
+    position: relative;
+    display: block;
+    grid-column: 1 / -1;
+    max-width: none;
+    padding: 0 0 0 6.5rem;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* The empty text after the slash keeps a screen reader from reading the column's name twice */
+  .stacked-table td::before {
+    content: attr(data-label);
+    content: attr(data-label) / '';
+    position: absolute;
+    left: 0;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .stacked-table td.row-title,
+  .stacked-table td.row-action {
+    grid-row: 1;
+    padding: 0;
+  }
+
+  .stacked-table td.row-title {
+    grid-column: 1;
+  }
+
+  .stacked-table td.row-action {
+    grid-column: 2;
+  }
+
+  .stacked-table td.row-title::before,
+  .stacked-table td.row-action::before {
+    content: none;
+  }
+}

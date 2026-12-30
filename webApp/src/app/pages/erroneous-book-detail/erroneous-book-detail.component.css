@@ -50,13 +50,13 @@
 
 .layout {
   display: grid;
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: 280px minmax(0, 1fr);
   gap: 1rem;
 }
 
 @media (max-width: 900px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -171,6 +171,7 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.75rem;
 }
@@ -183,6 +184,7 @@
 .actions.spaced .left,
 .actions.spaced .right {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -210,8 +212,8 @@
 
 .meta-card .meta-grid {
   display: grid;
-  /* Desktop: 6 equal-width columns */
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  /* Six facts: three a row, so that an ISBN stays on one line */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem 1.25rem;
 }
 
@@ -236,13 +238,6 @@
 
 .meta-card .meta-value.categories {
   color: var(--text-secondary); /* slate-700 */
-}
-
-/* Responsive: auto-fit equal cards that wrap on smaller screens */
-@media (max-width: 1100px) {
-  .meta-card .meta-grid {
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  }
 }
 
 /* Custom color for the Retry Scrap button: darker blue */
@@ -274,8 +269,28 @@
 }
 
 @media (max-width: 768px) {
+  .page {
+    width: auto;
+  }
+
   .link-btn {
     justify-content: center;
     min-width: 44px;
+  }
+}
+
+/* The facts and what is wrong come before the end of the first screen */
+@media (max-width: 560px) {
+  .cover-image {
+    max-width: 150px;
+  }
+
+  .book-heading {
+    font-size: 1.35rem;
+    line-height: 1.3;
+  }
+
+  .meta-card .meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

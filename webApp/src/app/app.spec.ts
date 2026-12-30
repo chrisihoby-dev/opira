@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {ChangeDetectorRef, Component, signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {provideRouter, Router} from '@angular/router';
 import {provideHttpClient} from '@angular/common/http';
@@ -41,6 +41,17 @@ describe('App', () => {
     const brand = find('.brand');
     expect(brand.textContent?.trim()).toBe('Opira Library');
     expect(brand.getAttribute('href')).toBe('/home');
+  });
+
+  // style.css folds the longer menu of an admin on a tablet too, by this class.
+  it('marks the header of an admin, whose menu is longer', () => {
+    expect(find('.app-shell').classList).not.toContain('admin');
+
+    fixture.componentInstance.isAdmin = signal(true);
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+
+    expect(find('.app-shell').classList).toContain('admin');
   });
 
   it('puts the page in the one main landmark', () => {

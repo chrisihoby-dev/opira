@@ -13,7 +13,7 @@ import {rxResource, toSignal} from '@angular/core/rxjs-interop';
   imports: [CommonModule, RouterLink, PaginatorComponent],
   templateUrl: './user-search.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./user-search.component.css'],
+  styleUrls: ['./user-search.component.css', '../../styles/stacked-table.css'],
 })
 export class UserSearchComponent {
   private readonly route = inject(ActivatedRoute);

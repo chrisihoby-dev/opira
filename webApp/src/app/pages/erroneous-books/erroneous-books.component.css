@@ -30,7 +30,43 @@
   flex-wrap: wrap;
   gap: 0.75rem 1.5rem;
   align-items: center;
-  margin: -0.75rem 0 1rem;
+  margin: 0 0 1rem;
+}
+
+.filters-toggle {
+  margin: 0;
+}
+
+/* Folded on a narrow screen until the reader opens it, under its button */
+.field-filters {
+  display: none;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  padding: 0.9rem 1rem;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  box-shadow: var(--glass-shadow);
+}
+
+.field-filters.open {
+  display: flex;
+}
+
+@media (min-width: 900px) {
+  .filter-toolbar {
+    margin-top: -0.75rem;
+  }
+
+  .field-filters {
+    display: flex;
+    flex: 0 1 auto;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
 }
 
 .filter-group {
@@ -142,6 +178,7 @@
 
 /* The compact table view */
 .table-wrap {
+  position: relative;
   overflow-x: auto;
   margin-bottom: 1.25rem;
   background: var(--glass-bg-strong);
@@ -220,14 +257,36 @@
   color: var(--muted);
 }
 
+/* Between the cards of a tablet and the whole table */
+@media (max-width: 1000px) {
+  .cell-book {
+    max-width: 14rem;
+  }
+}
+
 .cell-actions {
   white-space: nowrap;
   text-align: right;
 }
 
-@media (max-width: 640px) {
-  .view-toggle {
-    margin-left: 0;
+@media (max-width: 900px) {
+  .cell-book .book-title {
+    white-space: normal;
+  }
+
+  .field-filters .filter-group {
+    flex-basis: 100%;
+  }
+
+  /* Five choices do not fit one line: each is a button of its own, and they wrap */
+  :host ::ng-deep .field-filters .p-selectbutton {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  :host ::ng-deep .field-filters .p-togglebutton {
+    border-width: 1px;
+    border-radius: 10px;
   }
 }
 

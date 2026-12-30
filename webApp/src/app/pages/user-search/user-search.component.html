@@ -41,27 +41,35 @@
     </app-paginator>
 
     <div class="table-container">
-      <table class="user-table">
-        <thead>
-        <tr>
-          <th>Username</th>
-          <th>Full Name</th>
-          <th>Email</th>
-          <th>Verified</th>
-          <th>Created At</th>
-          <th class="actions-col">Actions</th>
+      <table class="user-table stacked-table" role="table">
+        <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">Username</th>
+          <th scope="col" role="columnheader">Full Name</th>
+          <th scope="col" role="columnheader">Email</th>
+          <th scope="col" role="columnheader">Verified</th>
+          <th scope="col" role="columnheader">Created At</th>
+          <th scope="col" role="columnheader" class="actions-col">Actions</th>
         </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           @for (user of items(); track user.userId) {
-            <tr>
-              <td class="username-cell">
-                <div class="avatar-placeholder">{{ (user.username || 'U')[0].toUpperCase() }}</div>
-                <span>{{ user.username }}</span>
+            <tr role="row">
+              <td role="cell" class="row-title">
+                <div class="username">
+                  <div class="avatar-placeholder" aria-hidden="true">{{ (user.username || 'U')[0].toUpperCase() }}</div>
+                  <span>{{ user.username }}</span>
+                </div>
               </td>
-              <td>{{ user.firstName }} {{ user.name }}</td>
-              <td>{{ user.email }}</td>
-              <td>
+              <td role="cell" data-label="Full Name">
+                @if (user.firstName || user.name) {
+                  {{ user.firstName }} {{ user.name }}
+                } @else {
+                  —
+                }
+              </td>
+              <td role="cell" data-label="Email" class="email-cell">{{ user.email }}</td>
+              <td role="cell" data-label="Verified">
                 <span
                   class="badge"
                   [class.verified]="user.emailVerified"
@@ -70,15 +78,15 @@
                   {{ user.emailVerified ? 'Yes' : 'No' }}
                 </span>
               </td>
-              <td>{{ user.createdAt | date: 'mediumDate' }}</td>
-              <td class="actions-cell">
+              <td role="cell" data-label="Created At">{{ user.createdAt | date: 'mediumDate' }}</td>
+              <td role="cell" class="actions-cell row-action">
                 <a
                   [routerLink]="['/users', user.userId, 'edit']"
                   class="btn-icon"
                   [attr.aria-label]="'Edit ' + user.username"
                   title="Edit User"
                 >
-                  <i class="pi pi-pencil"></i>
+                  <i class="pi pi-pencil" aria-hidden="true"></i>
                 </a>
               </td>
             </tr>

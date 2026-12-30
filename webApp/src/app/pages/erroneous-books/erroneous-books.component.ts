@@ -46,7 +46,7 @@ const VIEW_STORAGE_KEY = 'erroneous-books-view';
   standalone: true,
   imports: [CommonModule, FormsModule, BookCardComponent, PaginatorComponent, SelectButton, Button],
   templateUrl: './erroneous-books.component.html',
-  styleUrls: ['./erroneous-books.component.css'],
+  styleUrls: ['./erroneous-books.component.css', '../../styles/stacked-table.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ErroneousBooksComponent {
@@ -78,6 +78,10 @@ export class ErroneousBooksComponent {
     {label: 'Cards', value: 'cards'},
     {label: 'Table', value: 'table'},
   ];
+
+  /** On a narrow screen the "Lacks" and "Has" filters are folded behind a button, as the search page's filters are. */
+  readonly filtersOpen = signal(false);
+  readonly fieldFilterCount = computed(() => this.filter().missing.length + this.filter().present.length);
 
   /** Cards or table, remembered in this browser. */
   readonly view = signal<ListView>(this.readStoredView());
@@ -252,6 +256,10 @@ export class ErroneousBooksComponent {
 
   clearFilters(): void {
     this.go({searchTerm: '', source: '', missing: [], present: []});
+  }
+
+  toggleFilters(): void {
+    this.filtersOpen.update((open) => !open);
   }
 
   onViewChange(view: ListView): void {

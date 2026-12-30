@@ -57,7 +57,7 @@
 
 .drop-area {
   display: grid;
-  grid-template-columns: 96px 1fr;
+  grid-template-columns: 96px minmax(0, 1fr);
   align-items: center;
   gap: 1rem;
   padding: 0.75rem;
@@ -70,13 +70,14 @@
 .cover-thumb {
   width: 72px;
   height: 96px;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: 6px;
   box-shadow: var(--shadow-sm);
 }
 
 .drop-text {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -195,7 +196,7 @@ textarea.p-inputtextarea,
 
 @media (max-width: 900px) {
   .form {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .half {
@@ -205,6 +206,7 @@ textarea.p-inputtextarea,
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   margin-top: 0.5rem;
@@ -273,6 +275,10 @@ textarea.p-inputtextarea,
 }
 
 @media (max-width: 768px) {
+  .page {
+    width: auto;
+  }
+
   :host ::ng-deep .p-datepicker-dropdown {
     min-width: 44px;
   }

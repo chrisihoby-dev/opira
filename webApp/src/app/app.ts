@@ -31,7 +31,7 @@ const THEME_OPTIONS: readonly {choice: ThemeChoice; label: string; icon: string}
   imports: [CommonModule, RouterOutlet, RouterLink, OpiraMarkComponent],
   standalone: true,
   template: `
-    <div class="app-shell">
+    <div class="app-shell" [class.admin]="isAdmin()">
       @if (showChrome()) {
         <a class="skip-link" href="#main" (click)="skipToContent($event)">Skip to the content</a>
         <header class="topbar">

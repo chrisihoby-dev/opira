@@ -264,6 +264,31 @@ describe('ErroneousBooksComponent', () => {
     });
   });
 
+  describe('the "Lacks" and "Has" filters on a narrow screen', () => {
+    it('are folded behind a button that says how many are on', async () => {
+      const {fixture, element} = await setup({missing: ['description', 'isbn'], present: ['cover']}, []);
+      const button = element.querySelector<HTMLButtonElement>('.filters-toggle')!;
+      const panel = element.querySelector(`#${button.getAttribute('aria-controls')}`)!;
+      expect(button.textContent?.trim()).toBe('Filters (3)');
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(panel.classList).not.toContain('open');
+
+      button.click();
+      fixture.detectChanges();
+
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      expect(panel.classList).toContain('open');
+      expect(panel.textContent).toContain('Lacks');
+      expect(panel.textContent).toContain('Has');
+    });
+
+    it('show no number when none is on', async () => {
+      const {element} = await setup({}, []);
+
+      expect(element.querySelector('.filters-toggle')?.textContent?.trim()).toBe('Filters');
+    });
+  });
+
   describe('the table view', () => {
     const books = [item('a', ['description', 'isbn']), item('b', ['authors'])];
 
@@ -282,6 +307,19 @@ describe('ErroneousBooksComponent', () => {
         'ISBN',
       ]);
       expect(rows[1].textContent).toContain('Authors');
+    });
+
+    it('names the column of each fact, for the cards it becomes on a phone', async () => {
+      const {fixture, component, element} = await setup({}, books);
+      component.onViewChange('table');
+      fixture.detectChanges();
+
+      const columns = Array.from(element.querySelectorAll('thead th')).map((th) => th.textContent?.trim());
+      const cells = Array.from(element.querySelectorAll<HTMLElement>('tbody tr:first-child td'));
+      expect(columns).toEqual(['Book', 'Source', 'ISBN', 'Lacks', 'Actions']);
+      expect(cells.map((td) => td.dataset['label'])).toEqual([undefined, 'Source', 'ISBN', 'Lacks', undefined]);
+      expect(cells[0].classList).toContain('row-title');
+      expect(cells[4].classList).toContain('row-action');
     });
 
     it('is remembered for the next visit', async () => {

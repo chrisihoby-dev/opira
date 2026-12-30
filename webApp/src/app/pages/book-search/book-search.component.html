@@ -54,9 +54,9 @@
     }
 
     @if (chips().length) {
-      <div class="chips-row" role="list" aria-label="Active filters">
+      <div class="chips-row" role="group" aria-label="Active filters">
         @for (chip of chips(); track chip.id) {
-          <span class="filter-chip" role="listitem">
+          <span class="filter-chip">
             {{ chip.label }}
             <button type="button" (click)="removeChip(chip)" [attr.aria-label]="'Remove filter ' + chip.label">
               <i class="pi pi-times" aria-hidden="true"></i>

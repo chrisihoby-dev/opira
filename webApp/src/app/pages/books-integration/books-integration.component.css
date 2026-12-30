@@ -148,6 +148,10 @@
   flex-direction: column;
 }
 
+.field small {
+  margin-top: 0.35rem;
+}
+
 .span-two-cols {
   grid-column: span 2;
 }
@@ -172,6 +176,14 @@
   margin-bottom: 1.5rem;
 }
 
+.ml-1 {
+  margin-left: 0.25rem;
+}
+
+.mr-1 {
+  margin-right: 0.25rem;
+}
+
 .mr-2 {
   margin-right: 0.5rem;
 }
@@ -180,8 +192,16 @@
   margin-right: 0.75rem;
 }
 
+.mt-1 {
+  margin-top: 0.25rem;
+}
+
 .mt-2 {
   margin-top: 0.5rem;
+}
+
+.mt-3 {
+  margin-top: 0.75rem;
 }
 
 .mt-4 {
@@ -236,6 +256,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0;
+  text-align: left;
 }
 
 .advanced-toggle-btn:hover {
@@ -575,10 +596,25 @@
 }
 
 @media (max-width: 768px) {
+  .page {
+    width: auto;
+  }
+
   .cover-copy-sources a {
     display: inline-flex;
     align-items: center;
     min-width: 44px;
     min-height: 44px;
+  }
+}
+
+/* One field per row, each as wide as the form */
+@media (max-width: 640px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .span-two-cols {
+    grid-column: auto;
   }
 }

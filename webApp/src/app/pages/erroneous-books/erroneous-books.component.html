@@ -58,33 +58,45 @@
     </div>
 
     <div class="filter-toolbar">
-      <div class="filter-group">
-        <span class="filter-label" id="lacks-label">Lacks</span>
-        <p-selectButton
-          [options]="fieldOptions"
-          [multiple]="true"
-          [ngModel]="filter().missing"
-          (ngModelChange)="onMissingChange($event)"
-          optionLabel="label"
-          optionValue="key"
-          [disabled]="loading()"
-          ariaLabelledBy="lacks-label"
-        >
-        </p-selectButton>
-      </div>
-      <div class="filter-group">
-        <span class="filter-label" id="has-label">Has</span>
-        <p-selectButton
-          [options]="fieldOptions"
-          [multiple]="true"
-          [ngModel]="filter().present"
-          (ngModelChange)="onPresentChange($event)"
-          optionLabel="label"
-          optionValue="key"
-          [disabled]="loading()"
-          ariaLabelledBy="has-label"
-        >
-        </p-selectButton>
+      <button
+        type="button"
+        class="filters-toggle"
+        [attr.aria-expanded]="filtersOpen()"
+        aria-controls="field-filters"
+        (click)="toggleFilters()"
+      >
+        <i class="pi pi-sliders-h" aria-hidden="true"></i>
+        Filters@if (fieldFilterCount()) { ({{ fieldFilterCount() }}) }
+      </button>
+      <div class="field-filters" id="field-filters" [class.open]="filtersOpen()">
+        <div class="filter-group">
+          <span class="filter-label" id="lacks-label">Lacks</span>
+          <p-selectButton
+            [options]="fieldOptions"
+            [multiple]="true"
+            [ngModel]="filter().missing"
+            (ngModelChange)="onMissingChange($event)"
+            optionLabel="label"
+            optionValue="key"
+            [disabled]="loading()"
+            ariaLabelledBy="lacks-label"
+          >
+          </p-selectButton>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label" id="has-label">Has</span>
+          <p-selectButton
+            [options]="fieldOptions"
+            [multiple]="true"
+            [ngModel]="filter().present"
+            (ngModelChange)="onPresentChange($event)"
+            optionLabel="label"
+            optionValue="key"
+            [disabled]="loading()"
+            ariaLabelledBy="has-label"
+          >
+          </p-selectButton>
+        </div>
       </div>
       <div class="filter-group view-toggle">
         <span class="filter-label" id="view-label">View</span>
@@ -102,9 +114,9 @@
     </div>
 
     @if (activeChips().length) {
-      <div class="chips-row" role="list" aria-label="Active filters">
+      <div class="chips-row" role="group" aria-label="Active filters">
         @for (chip of activeChips(); track chip.id) {
-          <span class="filter-chip" role="listitem">
+          <span class="filter-chip">
             {{ chip.label }}
             <button type="button" (click)="removeChip(chip)" [attr.aria-label]="'Remove filter ' + chip.label">
               <i class="pi pi-times" aria-hidden="true"></i>
@@ -153,36 +165,36 @@
 
       @if (view() === 'table') {
         <div class="table-wrap">
-          <table class="erroneous-table">
+          <table class="erroneous-table stacked-table" role="table">
             <caption class="sr-only">Erroneous books</caption>
-            <thead>
-              <tr>
-                <th scope="col">Book</th>
-                <th scope="col">Source</th>
-                <th scope="col">ISBN</th>
-                <th scope="col">Lacks</th>
-                <th scope="col"><span class="sr-only">Actions</span></th>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Book</th>
+                <th scope="col" role="columnheader">Source</th>
+                <th scope="col" role="columnheader">ISBN</th>
+                <th scope="col" role="columnheader">Lacks</th>
+                <th scope="col" role="columnheader"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               @for (book of items(); track book.id) {
-                <tr class="clickable-row" (click)="onRowClick($event, book)">
-                  <td class="cell-book">
+                <tr role="row" class="clickable-row" (click)="onRowClick($event, book)">
+                  <td role="cell" class="cell-book row-title">
                     <div class="book-title" [title]="book.title ?? ''">
                       {{ book.title || book.detailUrl || book.id }}
                     </div>
                     <div class="book-authors">{{ (book.authors ?? []).join(', ') || '—' }}</div>
                   </td>
-                  <td>{{ book.source === 'API' ? 'API' : 'Web' }}</td>
-                  <td class="mono">{{ book.isbn || '—' }}</td>
-                  <td>
+                  <td role="cell" data-label="Source">{{ book.source === 'API' ? 'API' : 'Web' }}</td>
+                  <td role="cell" data-label="ISBN"><span class="mono">{{ book.isbn || '—' }}</span></td>
+                  <td role="cell" data-label="Lacks">
                     @for (field of book.missingFields ?? []; track field) {
                       <span class="missing-chip">{{ label(field) }}</span>
                     } @empty {
                       <span class="muted">—</span>
                     }
                   </td>
-                  <td class="cell-actions">
+                  <td role="cell" class="cell-actions row-action">
                     <p-button
                       type="button"
                       label="View"
