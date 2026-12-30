@@ -32,7 +32,7 @@ import org.opira.mobile.theme.Dimens
  *
  * Compose's secure text field keeps its text in its own state. The screen's ViewModel stays the source of truth: each
  * edit goes out through [onValueChange], and a [value] the ViewModel sets itself (such as the reset to an empty
- * password) is written back into the field; an edit that comes back is not, see [OwnEdits].
+ * password) is written back into the field; an edit that comes back is not, see [OwnEdits]. [hint] stands under the field, for what the password must be.
  */
 @Composable
 fun PasswordInputField(
@@ -45,6 +45,7 @@ fun PasswordInputField(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     isError: Boolean = false,
+    hint: String? = null,
 ) {
     val state = rememberTextFieldState(value)
     val latestValue by rememberUpdatedState(value)
@@ -79,6 +80,7 @@ fun PasswordInputField(
             }
         },
         isError = isError,
+        supportingText = hint?.let { { Text(it) } },
         textObfuscationMode = if (hidden) TextObfuscationMode.Hidden else TextObfuscationMode.Visible,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
         onKeyboardAction = { onDone() },

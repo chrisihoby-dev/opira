@@ -547,13 +547,13 @@ class SignupViewModelTest : BehaviorSpec({
     Given("the text that says where the link is") {
         Then("it names the inbox when the mail was sent") {
             whereTheLinkIs("reader@example.org", mailCatcherUrl = null) shouldBe
-                "We sent a link to reader@example.org. Open it to confirm the address, then log in."
+                "We sent a link to reader@example.org. Open it to confirm the address, then sign in."
         }
 
         Then("it sends the user to the computer of the demo when the mail stays there") {
             whereTheLinkIs("reader@example.org", mailCatcherUrl = "http://localhost:8025") shouldBe
                 "This is a local demo: its mails stay on the computer that runs it. On that computer, open " +
-                "http://localhost:8025 to find the link sent to reader@example.org, then log in."
+                "http://localhost:8025 to find the link sent to reader@example.org, then sign in."
         }
     }
 

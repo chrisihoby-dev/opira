@@ -45,7 +45,6 @@ export class LoginComponent implements OnInit {
   readonly loginModel = signal({
     email: '',
     password: '',
-    rememberMe: false,
   });
 
   readonly loginForm = form(this.loginModel, (fields) => {

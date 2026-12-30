@@ -102,7 +102,7 @@ describe('LoginComponent', () => {
     async function signIn(refusal: Error) {
       mockSupabase.signIn.mockRejectedValue(refusal);
       const fixture = TestBed.createComponent(LoginComponent);
-      fixture.componentInstance.loginModel.set({email: 'reader@example.org', password: 'secret123', rememberMe: false});
+      fixture.componentInstance.loginModel.set({email: 'reader@example.org', password: 'secret123'});
       await fixture.componentInstance.onSubmit();
       fixture.detectChanges();
       const page = fixture.nativeElement as HTMLElement;
@@ -197,5 +197,29 @@ describe('LoginComponent', () => {
       expect(fixture.nativeElement.querySelector('.hr')).toBeNull();
       expect(fixture.nativeElement.querySelector('#email')).toBeTruthy();
     });
+  });
+
+  it('has one main heading, and offers nothing it cannot do', () => {
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(Array.from(page.querySelectorAll('h1')).map((h1) => h1.textContent)).toEqual(['Sign in']);
+    expect(page.querySelector('button[type="submit"]')?.textContent?.trim()).toBe('Sign in');
+    expect(page.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(page.textContent).not.toMatch(/forgot|reset/i);
+  });
+
+  it('names the eye button after what it does', () => {
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const eye = page.querySelector<HTMLButtonElement>('.icon-btn');
+
+    expect(eye?.getAttribute('aria-label')).toBe('Show password');
+    eye?.click();
+    fixture.detectChanges();
+    expect(eye?.getAttribute('aria-label')).toBe('Hide password');
+    expect(page.querySelector('#password')?.getAttribute('type')).toBe('text');
   });
 });

@@ -1,30 +1,17 @@
 package org.opira.mobile.screens
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -39,34 +26,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import compose.icons.FeatherIcons
-import compose.icons.feathericons.ArrowLeft
 import compose.icons.feathericons.Lock
 import compose.icons.feathericons.Mail
 import compose.icons.feathericons.User
-import opira.composeapp.generated.resources.Res
-import opira.composeapp.generated.resources.ic_google
-import org.jetbrains.compose.resources.painterResource
-import org.opira.mobile.components.OpiraMark
 import org.koin.compose.viewmodel.koinViewModel
+import org.opira.mobile.components.GoogleButton
+import org.opira.mobile.components.OtherScreenLine
 import org.opira.mobile.components.PasswordInputField
 import org.opira.mobile.components.ProfileInputField
 import org.opira.mobile.components.ProfileInputFieldConfig
+import org.opira.mobile.components.SignInButton
+import org.opira.mobile.components.SignInColumn
+import org.opira.mobile.components.bar.OpiraDetailTopBar
 import org.opira.mobile.components.cards.AppCard
 import org.opira.mobile.components.text.FieldErrorMessage
 import org.opira.mobile.models.Home
 import org.opira.mobile.models.Login
 import org.opira.mobile.presentation.SignupEffect
 import org.opira.mobile.presentation.SignupIntent
+import org.opira.mobile.presentation.SignupUiState
 import org.opira.mobile.presentation.SignupViewModel
 import org.opira.mobile.theme.Dimens
 import org.opira.user.domain.core.OAuthProviderType
 
-private const val LOGO_SIZE_DP = 64
+/** What the auth server asks of a new password; the web app's form says and checks the same. */
+private const val PASSWORD_RULE = "At least 6 characters"
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SignupScreen(
     navController: NavController,
@@ -82,176 +69,111 @@ fun SignupScreen(
         }
     }
 
-    val focusManager = LocalFocusManager.current
+    SignupContent(
+        uiState = uiState,
+        onIntent = signupViewModel::onIntent,
+        onBack = { navController.popBackStack() },
+        onLogin = { navController.navigate(Login) },
+    )
+}
 
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text("Create Account", style = MaterialTheme.typography.titleMedium) },
-            navigationIcon = {
-                IconButton(
-                    onClick = { navController.popBackStack() },
-                    modifier = Modifier.testTag("back_button"),
-                ) {
-                    Icon(FeatherIcons.ArrowLeft, contentDescription = "Back")
-                }
-            },
-        )
-    }) { paddingValues ->
+@Composable
+fun SignupContent(
+    uiState: SignupUiState,
+    onIntent: (SignupIntent) -> Unit,
+    onBack: () -> Unit,
+    onLogin: () -> Unit,
+) {
+    Scaffold(topBar = { OpiraDetailTopBar(title = "Create account", onBack = onBack) }) { paddingValues ->
         val confirmationSentTo = uiState.confirmationSentTo
         if (confirmationSentTo != null) {
             CheckYourEmail(
                 address = confirmationSentTo,
                 mailCatcherUrl = uiState.mailCatcherUrl,
-                onLogin = { navController.navigate(Login) },
+                onLogin = onLogin,
                 modifier = Modifier.padding(paddingValues),
             )
         } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .padding(Dimens.lg)
-                    .verticalScroll(rememberScrollState())
-                    .testTag("signup_scroll"),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Top,
-            ) {
-                OpiraMark(modifier = Modifier.size(LOGO_SIZE_DP.dp))
-                Spacer(modifier = Modifier.height(Dimens.xs))
-                Text(
-                    text = "Join Opira",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = "Create your account to explore and download books",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
-                Spacer(modifier = Modifier.height(Dimens.lg))
-
-                (uiState.formError ?: uiState.checkError)?.let {
-                    FieldErrorMessage(it)
-                    Spacer(modifier = Modifier.height(Dimens.md))
-                }
-
-                AppCard(modifier = Modifier.fillMaxWidth()) {
-                    ProfileInputField(
-                        value = uiState.username,
-                        onValueChange = { signupViewModel.onIntent(SignupIntent.UpdateUsername(it)) },
-                        label = "Username",
-                        icon = FeatherIcons.User,
-                        modifier = Modifier
-                            .testTag("signup_username")
-                            .onFocusChanged { signupViewModel.onIntent(SignupIntent.UsernameFocusChanged(it.isFocused)) },
-                        config = ProfileInputFieldConfig(
-                            imeAction = ImeAction.Next,
-                            isError = uiState.usernameError != null,
-                            errorMessage = uiState.usernameError,
-                            keyboardActions = KeyboardActions(
-                                onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                            ),
-                        ),
-                    )
-
-                    Spacer(modifier = Modifier.height(Dimens.md))
-
-                    ProfileInputField(
-                        value = uiState.email,
-                        onValueChange = { signupViewModel.onIntent(SignupIntent.UpdateEmail(it)) },
-                        label = "Email address",
-                        icon = FeatherIcons.Mail,
-                        modifier = Modifier
-                            .testTag("signup_email")
-                            .onFocusChanged { signupViewModel.onIntent(SignupIntent.EmailFocusChanged(it.isFocused)) },
-                        config = ProfileInputFieldConfig(
-                            keyboardType = KeyboardType.Email,
-                            imeAction = ImeAction.Next,
-                            isError = uiState.emailError != null,
-                            errorMessage = uiState.emailError,
-                            keyboardActions = KeyboardActions(
-                                onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                            ),
-                        ),
-                    )
-
-                    Spacer(modifier = Modifier.height(Dimens.md))
-
-                    PasswordInputField(
-                        value = uiState.password,
-                        onValueChange = { signupViewModel.onIntent(SignupIntent.UpdatePassword(it)) },
-                        label = "Password",
-                        icon = FeatherIcons.Lock,
-                        hidden = uiState.hidePwd,
-                        onToggleHidden = { signupViewModel.onIntent(SignupIntent.TogglePasswordVisibility) },
-                        onDone = { signupViewModel.onIntent(SignupIntent.SubmitSignup) },
-                        modifier = Modifier.testTag("signup_password"),
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(Dimens.lg))
-
-                Button(
-                    onClick = { signupViewModel.onIntent(SignupIntent.SubmitSignup) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(Dimens.buttonHeight)
-                        .testTag("signup_continue"),
+            SignInColumn("Join Opira", paddingValues, Modifier.testTag("signup_scroll")) {
+                (uiState.formError ?: uiState.checkError)?.let { FieldErrorMessage(it) }
+                SignupFields(uiState, onIntent)
+                SignInButton(
+                    text = "Create account",
+                    onClick = { onIntent(SignupIntent.SubmitSignup) },
+                    modifier = Modifier.testTag("signup_continue"),
                     enabled = !uiState.isLoading,
-                    shape = MaterialTheme.shapes.medium,
-                    colors = ButtonDefaults.buttonColors(),
-                ) {
-                    Text("Sign up", style = MaterialTheme.typography.labelLarge)
-                }
-
-                Spacer(modifier = Modifier.height(Dimens.md))
-
+                )
                 if (uiState.googleSignInEnabled) {
-                    Text(
-                        "Or continue with",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(modifier = Modifier.height(Dimens.md))
-
-                    OutlinedButton(
-                        onClick = { signupViewModel.onIntent(SignupIntent.SubmitSsoLogin(OAuthProviderType.GOOGLE)) },
-                        modifier = Modifier.fillMaxWidth().height(Dimens.buttonHeight),
+                    GoogleButton(
+                        text = "Sign up with Google",
+                        onClick = { onIntent(SignupIntent.SubmitSsoLogin(OAuthProviderType.GOOGLE)) },
                         enabled = !uiState.isLoading,
-                        shape = MaterialTheme.shapes.medium,
-                    ) {
-                        Image(
-                            painter = painterResource(Res.drawable.ic_google),
-                            contentDescription = "Google",
-                            modifier = Modifier.size(Dimens.iconSizeSmall),
-                        )
-                        Spacer(modifier = Modifier.width(Dimens.xs))
-                        Text("Google")
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(Dimens.lg))
-
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                    Text(
-                        "Already have an account? ",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    TextButton(
-                        onClick = { navController.navigate(Login) },
-                        modifier = Modifier.testTag("login_button"),
-                    ) {
-                        Text(
-                            text = "Login",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
                 }
+                OtherScreenLine(
+                    question = "Already have an account?",
+                    action = "Sign in",
+                    onClick = onLogin,
+                    modifier = Modifier.testTag("login_button"),
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun SignupFields(uiState: SignupUiState, onIntent: (SignupIntent) -> Unit) {
+    val focusManager = LocalFocusManager.current
+    val toNextField = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) })
+    AppCard(modifier = Modifier.fillMaxWidth()) {
+        ProfileInputField(
+            value = uiState.username,
+            onValueChange = { onIntent(SignupIntent.UpdateUsername(it)) },
+            label = "Username",
+            icon = FeatherIcons.User,
+            modifier = Modifier
+                .testTag("signup_username")
+                .onFocusChanged { onIntent(SignupIntent.UsernameFocusChanged(it.isFocused)) },
+            config = ProfileInputFieldConfig(
+                imeAction = ImeAction.Next,
+                isError = uiState.usernameError != null,
+                errorMessage = uiState.usernameError,
+                keyboardActions = toNextField,
+            ),
+        )
+
+        Spacer(modifier = Modifier.height(Dimens.md))
+
+        ProfileInputField(
+            value = uiState.email,
+            onValueChange = { onIntent(SignupIntent.UpdateEmail(it)) },
+            label = "Email",
+            icon = FeatherIcons.Mail,
+            modifier = Modifier
+                .testTag("signup_email")
+                .onFocusChanged { onIntent(SignupIntent.EmailFocusChanged(it.isFocused)) },
+            config = ProfileInputFieldConfig(
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Next,
+                isError = uiState.emailError != null,
+                errorMessage = uiState.emailError,
+                keyboardActions = toNextField,
+            ),
+        )
+
+        Spacer(modifier = Modifier.height(Dimens.md))
+
+        PasswordInputField(
+            value = uiState.password,
+            onValueChange = { onIntent(SignupIntent.UpdatePassword(it)) },
+            label = "Password",
+            icon = FeatherIcons.Lock,
+            hidden = uiState.hidePwd,
+            onToggleHidden = { onIntent(SignupIntent.TogglePasswordVisibility) },
+            onDone = { onIntent(SignupIntent.SubmitSignup) },
+            modifier = Modifier.testTag("signup_password"),
+            hint = PASSWORD_RULE,
+        )
     }
 }
 
@@ -260,10 +182,10 @@ fun SignupScreen(
  * an emulator cannot open, so the text sends the user to that computer (the web app, opened there, links to it).
  */
 internal fun whereTheLinkIs(address: String, mailCatcherUrl: String?): String = if (mailCatcherUrl == null) {
-    "We sent a link to $address. Open it to confirm the address, then log in."
+    "We sent a link to $address. Open it to confirm the address, then sign in."
 } else {
     "This is a local demo: its mails stay on the computer that runs it. On that computer, open $mailCatcherUrl to find " +
-        "the link sent to $address, then log in."
+        "the link sent to $address, then sign in."
 }
 
 /** What the screen shows once the sign-up is accepted, when the account opens only after its email is confirmed. */
@@ -297,12 +219,6 @@ private fun CheckYourEmail(
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(Dimens.lg))
-        Button(
-            onClick = onLogin,
-            modifier = Modifier.fillMaxWidth().height(Dimens.buttonHeight),
-            shape = MaterialTheme.shapes.medium,
-        ) {
-            Text("Go to login", style = MaterialTheme.typography.labelLarge)
-        }
+        SignInButton("Go to sign in", onClick = onLogin)
     }
 }
