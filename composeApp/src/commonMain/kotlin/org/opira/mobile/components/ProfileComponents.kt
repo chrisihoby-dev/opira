@@ -22,22 +22,21 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import compose.icons.FeatherIcons
-import compose.icons.feathericons.Edit2
-import compose.icons.feathericons.User
+import compose.icons.feathericons.Camera
 import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.bannerGradient
 import org.opira.mobile.theme.glassBorderColor
@@ -50,7 +49,7 @@ private const val HERO_RADIUS_DP = 24
 private const val AVATAR_SIZE_DP = 96
 private const val AVATAR_BORDER_DP = 3
 private const val AVATAR_BORDER_ALPHA = 0.65f
-private const val SCRIM_ALPHA = 0.35f
+private const val CAMERA_BADGE_SIZE_DP = 32
 private const val SUBTITLE_WHITE_ALPHA = 0.85f
 private const val BADGE_WHITE_ALPHA = 0.2f
 
@@ -59,11 +58,11 @@ private const val BADGE_WHITE_ALPHA = 0.2f
  */
 @Composable
 fun ProfileGlassHeroHeader(
-    avatarModel: Any?,
+    picture: Any?,
     displayName: String,
     subtitle: String,
     roleBadge: String? = null,
-    onAvatarClick: (() -> Unit)? = null,
+    onPictureClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -82,51 +81,7 @@ fun ProfileGlassHeroHeader(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val avatarModifier = Modifier
-                .size(AVATAR_SIZE_DP.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .border(AVATAR_BORDER_DP.dp, Color.White.copy(alpha = AVATAR_BORDER_ALPHA), CircleShape)
-                .let { base ->
-                    if (onAvatarClick != null) base.clickable(role = Role.Button, onClick = onAvatarClick) else base
-                }
-
-            Box(
-                modifier = avatarModifier,
-                contentAlignment = Alignment.Center,
-            ) {
-                if (avatarModel != null) {
-                    AsyncImage(
-                        model = avatarModel,
-                        contentDescription = "Profile picture".takeIf { onAvatarClick == null },
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
-                    )
-                } else {
-                    Icon(
-                        imageVector = FeatherIcons.User,
-                        contentDescription = null,
-                        modifier = Modifier.size(Dimens.iconSizeLarge),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
-
-                if (onAvatarClick != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = SCRIM_ALPHA)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = FeatherIcons.Edit2,
-                            contentDescription = "Change the profile picture",
-                            tint = Color.White,
-                            modifier = Modifier.size(Dimens.iconSizeMedium),
-                        )
-                    }
-                }
-            }
+            HeroPicture(picture = picture, name = displayName, onClick = onPictureClick)
 
             Spacer(modifier = Modifier.height(Dimens.sm))
 
@@ -135,12 +90,14 @@ fun ProfileGlassHeroHeader(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
+                textAlign = TextAlign.Center,
             )
 
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = SUBTITLE_WHITE_ALPHA),
+                textAlign = TextAlign.Center,
             )
 
             if (!roleBadge.isNullOrBlank()) {
@@ -158,6 +115,54 @@ fun ProfileGlassHeroHeader(
                         color = Color.White,
                     )
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The large picture of the profile. When it can be changed, a small camera on its edge says so and leaves the picture
+ * in full view.
+ */
+@Composable
+private fun HeroPicture(picture: Any?, name: String, onClick: (() -> Unit)?) {
+    val clickable = if (onClick == null) {
+        Modifier
+    } else {
+        Modifier.clickable(
+            interactionSource = null,
+            indication = ripple(bounded = false, radius = (AVATAR_SIZE_DP / 2).dp),
+            role = Role.Button,
+            onClick = onClick,
+        )
+    }
+    Box(modifier = clickable.size(AVATAR_SIZE_DP.dp)) {
+        UserAvatar(
+            picture = picture,
+            name = name,
+            description = "Profile picture".takeIf { onClick == null },
+            initialStyle = MaterialTheme.typography.displaySmall,
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier
+                .fillMaxSize()
+                .border(AVATAR_BORDER_DP.dp, Color.White.copy(alpha = AVATAR_BORDER_ALPHA), CircleShape),
+        )
+        if (onClick != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(CAMERA_BADGE_SIZE_DP.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = FeatherIcons.Camera,
+                    contentDescription = "Change the profile picture",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(Dimens.iconSizeSmall),
+                )
             }
         }
     }

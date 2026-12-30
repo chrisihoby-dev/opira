@@ -115,7 +115,7 @@ fun AccountScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 ProfileGlassHeroHeader(
-                    avatarModel = user?.picture,
+                    picture = user?.picture,
                     displayName = fullName,
                     subtitle = "@${user?.username ?: "username"}",
                     roleBadge = user?.roleLabel(),

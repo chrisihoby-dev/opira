@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -49,9 +48,11 @@ import compose.icons.feathericons.Bell
 import compose.icons.feathericons.LogIn
 import compose.icons.feathericons.MessageCircle
 import org.opira.mobile.components.OpiraMark
+import org.opira.mobile.components.UserAvatar
 import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.glassBorderColor
 import org.opira.mobile.theme.glassSurfaceColor
+import org.opira.user.domain.core.User
 
 private const val THRESHOLD = 99
 private const val LOGO_SIZE_DP = 32
@@ -90,7 +91,7 @@ private const val TITLE_LETTER_SPACING_SP = 0.5
 @Composable
 fun AppTopBar(
     title: String,
-    username: String?,
+    user: User?,
     onLogin: () -> Unit,
     showBack: Boolean = false,
     onBack: (() -> Unit)? = null,
@@ -102,6 +103,7 @@ fun AppTopBar(
     modifier: Modifier = Modifier,
 ) {
     val borderColor = MaterialTheme.glassBorderColor
+    val username = user?.username
 
     TopAppBar(
         modifier = modifier.drawBehind {
@@ -227,7 +229,6 @@ fun AppTopBar(
 
                 // Interactive User Avatar Chip or Guest Sign In Button
                 if (username != null) {
-                    val initial = username.trim().firstOrNull()?.uppercaseChar()?.toString().orEmpty()
                     val avatarClickModifier = if (onProfileClick != null) {
                         Modifier.clickable(
                             onClickLabel = "open your profile",
@@ -254,21 +255,11 @@ fun AppTopBar(
                             ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(AVATAR_CIRCLE_SIZE_DP.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = initial,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.clearAndSetSemantics { },
-                            )
-                        }
+                        UserAvatar(
+                            picture = user.picture,
+                            name = username,
+                            modifier = Modifier.size(AVATAR_CIRCLE_SIZE_DP.dp),
+                        )
                         Spacer(Modifier.width(AVATAR_GAP_DP.dp))
                         Text(
                             text = username,

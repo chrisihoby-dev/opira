@@ -192,7 +192,7 @@ fun BookSearchContent(
         topBar = {
             AppTopBar(
                 title = "Book Catalog",
-                username = user?.username,
+                user = user,
                 unreadNotificationsCount = unreadNotificationsCount,
                 onLogin = onLogin,
                 onNotificationsClick = onNotificationsClick,

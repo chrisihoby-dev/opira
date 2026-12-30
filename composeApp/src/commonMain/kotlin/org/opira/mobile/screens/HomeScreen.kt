@@ -106,7 +106,7 @@ fun HomeContent(
         topBar = {
             AppTopBar(
                 title = "OPIRA",
-                username = user?.username,
+                user = user,
                 unreadMessagesCount = 0,
                 unreadNotificationsCount = unreadNotificationsCount,
                 onLogin = { onNavigate(Login) },

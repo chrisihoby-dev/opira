@@ -115,18 +115,17 @@ fun EditProfileScreen(
                 .padding(Dimens.md),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val avatarModel: Any? = uiState.pendingPicture ?: user?.picture
             val displayName = listOf(uiState.firstName, uiState.lastName)
                 .filter { it.isNotBlank() }
                 .joinToString(" ")
                 .ifBlank { uiState.username.ifBlank { "Edit Profile" } }
 
             ProfileGlassHeroHeader(
-                avatarModel = avatarModel,
+                picture = uiState.pendingPicture ?: user?.picture,
                 displayName = displayName,
-                subtitle = "Tap avatar to update profile picture",
+                subtitle = "Tap the picture to change it",
                 roleBadge = user?.roleLabel(),
-                onAvatarClick = { showPickerSheet = true },
+                onPictureClick = { showPickerSheet = true },
             )
 
             if (showPickerSheet) {
@@ -203,7 +202,10 @@ fun EditProfileScreen(
                     onValueChange = { },
                     label = "Email Address",
                     icon = FeatherIcons.Mail,
-                    config = ProfileInputFieldConfig(enabled = false),
+                    config = ProfileInputFieldConfig(
+                        enabled = false,
+                        hint = "Only an administrator can change your email.",
+                    ),
                 )
             }
 
