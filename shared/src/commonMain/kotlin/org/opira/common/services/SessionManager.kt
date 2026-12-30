@@ -6,6 +6,7 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus.Authenticated
 import io.github.jan.supabase.auth.status.SessionStatus.Initializing
 import io.github.jan.supabase.auth.status.SessionStatus.NotAuthenticated
+import io.github.jan.supabase.auth.user.UserInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -15,6 +16,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import org.opira.common.adapters.outbound.user.UserRepository
 import org.opira.common.adapters.outbound.user.dtos.UpdateNotificationSettingsPayload
 import org.opira.user.domain.core.User
@@ -26,6 +30,13 @@ private const val MAX_SESSION_POLL_ATTEMPTS = 10
 private const val SESSION_POLL_DELAY_MS = 50L
 private const val MAX_PROFILE_FETCH_ATTEMPTS = 4
 private const val PROFILE_FETCH_BASE_DELAY_MS = 500L
+
+/**
+ * The roles the auth server put in the session, the ones the APIs check. A user cannot write them, unlike their own data
+ * (`user_metadata`), and the stored record may name others.
+ */
+private fun UserInfo.sessionRoles(): List<String> =
+    (appMetadata?.get("roles") as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
 
 /**
  * Centralized manager for handling user sessions and authentication state.
@@ -64,7 +75,7 @@ class SessionManager(
                             attempts++
                         }
                         notificationClient.connect()
-                        fetchUserProfile(status.session.user?.id)
+                        fetchUserProfile(status.session.user)
                     }
 
                     is NotAuthenticated -> {
@@ -87,12 +98,12 @@ class SessionManager(
      * Manually triggers a refresh of the user profile from the backend.
      */
     suspend fun refreshProfile() {
-        val userId = supabase.auth.currentSessionOrNull()?.user?.id
-        fetchUserProfile(userId)
+        fetchUserProfile(supabase.auth.currentSessionOrNull()?.user)
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun fetchUserProfile(userId: String?) {
+    private suspend fun fetchUserProfile(account: UserInfo?) {
+        val userId = account?.id
         if (userId == null) {
             userProfile.value = null
             isSessionLoading.value = false
@@ -126,7 +137,7 @@ class SessionManager(
         }
 
         if (foundUser != null) {
-            userProfile.value = foundUser
+            userProfile.value = foundUser.copy(roles = account.sessionRoles())
         } else {
             logger.e { "Failed to fetch user profile after $MAX_PROFILE_FETCH_ATTEMPTS attempts for userId: $userId" }
             userProfile.value = null

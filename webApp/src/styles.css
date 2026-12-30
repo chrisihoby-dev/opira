@@ -1,62 +1,101 @@
 /* ==========================================================================
    Opira Library — Global Glassmorphic Design System & Theme Tokens
    ========================================================================== */
+/* Every colour of the web app is defined here, and a page only names one (scripts/check-colours.mjs, part of
+   `npm run lint`). Blue is for actions, teal is an accent, green only means available or success.
+   Any text colour below reaches 4.5:1 on the surfaces it is used on, an outline 3:1.
+   `light-dark(a, b)` is the light and the dark theme's value: the browser picks one from `color-scheme`, which follows
+   the computer unless the reader chose a theme (`data-theme`, set by public/theme.js and services/theme.service.ts).
+   The mobile app has the same values in ThemeTokens.kt, and the check compares them. */
+/* `html:root` and not `:root`: PrimeNG writes `:root {color-scheme: light}` into the page after this file. */
+html:root {
+  color-scheme: light dark;
+}
+
 :root {
-  /* Core Brand & Accent Palette */
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-active: #3730a3;
-  --primary-soft: rgba(79, 70, 229, 0.1);
-  --primary-glow: rgba(79, 70, 229, 0.26);
-  --accent: #7c3aed;
-  --accent-cyan: #0891b2;
+  accent-color: var(--primary);
 
-  /* Semantic Status Colors */
-  --success: #059669;
-  --success-bg: rgba(236, 253, 245, 0.85);
-  --success-border: rgba(167, 243, 208, 0.85);
-  --warn: #d97706;
-  --warn-bg: rgba(255, 251, 235, 0.85);
-  --warn-border: rgba(253, 230, 138, 0.85);
-  --danger: #dc2626;
-  --danger-bg: rgba(254, 242, 242, 0.88);
-  --danger-border: rgba(254, 202, 202, 0.88);
+  /* Actions */
+  --primary: light-dark(#0f55a8, #85bdff);
+  --primary-hover: light-dark(#0b4386, #b5daff);
+  --primary-active: light-dark(#0b4386, #b5daff);
+  --on-primary: light-dark(#ffffff, #07131c);
+  --primary-soft: light-dark(#e0ecfa, #15334f);
+  --on-primary-soft: light-dark(#0b4386, #b5daff);
+  --primary-wash: light-dark(rgba(15, 85, 168, 0.07), rgba(133, 189, 255, 0.1));
+  --primary-line: light-dark(rgba(15, 85, 168, 0.32), rgba(133, 189, 255, 0.36));
+  --primary-glow: light-dark(rgba(15, 85, 168, 0.24), rgba(133, 189, 255, 0.22));
+  --link: var(--primary);
 
-  /* Typography & Neutral Surfaces */
-  --surface: rgba(255, 255, 255, 0.8);
-  --text: #0f172a;
-  --text-secondary: #334155;
-  --muted: #64748b;
-  --link: #4f46e5;
-  --border: rgba(203, 213, 225, 0.65);
-  --background: #f4f6fb;
+  /* Accent */
+  --accent: light-dark(#0b746b, #5ce0c6);
+  --accent-soft: light-dark(#d8f0ec, #0f3836);
+  --on-accent-soft: light-dark(#0a5f58, #7eead4);
 
-  /* Glassmorphism Tokens */
-  --glass-bg: rgba(255, 255, 255, 0.72);
-  --glass-bg-strong: rgba(255, 255, 255, 0.86);
-  --glass-bg-subtle: rgba(255, 255, 255, 0.54);
-  --glass-border: rgba(255, 255, 255, 0.72);
-  --glass-border-subtle: rgba(226, 232, 240, 0.75);
+  /* The Opira logo (components/opira-mark) */
+  --logo-page: light-dark(#1558c0, #5a9dff);
+  --logo-fold: light-dark(#109c86, #8ff0d8);
+
+  /* Status: text or solid colour, background, border */
+  --success: light-dark(#146c34, #5fdc83);
+  --success-bg: light-dark(#e2f4e8, #11351f);
+  --success-border: light-dark(#a5d6b5, #236b3f);
+  --warn: light-dark(#9a4806, #fbbf24);
+  --warn-bg: light-dark(#fdf0d9, #3a2c0b);
+  --warn-border: light-dark(#e8c78f, #735816);
+  --danger: light-dark(#b91c1c, #ff9f97);
+  --danger-bg: light-dark(#fdeaea, #43191b);
+  --danger-border: light-dark(#efb4b4, #83383b);
+
+  /* Text and surfaces */
+  --text: light-dark(#0f172a, #e2e8f0);
+  --text-secondary: light-dark(#334155, #cbd5e1);
+  --muted: light-dark(#475569, #a3b1c4);
+  --background: light-dark(#f2f8f9, #07131c);
+  --surface: light-dark(#ffffff, #0d1f2b);
+  --surface-raised: light-dark(#ffffff, #132b39);
+  --surface-soft: light-dark(#e5eff2, #1a3442);
+  --border: light-dark(#d2dfe4, #24404e);
+  --outline: light-dark(#68818d, #6f8d9b);
+  --scrim: light-dark(rgba(7, 19, 28, 0.6), rgba(0, 0, 0, 0.64));
+
+  /* The banner's gradient and its text */
+  --banner: linear-gradient(110deg, light-dark(#0b3b78, #0a2c57), light-dark(#0f55a8, #0f4a8f), light-dark(#0b746b, #0b5f59));
+  --on-banner: #ffffff;
+  /* A control on the banner: text on white, the shade of a pill and its outline */
+  --banner-ink: #0b4386;
+  --banner-shade: rgba(7, 19, 28, 0.22);
+  --banner-line: rgba(255, 255, 255, 0.55);
+
+  /* Glass */
+  --glass-bg: light-dark(rgba(255, 255, 255, 0.72), rgba(13, 31, 43, 0.74));
+  --glass-bg-strong: light-dark(rgba(255, 255, 255, 0.88), rgba(13, 31, 43, 0.9));
+  --glass-bg-subtle: light-dark(rgba(255, 255, 255, 0.54), rgba(13, 31, 43, 0.56));
+  --glass-border: light-dark(rgba(255, 255, 255, 0.72), rgba(148, 190, 210, 0.16));
   --glass-blur: blur(18px) saturate(160%);
-  --glass-shadow: 0 8px 32px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --glass-shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.1), 0 4px 14px rgba(79, 70, 229, 0.07);
 
-  /* Ambient Mesh Canvas */
+  /* Shadows */
+  --shadow-color: light-dark(rgba(15, 23, 42, 0.12), rgba(0, 0, 0, 0.4));
+  --shadow-faint: light-dark(rgba(15, 23, 42, 0.05), rgba(0, 0, 0, 0.3));
+  --shadow-soft: light-dark(rgba(15, 23, 42, 0.1), rgba(0, 0, 0, 0.45));
+  --shadow-strong: light-dark(rgba(15, 23, 42, 0.24), rgba(0, 0, 0, 0.6));
+  --shadow-sm: 0 2px 10px var(--shadow-faint);
+  --glass-shadow: 0 8px 32px var(--shadow-faint), 0 1px 3px var(--shadow-faint);
+  --glass-shadow-lg: 0 20px 50px var(--shadow-soft), 0 4px 14px var(--shadow-faint);
+  --shadow-primary: 0 6px 18px var(--primary-glow);
+  --shadow-cover: 0 18px 36px -6px var(--shadow-strong), 0 6px 14px -2px var(--shadow-soft);
+  --shadow-cover-hover: 0 24px 46px -8px var(--shadow-strong), 0 8px 18px -3px var(--shadow-soft);
+  --focus-ring: 0 0 0 3px var(--primary-glow);
+
+  /* The page's colour wash */
   --app-bg-gradient:
-    radial-gradient(1100px 750px at 0% 0%, rgba(199, 210, 254, 0.52) 0%, transparent 62%),
-    radial-gradient(950px 680px at 100% 10%, rgba(221, 214, 254, 0.46) 0%, transparent 58%),
-    radial-gradient(900px 700px at 50% 100%, rgba(186, 230, 253, 0.4) 0%, transparent 65%),
-    #f4f6fb;
-
-  /* PrimeNG Aura Alignment */
-  --p-primary-color: #4f46e5;
-  --p-primary-hover-color: #4338ca;
-  --p-primary-active-color: #3730a3;
-  --p-content-background: rgba(255, 255, 255, 0.82);
-  --p-content-color: #0f172a;
+    radial-gradient(1100px 750px at 0% 0%, light-dark(rgba(186, 222, 252, 0.52), rgba(21, 88, 192, 0.22)) 0%, transparent 62%),
+    radial-gradient(950px 680px at 100% 10%, light-dark(rgba(187, 240, 226, 0.46), rgba(2, 132, 181, 0.18)) 0%, transparent 58%),
+    radial-gradient(900px 700px at 50% 100%, light-dark(rgba(186, 230, 253, 0.4), rgba(13, 148, 136, 0.14)) 0%, transparent 65%),
+    var(--background);
 
   --font-family:
-    'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
+    'Plus Jakarta Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
     'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
 
   /* Typographic Optical Tracking Tokens */
@@ -66,6 +105,14 @@
   --tracking-wide: 0.025em;
   --tracking-wider: 0.05em;
   --tracking-widest: 0.08em;
+}
+
+html:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+html:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 *,
@@ -91,6 +138,25 @@ body {
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 
+/* A link no page has styled, visited or not. :where() lets any class win over it. */
+:where(a) {
+  color: var(--link);
+}
+
+/* Browsers give form controls a font of their own (Arial on Windows) */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* The browser's own grey is too dim in the dark theme */
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 /* Global Accessible Focus Ring */
 :focus-visible {
   outline: 2px solid var(--primary);
@@ -110,11 +176,39 @@ body {
 .skeleton-pulse {
   background: linear-gradient(
     90deg,
-    rgba(226, 232, 240, 0.55) 25%,
-    rgba(241, 245, 249, 0.9) 50%,
-    rgba(226, 232, 240, 0.55) 75%
+    var(--surface-soft) 25%,
+    var(--background) 50%,
+    var(--surface-soft) 75%
   );
   background-size: 200% 100%;
   animation: glass-shimmer 1.6s infinite linear;
   border-radius: 8px;
+}
+
+/* 44 px for a finger. `:where` weighs nothing, so a component that sets its own height keeps it. */
+@media (max-width: 768px) {
+  :where(button, a.p-button, .p-togglebutton, select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])) {
+    min-height: 44px;
+  }
+
+  :where(.p-button-icon-only) {
+    min-width: 44px;
+  }
+}
+
+/* A link drawn as a button is not underlined */
+a.p-button {
+  text-decoration: none;
+}
+
+/* For someone who asked the computer for less motion, things change at once instead of moving */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

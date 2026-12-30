@@ -5,9 +5,11 @@ import {Button} from 'primeng/button';
 import {BookSearchItemDto, ErroneousBookDto, ErroneousBookSearchItemDto, BookErrorDetailDto, MissingFieldKey} from '../../services/dtos/book-search/book-search.dto';
 import {BookDto} from '../../services/dtos/book/book.dto';
 import {SupabaseService} from '../../services/supabase.service';
+import {BookFacts, factsLine} from '../../utils/book-facts.utils';
 import {fieldLabel} from '../../utils/erroneous-filter.utils';
 import {isOnInteractiveElement} from '../../utils/click.utils';
 import {nextCoverSource, toSafeExternalUrl} from '../../utils/security.utils';
+import {DEFAULT_COVER} from '../../utils/default-cover';
 
 export type AnyBookItem = BookDto | BookSearchItemDto | ErroneousBookDto | ErroneousBookSearchItemDto;
 
@@ -27,11 +29,6 @@ export class BookCardComponent {
   readonly showErrors = input<boolean>(true);
 
   readonly view = output<AnyBookItem>();
-
-  /** An erroneous record (it has a list of errors); these have no language to show. */
-  get isErroneousRecord(): boolean {
-    return 'errors' in this.book();
-  }
 
   /** What an erroneous record lacks, named as on the list page, so the card says it at a glance. */
   get missingFieldLabels(): string[] {
@@ -94,9 +91,9 @@ export class BookCardComponent {
     return 'categories' in b ? (b as {categories?: string[]}).categories ?? [] : [];
   }
 
-  get bookLanguage(): string | null {
-    const b = this.book();
-    return 'language' in b ? (b as {language?: string | null}).language ?? null : null;
+  /** The year, the length and the language on one line; an erroneous record carries no language. */
+  get facts(): string {
+    return factsLine(this.book() as BookFacts);
   }
 
   get bookDetailUrl(): string | null {
@@ -117,11 +114,7 @@ export class BookCardComponent {
   }
 
   // tiny inline SVG placeholder for missing images
-  readonly defaultCover =
-    'data:image/svg+xml;utf8,' +
-    encodeURIComponent(
-      `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="200" height="300" viewBox="0 0 200 300"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#eef2ff"/><stop offset="100%" stop-color="#e0e7ff"/></linearGradient></defs><rect width="200" height="300" fill="url(#g)"/><g fill="#94a3b8"><rect x="36" y="50" width="128" height="12" rx="6"/><rect x="36" y="76" width="100" height="10" rx="5"/><rect x="36" y="98" width="120" height="10" rx="5"/><rect x="36" y="120" width="108" height="10" rx="5"/></g><g fill="#cbd5e1"><rect x="36" y="162" width="128" height="8" rx="4"/><rect x="36" y="180" width="118" height="8" rx="4"/><rect x="36" y="198" width="110" height="8" rx="4"/><rect x="36" y="216" width="124" height="8" rx="4"/></g></svg>`,
-    );
+  readonly defaultCover = DEFAULT_COVER;
 
   /** A cover that fails falls back to the source's own link, when the book keeps one, then to the placeholder. */
   onImgError(e: Event): void {

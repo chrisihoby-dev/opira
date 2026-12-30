@@ -1,0 +1,40 @@
+.load-failed {
+  margin: 1.25rem 0;
+  padding: 2.5rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  text-align: center;
+}
+
+.load-failed .pi {
+  color: var(--warn);
+  font-size: 1.75rem;
+}
+
+.load-failed h2 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1.15rem;
+  color: var(--text);
+}
+
+.load-failed p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.load-failed button {
+  min-height: 44px;
+  margin-top: 1rem;
+  padding: 0 1.4rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.load-failed button:hover {
+  background: var(--primary-hover);
+}

@@ -19,7 +19,7 @@ import {sanitizeOAuthError} from '../../utils/security.utils';
     <div class="callback-container">
       <div class="callback-card">
         <i class="pi pi-spin pi-spinner spinner" aria-hidden="true"></i>
-        <h2 class="title">Signing you in</h2>
+        <h1 class="title">Signing you in</h1>
         <p class="subtitle">{{ statusMessage() }}</p>
       </div>
     </div>
@@ -31,20 +31,20 @@ import {sanitizeOAuthError} from '../../utils/security.utils';
         display: flex;
         align-items: center;
         justify-content: center;
-        background: var(--app-bg-gradient, #f4f6fb);
+        background: var(--app-bg-gradient);
         padding: 32px;
       }
 
       .callback-card {
         width: 380px;
         max-width: 90vw;
-        background: var(--glass-bg-strong, rgba(255, 255, 255, 0.82));
-        backdrop-filter: var(--glass-blur, blur(18px));
-        -webkit-backdrop-filter: var(--glass-blur, blur(18px));
-        border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.65));
+        background: var(--glass-bg-strong);
+        backdrop-filter: var(--glass-blur);
+        -webkit-backdrop-filter: var(--glass-blur);
+        border: 1px solid var(--glass-border);
         border-radius: 20px;
         padding: 40px 32px;
-        box-shadow: var(--glass-shadow-lg, 0 20px 50px rgba(15, 23, 42, 0.1));
+        box-shadow: var(--glass-shadow-lg);
         text-align: center;
         display: flex;
         flex-direction: column;
@@ -53,7 +53,7 @@ import {sanitizeOAuthError} from '../../utils/security.utils';
 
       .spinner {
         font-size: 36px;
-        color: var(--primary, #4f46e5);
+        color: var(--primary);
         margin-bottom: 18px;
       }
 
@@ -61,13 +61,13 @@ import {sanitizeOAuthError} from '../../utils/security.utils';
         font-size: 22px;
         font-weight: 800;
         margin: 0 0 8px;
-        color: var(--text, #0f172a);
+        color: var(--text);
         letter-spacing: -0.02em;
       }
 
       .subtitle {
         font-size: 14px;
-        color: var(--muted, #64748b);
+        color: var(--muted);
         margin: 0;
       }
     `,

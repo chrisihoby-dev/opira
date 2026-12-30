@@ -11,10 +11,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.glassBorderColor
-import org.opira.mobile.theme.glassSurfaceColor
 
 private const val CARD_BORDER_WIDTH_DP = 1
 private const val CARD_ELEVATION_DP = 2
@@ -22,14 +22,14 @@ private const val CARD_ELEVATION_DP = 2
 @Composable
 fun AppCard(
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.glassSurfaceColor,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     borderColor: Color = MaterialTheme.glassBorderColor,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val cardModifier = if (onClick != null) {
-        modifier.clickable(onClick = onClick)
+        modifier.clickable(role = Role.Button, onClick = onClick)
     } else {
         modifier
     }

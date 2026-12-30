@@ -48,6 +48,7 @@ import org.opira.mobile.models.items
 import org.opira.mobile.models.navigateTo
 import org.opira.mobile.presentation.AccountIntent
 import org.opira.mobile.presentation.AccountViewModel
+import org.opira.mobile.presentation.roleLabel
 import org.opira.mobile.theme.Dimens
 
 private const val LOGOUT_BUTTON_ELEVATION_DP = 2
@@ -114,10 +115,10 @@ fun AccountScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 ProfileGlassHeroHeader(
-                    avatarModel = user?.picture,
+                    picture = user?.picture,
                     displayName = fullName,
                     subtitle = "@${user?.username ?: "username"}",
-                    roleBadge = user?.roles?.firstOrNull(),
+                    roleBadge = user?.roleLabel(),
                 )
 
                 Spacer(modifier = Modifier.height(Dimens.lg))

@@ -1,11 +1,11 @@
 <div class="page">
   <div class="catalog-container">
     <div class="catalog-header">
-      <h2 class="title">Book Catalog Explorer</h2>
+      <h1 class="title">Book Catalog Explorer</h1>
       <p class="subtitle">
         Search across validated records from external APIs and web collections.
       </p>
-      @if (!loading() || totalCount() > 0) {
+      @if (!failed() && (!loading() || totalCount() > 0)) {
         <p class="total-count" aria-live="polite">
           <strong>{{ totalCount() | number }}</strong>
           {{ totalCount() === 1 ? 'book' : 'books' }}@if (narrowed()) { with these filters}
@@ -54,9 +54,9 @@
     }
 
     @if (chips().length) {
-      <div class="chips-row" role="list" aria-label="Active filters">
+      <div class="chips-row" role="group" aria-label="Active filters">
         @for (chip of chips(); track chip.id) {
-          <span class="filter-chip" role="listitem">
+          <span class="filter-chip">
             {{ chip.label }}
             <button type="button" (click)="removeChip(chip)" [attr.aria-label]="'Remove filter ' + chip.label">
               <i class="pi pi-times" aria-hidden="true"></i>
@@ -113,10 +113,12 @@
               </div>
             }
           </div>
+        } @else if (failed()) {
+          <app-load-failed (retry)="booksResource.reload()"></app-load-failed>
         } @else if (items().length === 0) {
           <div class="empty-card">
             <i class="pi pi-book empty-icon" aria-hidden="true"></i>
-            <h3>No books found</h3>
+            <h2>No books found</h2>
             @if (narrowed()) {
               <p>No book matches the search with these filters.</p>
               <button type="button" class="empty-action" (click)="clearFilters()">Clear the filters</button>
@@ -126,6 +128,7 @@
           </div>
         } @else {
           <app-paginator
+            label="Pages, above the list"
             [currentPage]="currentPage()"
             [totalPages]="totalPages()"
             [totalCount]="totalCount()"
@@ -153,6 +156,7 @@
           </div>
 
           <app-paginator
+            label="Pages, below the list"
             [currentPage]="currentPage()"
             [totalPages]="totalPages()"
             [totalCount]="totalCount()"

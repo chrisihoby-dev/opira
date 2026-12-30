@@ -8,6 +8,18 @@ instead of dropping them, and serves them through search to a web app and an And
 **[The Opira site](https://chrisihoby-dev.github.io/opira/)** explains the architecture, what it bought and what it did not.
 Le site existe aussi [en français](https://chrisihoby-dev.github.io/opira/fr/).
 
+<p align="center">
+  <picture>
+    <source srcset="site/img/apps/web-home-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="site/img/apps/web-home-light.webp" width="74%" alt="The home page of Opira's web app: a search field, a row of subjects and six book covers, from Pride and Prejudice to Dracula.">
+  </picture>
+  <picture>
+    <source srcset="site/img/apps/android-home-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="site/img/apps/android-home-light.webp" width="20%" alt="The home page of the Android app: the same search field and subjects, and the first two books.">
+  </picture>
+</p>
+<p align="center"><em>The web app and the Android app, with the 36 books the stack starts with.</em></p>
+
 ## Run it
 
 You need Docker.

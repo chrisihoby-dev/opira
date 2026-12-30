@@ -1,91 +1,88 @@
 <div class="page light-bg">
-  <div class="page-header mb-4">
+  <div class="page-header">
     <div>
-      <h2 class="title mb-1">Integration Operations & History</h2>
-      <p class="subtitle text-secondary">
+      <h1 class="title">Integration Operations & History</h1>
+      <p class="subtitle">
         Monitor real-time ingestion progress, resume paused workflows, and inspect operational logs.
       </p>
     </div>
-    <div class="header-actions">
-      <a
-        routerLink="/books-integration"
-        class="p-button p-component p-button-primary"
-      >
-        <i class="pi pi-plus mr-2"></i>
-        <span>New Integration</span>
-      </a>
-    </div>
+    <a pButton routerLink="/books-integration">
+      <i pButtonIcon class="pi pi-plus" aria-hidden="true"></i>
+      <span pButtonLabel>New Integration</span>
+    </a>
   </div>
 
-  <!-- Executive Operations KPI Metrics Strip -->
-  <div class="kpi-strip mb-4">
-    <div class="kpi-card">
-      <div class="kpi-icon-wrapper blue">
-        <i class="pi pi-database"></i>
+  <!-- Executive Operations KPI Metrics Strip: without the sessions, its zeros would say that nothing ran -->
+  @if (!failed()) {
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-icon-wrapper blue">
+          <i class="pi pi-database"></i>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Total Ingested</span>
+          <span class="kpi-value">{{ totalProcessedBooks() }}</span>
+          <span class="kpi-subtext text-success">
+            <i class="pi pi-check"></i> {{ totalSuccessBooks() }} successful
+          </span>
+        </div>
       </div>
-      <div class="kpi-content">
-        <span class="kpi-label">Total Ingested</span>
-        <span class="kpi-value">{{ totalProcessedBooks() }}</span>
-        <span class="kpi-subtext text-success">
-          <i class="pi pi-check text-xs"></i> {{ totalSuccessBooks() }} successful
-        </span>
-      </div>
-    </div>
 
-    <div class="kpi-card">
-      <div class="kpi-icon-wrapper" [class.active-pulse]="activeWorkflowsCount() > 0">
-        <i class="pi" [ngClass]="activeWorkflowsCount() > 0 ? 'pi-spin pi-spinner' : 'pi-bolt'"></i>
+      <div class="kpi-card">
+        <div class="kpi-icon-wrapper" [class.active-pulse]="activeWorkflowsCount() > 0">
+          <i class="pi" [ngClass]="activeWorkflowsCount() > 0 ? 'pi-spin pi-spinner' : 'pi-bolt'"></i>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Active Workflows</span>
+          <span class="kpi-value" [class.text-primary]="activeWorkflowsCount() > 0">
+            {{ activeWorkflowsCount() }}
+          </span>
+          <span class="kpi-subtext">
+            @if (activeWorkflowsCount() > 0) {
+              Running in background
+            } @else {
+              All pipelines idle
+            }
+          </span>
+        </div>
       </div>
-      <div class="kpi-content">
-        <span class="kpi-label">Active Workflows</span>
-        <span class="kpi-value" [class.text-primary]="activeWorkflowsCount() > 0">
-          {{ activeWorkflowsCount() }}
-        </span>
-        <span class="kpi-subtext">
-          @if (activeWorkflowsCount() > 0) {
-            Running in background
-          } @else {
-            All pipelines idle
-          }
-        </span>
-      </div>
-    </div>
 
-    <div class="kpi-card">
-      <div class="kpi-icon-wrapper warn">
-        <i class="pi pi-pause"></i>
+      <div class="kpi-card">
+        <div class="kpi-icon-wrapper warn">
+          <i class="pi pi-pause"></i>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Paused Sessions</span>
+          <span class="kpi-value" [class.text-warn]="pausedSessionsCount() > 0">
+            {{ pausedSessionsCount() }}
+          </span>
+          <span class="kpi-subtext">Awaiting resume</span>
+        </div>
       </div>
-      <div class="kpi-content">
-        <span class="kpi-label">Paused Sessions</span>
-        <span class="kpi-value" [class.text-warn]="pausedSessionsCount() > 0">
-          {{ pausedSessionsCount() }}
-        </span>
-        <span class="kpi-subtext">Awaiting resume</span>
-      </div>
-    </div>
 
-    <div class="kpi-card">
-      <div class="kpi-icon-wrapper danger">
-        <i class="pi pi-exclamation-triangle"></i>
-      </div>
-      <div class="kpi-content">
-        <span class="kpi-label">Failure Items</span>
-        <span class="kpi-value" [class.text-danger]="totalFailuresCount() > 0">
-          {{ totalFailuresCount() }}
-        </span>
-        <span class="kpi-subtext">
-          @if (totalFailuresCount() > 0) {
-            Errors recorded
-          } @else {
-            Zero error rate
-          }
-        </span>
+      <div class="kpi-card">
+        <div class="kpi-icon-wrapper danger">
+          <i class="pi pi-exclamation-triangle"></i>
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Failure Items</span>
+          <span class="kpi-value" [class.text-danger]="totalFailuresCount() > 0">
+            {{ totalFailuresCount() }}
+          </span>
+          <span class="kpi-subtext">
+            @if (totalFailuresCount() > 0) {
+              Errors recorded
+            } @else {
+              Zero error rate
+            }
+          </span>
+        </div>
       </div>
     </div>
-  </div>
+  }
 
   <!-- Filters Toolbar & Search -->
-  <p-card styleClass="filter-card mb-4">
+  <p-card styleClass="filter-card">
     <div class="filters-toolbar-container">
       <div class="filters-top-row">
         <div class="status-tabs">
@@ -94,6 +91,7 @@
               type="button"
               class="status-tab-btn"
               [class.active]="selectedStatus() === opt.value"
+              [attr.aria-pressed]="selectedStatus() === opt.value"
               (click)="setStatusFilter(opt.value)"
             >
               <i class="pi" [ngClass]="opt.icon"></i>
@@ -111,14 +109,14 @@
             </div>
           } @else {
             <div class="stream-pill idle" title="No active real-time sessions running">
-              <i class="pi pi-circle text-xs"></i>
+              <i class="pi pi-circle"></i>
               <span>Monitoring Idle</span>
             </div>
           }
         </div>
       </div>
 
-      <div class="filters-bottom-row mt-3">
+      <div class="filters-bottom-row">
         <!-- Search Input -->
         <div class="search-input-wrapper">
           <i class="pi pi-search search-icon"></i>
@@ -162,70 +160,64 @@
 
   <!-- Loading State -->
   @if (loading() && sessions().length === 0) {
-    <p-card styleClass="mb-4 text-center p-5">
-      <div class="loading-state">
-        <i class="pi pi-spin pi-spinner text-3xl text-primary mb-3"></i>
-        <p class="text-secondary">Loading integration sessions...</p>
+    <p-card styleClass="state-card">
+      <div class="state">
+        <i class="pi pi-spin pi-spinner state-icon" aria-hidden="true"></i>
+        <p class="state-text">Loading integration sessions...</p>
       </div>
     </p-card>
+  } @else if (failed()) {
+    <app-load-failed title="The sessions cannot be loaded" (retry)="loadPage(currentPage())"></app-load-failed>
   } @else if (sessions().length === 0) {
     <!-- Empty State -->
-    <p-card styleClass="mb-4 text-center p-5">
-      <div class="empty-state">
-        <i class="pi pi-inbox text-4xl text-secondary mb-3"></i>
-        <h4 class="font-semibold mb-1">No Integration Sessions Found</h4>
-        <p class="text-secondary mb-4">
+    <p-card styleClass="state-card">
+      <div class="state">
+        <i class="pi pi-inbox state-icon" aria-hidden="true"></i>
+        <h2 class="state-title">No Integration Sessions Found</h2>
+        <p class="state-text">
           @if (selectedStatus() !== 'ALL' || selectedDataSource() !== 'ALL') {
             No sessions match the selected filters. Try changing or clearing your filters.
           } @else {
             You have not launched any data integration sessions yet.
           }
         </p>
-        <a
-          routerLink="/books-integration"
-          class="p-button p-component p-button-outlined"
-        >
-          <i class="pi pi-plus mr-2"></i>
-          <span>Launch New Integration</span>
+        <a pButton [outlined]="true" routerLink="/books-integration">
+          <i pButtonIcon class="pi pi-plus" aria-hidden="true"></i>
+          <span pButtonLabel>Launch New Integration</span>
         </a>
       </div>
     </p-card>
   } @else {
     <!-- Paginator Top -->
-    <div class="mb-3">
-      <app-paginator
-        [currentPage]="currentPage()"
-        [totalPages]="totalPages()"
-        [totalCount]="totalCount()"
-        [pageSize]="pageSize()"
-        [hasNext]="hasNext()"
-        [hasPrevious]="hasPrevious()"
-        [loading]="loading()"
-        [showPageSize]="true"
-        (first)="firstPage()"
-        (prev)="prevPage()"
-        (next)="nextPage()"
-        (last)="lastPage()"
-        (pageSizeChange)="onPageSizeChange($event)"
-      ></app-paginator>
-    </div>
+    <app-paginator
+      label="Pages, above the list"
+      [currentPage]="currentPage()"
+      [totalPages]="totalPages()"
+      [totalCount]="totalCount()"
+      [pageSize]="pageSize()"
+      [hasNext]="hasNext()"
+      [hasPrevious]="hasPrevious()"
+      [loading]="loading()"
+      [showPageSize]="true"
+      (first)="firstPage()"
+      (prev)="prevPage()"
+      (next)="nextPage()"
+      (last)="lastPage()"
+      (pageSizeChange)="onPageSizeChange($event)"
+    ></app-paginator>
 
     @if (filteredSessions().length === 0) {
       <!-- Search Empty State -->
-      <p-card styleClass="mb-4 text-center p-5">
-        <div class="empty-state">
-          <i class="pi pi-search text-4xl text-secondary mb-3"></i>
-          <h4 class="font-semibold mb-1">No Matching Sessions</h4>
-          <p class="text-secondary mb-4">
+      <p-card styleClass="state-card">
+        <div class="state">
+          <i class="pi pi-search state-icon" aria-hidden="true"></i>
+          <h2 class="state-title">No Matching Sessions</h2>
+          <p class="state-text">
             No integration sessions match your search query "{{ searchQuery() }}".
           </p>
-          <button
-            type="button"
-            class="p-button p-component p-button-outlined"
-            (click)="clearSearch()"
-          >
-            <i class="pi pi-times mr-2"></i>
-            <span>Clear Search Filter</span>
+          <button pButton type="button" [outlined]="true" (click)="clearSearch()">
+            <i pButtonIcon class="pi pi-times" aria-hidden="true"></i>
+            <span pButtonLabel>Clear Search Filter</span>
           </button>
         </div>
       </p-card>
@@ -233,7 +225,7 @@
       <!-- Sessions List -->
       <div class="sessions-list">
         @for (session of filteredSessions(); track session.id) {
-          <p-card styleClass="session-card mb-3">
+          <p-card styleClass="session-card">
           <div class="session-item">
             <!-- Header row -->
             <div class="session-header">
@@ -350,7 +342,6 @@
                     <p-button
                       label="Resume"
                       icon="pi pi-play"
-                      severity="success"
                       size="small"
                       (onClick)="openResumeDialog(session)"
                     ></p-button>
@@ -360,13 +351,14 @@
                       [outlined]="true"
                       size="small"
                       title="Cancel Session"
+                      [ariaLabel]="'Cancel Session ' + session.id.substring(0, 8)"
                       (onClick)="cancel(session.id)"
                     ></p-button>
                   } @else if (session.loading) {
                     <p-button
                       label="Pause"
                       icon="pi pi-pause"
-                      severity="warn"
+                      severity="secondary"
                       size="small"
                       [disabled]="!session.canPause"
                       (onClick)="pause(session.id)"
@@ -377,6 +369,7 @@
                       [outlined]="true"
                       size="small"
                       title="Cancel Session"
+                      [ariaLabel]="'Cancel Session ' + session.id.substring(0, 8)"
                       (onClick)="cancel(session.id)"
                     ></p-button>
                   } @else {
@@ -386,6 +379,7 @@
                       [text]="true"
                       size="small"
                       title="Delete Log"
+                      [ariaLabel]="'Delete Log of Session ' + session.id.substring(0, 8)"
                       (onClick)="delete(session.id)"
                     ></p-button>
                   }
@@ -394,15 +388,15 @@
             </div>
 
             <!-- Stats Grid -->
-            <div class="stats-grid mt-3">
+            <div class="stats-grid">
               @if (session.type === 'SCRAPE') {
                 <div class="stat-box">
                   <div class="stat-value">
                     {{ session.harvestedCount }}
                     @if (!session.isHarvestingComplete && session.loading) {
-                      <i class="pi pi-spin pi-spinner text-xs text-secondary ml-1" title="Harvesting..."></i>
+                      <i class="pi pi-spin pi-spinner text-secondary" title="Harvesting..."></i>
                     } @else if (session.isHarvestingComplete) {
-                      <i class="pi pi-check-circle text-xs text-success ml-1" title="Harvesting complete"></i>
+                      <i class="pi pi-check-circle text-success" title="Harvesting complete"></i>
                     }
                   </div>
                   <div class="stat-label">Harvested</div>
@@ -434,15 +428,15 @@
 
             <!-- Which build of the worker last ran this session -->
             @if (session.build) {
-              <div class="run-origin text-xs text-secondary mt-2" data-testid="run-origin">
-                <i class="pi pi-box mr-1"></i>
+              <div class="run-origin" data-testid="run-origin">
+                <i class="pi pi-box"></i>
                 <span>Build: {{ session.build }}</span>
               </div>
             }
 
             <!-- Diagnostic Alert: Pause Reason -->
             @if (session.pauseReason) {
-              <div class="diagnostic-alert alert-warn mt-2">
+              <div class="diagnostic-alert alert-warn">
                 <i class="pi pi-info-circle"></i>
                 <div>
                   <strong>Pause Reason:</strong> {{ session.pauseReason }}
@@ -452,7 +446,7 @@
 
             <!-- Diagnostic Alert: Harvest Error -->
             @if (session.harvestError) {
-              <div class="diagnostic-alert alert-danger mt-2">
+              <div class="diagnostic-alert alert-danger">
                 <i class="pi pi-exclamation-triangle"></i>
                 <div>
                   <strong>Error:</strong> {{ session.harvestError }}
@@ -462,7 +456,7 @@
 
             <!-- Live Progress Bar -->
             @if (session.loading && session.status !== 'PAUSED') {
-              <div class="progress-wrapper mt-3">
+              <div class="progress-wrapper">
                 @if (session.type === 'SCRAPE' && session.isHarvestingComplete && session.harvestedCount > 0) {
                   <div class="progress-bar-track">
                     <div
@@ -490,22 +484,21 @@
   }
 
     <!-- Paginator Bottom -->
-    <div class="mt-4 mb-4">
-      <app-paginator
-        [currentPage]="currentPage()"
-        [totalPages]="totalPages()"
-        [totalCount]="totalCount()"
-        [pageSize]="pageSize()"
-        [hasNext]="hasNext()"
-        [hasPrevious]="hasPrevious()"
-        [loading]="loading()"
-        [showPageSize]="false"
-        (first)="firstPage()"
-        (prev)="prevPage()"
-        (next)="nextPage()"
-        (last)="lastPage()"
-      ></app-paginator>
-    </div>
+    <app-paginator
+      label="Pages, below the list"
+      [currentPage]="currentPage()"
+      [totalPages]="totalPages()"
+      [totalCount]="totalCount()"
+      [pageSize]="pageSize()"
+      [hasNext]="hasNext()"
+      [hasPrevious]="hasPrevious()"
+      [loading]="loading()"
+      [showPageSize]="false"
+      (first)="firstPage()"
+      (prev)="prevPage()"
+      (next)="nextPage()"
+      (last)="lastPage()"
+    ></app-paginator>
   }
 
   <!-- Resume Overrides Dialog -->
@@ -514,18 +507,19 @@
       header="Resume Integration"
       [visible]="true"
       [modal]="true"
-      [style]="{ width: '480px' }"
+      [style]="{ width: '480px', maxWidth: 'calc(100vw - 2rem)' }"
       [closable]="true"
+      closeAriaLabel="Close"
       (onHide)="closeResumeDialog()"
     >
       <div class="dialog-content">
-        <p class="dialog-desc mb-3">
+        <p class="dialog-desc">
           Configure worker concurrency and request delay before resuming session
           <code>{{ sessionResuming()?.id?.substring(0, 8) }}</code>.
         </p>
 
-        <div class="field mb-3">
-          <label for="dlgConcurrency" class="block font-semibold mb-1">
+        <div class="field">
+          <label for="dlgConcurrency" class="field-label">
             Concurrency (1–10 Parallel Workers):
           </label>
           <input
@@ -536,12 +530,11 @@
             [max]="resumeMaxConcurrency()"
             [ngModel]="overrideConcurrency()"
             (ngModelChange)="overrideConcurrency.set($event)"
-            class="w-full"
           />
         </div>
 
-        <div class="field mb-3">
-          <label for="dlgDelay" class="block font-semibold mb-1">
+        <div class="field">
+          <label for="dlgDelay" class="field-label">
             Delay Between Requests (ms):
           </label>
           <input
@@ -552,12 +545,11 @@
             step="100"
             [ngModel]="overrideDelayMs()"
             (ngModelChange)="overrideDelayMs.set($event)"
-            class="w-full"
           />
         </div>
 
-        <div class="presets-section mb-3">
-          <span class="block text-xs font-semibold text-secondary mb-2">Speed Presets:</span>
+        <div class="field">
+          <span class="field-label">Speed Presets:</span>
           <div class="presets-buttons">
             <button
               type="button"
@@ -595,7 +587,6 @@
           <p-button
             label="Confirm & Resume"
             icon="pi pi-play"
-            severity="success"
             (onClick)="confirmResume()"
           ></p-button>
         </div>

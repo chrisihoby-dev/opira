@@ -1,15 +1,14 @@
 package org.opira.mobile.components.bar
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,7 +34,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,23 +47,25 @@ import compose.icons.feathericons.ArrowLeft
 import compose.icons.feathericons.Bell
 import compose.icons.feathericons.LogIn
 import compose.icons.feathericons.MessageCircle
-import opira.composeapp.generated.resources.Res
-import opira.composeapp.generated.resources.opira_logo
-import org.jetbrains.compose.resources.painterResource
-import org.opira.mobile.theme.OpiraBrandColors
-import org.opira.mobile.theme.brandGradient
+import org.opira.mobile.components.OpiraLogo
+import org.opira.mobile.components.OpiraMark
+import org.opira.mobile.components.UserAvatar
+import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.glassBorderColor
 import org.opira.mobile.theme.glassSurfaceColor
+import org.opira.user.domain.core.User
 
 private const val THRESHOLD = 99
-private const val LOGO_BADGE_SIZE_DP = 32
-private const val LOGO_INNER_PAD_DP = 3
-private const val LOGO_BORDER_WIDTH_DP = 1
+private const val LOGO_HEIGHT_DP = 34
+private const val MARK_SIZE_DP = 32
 private const val LOGO_GAP_DP = 10
 private const val BACK_BUTTON_SIZE_DP = 38
 private const val BACK_ICON_SIZE_DP = 18
 private const val BACK_BORDER_WIDTH_DP = 1
 private const val BACK_BUTTON_PAD_DP = 4
+
+/** With the bar's own 4 dp and the 5 dp around the circle, the circle starts at the page's margin of 16 dp. */
+private const val BAR_BUTTON_PAD_DP = 7
 private const val ACTION_BUTTON_SIZE_DP = 38
 private const val ACTION_ICON_SIZE_DP = 18
 private const val ACTION_BORDER_WIDTH_DP = 1
@@ -80,16 +84,36 @@ private const val LOGIN_GAP_DP = 6
 private const val ACTIONS_GAP_DP = 6
 private const val TITLE_LETTER_SPACING_SP = 0.5
 
+@Composable
+private fun BarTitle(title: String, showMark: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (showMark) {
+            OpiraMark(modifier = Modifier.size(MARK_SIZE_DP.dp))
+            Spacer(Modifier.width(LOGO_GAP_DP.dp))
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = TITLE_LETTER_SPACING_SP.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
 /**
  * Polished glassmorphic Top App Bar for root discovery and stack screens.
- * Features official logo framing in a frosted glass badge, interactive user avatar chip,
- * unread notification bell with ambient badge, and smooth hairline border separation.
+ * Features the logo, interactive user avatar chip, unread notification bell with ambient badge,
+ * and smooth hairline border separation. Without a [title], the whole logo stands in its place.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppTopBar(
-    title: String,
-    username: String?,
+    title: String?,
+    user: User?,
     onLogin: () -> Unit,
     showBack: Boolean = false,
     onBack: (() -> Unit)? = null,
@@ -101,6 +125,7 @@ fun AppTopBar(
     modifier: Modifier = Modifier,
 ) {
     val borderColor = MaterialTheme.glassBorderColor
+    val username = user?.username
 
     TopAppBar(
         modifier = modifier.drawBehind {
@@ -112,35 +137,10 @@ fun AppTopBar(
             )
         },
         title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!showBack) {
-                    Box(
-                        modifier = Modifier
-                            .size(LOGO_BADGE_SIZE_DP.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.glassSurfaceColor)
-                            .border(LOGO_BORDER_WIDTH_DP.dp, borderColor, CircleShape)
-                            .padding(LOGO_INNER_PAD_DP.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Image(
-                            painter = painterResource(Res.drawable.opira_logo),
-                            contentDescription = "Opira Logo",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit,
-                        )
-                    }
-                    Spacer(Modifier.width(LOGO_GAP_DP.dp))
-                }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = TITLE_LETTER_SPACING_SP.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+            if (title == null) {
+                OpiraLogo(modifier = Modifier.height(LOGO_HEIGHT_DP.dp).semantics { heading() })
+            } else {
+                BarTitle(title = title, showMark = !showBack)
             }
         },
         navigationIcon = {
@@ -181,8 +181,8 @@ fun AppTopBar(
                         BadgedBox(badge = {
                             if (unreadMessagesCount > 0) {
                                 Badge(
-                                    containerColor = OpiraBrandColors.VioletAccent,
-                                    contentColor = Color.White,
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
                                 ) {
                                     Text(
                                         if (unreadMessagesCount > THRESHOLD) "99+" else unreadMessagesCount.toString()
@@ -214,8 +214,8 @@ fun AppTopBar(
                         BadgedBox(badge = {
                             if (unreadNotificationsCount > 0) {
                                 Badge(
-                                    containerColor = OpiraBrandColors.VioletAccent,
-                                    contentColor = Color.White,
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
                                 ) {
                                     Text(
                                         if (unreadNotificationsCount > THRESHOLD) {
@@ -240,9 +240,12 @@ fun AppTopBar(
 
                 // Interactive User Avatar Chip or Guest Sign In Button
                 if (username != null) {
-                    val initial = username.trim().firstOrNull()?.uppercaseChar()?.toString().orEmpty()
                     val avatarClickModifier = if (onProfileClick != null) {
-                        Modifier.clickable(onClick = onProfileClick)
+                        Modifier.clickable(
+                            onClickLabel = "open your profile",
+                            role = Role.Button,
+                            onClick = onProfileClick,
+                        )
                     } else {
                         Modifier
                     }
@@ -263,20 +266,11 @@ fun AppTopBar(
                             ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(AVATAR_CIRCLE_SIZE_DP.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.brandGradient),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = initial,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                            )
-                        }
+                        UserAvatar(
+                            picture = user.picture,
+                            name = username,
+                            modifier = Modifier.size(AVATAR_CIRCLE_SIZE_DP.dp),
+                        )
                         Spacer(Modifier.width(AVATAR_GAP_DP.dp))
                         Text(
                             text = username,
@@ -306,7 +300,7 @@ fun AppTopBar(
                         )
                         Spacer(Modifier.width(LOGIN_GAP_DP.dp))
                         Text(
-                            text = "Sign In",
+                            text = "Sign in",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -324,8 +318,8 @@ fun AppTopBar(
 }
 
 /**
- * Polished glassmorphic Top App Bar for detail and sub-screens.
- * Features a frosted glass circular back button, title, and customizable trailing actions slot.
+ * The top bar of a page opened from another one: a round back button, the title, and the page's own [actions]. The first
+ * and the last button stand on the page's margins.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -333,7 +327,7 @@ fun OpiraDetailTopBar(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     val borderColor = MaterialTheme.glassBorderColor
 
@@ -355,27 +349,21 @@ fun OpiraDetailTopBar(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() },
             )
         },
         navigationIcon = {
-            IconButton(
+            GlassIconButton(
+                icon = FeatherIcons.ArrowLeft,
+                contentDescription = "Back",
                 onClick = onBack,
-                modifier = Modifier
-                    .padding(start = BACK_BUTTON_PAD_DP.dp)
-                    .size(BACK_BUTTON_SIZE_DP.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.glassSurfaceColor)
-                    .border(BACK_BORDER_WIDTH_DP.dp, borderColor, CircleShape),
-            ) {
-                Icon(
-                    imageVector = FeatherIcons.ArrowLeft,
-                    contentDescription = "Back",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(BACK_ICON_SIZE_DP.dp),
-                )
-            }
+                modifier = Modifier.padding(horizontal = BAR_BUTTON_PAD_DP.dp).testTag("back_button"),
+            )
         },
-        actions = actions,
+        actions = {
+            actions()
+            Spacer(Modifier.width(BAR_BUTTON_PAD_DP.dp))
+        },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.glassSurfaceColor,
             titleContentColor = MaterialTheme.colorScheme.onSurface,
@@ -385,54 +373,31 @@ fun OpiraDetailTopBar(
     )
 }
 
-/**
- * Reusable frosted glass circular icon button for top bar actions.
- */
-@Composable
-fun GlassIconButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    val borderColor = MaterialTheme.glassBorderColor
-    IconButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .size(ACTION_BUTTON_SIZE_DP.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.glassSurfaceColor)
-            .border(ACTION_BORDER_WIDTH_DP.dp, borderColor, CircleShape),
-    ) {
-        content()
-    }
-}
-
-/**
- * Reusable frosted glass circular icon button accepting an [ImageVector].
- */
+/** A round button of a top bar: a circle to look at, in a larger square to touch. */
 @Composable
 fun GlassIconButton(
     icon: ImageVector,
     contentDescription: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
     enabled: Boolean = true,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
 ) {
-    GlassIconButton(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
-        )
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(Dimens.touchTarget)) {
+        Box(
+            modifier = Modifier
+                .size(ACTION_BUTTON_SIZE_DP.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.glassSurfaceColor)
+                .border(ACTION_BORDER_WIDTH_DP.dp, MaterialTheme.glassBorderColor, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(ACTION_ICON_SIZE_DP.dp),
+            )
+        }
     }
 }
-
-

@@ -1,7 +1,7 @@
 import {signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, ParamMap, provideRouter, Router} from '@angular/router';
-import {BehaviorSubject, of} from 'rxjs';
+import {BehaviorSubject, Observable, of, throwError} from 'rxjs';
 import {BookSearchComponent} from './book-search.component';
 import {BookSearchService} from '../../services/book-search.service';
 import {SupabaseService} from '../../services/supabase.service';
@@ -35,7 +35,7 @@ describe('BookSearchComponent', () => {
 
   async function setup(
     query: Record<string, string | string[]> = {},
-    options: {items?: BookSearchItemDto[]; facets?: BookFacetsDto | null; admin?: boolean} = {},
+    options: {items?: BookSearchItemDto[]; facets?: BookFacetsDto | null; admin?: boolean; answer?: () => Observable<unknown>} = {},
   ) {
     const items = options.items ?? [book('1'), book('2')];
     const params$ = new BehaviorSubject<ParamMap>(convertToParamMap(query));
@@ -51,6 +51,7 @@ describe('BookSearchComponent', () => {
         facets: options.facets === undefined ? facets : options.facets,
       }),
     );
+    if (options.answer) search.mockImplementationOnce(options.answer);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -260,6 +261,26 @@ describe('BookSearchComponent', () => {
       const {element} = await setup({language: 'en', author: 'Ann Author'});
 
       expect(element.querySelector('.filters-toggle')!.textContent).toContain('(2)');
+    });
+  });
+
+  describe.each([
+    ['the server cannot be reached', () => throwError(() => new Error('offline'))],
+    ['the server answers with an error', () => of({error: 'Search failed', cause: 'database'})],
+  ])('when the list does not come: %s', (_case, answer) => {
+    it('says so, never that there is nothing, and tries again', async () => {
+      const {fixture, element} = await setup({q: 'war'}, {answer});
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain('The catalog cannot be reached');
+      expect(element.textContent).not.toContain('No books found');
+      expect(element.querySelector('.total-count')).toBeNull();
+      expect(element.querySelector('app-paginator')).toBeNull();
+
+      element.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(search).toHaveBeenCalledTimes(2);
+      expect(element.querySelector('app-load-failed')).toBeNull();
+      expect(element.querySelectorAll('app-book-card').length).toBe(2);
     });
   });
 });

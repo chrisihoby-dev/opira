@@ -19,6 +19,8 @@ export class PaginatorComponent {
   readonly hasPrevious = input<boolean>(false);
   readonly loading = input<boolean>(false);
   readonly showPageSize = input<boolean>(true);
+  /** The list has one above and one below: a screen reader must hear which one this is. */
+  readonly label = input<string>('Pages');
 
   readonly first = output<void>();
   readonly prev = output<void>();

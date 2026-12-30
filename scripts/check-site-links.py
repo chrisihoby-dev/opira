@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks every link of the static site in site/, and what its pages tell search engines.
 
-For each href and src in the pages of site/, the French ones in site/fr/ included:
+For each href, src and srcset in the pages of site/, the French ones in site/fr/ included:
 - a page, stylesheet or image of the site: the file exists, and so does the #anchor of a page link;
 - a link into the repository (<repository>/blob/<branch>/<path> or /tree/<branch>/<path>): git tracks that file or
   folder, so a renamed or deleted source file breaks the build instead of a reader's click;
@@ -67,6 +67,9 @@ class PageScan(HTMLParser):
                 self.ids.add(value)
             if name in ("href", "src") and value:
                 self.links.append((self.getpos()[0], value))
+            if name == "srcset" and value:
+                # "small.webp 640w, large.webp 1600w": the address is the first word of each part.
+                self.links.extend((self.getpos()[0], part.split()[0]) for part in value.split(",") if part.strip())
 
     def handle_endtag(self, tag):
         # The title of a page is in its head; an SVG figure has a <title> of its own.

@@ -5,7 +5,7 @@
         <span>Show</span>
         <select
           (change)="onPageSizeChange($any($event.target).value)"
-          aria-label="Select page size"
+          aria-label="Show, number of items on a page"
         >
           @for (opt of pageSizeOptions(); track opt) {
             <option [value]="opt" [selected]="opt === pageSize()">{{ opt }} / page</option>
@@ -14,7 +14,7 @@
       </label>
     </div>
   }
-  <div class="pager-controls" role="navigation" aria-label="Pagination">
+  <div class="pager-controls" role="navigation" [attr.aria-label]="label()">
     <button
       type="button"
       class="pager-btn"
@@ -33,7 +33,7 @@
       aria-label="Go to previous page"
     >
       <i class="pi pi-angle-left" aria-hidden="true"></i>
-      <span class="btn-text">Prev</span>
+      <span class="btn-text">Previous</span>
     </button>
 
     <span class="pager-status">

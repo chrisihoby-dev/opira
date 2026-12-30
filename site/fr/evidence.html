@@ -10,7 +10,7 @@
   <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/evidence.html">
   <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/evidence.html">
   <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/evidence.html">
-  <meta name="translation-of" content="c1607de0ea75">
+  <meta name="translation-of" content="8c1e41d2307c">
   <meta property="og:site_name" content="Opira">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
@@ -31,7 +31,7 @@
 
   <header class="site-header">
     <div class="bar">
-      <a class="brand" href="index.html"><img src="../img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
+      <a class="brand" href="index.html"><img src="../img/opira-logo-dark.svg" width="236" height="88" alt="Opira"><span>showcase</span></a>
       <button class="menu-btn" type="button" popovertarget="menu" data-ui>Menu</button>
       <nav id="menu" popover aria-label="Pages">
         <ul>
@@ -219,6 +219,13 @@
     <h2 id="demo">Une démonstration à vérifier vous-même</h2>
     <p>Le premier changement après la publication ajoute une source de collecte, Crossref (des métadonnées ouvertes sur des livres et des articles, fournies par les maisons d&rsquo;édition)&nbsp;: <a href="https://github.com/chrisihoby-dev/opira/commit/6e40c2d7620179cb7a558cbebc5375834e2880c7">voir le diff</a>. Dans le domaine, il n&rsquo;ajoute qu&rsquo;une valeur, <code>CROSSREF</code>&nbsp;; aucun cas d&rsquo;usage ni aucun port ne change. Le reste du changement concerne l&rsquo;adapter et ses tests, l&rsquo;assemblage et l&rsquo;URL de la source dans la configuration, les DTO de requête et de réponse et les limites appliquées à la reprise, la lecture de la session en base, le formulaire, le suivi en direct et l&rsquo;historique de l&rsquo;application web, et deux phrases du README.</p>
     <p>Une conséquence que nous n&rsquo;avions pas prévue&nbsp;: Crossref ne fournit ni couverture ni résumé, et le catalogue n&rsquo;accepte que les livres qui ont les deux. Tous les livres de Crossref vont donc dans la liste de triage. La règle s&rsquo;est appliquée telle quelle à une source qu&rsquo;elle ne connaissait pas.</p>
+    <figure class="shots">
+        <picture class="shot">
+          <source srcset="../img/apps/web-triage-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="../img/apps/web-triage-light.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="La liste de triage dans l&rsquo;application web d&rsquo;Opira&nbsp;: 16 livres à corriger. Les cinq premiers portent sur Kotlin, et il manque à chacun une couverture et une description.">
+        </picture>
+      <figcaption>La liste de triage après une collecte Crossref sur le mot «&nbsp;kotlin&nbsp;»&nbsp;: 16 livres collectés, tous dans cette liste.</figcaption>
+    </figure>
 
     <section class="band raised last">
     <h2 id="next">Pour continuer</h2>

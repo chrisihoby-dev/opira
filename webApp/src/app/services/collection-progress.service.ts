@@ -6,6 +6,7 @@ import {SupabaseService} from './supabase.service';
 import {CollectionSessionProgressPayload} from './dtos/scrapper/collection-progress.dto';
 import {CollectionSessionResponse, CollectionSessionsPagedResponse,} from './dtos/scrapper/collection.dto';
 import {CollectionService} from './collection.service';
+import {parseServerMoment} from '../utils/server-date.utils';
 
 export interface IntegrationState {
   id: string;
@@ -123,7 +124,7 @@ export class CollectionProgressService {
       isHarvestingComplete: session.isHarvestingComplete ?? true,
       labelSearch: session.searchLabel || session.dataSource || '',
       valueSearch: session.searchText || session.searchValue || '',
-      timestamp: new Date(session.startedAt),
+      timestamp: parseServerMoment(session.startedAt),
       status: session.status,
       pauseReason: session.pauseReason,
       harvestError: session.harvestError,

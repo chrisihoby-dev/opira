@@ -1,6 +1,7 @@
 import {ChangeDetectionStrategy, Component, computed, ElementRef, inject, signal, viewChild,} from '@angular/core';
 import {CommonModule} from '@angular/common';
-import {ActivatedRoute, Router} from '@angular/router';
+import {HttpErrorResponse} from '@angular/common/http';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {form, FormField, required} from '@angular/forms/signals';
 import {FormsModule} from '@angular/forms';
 import {Card} from 'primeng/card';
@@ -15,7 +16,9 @@ import {BookRegistrationService} from '../../services/book-registration.service'
 import {BookSearchService} from '../../services/book-search.service';
 import {BookService} from '../../services/book.service';
 import {filterFromUrl, toBookQuery} from '../../utils/erroneous-filter.utils';
-import {finalize} from 'rxjs/operators';
+import {Observable, throwError} from 'rxjs';
+import {catchError, finalize} from 'rxjs/operators';
+import {LoadFailedComponent} from '../../components/load-failed/load-failed.component';
 import {validateRasterImageFile} from '../../utils/security.utils';
 import {
   fieldProvenance,
@@ -24,11 +27,18 @@ import {
   reviewWarnings,
   stillMissingText,
 } from '../../utils/ai-fix-review.utils';
+import {DEFAULT_COVER} from '../../utils/default-cover';
+
+const NOT_FOUND = 404;
+
+type LoadState = 'ready' | 'loading' | 'missing' | 'error';
+
+const isNotFound = (err: unknown): boolean => err instanceof HttpErrorResponse && err.status === NOT_FOUND;
 
 @Component({
   selector: 'app-erroneous-book-edit',
   standalone: true,
-  imports: [CommonModule, FormsModule, FormField, Card, Button, InputText, DatePicker],
+  imports: [CommonModule, FormsModule, FormField, RouterLink, Card, Button, InputText, DatePicker, LoadFailedComponent],
   templateUrl: './book-edit.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./book-edit.component.css'],
@@ -49,18 +59,19 @@ export class BookEditComponent {
    */
   bookId: string | null = this.route.snapshot.paramMap.get('id');
 
+  private readonly fromErroneousRoute = this.route.snapshot.routeConfig?.path?.startsWith('erroneous-books') ?? false;
+
   /**
    * True when this page edits a record of the erroneous list, as opposed to a book that is already valid. The
-   * erroneous list opens this page under `/books/:id/edit` too, so the state it passes is checked as well: a record
-   * of the erroneous list carries its `errors`.
+   * erroneous list opens this page under `/books/:id/edit` too, so the record is checked as well: a record of the
+   * erroneous list carries its `errors`.
    */
-  readonly editsErroneousBook: boolean = ((): boolean => {
-    const fromErroneousRoute = this.route.snapshot.routeConfig?.path?.startsWith('erroneous-books') ?? false;
-    const state = history.state?.['book'] as object | undefined;
-    return fromErroneousRoute || (!!state && 'errors' in state);
-  })();
+  readonly editsErroneousBook = computed(() => {
+    const record = this.initialBook();
+    return this.fromErroneousRoute || (!!record && 'errors' in record);
+  });
 
-  // Prefer book passed via navigation state from the details page
+  // The book passed by the page that opened this one; without it, the server is asked (see `load`)
   readonly initialBook = signal<BookDto | ErroneousBookDto | ErroneousBookSearchItemDto | null>(
     ((): BookDto | ErroneousBookDto | ErroneousBookSearchItemDto | null => {
       const fromHistory = history.state?.['book'] as BookDto | ErroneousBookDto | ErroneousBookSearchItemDto | undefined;
@@ -108,11 +119,7 @@ export class BookEditComponent {
     required(fields.title, {message: 'Book Title is required.'});
   });
 
-  readonly defaultCover =
-    'data:image/svg+xml;utf8,' +
-    encodeURIComponent(
-      `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="200" height="300" viewBox="0 0 200 300"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#eef2ff"/><stop offset="100%" stop-color="#e0e7ff"/></linearGradient></defs><rect width="200" height="300" fill="url(#g)"/><g fill="#94a3b8"><rect x="36" y="50" width="128" height="12" rx="6"/><rect x="36" y="76" width="100" height="10" rx="5"/><rect x="36" y="98" width="120" height="10" rx="5"/><rect x="36" y="120" width="108" height="10" rx="5"/></g><g fill="#cbd5e1"><rect x="36" y="162" width="128" height="8" rx="4"/><rect x="36" y="180" width="118" height="8" rx="4"/><rect x="36" y="198" width="110" height="8" rx="4"/><rect x="36" y="216" width="124" height="8" rx="4"/></g></svg>`,
-    );
+  readonly defaultCover = DEFAULT_COVER;
 
   /**
    * The cover the admin uploaded: its path on the stack's storage, which the book is saved with. It takes precedence
@@ -137,6 +144,8 @@ export class BookEditComponent {
   );
 
   // UI State
+  /** The form shows only when it holds its book: an empty one, saved, would replace the book with nothing. */
+  readonly loadState = signal<LoadState>('ready');
   readonly saving = signal(false);
 
   /**
@@ -161,7 +170,35 @@ export class BookEditComponent {
       this.bookModel.set(this.initialModelFromAiFixed(fixed));
     } else if (b) {
       this.bookModel.set(this.initialModelFromBook(b));
+    } else {
+      this.load();
     }
+  }
+
+  /** Asks the server for the book: the address was opened directly, from a bookmark or in a new tab. */
+  load(): void {
+    const id = this.bookId;
+    if (!id) return;
+    this.loadState.set('loading');
+    this.findRecord(id).subscribe({
+      next: (record) => {
+        this.showRecord(id, record);
+        this.loadState.set('ready');
+      },
+      error: (err: unknown) => this.loadState.set(isNotFound(err) ? 'missing' : 'error'),
+    });
+  }
+
+  /** The two lists share the address `/books/:id/edit`: a book the catalog does not have is looked for in the other. */
+  private findRecord(id: string): Observable<BookDto | ErroneousBookDto> {
+    if (this.fromErroneousRoute) return this.bookService.getErroneousBookById(id);
+    return this.bookService
+      .getBookById(id)
+      .pipe(
+        catchError((err: unknown) =>
+          isNotFound(err) ? this.bookService.getErroneousBookById(id) : throwError(() => err),
+        ),
+      );
   }
 
   private initialModelFromAiFixed(fixed: AiFixedBook) {
@@ -258,7 +295,7 @@ export class BookEditComponent {
   onCancel(): void {
     const returnTo = history.state?.['returnTo'] as string | undefined;
     if (this.bookId) {
-      const detailRoot = this.editsErroneousBook ? '/erroneous-books' : '/books';
+      const detailRoot = this.editsErroneousBook() ? '/erroneous-books' : '/books';
       this.router.navigate([detailRoot, this.bookId], {
         state: {book: this.initialBook(), returnTo},
       });
@@ -273,7 +310,7 @@ export class BookEditComponent {
     const returnTo = history.state?.['returnTo'] as string | undefined;
     if (returnTo) {
       this.router.navigateByUrl(returnTo);
-    } else if (this.editsErroneousBook || !this.bookId) {
+    } else if (this.editsErroneousBook() || !this.bookId) {
       this.router.navigate(['/erroneous-books']);
     } else {
       this.router.navigate(['/books', this.bookId]);
@@ -331,7 +368,7 @@ export class BookEditComponent {
   }
 
   /** Puts a record in the form, as if the page had just been opened on it. */
-  private showRecord(id: string, record: ErroneousBookDto): void {
+  private showRecord(id: string, record: BookDto | ErroneousBookDto): void {
     this.bookId = id;
     this.initialBook.set(record);
     this.aiFixedBook.set(null);

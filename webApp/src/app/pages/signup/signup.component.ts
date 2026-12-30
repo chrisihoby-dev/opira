@@ -2,6 +2,7 @@ import {ChangeDetectionStrategy, Component, inject, signal} from '@angular/core'
 import {CommonModule} from '@angular/common';
 import {Router, RouterLink} from '@angular/router';
 import {email, form, FormField, FormRoot, minLength, required} from '@angular/forms/signals';
+import {OpiraMarkComponent} from '../../components/opira-mark/opira-mark.component';
 import {AuthenticationService} from '../../services/authentication.service';
 import {lastValueFrom} from 'rxjs';
 import {environment} from '../../../environments/environment';
@@ -9,7 +10,7 @@ import {environment} from '../../../environments/environment';
 @Component({
   selector: 'app-signup',
   standalone: true,
-  imports: [CommonModule, FormField, FormRoot, RouterLink],
+  imports: [CommonModule, FormField, FormRoot, RouterLink, OpiraMarkComponent],
   templateUrl: './signup.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './signup.component.css',

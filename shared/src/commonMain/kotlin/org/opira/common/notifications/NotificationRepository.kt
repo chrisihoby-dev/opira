@@ -33,15 +33,17 @@ class NotificationRepository(
         }
     }
 
-    suspend fun fetchHistory() {
+    /** Replaces the list with the server's. Answers `false`, and keeps the list as it is, when the server gave none. */
+    suspend fun fetchHistory(): Boolean =
         catch({
             val list = httpClient.get(GetNotifications()).body<List<Notification>>()
             notifications.value = list
             unreadCount.value = list.count { !it.isRead }
+            true
         }) {
             co.touchlab.kermit.Logger.withTag("NotificationRepo").e(it) { "Failed to fetch notification history" }
+            false
         }
-    }
 
     suspend fun markAsRead(notificationId: String) {
         var foundUnread = false

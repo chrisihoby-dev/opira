@@ -1,6 +1,6 @@
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, ParamMap, provideRouter, Router} from '@angular/router';
-import {BehaviorSubject, of} from 'rxjs';
+import {BehaviorSubject, Observable, of, throwError} from 'rxjs';
 import {ErroneousBooksComponent} from './erroneous-books.component';
 import {BookSearchService} from '../../services/book-search.service';
 import {ErroneousBookSearchItemDto} from '../../services/dtos/book-search/book-search.dto';
@@ -19,11 +19,12 @@ describe('ErroneousBooksComponent', () => {
     missingFields,
   });
 
-  async function setup(query: Record<string, string | string[]> = {}, items: ErroneousBookSearchItemDto[] = [], totalCount = items.length) {
+  async function setup(query: Record<string, string | string[]> = {}, items: ErroneousBookSearchItemDto[] = [], totalCount = items.length, answer?: () => Observable<unknown>) {
     const params$ = new BehaviorSubject<ParamMap>(convertToParamMap(query));
     search = vi.fn().mockReturnValue(
       of({items, currentPage: 0, pageSize: 10, totalCount, totalPages: items.length ? 1 : 0, hasNext: false, hasPrevious: false}),
     );
+    if (answer) search.mockImplementationOnce(answer);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -264,6 +265,31 @@ describe('ErroneousBooksComponent', () => {
     });
   });
 
+  describe('the "Lacks" and "Has" filters on a narrow screen', () => {
+    it('are folded behind a button that says how many are on', async () => {
+      const {fixture, element} = await setup({missing: ['description', 'isbn'], present: ['cover']}, []);
+      const button = element.querySelector<HTMLButtonElement>('.filters-toggle')!;
+      const panel = element.querySelector(`#${button.getAttribute('aria-controls')}`)!;
+      expect(button.textContent?.trim()).toBe('Filters (3)');
+      expect(button.getAttribute('aria-expanded')).toBe('false');
+      expect(panel.classList).not.toContain('open');
+
+      button.click();
+      fixture.detectChanges();
+
+      expect(button.getAttribute('aria-expanded')).toBe('true');
+      expect(panel.classList).toContain('open');
+      expect(panel.textContent).toContain('Lacks');
+      expect(panel.textContent).toContain('Has');
+    });
+
+    it('show no number when none is on', async () => {
+      const {element} = await setup({}, []);
+
+      expect(element.querySelector('.filters-toggle')?.textContent?.trim()).toBe('Filters');
+    });
+  });
+
   describe('the table view', () => {
     const books = [item('a', ['description', 'isbn']), item('b', ['authors'])];
 
@@ -282,6 +308,19 @@ describe('ErroneousBooksComponent', () => {
         'ISBN',
       ]);
       expect(rows[1].textContent).toContain('Authors');
+    });
+
+    it('names the column of each fact, for the cards it becomes on a phone', async () => {
+      const {fixture, component, element} = await setup({}, books);
+      component.onViewChange('table');
+      fixture.detectChanges();
+
+      const columns = Array.from(element.querySelectorAll('thead th')).map((th) => th.textContent?.trim());
+      const cells = Array.from(element.querySelectorAll<HTMLElement>('tbody tr:first-child td'));
+      expect(columns).toEqual(['Book', 'Source', 'ISBN', 'Lacks', 'Actions']);
+      expect(cells.map((td) => td.dataset['label'])).toEqual([undefined, 'Source', 'ISBN', 'Lacks', undefined]);
+      expect(cells[0].classList).toContain('row-title');
+      expect(cells[4].classList).toContain('row-action');
     });
 
     it('is remembered for the next visit', async () => {
@@ -306,5 +345,24 @@ describe('ErroneousBooksComponent', () => {
       ['/erroneous-books', 'a'],
       {state: {book: expect.objectContaining({id: 'a'}), returnTo: '/erroneous-books?missing=description'}},
     );
+  });
+
+  describe.each([
+    ['the server cannot be reached', () => throwError(() => new Error('offline'))],
+    ['the server answers with an error', () => of({error: 'Search failed', cause: 'database'})],
+  ])('when the list does not come: %s', (_case, answer) => {
+    it('says so, never that there is nothing, and tries again', async () => {
+      const {fixture, element} = await setup({}, [item('1', ['cover'])], 1, answer);
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain('The erroneous books cannot be loaded');
+      expect(element.textContent).not.toContain('No erroneous books found');
+      expect(element.textContent).not.toMatch(/\b0 (books|matching)/);
+
+      element.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(search).toHaveBeenCalledTimes(2);
+      expect(element.querySelector('app-load-failed')).toBeNull();
+      expect(element.textContent).toContain('Title 1');
+    });
   });
 });

@@ -31,7 +31,6 @@ logback = "1.6.10"
 logstashLogbackEncoder = "9.0"
 supabase = "3.9.0"
 common-compress = "1.28.0"
-materialKolor = "5.0.1"
 coil = "3.7.0"
 composeIcons = "1.1.1"
 detekt = "2.0.0-alpha.8"
@@ -181,7 +180,6 @@ mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 common-compress = { module = "org.apache.commons:commons-compress", version.ref = "common-compress" }
 supabase-auth-core = { module = "io.github.jan-tennert.supabase:auth-kt", version.ref = "supabase" }
 supabase-storage-core = { module = "io.github.jan-tennert.supabase:storage-kt", version.ref = "supabase" }
-material-kolor = { module = "com.materialkolor:material-kolor", version.ref = "materialKolor" }
 composeIcons-featherIcons = { module = "br.com.devsrsouza.compose.icons:feather", version.ref = "composeIcons" }
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 

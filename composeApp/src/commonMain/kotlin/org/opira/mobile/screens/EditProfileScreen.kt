@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.navigation.NavController
@@ -54,6 +55,7 @@ import org.opira.mobile.presentation.AccountViewModel
 import org.opira.mobile.presentation.EditProfileEffect
 import org.opira.mobile.presentation.EditProfileIntent
 import org.opira.mobile.presentation.EditProfileViewModel
+import org.opira.mobile.presentation.roleLabel
 import org.opira.mobile.theme.Dimens
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -113,18 +115,17 @@ fun EditProfileScreen(
                 .padding(Dimens.md),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val avatarModel: Any? = uiState.pendingPicture ?: user?.picture
             val displayName = listOf(uiState.firstName, uiState.lastName)
                 .filter { it.isNotBlank() }
                 .joinToString(" ")
                 .ifBlank { uiState.username.ifBlank { "Edit Profile" } }
 
             ProfileGlassHeroHeader(
-                avatarModel = avatarModel,
+                picture = uiState.pendingPicture ?: user?.picture,
                 displayName = displayName,
-                subtitle = "Tap avatar to update profile picture",
-                roleBadge = user?.roles?.firstOrNull(),
-                onAvatarClick = { showPickerSheet = true },
+                subtitle = "Tap the picture to change it",
+                roleBadge = user?.roleLabel(),
+                onPictureClick = { showPickerSheet = true },
             )
 
             if (showPickerSheet) {
@@ -201,7 +202,10 @@ fun EditProfileScreen(
                     onValueChange = { },
                     label = "Email Address",
                     icon = FeatherIcons.Mail,
-                    config = ProfileInputFieldConfig(enabled = false),
+                    config = ProfileInputFieldConfig(
+                        enabled = false,
+                        hint = "Only an administrator can change your email.",
+                    ),
                 )
             }
 
@@ -246,7 +250,7 @@ private fun PickerSheetRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = Dimens.md, vertical = Dimens.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {

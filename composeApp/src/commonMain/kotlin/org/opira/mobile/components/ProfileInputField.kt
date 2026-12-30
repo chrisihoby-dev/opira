@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -26,6 +27,7 @@ import org.opira.mobile.theme.Dimens
  * @property isError Whether the input field is in an error state.
  * @property errorMessage An optional error message to display below the input field.
  * @property enabled Whether the user can change the value; off for one that is only shown.
+ * @property hint An optional line below the field that says something about it, such as why it cannot be changed.
  */
 data class ProfileInputFieldConfig(
     val keyboardType: KeyboardType = KeyboardType.Text,
@@ -35,6 +37,7 @@ data class ProfileInputFieldConfig(
     val isError: Boolean = false,
     val errorMessage: String? = null,
     val enabled: Boolean = true,
+    val hint: String? = null,
 )
 
 @Composable
@@ -63,6 +66,15 @@ fun ProfileInputField(
         singleLine = true,
         textStyle = MaterialTheme.typography.bodyLarge,
         isError = config.isError,
+        supportingText = config.hint?.let { hint -> { Text(hint) } },
+        // A value that is only shown still has to be read: Material's own colours fade it too much.
+        colors = OutlinedTextFieldDefaults.colors(
+            disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            disabledSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            disabledBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        ),
     )
     if (config.errorMessage != null) {
         FieldErrorMessage(config.errorMessage)

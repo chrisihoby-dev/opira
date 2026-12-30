@@ -1,7 +1,7 @@
 <div class="page light-bg">
   <div class="page-header mb-4">
     <div>
-      <h2 class="title mb-1">Books Integration</h2>
+      <h1 class="title mb-1">Books Integration</h1>
       <p class="subtitle text-secondary">
         Harvest and ingest book collections from external providers or distributed web scraping sources.
       </p>
@@ -45,7 +45,7 @@
           <div class="cockpit-status-dot" [ngClass]="session.status.toLowerCase()"></div>
           <div>
             <div class="cockpit-title-row">
-              <h3 class="cockpit-title">Live Ingestion Monitor</h3>
+              <h2 class="cockpit-title">Live Ingestion Monitor</h2>
               <code class="session-id-pill">{{ session.id }}</code>
             </div>
             <div class="chips-group mt-1">
@@ -129,7 +129,7 @@
               <p-button
                 label="Pause"
                 icon="pi pi-pause"
-                severity="warn"
+                severity="secondary"
                 size="small"
                 [disabled]="!session.canPause"
                 (onClick)="pauseCurrentSession()"
@@ -140,12 +140,13 @@
                 [outlined]="true"
                 size="small"
                 title="Cancel Session"
+                ariaLabel="Cancel Session"
                 (onClick)="cancelCurrentSession()"
               ></p-button>
             } @else if (session.status === 'PAUSED') {
               <a
                 routerLink="/books-integration/history"
-                class="p-button p-component p-button-sm p-button-success"
+                class="p-button p-component p-button-sm"
               >
                 <i class="pi pi-play mr-1"></i>
                 <span>Resume in Operations</span>
@@ -156,13 +157,14 @@
                 [outlined]="true"
                 size="small"
                 title="Cancel Session"
+                ariaLabel="Cancel Session"
                 (onClick)="cancelCurrentSession()"
               ></p-button>
             }
 
             <a
               routerLink="/books-integration/history"
-              class="p-button p-component p-button-sm p-button-outlined"
+              class="p-button p-component p-button-sm p-button-outlined p-button-icon-only"
               title="Open in Operations Center"
             >
               <i class="pi pi-external-link"></i>
@@ -170,7 +172,7 @@
 
             <button
               type="button"
-              class="p-button p-component p-button-text p-button-secondary p-button-sm"
+              class="p-button p-component p-button-text p-button-secondary p-button-sm p-button-icon-only"
               title="Dismiss live card"
               (click)="dismissCurrentSession()"
             >
@@ -283,7 +285,7 @@
       <div class="banner-body">
         <i class="pi pi-check-circle text-2xl text-success mr-3"></i>
         <div class="banner-text">
-          <h4 class="font-bold mb-1">Integration Session Launched!</h4>
+          <h2 class="banner-title mb-1">Integration Session Launched!</h2>
           <p class="text-sm text-secondary mb-2">
             Session <code>{{ lastStartedSession()?.id }}</code> for
             <strong>{{ lastStartedSession()?.dataSource }}</strong> has been initiated.
@@ -291,7 +293,7 @@
           <div class="banner-actions">
             <a
               routerLink="/books-integration/history"
-              class="p-button p-component p-button-sm p-button-success"
+              class="p-button p-component p-button-sm"
             >
               <i class="pi pi-arrow-right mr-2"></i>
               <span>Track in Operations Center</span>
@@ -321,6 +323,7 @@
       <button
         type="button"
         [class.active]="selectedDataSource() === 'BOOKS_TO_SCRAPE'"
+        [attr.aria-pressed]="selectedDataSource() === 'BOOKS_TO_SCRAPE'"
         (click)="selectedDataSource.set('BOOKS_TO_SCRAPE')"
         class="switcher-btn"
       >
@@ -329,6 +332,7 @@
       <button
         type="button"
         [class.active]="selectedDataSource() === 'GUTENBERG'"
+        [attr.aria-pressed]="selectedDataSource() === 'GUTENBERG'"
         (click)="selectedDataSource.set('GUTENBERG')"
         class="switcher-btn"
       >
@@ -337,6 +341,7 @@
       <button
         type="button"
         [class.active]="selectedDataSource() === 'CROSSREF'"
+        [attr.aria-pressed]="selectedDataSource() === 'CROSSREF'"
         (click)="selectedDataSource.set('CROSSREF')"
         class="switcher-btn"
       >
@@ -346,6 +351,7 @@
         <button
           type="button"
           [class.active]="selectedDataSource() === 'GOOGLE_BOOKS'"
+          [attr.aria-pressed]="selectedDataSource() === 'GOOGLE_BOOKS'"
           (click)="selectedDataSource.set('GOOGLE_BOOKS')"
           class="switcher-btn"
         >

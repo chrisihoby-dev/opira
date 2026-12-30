@@ -1,10 +1,10 @@
 <div class="login-page">
   <div class="card">
-    <div class="avatar" aria-hidden="true"></div>
+    <app-opira-mark class="mark" />
 
     @if (confirmationSentTo(); as address) {
       <div class="confirm-email" role="status">
-        <h2 class="title">Check your email</h2>
+        <h1 class="title">Check your email</h1>
         @if (mailCatcherUrl) {
           <p>
             This is a local demo: its mails stay on this computer. Open
@@ -18,17 +18,17 @@
         }
         <p>Nothing there? Sign in, and we will offer to send it again.</p>
       </div>
-      <a class="primary-btn as-link" routerLink="/login">GO TO SIGN IN</a>
+      <a class="primary-btn as-link" routerLink="/login">Go to sign in</a>
     } @else {
-      <h2 class="title">Create account</h2>
-      <p class="subtitle">Join us to get started</p>
+      <h1 class="title">Create account</h1>
+      <p class="subtitle">Join Opira</p>
 
       @if (errorMsg()) {
         <p class="error" role="alert">{{ errorMsg() }}</p>
       }
 
       <form [formRoot]="signupForm" (submit)="onSubmit()" novalidate>
-        <label class="field-label" for="username">User name</label>
+        <label class="field-label" for="username">Username</label>
         <input
           id="username"
           type="text"
@@ -69,14 +69,13 @@
             "
             autocomplete="new-password"
             class="text-input flex"
-            placeholder="••••••••"
+            aria-describedby="password-rule"
           />
           <button
             type="button"
             class="icon-btn"
             (click)="togglePassword()"
-            [attr.aria-pressed]="!hide()"
-            aria-label="Toggle password visibility"
+            [attr.aria-label]="hide() ? 'Show password' : 'Hide password'"
           >
             <img
               [src]="hide() ? 'assets/icons/eye-closed.svg' : 'assets/icons/eye-open.svg'"
@@ -88,11 +87,13 @@
           </button>
         </div>
         @if ((signupForm.password().touched() || submitted()) && signupForm.password().invalid()) {
-          <p class="field-error">{{ signupForm.password().errors()?.[0]?.message }}</p>
+          <p id="password-rule" class="field-error">{{ signupForm.password().errors()?.[0]?.message }}</p>
+        } @else {
+          <p id="password-rule" class="field-hint">At least 6 characters</p>
         }
 
         <button class="primary-btn" type="submit" [disabled]="loading()">
-          {{ loading() ? 'Creating account…' : 'SIGN UP' }}
+          {{ loading() ? 'Creating account…' : 'Create account' }}
         </button>
       </form>
 

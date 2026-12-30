@@ -5,6 +5,7 @@ import {SelectButton} from 'primeng/selectbutton';
 import {Button} from 'primeng/button';
 import {rxResource, toSignal} from '@angular/core/rxjs-interop';
 import {BookCardComponent} from '../../components/book-card/book-card.component';
+import {LoadFailedComponent} from '../../components/load-failed/load-failed.component';
 import {PaginatorComponent} from '../../components/paginator/paginator.component';
 import {
   BookSearchErrorDto,
@@ -44,9 +45,9 @@ const VIEW_STORAGE_KEY = 'erroneous-books-view';
 @Component({
   selector: 'app-erroneous-books',
   standalone: true,
-  imports: [CommonModule, FormsModule, BookCardComponent, PaginatorComponent, SelectButton, Button],
+  imports: [CommonModule, FormsModule, BookCardComponent, LoadFailedComponent, PaginatorComponent, SelectButton, Button],
   templateUrl: './erroneous-books.component.html',
-  styleUrls: ['./erroneous-books.component.css'],
+  styleUrls: ['./erroneous-books.component.css', '../../styles/stacked-table.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ErroneousBooksComponent {
@@ -79,6 +80,10 @@ export class ErroneousBooksComponent {
     {label: 'Table', value: 'table'},
   ];
 
+  /** On a narrow screen the "Lacks" and "Has" filters are folded behind a button, as the search page's filters are. */
+  readonly filtersOpen = signal(false);
+  readonly fieldFilterCount = computed(() => this.filter().missing.length + this.filter().present.length);
+
   /** Cards or table, remembered in this browser. */
   readonly view = signal<ListView>(this.readStoredView());
 
@@ -87,55 +92,21 @@ export class ErroneousBooksComponent {
     stream: ({params}) => this.bookSearch.searchErroneousBooks(toBookQuery(params)),
   });
 
-  readonly items = computed(() => {
-    const val = this.booksResource.value();
-    if (!val || this.isErrorDto(val)) {
-      return [] as ErroneousBookSearchItemDto[];
-    }
-    return val.items || [];
+  private readonly response = computed(() => {
+    // Reading the value of a request that failed throws: `hasValue` is asked first.
+    const val = this.booksResource.hasValue() ? this.booksResource.value() : null;
+    return val && !this.isErrorDto(val) ? val : null;
   });
 
+  readonly items = computed<ErroneousBookSearchItemDto[]>(() => this.response()?.items ?? []);
   readonly loading = computed(() => this.booksResource.isLoading());
-
-  readonly currentPage = computed(() => {
-    const val = this.booksResource.value();
-    if (!val || this.isErrorDto(val)) {
-      return this.filter().page;
-    }
-    return val.currentPage ?? this.filter().page;
-  });
-
-  readonly totalPages = computed(() => {
-    const val = this.booksResource.value();
-    if (!val || this.isErrorDto(val)) {
-      return 0;
-    }
-    return val.totalPages ?? 0;
-  });
-
-  readonly totalCount = computed(() => {
-    const val = this.booksResource.value();
-    if (!val || this.isErrorDto(val)) {
-      return 0;
-    }
-    return val.totalCount ?? 0;
-  });
-
-  readonly hasNext = computed(() => {
-    const val = this.booksResource.value();
-    if (!val || this.isErrorDto(val)) {
-      return false;
-    }
-    return val.hasNext ?? false;
-  });
-
-  readonly hasPrevious = computed(() => {
-    const val = this.booksResource.value();
-    if (!val || this.isErrorDto(val)) {
-      return false;
-    }
-    return val.hasPrevious ?? false;
-  });
+  /** The server did not answer, or answered with an error: never shown as "no erroneous books". */
+  readonly failed = computed(() => !this.loading() && !this.response());
+  readonly currentPage = computed(() => this.response()?.currentPage ?? this.filter().page);
+  readonly totalPages = computed(() => this.response()?.totalPages ?? 0);
+  readonly totalCount = computed(() => this.response()?.totalCount ?? 0);
+  readonly hasNext = computed(() => this.response()?.hasNext ?? false);
+  readonly hasPrevious = computed(() => this.response()?.hasPrevious ?? false);
 
   /** The active filters as removable chips (the page and the page size are not filters). */
   readonly activeChips = computed<FilterChip[]>(() => {
@@ -252,6 +223,10 @@ export class ErroneousBooksComponent {
 
   clearFilters(): void {
     this.go({searchTerm: '', source: '', missing: [], present: []});
+  }
+
+  toggleFilters(): void {
+    this.filtersOpen.update((open) => !open);
   }
 
   onViewChange(view: ListView): void {

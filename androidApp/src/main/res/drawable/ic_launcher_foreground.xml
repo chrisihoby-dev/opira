@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Opira logo on the launcher icon: the same in both themes, on the blue to green background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="108dp"
+        android:height="108dp"
+        android:viewportWidth="108"
+        android:viewportHeight="108">
+    <group
+            android:scaleX="0.65"
+            android:scaleY="0.65"
+            android:translateX="33.2"
+            android:translateY="33.2">
+        <path
+                android:pathData="M32 4H40L60 24V32A28 28 0 1 1 32 4ZM30.5 21.5A12 12 0 1 0 30.5 45.5A12 12 0 1 0 30.5 21.5Z"
+                android:fillColor="@color/launcher_page"
+                android:fillType="evenOdd"/>
+        <path
+                android:pathData="M40 4L60 24H46A6 6 0 0 1 40 18Z"
+                android:fillColor="@color/launcher_fold"/>
+    </group>
+</vector>

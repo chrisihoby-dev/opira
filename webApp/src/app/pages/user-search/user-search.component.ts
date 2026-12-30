@@ -1,19 +1,20 @@
 import {ChangeDetectionStrategy, Component, computed, inject, linkedSignal} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {LoadFailedComponent} from '../../components/load-failed/load-failed.component';
 import {PaginatorComponent} from '../../components/paginator/paginator.component';
 import {UsersService} from '../../services/users.service';
 import {UserDto} from '../../services/dtos/users/user.dto';
-import {UserSearchErrorDto, UserSearchPagedResponse,} from '../../services/dtos/users/user-search.dto';
+import {UserSearchErrorDto} from '../../services/dtos/users/user-search.dto';
 import {rxResource, toSignal} from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-user-search',
   standalone: true,
-  imports: [CommonModule, RouterLink, PaginatorComponent],
+  imports: [CommonModule, RouterLink, LoadFailedComponent, PaginatorComponent],
   templateUrl: './user-search.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./user-search.component.css'],
+  styleUrls: ['./user-search.component.css', '../../styles/stacked-table.css'],
 })
 export class UserSearchComponent {
   private readonly route = inject(ActivatedRoute);
@@ -52,44 +53,19 @@ export class UserSearchComponent {
     },
   });
 
-  readonly responseValue = computed(() => this.usersResource.value());
-
-  readonly isError = computed(() => {
-    const val = this.responseValue();
-    return !!val && this.isUserSearchError(val);
+  private readonly response = computed(() => {
+    // Reading the value of a request that failed throws: `hasValue` is asked first.
+    const val = this.usersResource.hasValue() ? this.usersResource.value() : null;
+    return val && !this.isUserSearchError(val) ? val : null;
   });
 
-  readonly items = computed(() => {
-    const val = this.responseValue();
-    if (!val || this.isUserSearchError(val)) {
-      return [] as UserDto[];
-    }
-    return (val as UserSearchPagedResponse).items || [];
-  });
-
-  readonly totalPages = computed(() => {
-    const val = this.responseValue();
-    if (!val || this.isUserSearchError(val)) return 0;
-    return (val as UserSearchPagedResponse).totalPages ?? 0;
-  });
-
-  readonly totalCount = computed(() => {
-    const val = this.responseValue();
-    if (!val || this.isUserSearchError(val)) return 0;
-    return (val as UserSearchPagedResponse).totalCount ?? 0;
-  });
-
-  readonly hasNext = computed(() => {
-    const val = this.responseValue();
-    if (!val || this.isUserSearchError(val)) return false;
-    return (val as UserSearchPagedResponse).hasNext ?? false;
-  });
-
-  readonly hasPrevious = computed(() => {
-    const val = this.responseValue();
-    if (!val || this.isUserSearchError(val)) return false;
-    return (val as UserSearchPagedResponse).hasPrevious ?? false;
-  });
+  /** The server did not answer, or answered with an error: never shown as "no users". */
+  readonly failed = computed(() => !this.usersResource.isLoading() && !this.response());
+  readonly items = computed<UserDto[]>(() => this.response()?.items ?? []);
+  readonly totalPages = computed(() => this.response()?.totalPages ?? 0);
+  readonly totalCount = computed(() => this.response()?.totalCount ?? 0);
+  readonly hasNext = computed(() => this.response()?.hasNext ?? false);
+  readonly hasPrevious = computed(() => this.response()?.hasPrevious ?? false);
 
   submitSearch(): void {
     this.navigateWithState(0, this.pageSizeParam(), this.searchTerm());

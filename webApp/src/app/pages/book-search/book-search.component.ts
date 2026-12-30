@@ -5,6 +5,7 @@ import {SelectButton} from 'primeng/selectbutton';
 import {ActivatedRoute, Router} from '@angular/router';
 import {rxResource, toSignal} from '@angular/core/rxjs-interop';
 import {BookCardComponent} from '../../components/book-card/book-card.component';
+import {LoadFailedComponent} from '../../components/load-failed/load-failed.component';
 import {PaginatorComponent} from '../../components/paginator/paginator.component';
 import {BookSearchService} from '../../services/book-search.service';
 import {SupabaseService} from '../../services/supabase.service';
@@ -44,7 +45,7 @@ export interface FacetGroup {
 @Component({
   selector: 'app-book-search',
   standalone: true,
-  imports: [CommonModule, FormsModule, BookCardComponent, PaginatorComponent, SelectButton],
+  imports: [CommonModule, FormsModule, BookCardComponent, LoadFailedComponent, PaginatorComponent, SelectButton],
   templateUrl: './book-search.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./book-search.component.css'],
@@ -82,7 +83,8 @@ export class BookSearchComponent {
   });
 
   private readonly response = computed(() => {
-    const val = this.booksResource.value();
+    // Reading the value of a request that failed throws: `hasValue` is asked first.
+    const val = this.booksResource.hasValue() ? this.booksResource.value() : null;
     return val && !this.isBookSearchError(val) ? val : null;
   });
 
@@ -93,6 +95,8 @@ export class BookSearchComponent {
   readonly hasNext = computed(() => this.response()?.hasNext ?? false);
   readonly hasPrevious = computed(() => this.response()?.hasPrevious ?? false);
   readonly loading = computed(() => this.booksResource.isLoading());
+  /** The server did not answer, or answered with an error: never shown as "no books". */
+  readonly failed = computed(() => !this.loading() && !this.response());
 
   /**
    * The facet counts of the last answer. The previous ones stay on screen while the next ones load, so the panel does

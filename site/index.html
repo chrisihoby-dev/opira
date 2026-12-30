@@ -31,7 +31,7 @@
 
   <header class="site-header">
     <div class="bar">
-      <a class="brand" href="index.html"><img src="img/opira-mark.svg" alt=""><span><em>Opira</em> showcase</span></a>
+      <a class="brand" href="index.html"><img src="img/opira-logo-dark.svg" width="236" height="88" alt="Opira"><span>showcase</span></a>
       <button class="menu-btn" type="button" popovertarget="menu" data-ui>Menu</button>
       <nav id="menu" popover aria-label="Pages">
         <ul>
@@ -65,8 +65,8 @@
 
       <figure class="figure">
         <svg viewBox="0 0 360 360" role="img" aria-labelledby="layers-title layers-desc">
-          <title id="layers-title">Three nested layers</title>
-          <desc id="layers-desc">The domain, holding the business rules, sits in the centre. Around it are the ports, single-method interfaces. Around those are the adapters: databases, web servers, book sources and the auth server. Arrows point inward from the outer layers to the centre.</desc>
+          <title id="layers-title">One collection through Opira&rsquo;s three layers</title>
+          <desc id="layers-desc">The domain, holding the business rules, sits in the centre. Around it are the ports: StartCollectionUseCase on the way in, ApiBooksPageFetcher and SessionLeaseAcquirer on the way out. Around those are the adapters: the web route POST /collection/session/start on the way in; Gutendex, Google Books, Crossref and PostgreSQL on the way out. Arrows point inward from the outer layers to the centre.</desc>
           <defs>
             <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
               <path class="svg-arrowhead" d="M0 0 L10 5 L0 10 z"/>
@@ -77,18 +77,22 @@
           <rect class="svg-domain" x="126" y="126" width="108" height="108" rx="20"/>
 
           <text class="svg-title t-adapters" x="180" y="35" text-anchor="middle">Adapters</text>
-          <text class="svg-sub t-adapters" x="180" y="52" text-anchor="middle">databases, web, sources, auth</text>
+          <text class="svg-sub t-adapters" x="180" y="52" text-anchor="middle">POST /collection/session/start</text>
           <text class="svg-title t-ports" x="180" y="91" text-anchor="middle">Ports</text>
-          <text class="svg-sub t-ports" x="180" y="108" text-anchor="middle">single-method interfaces</text>
+          <text class="svg-sub t-ports" x="180" y="108" text-anchor="middle">StartCollectionUseCase</text>
           <text class="svg-title t-domain" x="180" y="176" text-anchor="middle">Domain</text>
           <text class="svg-sub t-domain" x="180" y="195" text-anchor="middle">the rules</text>
+          <text class="svg-sub t-ports" x="180" y="257" text-anchor="middle">ApiBooksPageFetcher</text>
+          <text class="svg-sub t-ports" x="180" y="276" text-anchor="middle">SessionLeaseAcquirer</text>
+          <text class="svg-sub t-adapters" x="180" y="318" text-anchor="middle">Gutendex, Google Books or Crossref</text>
+          <text class="svg-sub t-adapters" x="180" y="337" text-anchor="middle">PostgreSQL</text>
 
           <line class="svg-arrow" x1="24" y1="180" x2="58" y2="180" marker-end="url(#arrowhead)"/>
           <line class="svg-arrow" x1="336" y1="180" x2="302" y2="180" marker-end="url(#arrowhead)"/>
           <line class="svg-arrow" x1="76" y1="180" x2="118" y2="180" marker-end="url(#arrowhead)"/>
           <line class="svg-arrow" x1="284" y1="180" x2="242" y2="180" marker-end="url(#arrowhead)"/>
         </svg>
-        <figcaption>Dependencies point inward. A test fails the build if the domain imports from a layer around it.</figcaption>
+        <figcaption>One collection, through Opira&rsquo;s layers. Dependencies point inward: a test fails the build if the domain imports from a layer around it.</figcaption>
       </figure>
     </section>
 
@@ -121,6 +125,19 @@
     <h2 id="run-it">Run it</h2>
     <pre class="cmd"><code><span class="t-t">docker</span> compose up</code></pre>
     <p>Then open <code>http://localhost:4200</code>. The <a href="https://github.com/chrisihoby-dev/opira/blob/main/README.md">README</a> has the demo sign-in and what to change before exposing the stack to anyone else. It starts with 36 public-domain books.</p>
+    <figure class="shots">
+      <div class="shots-pair">
+        <picture class="shot">
+          <source srcset="img/apps/web-home-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="img/apps/web-home-light.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="The home page of Opira&rsquo;s web app: a search field, a row of subjects and six book covers, from Pride and Prejudice to Dracula.">
+        </picture>
+        <picture class="shot phone">
+          <source srcset="img/apps/android-home-dark.webp" media="(prefers-color-scheme: dark)">
+          <img src="img/apps/android-home-light.webp" width="640" height="1383" loading="lazy" decoding="async" alt="The home page of the Android app: the same search field and subjects, and the first two books.">
+        </picture>
+      </div>
+      <figcaption>The web app and the Android app, with the 36 books the stack starts with.</figcaption>
+    </figure>
     </section>
 
     <section class="band plain">

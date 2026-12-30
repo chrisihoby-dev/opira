@@ -4,7 +4,6 @@ package org.opira.common.adapters.outbound.book
 import arrow.core.raise.catch
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.resources.get
 import io.ktor.http.HttpStatusCode
 import org.opira.book.domain.model.book.model.BookErrorDetail
@@ -96,19 +95,12 @@ class BookSearchRepository(private val httpClient: HttpClient) {
     }
 
     /**
-     * Fetches a detailed book by its ID.
+     * Fetches a detailed book by its ID, or `null` when the server has no such book. The status is read here because the
+     * client does not turn a 404 into an exception. Any other answer that is not a book is thrown as a failure.
      */
     suspend fun getBookById(id: String): BookItem? {
-        return catch({
-            val bookDto = httpClient.get(BookDetail(id)).body<BookDto>()
-            bookDtoToBookItem(bookDto)
-        }) { failure ->
-            if (failure is ClientRequestException && failure.response.status == HttpStatusCode.NotFound) {
-                null
-            } else {
-                throw failure
-            }
-        }
+        val response = httpClient.get(BookDetail(id))
+        return if (response.status == HttpStatusCode.NotFound) null else bookDtoToBookItem(response.body<BookDto>())
     }
 
     /**

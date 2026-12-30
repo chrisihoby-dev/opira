@@ -1,10 +1,11 @@
 package org.opira.mobile.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -25,87 +26,198 @@ import opira.composeapp.generated.resources.plus_jakarta_sans_regular
 import opira.composeapp.generated.resources.plus_jakarta_sans_semibold
 import org.jetbrains.compose.resources.Font
 
-private const val SUCCESS_COLOR_LIGHT = 0xFF059669
-private val SuccessColorLight = Color(SUCCESS_COLOR_LIGHT)
+private const val GLASS_SURFACE_ALPHA = 0.94f
+private const val BANNER_SHADE_ALPHA = 0.22f
+private const val BANNER_LINE_ALPHA = 0.55f
 
-private const val SUCCESS_COLOR_DARK = 0xFF10B981
-private val SuccessColorDark = Color(SUCCESS_COLOR_DARK)
+/**
+ * The colours of one theme, with the same values as `webApp/src/styles.css`. This file is the only place of the mobile
+ * app that writes a brand colour. Blue is for actions, teal is an accent, green only means available or success.
+ */
+@Immutable
+data class OpiraPalette(
+    val page: Color,
+    val card: Color,
+    val raised: Color,
+    val soft: Color,
+    val border: Color,
+    val outline: Color,
+    val text: Color,
+    val textSecondary: Color,
+    val muted: Color,
+    val action: Color,
+    val onAction: Color,
+    val actionSoft: Color,
+    val onActionSoft: Color,
+    val accent: Color,
+    val accentSoft: Color,
+    val onAccentSoft: Color,
+    val success: Color,
+    val successSoft: Color,
+    val warning: Color,
+    val warningSoft: Color,
+    val danger: Color,
+    val dangerSoft: Color,
+    val banner: List<Color>,
+)
 
-private const val WARNING_COLOR_LIGHT = 0xFFFF9800
-private val WarningColorLight = Color(WARNING_COLOR_LIGHT)
+val LightPalette = OpiraPalette(
+    page = Color(0xFFF2F8F9),
+    card = Color(0xFFFFFFFF),
+    raised = Color(0xFFFFFFFF),
+    soft = Color(0xFFE5EFF2),
+    border = Color(0xFFD2DFE4),
+    outline = Color(0xFF68818D),
+    text = Color(0xFF0F172A),
+    textSecondary = Color(0xFF334155),
+    muted = Color(0xFF475569),
+    action = Color(0xFF0F55A8),
+    onAction = Color(0xFFFFFFFF),
+    actionSoft = Color(0xFFE0ECFA),
+    onActionSoft = Color(0xFF0B4386),
+    accent = Color(0xFF0B746B),
+    accentSoft = Color(0xFFD8F0EC),
+    onAccentSoft = Color(0xFF0A5F58),
+    success = Color(0xFF146C34),
+    successSoft = Color(0xFFE2F4E8),
+    warning = Color(0xFF9A4806),
+    warningSoft = Color(0xFFFDF0D9),
+    danger = Color(0xFFB91C1C),
+    dangerSoft = Color(0xFFFDEAEA),
+    banner = listOf(Color(0xFF0B3B78), Color(0xFF0F55A8), Color(0xFF0B746B)),
+)
 
-private const val WARNING_COLOR_DARK = 0xFFFFB74D
-private val WarningColorDark = Color(WARNING_COLOR_DARK)
+val DarkPalette = OpiraPalette(
+    page = Color(0xFF07131C),
+    card = Color(0xFF0D1F2B),
+    raised = Color(0xFF132B39),
+    soft = Color(0xFF1A3442),
+    border = Color(0xFF24404E),
+    outline = Color(0xFF6F8D9B),
+    text = Color(0xFFE2E8F0),
+    textSecondary = Color(0xFFCBD5E1),
+    muted = Color(0xFFA3B1C4),
+    action = Color(0xFF85BDFF),
+    onAction = Color(0xFF07131C),
+    actionSoft = Color(0xFF15334F),
+    onActionSoft = Color(0xFFB5DAFF),
+    accent = Color(0xFF5CE0C6),
+    accentSoft = Color(0xFF0F3836),
+    onAccentSoft = Color(0xFF7EEAD4),
+    success = Color(0xFF5FDC83),
+    successSoft = Color(0xFF11351F),
+    warning = Color(0xFFFBBF24),
+    warningSoft = Color(0xFF3A2C0B),
+    danger = Color(0xFFFF9F97),
+    dangerSoft = Color(0xFF43191B),
+    banner = listOf(Color(0xFF0A2C57), Color(0xFF0F4A8F), Color(0xFF0B5F59)),
+)
 
-private const val INDIGO_PRIMARY_HEX = 0xFF4F46E5
-private const val INDIGO_LIGHT_HEX = 0xFF6366F1
-private const val VIOLET_ACCENT_HEX = 0xFF8B5CF6
-private const val CYAN_ACCENT_HEX = 0xFF0EA5E9
-private const val DEEP_SLATE_HEX = 0xFF1E1B4B
+/**
+ * The palette as Material's colour scheme. Every slot is set: Material fills the ones left out with its own purple.
+ * [inverse] is the other theme's palette, which Material uses for messages drawn against the theme.
+ */
+fun OpiraPalette.toColorScheme(inverse: OpiraPalette): ColorScheme = lightColorScheme(
+    primary = action,
+    onPrimary = onAction,
+    primaryContainer = actionSoft,
+    onPrimaryContainer = onActionSoft,
+    inversePrimary = inverse.action,
+    secondary = accent,
+    onSecondary = onAction,
+    secondaryContainer = accentSoft,
+    onSecondaryContainer = onAccentSoft,
+    tertiary = accent,
+    onTertiary = onAction,
+    tertiaryContainer = accentSoft,
+    onTertiaryContainer = onAccentSoft,
+    background = page,
+    onBackground = text,
+    surface = page,
+    onSurface = text,
+    surfaceVariant = soft,
+    onSurfaceVariant = muted,
+    surfaceTint = action,
+    inverseSurface = inverse.raised,
+    inverseOnSurface = inverse.text,
+    error = danger,
+    onError = onAction,
+    errorContainer = dangerSoft,
+    onErrorContainer = danger,
+    outline = outline,
+    outlineVariant = border,
+    scrim = Color.Black,
+    surfaceBright = raised,
+    surfaceContainer = card,
+    surfaceContainerHigh = raised,
+    surfaceContainerHighest = soft,
+    surfaceContainerLow = card,
+    surfaceContainerLowest = card,
+    surfaceDim = soft,
+    primaryFixed = actionSoft,
+    primaryFixedDim = actionSoft,
+    onPrimaryFixed = onActionSoft,
+    onPrimaryFixedVariant = onActionSoft,
+    secondaryFixed = accentSoft,
+    secondaryFixedDim = accentSoft,
+    onSecondaryFixed = onAccentSoft,
+    onSecondaryFixedVariant = onAccentSoft,
+    tertiaryFixed = accentSoft,
+    tertiaryFixedDim = accentSoft,
+    onTertiaryFixed = onAccentSoft,
+    onTertiaryFixedVariant = onAccentSoft,
+)
 
-private const val GLASS_SURFACE_ALPHA_LIGHT = 0.88f
-private const val GLASS_SURFACE_ALPHA_DARK = 0.78f
-private const val GLASS_BORDER_ALPHA_LIGHT = 0.35f
-private const val GLASS_BORDER_ALPHA_DARK = 0.22f
-
-object OpiraBrandColors {
-    val IndigoPrimary = Color(INDIGO_PRIMARY_HEX)
-    val IndigoLight = Color(INDIGO_LIGHT_HEX)
-    val VioletAccent = Color(VIOLET_ACCENT_HEX)
-    val CyanAccent = Color(CYAN_ACCENT_HEX)
-    val DeepSlate = Color(DEEP_SLATE_HEX)
-    val EmeraldLight = SuccessColorLight
-    val EmeraldDark = SuccessColorDark
-}
+// The palette of the theme the app shows, for the colours Material has no slot for. Read it through the getters below.
+val LocalPalette = staticCompositionLocalOf { LightPalette }
 
 val MaterialTheme.successColor: Color
     @Composable
     @ReadOnlyComposable
-    get() = if (isSystemInDarkTheme()) SuccessColorDark else SuccessColorLight
+    get() = LocalPalette.current.success
+
+val MaterialTheme.successContainerColor: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.successSoft
 
 val MaterialTheme.warningColor: Color
     @Composable
     @ReadOnlyComposable
-    get() = if (isSystemInDarkTheme()) WarningColorDark else WarningColorLight
+    get() = LocalPalette.current.warning
 
+val MaterialTheme.warningContainerColor: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalPalette.current.warningSoft
+
+// Bars and round buttons that content scrolls under. Cards use colorScheme.surfaceContainer, which is opaque: a shadow
+// shows through a translucent card.
 val MaterialTheme.glassSurfaceColor: Color
     @Composable
     @ReadOnlyComposable
-    get() = if (isSystemInDarkTheme()) {
-        colorScheme.surfaceContainerHigh.copy(alpha = GLASS_SURFACE_ALPHA_DARK)
-    } else {
-        colorScheme.surface.copy(alpha = GLASS_SURFACE_ALPHA_LIGHT)
-    }
+    get() = LocalPalette.current.raised.copy(alpha = GLASS_SURFACE_ALPHA)
 
 val MaterialTheme.glassBorderColor: Color
     @Composable
     @ReadOnlyComposable
-    get() = if (isSystemInDarkTheme()) {
-        colorScheme.outlineVariant.copy(alpha = GLASS_BORDER_ALPHA_DARK)
-    } else {
-        colorScheme.outlineVariant.copy(alpha = GLASS_BORDER_ALPHA_LIGHT)
-    }
+    get() = LocalPalette.current.border
 
-val MaterialTheme.brandGradient: Brush
+// The background of the home and profile banners. White text is readable on all of it, in both themes.
+val MaterialTheme.bannerGradient: Brush
     @Composable
     @ReadOnlyComposable
-    get() = Brush.linearGradient(
-        colors = listOf(
-            OpiraBrandColors.IndigoPrimary,
-            OpiraBrandColors.VioletAccent,
-        )
-    )
+    get() = Brush.linearGradient(colors = LocalPalette.current.banner)
 
-val MaterialTheme.heroMeshGradient: Brush
-    @Composable
-    @ReadOnlyComposable
-    get() = Brush.linearGradient(
-        colors = listOf(
-            OpiraBrandColors.DeepSlate,
-            OpiraBrandColors.IndigoPrimary,
-            OpiraBrandColors.VioletAccent,
-        )
-    )
+// Text and icons on the banner, the shade of a pill and its outline: the same in both themes.
+val MaterialTheme.bannerContentColor: Color
+    get() = Color.White
+
+val MaterialTheme.bannerShadeColor: Color
+    get() = DarkPalette.page.copy(alpha = BANNER_SHADE_ALPHA)
+
+val MaterialTheme.bannerLineColor: Color
+    get() = Color.White.copy(alpha = BANNER_LINE_ALPHA)
 
 // Spacing scale (8dp base). Use consistently across the app.
 @Immutable
@@ -117,6 +229,8 @@ object Dimens {
     val lg = 24.dp
     val xl = 32.dp
     val buttonHeight = 56.dp
+    /** The smallest side of what a finger touches. */
+    val touchTarget = 48.dp
     val iconSizeSmall = 20.dp
     val iconSizeMedium = 24.dp
     val iconSizeLarge = 64.dp
@@ -147,12 +261,16 @@ object DockDimens {
 val MaterialTheme.dockAmbientShadowColor: Color
     @Composable
     @ReadOnlyComposable
-    get() = OpiraBrandColors.IndigoPrimary.copy(alpha = AMBIENT_SHADOW_ALPHA)
+    get() = LocalPalette.current.action.copy(alpha = AMBIENT_SHADOW_ALPHA)
 
 val MaterialTheme.dockSpotShadowColor: Color
     @Composable
     @ReadOnlyComposable
-    get() = OpiraBrandColors.VioletAccent.copy(alpha = SPOT_SHADOW_ALPHA)
+    get() = LocalPalette.current.action.copy(alpha = SPOT_SHADOW_ALPHA)
+
+// Whether the app shows its dark theme. The user can choose one that differs from the phone's, so read this rather than
+// isSystemInDarkTheme().
+val LocalDarkTheme = staticCompositionLocalOf { false }
 
 // CompositionLocal to provide spacing tokens.
 val LocalSpacing = staticCompositionLocalOf { Dimens }

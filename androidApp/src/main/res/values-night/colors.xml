@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark mode splash background aligned with app's dark surfaces -->
-    <color name="splash_bg">#0F141A</color>
+    <!-- The splash screen, in the dark theme -->
+    <color name="splash_bg">#07131C</color>
+    <color name="logo_page">#5A9DFF</color>
+    <color name="logo_fold">#8FF0D8</color>
 </resources>

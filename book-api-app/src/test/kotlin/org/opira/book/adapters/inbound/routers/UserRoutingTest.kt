@@ -5,6 +5,7 @@ import io.kotest.common.ExperimentalKotest
 import io.kotest.core.extensions.install
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.extensions.testcontainers.TestContainerProjectExtension
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.ktor.client.call.body
@@ -39,6 +40,7 @@ import org.opira.bookapi.application.adapters.outbound.persistence.model.MongoNo
 import org.opira.bookapi.application.adapters.outbound.persistence.model.MongoUser
 import org.opira.bookapi.infrastructure.config.configureContext
 import org.opira.bookapi.infrastructure.config.createMongoDatabase
+import org.opira.common.adapters.outbound.user.dtos.AdminUpdateUserPayload
 import org.opira.common.adapters.outbound.user.dtos.ApiError
 import org.opira.common.adapters.outbound.user.dtos.ApiFieldError
 import org.opira.common.adapters.outbound.user.dtos.UserDto
@@ -85,6 +87,8 @@ class UserRoutingTest : BehaviorSpec({
     // This matches withSubject("some-subject") in TestUtils.accessToken
     val testAuthUserId = "some-subject"
 
+    val storedRoles = listOf("admin", "user")
+
     val initialMongoUser = MongoUser(
         username = "old_username",
         email = "old@mail.com",
@@ -98,7 +102,8 @@ class UserRoutingTest : BehaviorSpec({
         emailVerified = true,
         lastIp = null,
         phoneNumber = "111",
-        address = "Old Address"
+        address = "Old Address",
+        roles = storedRoles
     )
 
     beforeEach {
@@ -188,6 +193,46 @@ class UserRoutingTest : BehaviorSpec({
                     response shouldHaveStatus OK
                     mongoUserFinder.findUserById(testAuthUserId)?.email shouldBe "someone-else@mail.com"
                     coVerify(exactly = 1) { mockSupabase.saveUser(match { it.email == "someone-else@mail.com" }) }
+                }
+            }
+        }
+
+        When("an admin opens a user, changes only the phone number and saves the roles as they were read") {
+            val mockSupabase = mockk<SupabaseAuthRepository>()
+            coEvery { mockSupabase.saveUser(any()) } answers { firstArg() }
+
+            Then("the user should keep their roles") {
+                testApplication {
+                    val clientTest = createHttpClientForTesting()
+                    environment {
+                        config = createTestConfig(mongoConnectionString, supabaseServiceRole, supabaseSigningSecret)
+                    }
+                    application {
+                        dependencies.provide { mongoDatabase }
+                        dependencies.provide { mongoUserCommandRepository }
+                        dependencies.provide { mockSupabase }
+                        configureContext(signupHandler = signupSuccessFn)
+                        configureUserApiRouting()
+                    }
+
+                    val openedUser = clientTest.get("/users/by-id/$testAuthUserId") {
+                        headers {
+                            append(Authorization, "Bearer $accessToken")
+                        }
+                    }.body<UserDto>()
+
+                    val response = clientTest.put("/admin/users/$testAuthUserId") {
+                        contentType(Json)
+                        headers {
+                            append(Authorization, "Bearer $accessToken")
+                        }
+                        setBody(AdminUpdateUserPayload(phoneNumber = "222", roles = openedUser.roles))
+                    }
+
+                    response shouldHaveStatus OK
+                    val savedUser = mongoUserFinder.findUserById(testAuthUserId)
+                    savedUser?.phoneNumber shouldBe "222"
+                    savedUser?.roles shouldBe storedRoles
                 }
             }
         }
@@ -287,6 +332,7 @@ class UserRoutingTest : BehaviorSpec({
                     responseBody.shouldNotBeNull()
                     responseBody.email shouldBe "old@mail.com"
                     responseBody.userId shouldBe testAuthUserId
+                    responseBody.roles shouldBe storedRoles
 
                     response shouldHaveStatus OK
                 }
@@ -406,6 +452,7 @@ class UserRoutingTest : BehaviorSpec({
 
                     responseBody.shouldNotBeNull()
                     responseBody.email shouldBe mail
+                    responseBody.roles shouldBe storedRoles
 
                     response shouldHaveStatus OK
                 }
@@ -439,6 +486,7 @@ class UserRoutingTest : BehaviorSpec({
                     responseBody.email shouldBe null
                     responseBody.phoneNumber shouldBe null
                     responseBody.address shouldBe null
+                    responseBody.roles.shouldBeEmpty()
                 }
             }
         }
@@ -499,6 +547,7 @@ class UserRoutingTest : BehaviorSpec({
 
                     responseBody.shouldNotBeNull()
                     responseBody.username shouldBe userName
+                    responseBody.roles shouldBe storedRoles
 
                     response shouldHaveStatus OK
                 }
@@ -532,6 +581,7 @@ class UserRoutingTest : BehaviorSpec({
                     responseBody.email shouldBe null
                     responseBody.phoneNumber shouldBe null
                     responseBody.address shouldBe null
+                    responseBody.roles.shouldBeEmpty()
                 }
             }
         }

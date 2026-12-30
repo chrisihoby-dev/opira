@@ -12,26 +12,33 @@ import {
 import {CommonModule} from '@angular/common';
 import {NavigationEnd, Router, RouterLink, RouterOutlet} from '@angular/router';
 import {takeUntilDestroyed, toObservable, toSignal} from '@angular/core/rxjs-interop';
-import {filter, map, startWith} from 'rxjs/operators';
+import {distinctUntilChanged, filter, map, skip, startWith} from 'rxjs/operators';
+import {OpiraMarkComponent} from './components/opira-mark/opira-mark.component';
 import {SupabaseService} from './services/supabase.service';
+import {ThemeChoice, ThemeService} from './services/theme.service';
 import {AuthenticationService} from './services/authentication.service';
 import {UsersService} from './services/users.service';
-import {toSafeExternalUrl} from './utils/security.utils';
+import {toSafePictureUrl} from './utils/security.utils';
+import {environment} from '../environments/environment';
+
+const THEME_OPTIONS: readonly {choice: ThemeChoice; label: string; icon: string}[] = [
+  {choice: 'system', label: 'System', icon: 'pi-desktop'},
+  {choice: 'light', label: 'Light', icon: 'pi-sun'},
+  {choice: 'dark', label: 'Dark', icon: 'pi-moon'},
+];
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, RouterOutlet, RouterLink],
+  imports: [CommonModule, RouterOutlet, RouterLink, OpiraMarkComponent],
   standalone: true,
   template: `
-    <div class="app-shell">
+    <div class="app-shell" [class.admin]="isAdmin()">
       @if (showChrome()) {
+        <a class="skip-link" href="#main" (click)="skipToContent($event)">Skip to the content</a>
         <header class="topbar">
-          <div class="brand">
-            <a class="logo" routerLink="/home" aria-label="Opira Library home">
-              <img src="assets/icons/opira-logo.png" alt="Opira Logo" />
-            </a>
-            <a class="title" routerLink="/home">Opira Library</a>
-          </div>
+          <a class="brand" routerLink="/home" aria-label="Opira Library">
+            <app-opira-mark class="logo" named />
+          </a>
 
           <nav class="menu" aria-label="Primary navigation">
             <a
@@ -41,13 +48,13 @@ import {toSafeExternalUrl} from './utils/security.utils';
                 currentUrl() === '/' || currentUrl().startsWith('/home') ? 'page' : null
               "
             >
-              <img class="icon" src="assets/icons/home.svg" alt="" aria-hidden="true" />
+              <i class="pi pi-home icon" aria-hidden="true"></i>
               <span>Home</span>
             </a>
 
             <details class="dropdown" #searchDropdown>
               <summary class="menu-item" [class.active-dropdown]="isSearchActive()">
-                <img class="icon" src="assets/icons/search.svg" alt="" aria-hidden="true" />
+                <i class="pi pi-search icon" aria-hidden="true"></i>
                 <span>Explore</span>
                 <i class="pi pi-chevron-down icon-sm" aria-hidden="true"></i>
               </summary>
@@ -107,12 +114,36 @@ import {toSafeExternalUrl} from './utils/security.utils';
               </a>
             }
             <a class="menu-item" [routerLink]="['/home']" [fragment]="'contacts'">
-              <img class="icon" src="assets/icons/contacts.svg" alt="" aria-hidden="true" />
-              <span>Contacts</span>
+              <i class="pi pi-envelope icon" aria-hidden="true"></i>
+              <span>Contact</span>
             </a>
           </nav>
 
           <div class="grow"></div>
+
+          <div class="user-area">
+            <details class="dropdown" #themeDropdown>
+              <summary class="theme-toggle" [attr.aria-label]="'Theme: ' + themeOption().label" title="Theme">
+                <i [class]="'pi ' + themeOption().icon" aria-hidden="true"></i>
+              </summary>
+              <div class="dropdown-menu theme-menu" role="group" aria-label="Theme">
+                @for (option of themeOptions; track option.choice) {
+                  <button
+                    class="dropdown-item"
+                    type="button"
+                    [attr.aria-pressed]="option.choice === theme.choice()"
+                    (click)="theme.choose(option.choice); themeDropdown.open = false"
+                  >
+                    <i [class]="'pi icon ' + option.icon" aria-hidden="true"></i>
+                    <span>{{ option.label }}</span>
+                    @if (option.choice === theme.choice()) {
+                      <i class="pi pi-check icon-sm" aria-hidden="true"></i>
+                    }
+                  </button>
+                }
+              </div>
+            </details>
+          </div>
 
           @if (loggedIn()) {
             <div class="user-area">
@@ -147,7 +178,7 @@ import {toSafeExternalUrl} from './utils/security.utils';
                     type="button"
                     (click)="logout(); userDropdown.open = false"
                   >
-                    <img class="icon" src="assets/icons/logout.svg" alt="" aria-hidden="true" />
+                    <i class="pi pi-sign-out icon" aria-hidden="true"></i>
                     <span>Sign Out</span>
                   </button>
                 </div>
@@ -161,12 +192,13 @@ import {toSafeExternalUrl} from './utils/security.utils';
           }
 
           <button
+            #mobileMenuToggle
             type="button"
             class="mobile-menu-toggle"
             (click)="toggleMobileMenu()"
             [attr.aria-expanded]="mobileMenuOpen()"
             aria-controls="mobile-nav-drawer"
-            aria-label="Toggle navigation menu"
+            aria-label="Menu"
           >
             <i
               class="pi"
@@ -216,15 +248,15 @@ import {toSafeExternalUrl} from './utils/security.utils';
               (click)="closeMobileMenu()"
             >
               <i class="pi pi-envelope" aria-hidden="true"></i>
-              <span>Contacts</span>
+              <span>Contact</span>
             </a>
           </nav>
         }
       }
 
-      <div class="main-outlet">
+      <main #main id="main" class="main-outlet" tabindex="-1">
         <router-outlet />
-      </div>
+      </main>
 
       @if (showChrome()) {
         <footer class="footer">
@@ -234,7 +266,7 @@ import {toSafeExternalUrl} from './utils/security.utils';
               Digital Knowledge Platform
             </span>
             <nav class="footer-links" aria-label="Footer navigation">
-              <a [routerLink]="['/home']" [fragment]="'highlights'" class="link">Highlights</a>
+              <a [routerLink]="['/home']" [fragment]="'how-it-works'" class="link">How it works</a>
               <a routerLink="/search" class="link">Catalog</a>
               <a [routerLink]="['/home']" [fragment]="'contacts'" class="link">Contact</a>
             </nav>
@@ -247,6 +279,7 @@ import {toSafeExternalUrl} from './utils/security.utils';
   styleUrl: './style.css',
 })
 export class App {
+  protected readonly theme = inject(ThemeService);
   private readonly supabaseService = inject(SupabaseService);
   private readonly authService = inject(AuthenticationService);
   private readonly usersService = inject(UsersService);
@@ -254,6 +287,9 @@ export class App {
 
   readonly searchDropdown = viewChild<ElementRef<HTMLDetailsElement>>('searchDropdown');
   readonly userDropdown = viewChild<ElementRef<HTMLDetailsElement>>('userDropdown');
+  readonly themeDropdown = viewChild<ElementRef<HTMLDetailsElement>>('themeDropdown');
+  readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
+  readonly mobileMenuToggle = viewChild<ElementRef<HTMLButtonElement>>('mobileMenuToggle');
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly imageError = signal<boolean>(false);
 
@@ -272,19 +308,68 @@ export class App {
           this.usersService.setCurrentUserProfile(null);
         }
       });
+    this.followNavigation();
   }
 
+  /**
+   * Another page starts at its content. Without this, the link that was followed is gone with the old page, and the
+   * keyboard and a screen reader stay lost at the top. A new search or a new filter is the same page: nothing moves.
+   */
+  private followNavigation(): void {
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        map((event) => event.urlAfterRedirects.split(/[?#]/)[0]),
+        distinctUntilChanged(),
+        skip(1),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.focusContent());
+  }
+
+  private focusContent(): void {
+    this.main().nativeElement.focus({preventScroll: true});
+  }
+
+  skipToContent(event: Event): void {
+    event.preventDefault();
+    this.focusContent();
+    this.main().nativeElement.scrollIntoView();
+  }
+
+  private get openDropdowns(): HTMLDetailsElement[] {
+    return [this.searchDropdown(), this.themeDropdown(), this.userDropdown()]
+      .map((dropdown) => dropdown?.nativeElement)
+      .filter((element) => element !== undefined)
+      .filter((element) => element.open);
+  }
+
+  /** A click or the keyboard's focus somewhere else closes a menu. */
   @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    const searchEl = this.searchDropdown()?.nativeElement;
-    if (searchEl && !searchEl.contains(event.target as Node)) {
-      searchEl.open = false;
-    }
-    const userEl = this.userDropdown()?.nativeElement;
-    if (userEl && !userEl.contains(event.target as Node)) {
-      userEl.open = false;
+  @HostListener('document:focusin', ['$event'])
+  closeDropdownsLeft(event: Event): void {
+    for (const dropdown of this.openDropdowns) {
+      if (!dropdown.contains(event.target as Node)) dropdown.open = false;
     }
   }
+
+  /** Escape closes the open menu and gives the focus back to the button that opened it. */
+  @HostListener('document:keydown.escape')
+  closeMenus(): void {
+    for (const dropdown of this.openDropdowns) {
+      dropdown.open = false;
+      dropdown.querySelector('summary')?.focus();
+    }
+    if (this.mobileMenuOpen()) {
+      this.closeMobileMenu();
+      this.mobileMenuToggle()?.nativeElement.focus();
+    }
+  }
+
+  protected readonly themeOptions = THEME_OPTIONS;
+  protected readonly themeOption = computed(
+    () => THEME_OPTIONS.find((option) => option.choice === this.theme.choice()) ?? THEME_OPTIONS[0],
+  );
 
   currentYear: number = new Date().getFullYear();
 
@@ -324,13 +409,13 @@ export class App {
   userAvatar: Signal<string | null> = computed(() => {
     const profile = this.usersService.currentUserProfile();
     if (profile?.picture && profile.picture.trim().length > 0) {
-      return toSafeExternalUrl(profile.picture);
+      return toSafePictureUrl(profile.picture, environment.supabaseUrl);
     }
     const user = this.supabaseService.user();
     const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
     const avatar = meta['avatar_url'] || meta['picture'];
     return typeof avatar === 'string' && avatar.trim().length > 0
-      ? toSafeExternalUrl(avatar)
+      ? toSafePictureUrl(avatar, environment.supabaseUrl)
       : null;
   });
 

@@ -92,4 +92,37 @@ describe('SignupComponent', () => {
       expect(fixture.nativeElement.querySelector('#email')).toBeTruthy();
     });
   });
+
+  it('has one main heading, and offers nothing it cannot do', () => {
+    const fixture = TestBed.createComponent(SignupComponent);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(Array.from(page.querySelectorAll('h1')).map((h1) => h1.textContent)).toEqual(['Create account']);
+    expect(page.querySelector('button[type="submit"]')?.textContent?.trim()).toBe('Create account');
+    expect(page.querySelector('input[type="checkbox"]')).toBeNull();
+    expect(page.textContent).not.toMatch(/forgot|reset/i);
+  });
+
+  it('names the eye button after what it does', () => {
+    const fixture = TestBed.createComponent(SignupComponent);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    const eye = page.querySelector<HTMLButtonElement>('.icon-btn');
+
+    expect(eye?.getAttribute('aria-label')).toBe('Show password');
+    eye?.click();
+    fixture.detectChanges();
+    expect(eye?.getAttribute('aria-label')).toBe('Hide password');
+    expect(page.querySelector('#password')?.getAttribute('type')).toBe('text');
+  });
+
+  it('says how long the password must be before it is refused, and links the rule to the field', () => {
+    const fixture = TestBed.createComponent(SignupComponent);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    const rule = page.querySelector('#' + page.querySelector('#password')?.getAttribute('aria-describedby'));
+    expect(rule?.textContent).toBe('At least 6 characters');
+  });
 });

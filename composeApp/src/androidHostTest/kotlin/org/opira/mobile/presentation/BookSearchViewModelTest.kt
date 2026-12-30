@@ -1,5 +1,6 @@
 package org.opira.mobile.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -22,8 +23,8 @@ import org.opira.book.domain.model.book.model.BookSummaryItem
 import org.opira.book.domain.model.book.model.FacetBucket
 import org.opira.book.domain.model.book.model.FilterKind
 import org.opira.book.domain.model.book.model.SearchResultModel
+import org.opira.common.adapters.outbound.book.BookSearchException
 import org.opira.common.notifications.NotificationRepository
-import org.opira.common.notifier.GlobalNotifier
 import org.opira.common.services.SessionManager
 import org.opira.user.domain.core.User
 
@@ -77,12 +78,15 @@ class BookSearchViewModelTest : BehaviorSpec({
     beforeSpec { Dispatchers.setMain(dispatcher) }
     afterSpec { Dispatchers.resetMain() }
 
-    fun viewModelWith(searcher: BooksPaginatedSearcher): BookSearchViewModel {
+    fun viewModelWith(
+        searcher: BooksPaginatedSearcher,
+        openedWith: Map<String, Any?> = emptyMap(),
+    ): BookSearchViewModel {
         val session = mockk<SessionManager>(relaxed = true)
         every { session.userProfile } returns MutableStateFlow<User?>(null)
         val notifications = mockk<NotificationRepository>(relaxed = true)
         every { notifications.unreadCount } returns MutableStateFlow(0)
-        return BookSearchViewModel(searcher, session, GlobalNotifier(), notifications)
+        return BookSearchViewModel(SavedStateHandle(openedWith), searcher, session, notifications)
     }
 
     /** A view model whose first search (the one it makes at start) is already answered with [first]. */
@@ -93,6 +97,35 @@ class BookSearchViewModelTest : BehaviorSpec({
         searcher.pending.single().complete(first)
         dispatcher.scheduler.advanceUntilIdle()
         return viewModel to searcher
+    }
+
+    Given("a search screen opened from a subject of the home screen") {
+        val searcher = ControlledSearcher()
+        val viewModel = viewModelWith(searcher, openedWith = mapOf("category" to "science-fiction & fantasy"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        Then("its first search is already on that subject") {
+            searcher.queries.single().filters shouldBe BookSearchFilters(categories = setOf("science-fiction & fantasy"))
+        }
+
+        When("the filters are cleared") {
+            viewModel.onIntent(BookSearchIntent.ClearFilters)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            Then("every book is searched") {
+                searcher.queries.last().filters shouldBe BookSearchFilters()
+            }
+        }
+    }
+
+    Given("a search screen opened from the bottom bar") {
+        val searcher = ControlledSearcher()
+        viewModelWith(searcher, openedWith = mapOf("category" to null))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        Then("its first search has no filter") {
+            searcher.queries.single().filters shouldBe BookSearchFilters()
+        }
     }
 
     Given("a search screen that has shown its first answer") {
@@ -225,6 +258,159 @@ class BookSearchViewModelTest : BehaviorSpec({
         Then("the books show and there are no facets") {
             viewModel.uiState.value.booksWrapper.shouldNotBeNull().books.size shouldBe 1
             viewModel.uiState.value.facets.shouldBeNull()
+        }
+    }
+
+    listOf(
+        "the server cannot be reached" to IllegalStateException("offline"),
+        "the server answers with an error" to BookSearchException("Search failed", "database"),
+    ).forEach { (case, failure) ->
+        Given("a search that gets no answer: $case") {
+            val searcher = ControlledSearcher()
+            val viewModel = viewModelWith(searcher)
+            dispatcher.scheduler.advanceUntilIdle()
+            searcher.pending.single().completeExceptionally(failure)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            Then("the state says that it failed, so the screen does not say that there is no book") {
+                viewModel.uiState.value.failed shouldBe true
+                viewModel.uiState.value.isLoading shouldBe false
+            }
+
+            When("the reader tries again") {
+                viewModel.onIntent(BookSearchIntent.ExecuteSearch)
+                dispatcher.scheduler.advanceUntilIdle()
+                val (failed, isLoading) = viewModel.uiState.value.let { it.failed to it.isLoading }
+                searcher.pending.last().complete(result("Dracula"))
+                dispatcher.scheduler.advanceUntilIdle()
+
+                Then("it is loading, no longer failed, and the books follow") {
+                    failed shouldBe false
+                    isLoading shouldBe true
+                    viewModel.uiState.value.failed shouldBe false
+                    viewModel.uiState.value.booksWrapper.shouldNotBeNull().books.map { it.title } shouldBe listOf("Dracula")
+                }
+            }
+        }
+    }
+
+    Given("an answer with no book in it") {
+        val (viewModel, _) = startedWith(result())
+
+        Then("it is an answer, not a failure") {
+            viewModel.uiState.value.failed shouldBe false
+            viewModel.uiState.value.booksWrapper.shouldNotBeNull().books shouldBe emptyList()
+        }
+    }
+
+    Given("books on the screen, and a filter chosen in the sheet while the server is away") {
+        val (viewModel, searcher) = startedWith(result("Dracula"))
+        viewModel.onIntent(BookSearchIntent.OpenFilters)
+        viewModel.onIntent(BookSearchIntent.ToggleFilter(FilterKind.LANGUAGE, "fr"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        When("the search fails") {
+            searcher.pending.last().completeExceptionally(IllegalStateException("offline"))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            Then("the books of the search before are not shown as its results, and the sheet no longer hides the message") {
+                viewModel.uiState.value.failed shouldBe true
+                viewModel.uiState.value.booksWrapper.shouldBeNull()
+                viewModel.uiState.value.filtersOpen shouldBe false
+            }
+
+            Then("the filter stays, for the next try") {
+                viewModel.uiState.value.searchQuery.filters.languages shouldBe setOf("fr")
+            }
+        }
+    }
+
+    Given("a slow search replaced by a newer one") {
+        val (viewModel, searcher) = startedWith(result("Dracula"))
+        viewModel.onIntent(BookSearchIntent.ToggleFilter(FilterKind.LANGUAGE, "en"))
+        dispatcher.scheduler.advanceUntilIdle()
+        val slowAnswer = searcher.pending.last()
+        viewModel.onIntent(BookSearchIntent.ToggleFilter(FilterKind.LANGUAGE, "fr"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        When("the newer one is answered and the older one fails after it") {
+            searcher.pending.last().complete(result("Newer"))
+            dispatcher.scheduler.advanceUntilIdle()
+            slowAnswer.completeExceptionally(IllegalStateException("offline"))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            Then("the newer books stay, with no failure") {
+                viewModel.uiState.value.failed shouldBe false
+                viewModel.uiState.value.booksWrapper.shouldNotBeNull().books.map { it.title } shouldBe listOf("Newer")
+            }
+        }
+    }
+
+    Given("a next page that gets no answer") {
+        val (viewModel, searcher) = startedWith(result("A", hasNext = true))
+        viewModel.onIntent(BookSearchIntent.LoadNextPage)
+        dispatcher.scheduler.advanceUntilIdle()
+        searcher.pending.last().completeExceptionally(IllegalStateException("offline"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        Then("the books already there stay, and the state says that the next ones did not come") {
+            viewModel.uiState.value.nextPageFailed shouldBe true
+            viewModel.uiState.value.failed shouldBe false
+            viewModel.uiState.value.booksWrapper.shouldNotBeNull().books.map { it.title } shouldBe listOf("A")
+        }
+
+        When("the reader tries again") {
+            viewModel.onIntent(BookSearchIntent.LoadNextPage)
+            dispatcher.scheduler.advanceUntilIdle()
+            val failedMeanwhile = viewModel.uiState.value.nextPageFailed
+            searcher.pending.last().complete(result("B", page = 1))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            Then("the same page is asked again: no book is skipped") {
+                failedMeanwhile shouldBe false
+                searcher.queries.map { it.page } shouldBe listOf(0, 1, 1)
+                viewModel.uiState.value.booksWrapper.shouldNotBeNull().books.map { it.title } shouldBe listOf("A", "B")
+            }
+        }
+    }
+
+    Given("a next page that failed, then another search") {
+        val (viewModel, searcher) = startedWith(result("A", hasNext = true))
+        viewModel.onIntent(BookSearchIntent.LoadNextPage)
+        dispatcher.scheduler.advanceUntilIdle()
+        searcher.pending.last().completeExceptionally(IllegalStateException("offline"))
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onIntent(BookSearchIntent.ToggleFilter(FilterKind.LANGUAGE, "en"))
+        dispatcher.scheduler.advanceUntilIdle()
+        searcher.pending.last().complete(result("B", hasNext = true))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        Then("the new list does not carry the failure of the old one") {
+            viewModel.uiState.value.nextPageFailed shouldBe false
+        }
+    }
+
+    Given("a word typed while a search is on its way") {
+        val searcher = ControlledSearcher()
+        val viewModel = viewModelWith(searcher)
+        dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onIntent(BookSearchIntent.UpdateQuery("war"))
+        searcher.pending.last().complete(result("A", hasNext = true))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        Then("the word stays in the field, and the books are named by the search that brought them") {
+            viewModel.uiState.value.searchQuery.searchTerm shouldBe "war"
+            viewModel.uiState.value.answeredQuery.shouldNotBeNull().searchTerm shouldBe ""
+        }
+
+        When("the scroll asks for the next page before the word is searched") {
+            viewModel.onIntent(BookSearchIntent.LoadNextPage)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            Then("it is the next page of the books on the screen, not of the word") {
+                searcher.queries.last().page shouldBe 1
+                searcher.queries.last().searchTerm shouldBe ""
+            }
         }
     }
 

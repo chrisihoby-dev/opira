@@ -1,7 +1,8 @@
 import {TestBed} from '@angular/core/testing';
-import {provideRouter, Router} from '@angular/router';
+import {ActivatedRoute, convertToParamMap, provideRouter, Router} from '@angular/router';
 import {signal} from '@angular/core';
-import {of} from 'rxjs';
+import {HttpErrorResponse} from '@angular/common/http';
+import {of, throwError} from 'rxjs';
 import {BookDetailComponent} from './book-detail.component';
 import {BookService} from '../../services/book.service';
 import {SupabaseService} from '../../services/supabase.service';
@@ -47,6 +48,7 @@ describe('BookDetailComponent', () => {
         {provide: BookService, useValue: mockBookService},
         {provide: SupabaseService, useValue: mockSupabase},
         provideRouter([]),
+        {provide: ActivatedRoute, useValue: {paramMap: of(convertToParamMap({id: 'book-123'}))}},
       ],
     }).compileComponents();
 
@@ -139,19 +141,89 @@ describe('BookDetailComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('.ai-note')).toBeNull();
   });
 
-  it('shows the language of the book, and a dash instead of a guessed English when there is none', async () => {
-    const languageShown = async (book: BookDto): Promise<string> => {
-      const fixture = TestBed.createComponent(BookDetailComponent);
-      fixture.componentInstance['bookResource']['set']?.(book);
-      fixture.detectChanges();
-      await fixture.whenStable();
-      return (fixture.nativeElement as HTMLElement).querySelector('.lang-pill')?.textContent?.trim() ?? '';
-    };
+  /** The page as the server's answer makes it. */
+  async function pageOf(book: Partial<BookDto> = {}): Promise<HTMLElement> {
+    mockBookService.getBookById.mockReturnValue(of({...mockBook, ...book}));
+    return settledPage();
+  }
 
-    expect(await languageShown(mockBook)).toBe('en');
-    expect(await languageShown({...mockBook, language: 'fr'})).toBe('fr');
-    expect(await languageShown({...mockBook, language: null})).toBe('-');
-    expect(await languageShown({...mockBook, language: undefined})).toBe('-');
+  async function settledPage(): Promise<HTMLElement> {
+    const fixture = TestBed.createComponent(BookDetailComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('gives the year, the length and the language on one line, and leaves out what is not known', async () => {
+    expect((await pageOf()).querySelector('.facts')?.textContent).toBe('1969 · 256 pages · English');
+    const unknown = await pageOf({publishedDate: null, pageCount: null, language: null, authors: []});
+    expect(unknown.querySelector('.facts')).toBeNull();
+    expect(unknown.querySelector('.byline')).toBeNull();
+    expect(unknown.textContent).not.toMatch(/—|Unknown/);
+  });
+
+  it('shows an ISBN only when it is one, and the number of the source to the admins alone', async () => {
+    const valid = await pageOf();
+    expect(valid.querySelector('.isbn')?.textContent).toContain('9780441172696');
+
+    expect((await pageOf({isbn: '1342'})).textContent).not.toContain('1342');
+
+    isAdminSignal.set(true);
+    const admin = await pageOf({isbn: '1342'});
+    expect(admin.querySelector('.isbn')).toBeNull();
+    expect(admin.querySelector('.source-number')?.textContent).toContain('1342');
+    expect((await pageOf()).querySelector('.source-number')).toBeNull();
+  });
+
+  it('shows no price: the stored amount has no currency, and 0 stands for unknown', async () => {
+    expect((await pageOf({price: 0})).textContent).not.toMatch(/Price|\$/);
+    expect((await pageOf({price: 12.5})).textContent).not.toMatch(/Price|\$|12\.5/);
+  });
+
+  it('opens the search on the books of a subject', async () => {
+    const page = await pageOf({categories: ['Dinosaurs -- Juvenile literature']});
+    const subject = page.querySelector('.category-pill');
+    expect(subject?.textContent?.trim()).toBe('Dinosaurs -- Juvenile literature');
+    expect(subject?.getAttribute('href')).toBe('/search?category=dinosaurs');
+  });
+
+  it('says that a book is missing only when the server says so', async () => {
+    mockBookService.getBookById.mockReturnValue(throwError(() => new HttpErrorResponse({status: 404})));
+    const page = await settledPage();
+    expect(page.querySelector('h1')?.textContent).toBe('Book not found');
+    expect(page.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('offers to try again when the server does not answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockBookService.getBookById.mockReturnValue(throwError(() => new HttpErrorResponse({status: 0})));
+    const fixture = TestBed.createComponent(BookDetailComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('[role="alert"] h1')?.textContent).toBe('The book cannot be loaded');
+
+    mockBookService.getBookById.mockReturnValue(of(mockBook));
+    page.querySelector<HTMLButtonElement>('[role="alert"] button')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(page.querySelector('h1')?.textContent).toBe('Dune Messiah');
+  });
+
+  it('keeps what the search knew of the book when the rest does not come, and says so', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    history.replaceState({book: {...mockBook, description: null}}, '');
+    try {
+      mockBookService.getBookById.mockReturnValue(throwError(() => new HttpErrorResponse({status: 500})));
+      const page = await settledPage();
+      expect(page.querySelector('h1')?.textContent).toBe('Dune Messiah');
+      expect(page.querySelector('.rest-missing')?.textContent).toContain('cannot be loaded');
+    } finally {
+      history.replaceState(null, '');
+    }
   });
 
   it('should hide edit button and admin strip for non-admin users', async () => {

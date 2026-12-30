@@ -28,13 +28,23 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.navigation.NavController
 import compose.icons.FeatherIcons
+import compose.icons.feathericons.AlertTriangle
 import compose.icons.feathericons.Search
 import compose.icons.feathericons.X
 import org.koin.compose.viewmodel.koinViewModel
@@ -49,16 +59,19 @@ import org.opira.mobile.components.cards.BookCard
 import org.opira.mobile.components.chips.SearchFiltersRow
 import org.opira.mobile.components.filters.FiltersSheet
 import org.opira.mobile.components.states.EmptySearchState
+import org.opira.mobile.components.states.PageMessage
 import org.opira.mobile.models.Account
 import org.opira.mobile.models.AppRoute
-import org.opira.mobile.models.BookDetail
 import org.opira.mobile.models.Login
 import org.opira.mobile.models.Notifications
+import org.opira.mobile.models.detailRoute
 import org.opira.mobile.models.items
 import org.opira.mobile.models.navigateTo
 import org.opira.mobile.presentation.BookSearchIntent
 import org.opira.mobile.presentation.BookSearchViewModel
+import org.opira.mobile.presentation.isAdmin
 import org.opira.mobile.theme.Dimens
+import org.opira.mobile.theme.warningColor
 import org.opira.user.domain.core.User
 
 private const val FIRST_ITEM_INDEX = 0
@@ -68,6 +81,7 @@ private const val SINGLE_ITEM_COUNT = 1
 @Composable
 fun BookSearchScreen(
     navController: NavController,
+    startTyping: Boolean = false,
     bookSearchViewModel: BookSearchViewModel = koinViewModel(),
 ) {
     val user by bookSearchViewModel.connectedUser.collectAsState()
@@ -79,11 +93,15 @@ fun BookSearchScreen(
     val hasNextPage = uiState.booksWrapper?.hasNext ?: false
 
     BookSearchContent(
+        startTyping = startTyping,
         searchTerm = uiState.searchQuery.searchTerm,
+        answeredTerm = uiState.answeredQuery?.searchTerm.orEmpty(),
         books = books,
         totalCount = totalCount,
         hasNextPage = hasNextPage,
         isLoading = uiState.isLoading,
+        failed = uiState.failed,
+        nextPageFailed = uiState.nextPageFailed,
         user = user,
         unreadNotificationsCount = unreadNotificationsCount,
         currentRoute = navController.currentDestination?.route,
@@ -95,10 +113,7 @@ fun BookSearchScreen(
         filtersOpen = uiState.filtersOpen,
         onFilterIntent = bookSearchViewModel::onIntent,
         onLoadNextPage = { bookSearchViewModel.onIntent(BookSearchIntent.LoadNextPage) },
-        onBookClick = { book ->
-            val identifier = book.isbn.takeIf { !it.isNullOrBlank() } ?: book.id
-            navController.navigate(BookDetail(identifier))
-        },
+        onBookClick = { book -> navController.navigate(book.detailRoute()) },
         onLogin = { navController.navigate(Login) },
         onNotificationsClick = { navController.navigate(Notifications) },
         onNavigationRedirect = { route -> navController.navigateTo(route) },
@@ -108,11 +123,15 @@ fun BookSearchScreen(
 @Composable
 @Suppress("LongParameterList", "CyclomaticComplexMethod")
 fun BookSearchContent(
+    startTyping: Boolean,
     searchTerm: String,
+    answeredTerm: String,
     books: List<BookSummaryItem>,
     totalCount: Long,
     hasNextPage: Boolean,
     isLoading: Boolean,
+    failed: Boolean,
+    nextPageFailed: Boolean,
     user: User?,
     unreadNotificationsCount: Int,
     currentRoute: String?,
@@ -133,11 +152,18 @@ fun BookSearchContent(
     onNavigationRedirect: (AppRoute) -> Unit,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
+    val fieldFocus = remember { FocusRequester() }
+    // Saved, so that coming back from a book does not open the keyboard again.
+    var cursorWaits by rememberSaveable { mutableStateOf(startTyping) }
+    LaunchedEffect(Unit) {
+        if (cursorWaits) {
+            cursorWaits = false
+            fieldFocus.requestFocus()
+        }
+    }
     val listState = rememberLazyListState()
     val activeFilters = remember(filters, facets) { filters.active(facets) }
-    val isAdmin = remember(user) {
-        user?.roles?.any { it.equals("admin", ignoreCase = true) } == true
-    }
+    val isAdmin = user?.isAdmin() == true
 
     LaunchedEffect(searchTerm) {
         if (books.isNotEmpty()) {
@@ -166,7 +192,7 @@ fun BookSearchContent(
         topBar = {
             AppTopBar(
                 title = "Book Catalog",
-                username = user?.username,
+                user = user,
                 unreadNotificationsCount = unreadNotificationsCount,
                 onLogin = onLogin,
                 onNotificationsClick = onNotificationsClick,
@@ -193,7 +219,7 @@ fun BookSearchContent(
                 leadingIcon = {
                     Icon(
                         imageVector = FeatherIcons.Search,
-                        contentDescription = "Search Icon",
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
@@ -202,7 +228,7 @@ fun BookSearchContent(
                         IconButton(onClick = onClearSearch) {
                             Icon(
                                 imageVector = FeatherIcons.X,
-                                contentDescription = "Clear Search",
+                                contentDescription = "Clear the search",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -214,7 +240,10 @@ fun BookSearchContent(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                 ),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(fieldFocus)
+                    .semantics { contentDescription = "Search the catalog" },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
                     onSearch = {
@@ -256,9 +285,18 @@ fun BookSearchContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            } else if (failed) {
+                Spacer(modifier = Modifier.height(Dimens.xs))
+                PageMessage(
+                    icon = FeatherIcons.AlertTriangle,
+                    tint = MaterialTheme.warningColor,
+                    title = "The catalog cannot be reached",
+                    text = "Check your connection, then try again.",
+                    onRetry = onSearch,
+                )
             } else if (books.isEmpty()) {
                 EmptySearchState(
-                    searchTerm = searchTerm,
+                    searchTerm = answeredTerm,
                     onClearSearch = onClearSearch,
                     hasFilters = !filters.isEmpty,
                     onClearFilters = { onFilterIntent(BookSearchIntent.ClearFilters) },
@@ -273,7 +311,7 @@ fun BookSearchContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = if (searchTerm.isBlank()) {
+                        text = if (answeredTerm.isBlank()) {
                             if (totalCount > books.size) {
                                 "Showing ${books.size} of $totalCount books"
                             } else {
@@ -281,13 +319,14 @@ fun BookSearchContent(
                             }
                         } else {
                             if (totalCount > books.size) {
-                                "Showing ${books.size} of $totalCount results for \"$searchTerm\""
+                                "Showing ${books.size} of $totalCount results for \"$answeredTerm\""
                             } else {
-                                "$totalCount result${if (totalCount > SINGLE_ITEM_COUNT) "s" else ""} for \"$searchTerm\""
+                                "$totalCount result${if (totalCount > SINGLE_ITEM_COUNT) "s" else ""} for \"$answeredTerm\""
                             }
                         },
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
 
@@ -308,7 +347,17 @@ fun BookSearchContent(
                         )
                     }
 
-                    if (hasNextPage) {
+                    if (nextPageFailed) {
+                        item(key = "next_page_failed") {
+                            PageMessage(
+                                icon = FeatherIcons.AlertTriangle,
+                                tint = MaterialTheme.warningColor,
+                                title = "The next books cannot be loaded",
+                                text = "Check your connection, then try again.",
+                                onRetry = onLoadNextPage,
+                            )
+                        }
+                    } else if (hasNextPage) {
                         item(key = "loading_indicator") {
                             Row(
                                 modifier = Modifier
