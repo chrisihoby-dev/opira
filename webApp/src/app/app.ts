@@ -36,9 +36,8 @@ const THEME_OPTIONS: readonly {choice: ThemeChoice; label: string; icon: string}
       @if (showChrome()) {
         <a class="skip-link" href="#main" (click)="skipToContent($event)">Skip to the content</a>
         <header class="topbar">
-          <a class="brand" routerLink="/home">
-            <app-opira-mark class="logo" />
-            <span class="title">Opira Library</span>
+          <a class="brand" routerLink="/home" aria-label="Opira Library">
+            <app-opira-mark class="logo" named />
           </a>
 
           <nav class="menu" aria-label="Primary navigation">

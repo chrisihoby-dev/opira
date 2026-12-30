@@ -282,12 +282,8 @@ body {
   font-family: var(--retro);
 }
 .brand img {
-  width: 2rem;
-  height: 2rem;
-}
-.brand em {
-  font-style: normal;
-  color: var(--link);
+  width: auto;
+  height: 2.25rem;
 }
 .site-header nav ul {
   list-style: none;
@@ -2342,6 +2338,10 @@ tr.key td {
     background: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  /* The logo is drawn for the dark header: turn its light letters dark, and keep its colours. */
+  .brand img {
+    filter: invert(1) hue-rotate(180deg);
   }
   main,
   main:has(> .hero) {

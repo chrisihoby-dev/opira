@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The small icon of a notification: Android keeps only its shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="24dp"
+        android:height="24dp"
+        android:viewportWidth="64"
+        android:viewportHeight="64">
+    <path
+            android:pathData="M32 4H37V18A9 9 0 0 0 46 27H60V32A28 28 0 1 1 32 4ZM29.5 23.5A11 11 0 1 0 29.5 45.5A11 11 0 1 0 29.5 23.5Z"
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"/>
+    <path
+            android:pathData="M40 4L60 24H46A6 6 0 0 1 40 18Z"
+            android:fillColor="#FFFFFFFF"/>
+</vector>

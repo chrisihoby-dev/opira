@@ -74,8 +74,7 @@ class OpiraFirebaseMessagingService : FirebaseMessagingService() {
 
         val channelId = "opira_notifications_channel"
         val notificationBuilder = NotificationCompat.Builder(this, channelId)
-            // Use standard android icon for now; replace with actual drawable if needed
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(messageBody)
             .setAutoCancel(true)

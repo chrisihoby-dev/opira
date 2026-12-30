@@ -2,6 +2,6 @@
 <resources>
     <!-- The splash screen, in the dark theme -->
     <color name="splash_bg">#07131C</color>
-    <color name="logo_ring">#2FD3B0</color>
-    <color name="logo_core">#5A9DFF</color>
+    <color name="logo_page">#5A9DFF</color>
+    <color name="logo_fold">#8FF0D8</color>
 </resources>

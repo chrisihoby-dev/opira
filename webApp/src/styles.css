@@ -32,9 +32,9 @@ html:root {
   --accent-soft: light-dark(#d8f0ec, #0f3836);
   --on-accent-soft: light-dark(#0a5f58, #7eead4);
 
-  /* The Opira mark (components/opira-mark) */
-  --logo-ring: light-dark(#0d8278, #2fd3b0);
-  --logo-core: light-dark(#1558c0, #5a9dff);
+  /* The Opira logo (components/opira-mark) */
+  --logo-page: light-dark(#1558c0, #5a9dff);
+  --logo-fold: light-dark(#109c86, #8ff0d8);
 
   /* Status: text or solid colour, background, border */
   --success: light-dark(#146c34, #5fdc83);

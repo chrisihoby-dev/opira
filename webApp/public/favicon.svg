@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <style>
-    .ring { fill: none; stroke: #0d8278; stroke-width: 8 }
-    .core { fill: #1558c0 }
+    .page { fill: #1558c0 }
+    .fold { fill: #109c86 }
     @media (prefers-color-scheme: dark) {
-      .ring { stroke: #2fd3b0 }
-      .core { fill: #5a9dff }
+      .page { fill: #5a9dff }
+      .fold { fill: #8ff0d8 }
     }
   </style>
-  <rect class="ring" x="8" y="8" width="48" height="48" rx="14"/>
-  <rect class="core" x="20" y="20" width="24" height="24" rx="7"/>
+  <path class="page" fill-rule="evenodd" d="M32 4H40L60 24V32A28 28 0 1 1 32 4ZM30.5 21.5A12 12 0 1 0 30.5 45.5A12 12 0 1 0 30.5 21.5Z"/>
+  <path class="fold" d="M40 4L60 24H46A6 6 0 0 1 40 18Z"/>
 </svg>

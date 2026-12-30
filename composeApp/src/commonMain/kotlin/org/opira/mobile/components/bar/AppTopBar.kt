@@ -47,6 +47,7 @@ import compose.icons.feathericons.ArrowLeft
 import compose.icons.feathericons.Bell
 import compose.icons.feathericons.LogIn
 import compose.icons.feathericons.MessageCircle
+import org.opira.mobile.components.OpiraLogo
 import org.opira.mobile.components.OpiraMark
 import org.opira.mobile.components.UserAvatar
 import org.opira.mobile.theme.Dimens
@@ -55,7 +56,8 @@ import org.opira.mobile.theme.glassSurfaceColor
 import org.opira.user.domain.core.User
 
 private const val THRESHOLD = 99
-private const val LOGO_SIZE_DP = 32
+private const val LOGO_HEIGHT_DP = 34
+private const val MARK_SIZE_DP = 32
 private const val LOGO_GAP_DP = 10
 private const val BACK_BUTTON_SIZE_DP = 38
 private const val BACK_ICON_SIZE_DP = 18
@@ -82,15 +84,35 @@ private const val LOGIN_GAP_DP = 6
 private const val ACTIONS_GAP_DP = 6
 private const val TITLE_LETTER_SPACING_SP = 0.5
 
+@Composable
+private fun BarTitle(title: String, showMark: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (showMark) {
+            OpiraMark(modifier = Modifier.size(MARK_SIZE_DP.dp))
+            Spacer(Modifier.width(LOGO_GAP_DP.dp))
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = TITLE_LETTER_SPACING_SP.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
 /**
  * Polished glassmorphic Top App Bar for root discovery and stack screens.
- * Features official logo framing in a frosted glass badge, interactive user avatar chip,
- * unread notification bell with ambient badge, and smooth hairline border separation.
+ * Features the logo, interactive user avatar chip, unread notification bell with ambient badge,
+ * and smooth hairline border separation. Without a [title], the whole logo stands in its place.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppTopBar(
-    title: String,
+    title: String?,
     user: User?,
     onLogin: () -> Unit,
     showBack: Boolean = false,
@@ -115,21 +137,10 @@ fun AppTopBar(
             )
         },
         title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!showBack) {
-                    OpiraMark(modifier = Modifier.size(LOGO_SIZE_DP.dp))
-                    Spacer(Modifier.width(LOGO_GAP_DP.dp))
-                }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = TITLE_LETTER_SPACING_SP.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.semantics { heading() },
-                )
+            if (title == null) {
+                OpiraLogo(modifier = Modifier.height(LOGO_HEIGHT_DP.dp).semantics { heading() })
+            } else {
+                BarTitle(title = title, showMark = !showBack)
             }
         },
         navigationIcon = {

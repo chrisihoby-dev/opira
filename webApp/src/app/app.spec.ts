@@ -39,7 +39,8 @@ describe('App', () => {
 
   it('shows the name of the app, as one link to the home page', () => {
     const brand = find('.brand');
-    expect(brand.textContent?.trim()).toBe('Opira Library');
+    expect(brand.getAttribute('aria-label')).toBe('Opira Library');
+    expect(brand.querySelector('svg .letters')).not.toBeNull();
     expect(brand.getAttribute('href')).toBe('/home');
   });
 

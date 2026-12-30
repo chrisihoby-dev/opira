@@ -105,7 +105,7 @@ fun HomeContent(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "OPIRA",
+                title = null,
                 user = user,
                 unreadMessagesCount = 0,
                 unreadNotificationsCount = unreadNotificationsCount,

@@ -61,26 +61,18 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
   border-radius: 10px;
+  color: var(--text);
   text-decoration: none;
 }
 
 .logo {
-  display: inline-flex;
+  height: 36px;
   transition: transform 0.2s ease;
 }
 
 .brand:hover .logo {
   transform: scale(1.05);
-}
-
-.title {
-  color: var(--text);
-  font-weight: 800;
-  font-size: 1.15rem;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
 }
 
 /* ==========================================================================
@@ -534,12 +526,8 @@ i.icon {
     gap: 6px;
   }
 
-  .brand {
-    gap: 8px;
-  }
-
-  .title {
-    font-size: 1rem;
+  .logo {
+    height: 32px;
   }
 
   /* The empty space that pushes the buttons to the right has a gap on each side: one is enough */
