@@ -15,9 +15,16 @@ import {takeUntilDestroyed, toObservable, toSignal} from '@angular/core/rxjs-int
 import {filter, map, startWith} from 'rxjs/operators';
 import {OpiraMarkComponent} from './components/opira-mark/opira-mark.component';
 import {SupabaseService} from './services/supabase.service';
+import {ThemeChoice, ThemeService} from './services/theme.service';
 import {AuthenticationService} from './services/authentication.service';
 import {UsersService} from './services/users.service';
 import {toSafeExternalUrl} from './utils/security.utils';
+
+const THEME_OPTIONS: readonly {choice: ThemeChoice; label: string; icon: string}[] = [
+  {choice: 'system', label: 'System', icon: 'pi-desktop'},
+  {choice: 'light', label: 'Light', icon: 'pi-sun'},
+  {choice: 'dark', label: 'Dark', icon: 'pi-moon'},
+];
 
 @Component({
   selector: 'app-root',
@@ -42,13 +49,13 @@ import {toSafeExternalUrl} from './utils/security.utils';
                 currentUrl() === '/' || currentUrl().startsWith('/home') ? 'page' : null
               "
             >
-              <img class="icon" src="assets/icons/home.svg" alt="" aria-hidden="true" />
+              <i class="pi pi-home icon" aria-hidden="true"></i>
               <span>Home</span>
             </a>
 
             <details class="dropdown" #searchDropdown>
               <summary class="menu-item" [class.active-dropdown]="isSearchActive()">
-                <img class="icon" src="assets/icons/search.svg" alt="" aria-hidden="true" />
+                <i class="pi pi-search icon" aria-hidden="true"></i>
                 <span>Explore</span>
                 <i class="pi pi-chevron-down icon-sm" aria-hidden="true"></i>
               </summary>
@@ -108,12 +115,36 @@ import {toSafeExternalUrl} from './utils/security.utils';
               </a>
             }
             <a class="menu-item" [routerLink]="['/home']" [fragment]="'contacts'">
-              <img class="icon" src="assets/icons/contacts.svg" alt="" aria-hidden="true" />
+              <i class="pi pi-envelope icon" aria-hidden="true"></i>
               <span>Contacts</span>
             </a>
           </nav>
 
           <div class="grow"></div>
+
+          <div class="user-area">
+            <details class="dropdown" #themeDropdown>
+              <summary class="theme-toggle" [attr.aria-label]="'Theme: ' + themeOption().label" title="Theme">
+                <i [class]="'pi ' + themeOption().icon" aria-hidden="true"></i>
+              </summary>
+              <div class="dropdown-menu theme-menu" role="group" aria-label="Theme">
+                @for (option of themeOptions; track option.choice) {
+                  <button
+                    class="dropdown-item"
+                    type="button"
+                    [attr.aria-pressed]="option.choice === theme.choice()"
+                    (click)="theme.choose(option.choice); themeDropdown.open = false"
+                  >
+                    <i [class]="'pi icon ' + option.icon" aria-hidden="true"></i>
+                    <span>{{ option.label }}</span>
+                    @if (option.choice === theme.choice()) {
+                      <i class="pi pi-check icon-sm" aria-hidden="true"></i>
+                    }
+                  </button>
+                }
+              </div>
+            </details>
+          </div>
 
           @if (loggedIn()) {
             <div class="user-area">
@@ -148,7 +179,7 @@ import {toSafeExternalUrl} from './utils/security.utils';
                     type="button"
                     (click)="logout(); userDropdown.open = false"
                   >
-                    <img class="icon" src="assets/icons/logout.svg" alt="" aria-hidden="true" />
+                    <i class="pi pi-sign-out icon" aria-hidden="true"></i>
                     <span>Sign Out</span>
                   </button>
                 </div>
@@ -248,6 +279,7 @@ import {toSafeExternalUrl} from './utils/security.utils';
   styleUrl: './style.css',
 })
 export class App {
+  protected readonly theme = inject(ThemeService);
   private readonly supabaseService = inject(SupabaseService);
   private readonly authService = inject(AuthenticationService);
   private readonly usersService = inject(UsersService);
@@ -255,6 +287,7 @@ export class App {
 
   readonly searchDropdown = viewChild<ElementRef<HTMLDetailsElement>>('searchDropdown');
   readonly userDropdown = viewChild<ElementRef<HTMLDetailsElement>>('userDropdown');
+  readonly themeDropdown = viewChild<ElementRef<HTMLDetailsElement>>('themeDropdown');
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly imageError = signal<boolean>(false);
 
@@ -277,15 +310,18 @@ export class App {
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    const searchEl = this.searchDropdown()?.nativeElement;
-    if (searchEl && !searchEl.contains(event.target as Node)) {
-      searchEl.open = false;
-    }
-    const userEl = this.userDropdown()?.nativeElement;
-    if (userEl && !userEl.contains(event.target as Node)) {
-      userEl.open = false;
+    for (const dropdown of [this.searchDropdown(), this.themeDropdown(), this.userDropdown()]) {
+      const element = dropdown?.nativeElement;
+      if (element && !element.contains(event.target as Node)) {
+        element.open = false;
+      }
     }
   }
+
+  protected readonly themeOptions = THEME_OPTIONS;
+  protected readonly themeOption = computed(
+    () => THEME_OPTIONS.find((option) => option.choice === this.theme.choice()) ?? THEME_OPTIONS[0],
+  );
 
   currentYear: number = new Date().getFullYear();
 

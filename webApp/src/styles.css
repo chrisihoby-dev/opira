@@ -3,81 +3,91 @@
    ========================================================================== */
 /* Every colour of the web app is defined here, and a page only names one (scripts/check-colours.mjs, part of
    `npm run lint`). Blue is for actions, teal is an accent, green only means available or success.
-   Any text colour below reaches 4.5:1 on the surfaces it is used on, an outline 3:1. */
+   Any text colour below reaches 4.5:1 on the surfaces it is used on, an outline 3:1.
+   `light-dark(a, b)` is the light and the dark theme's value: the browser picks one from `color-scheme`, which follows
+   the computer unless the reader chose a theme (`data-theme`, set by public/theme.js and services/theme.service.ts).
+   The mobile app has the same values in ThemeTokens.kt, and the check compares them. */
+/* `html:root` and not `:root`: PrimeNG writes `:root {color-scheme: light}` into the page after this file. */
+html:root {
+  color-scheme: light dark;
+}
+
 :root {
-  color-scheme: light;
   accent-color: var(--primary);
 
   /* Actions */
-  --primary: #0f55a8;
-  --primary-hover: #0b4386;
-  --primary-active: #0b4386;
-  --on-primary: #ffffff;
-  --primary-soft: #e0ecfa;
-  --on-primary-soft: #0b4386;
-  --primary-wash: rgba(15, 85, 168, 0.07);
-  --primary-line: rgba(15, 85, 168, 0.32);
-  --primary-glow: rgba(15, 85, 168, 0.24);
+  --primary: light-dark(#0f55a8, #85bdff);
+  --primary-hover: light-dark(#0b4386, #b5daff);
+  --primary-active: light-dark(#0b4386, #b5daff);
+  --on-primary: light-dark(#ffffff, #07131c);
+  --primary-soft: light-dark(#e0ecfa, #15334f);
+  --on-primary-soft: light-dark(#0b4386, #b5daff);
+  --primary-wash: light-dark(rgba(15, 85, 168, 0.07), rgba(133, 189, 255, 0.1));
+  --primary-line: light-dark(rgba(15, 85, 168, 0.32), rgba(133, 189, 255, 0.36));
+  --primary-glow: light-dark(rgba(15, 85, 168, 0.24), rgba(133, 189, 255, 0.22));
   --link: var(--primary);
 
   /* Accent */
-  --accent: #0b746b;
-  --accent-soft: #d8f0ec;
-  --on-accent-soft: #0a5f58;
+  --accent: light-dark(#0b746b, #5ce0c6);
+  --accent-soft: light-dark(#d8f0ec, #0f3836);
+  --on-accent-soft: light-dark(#0a5f58, #7eead4);
 
   /* The Opira mark (components/opira-mark) */
-  --logo-ring: #0d8278;
-  --logo-core: #1558c0;
+  --logo-ring: light-dark(#0d8278, #2fd3b0);
+  --logo-core: light-dark(#1558c0, #5a9dff);
 
   /* Status: text or solid colour, background, border */
-  --success: #146c34;
-  --success-bg: #e2f4e8;
-  --success-border: #a5d6b5;
-  --warn: #9a4806;
-  --warn-bg: #fdf0d9;
-  --warn-border: #e8c78f;
-  --danger: #b91c1c;
-  --danger-bg: #fdeaea;
-  --danger-border: #efb4b4;
+  --success: light-dark(#146c34, #5fdc83);
+  --success-bg: light-dark(#e2f4e8, #11351f);
+  --success-border: light-dark(#a5d6b5, #236b3f);
+  --warn: light-dark(#9a4806, #fbbf24);
+  --warn-bg: light-dark(#fdf0d9, #3a2c0b);
+  --warn-border: light-dark(#e8c78f, #735816);
+  --danger: light-dark(#b91c1c, #ff9f97);
+  --danger-bg: light-dark(#fdeaea, #43191b);
+  --danger-border: light-dark(#efb4b4, #83383b);
 
   /* Text and surfaces */
-  --text: #0f172a;
-  --text-secondary: #334155;
-  --muted: #475569;
-  --background: #f2f8f9;
-  --surface: #ffffff;
-  --surface-raised: #ffffff;
-  --surface-soft: #e5eff2;
-  --border: #d2dfe4;
-  --outline: #68818d;
-  --scrim: rgba(7, 19, 28, 0.6);
+  --text: light-dark(#0f172a, #e2e8f0);
+  --text-secondary: light-dark(#334155, #cbd5e1);
+  --muted: light-dark(#475569, #a3b1c4);
+  --background: light-dark(#f2f8f9, #07131c);
+  --surface: light-dark(#ffffff, #0d1f2b);
+  --surface-raised: light-dark(#ffffff, #132b39);
+  --surface-soft: light-dark(#e5eff2, #1a3442);
+  --border: light-dark(#d2dfe4, #24404e);
+  --outline: light-dark(#68818d, #6f8d9b);
+  --scrim: light-dark(rgba(7, 19, 28, 0.6), rgba(0, 0, 0, 0.64));
 
   /* The banner's gradient and its text */
-  --banner: linear-gradient(110deg, #0b3b78, #0f55a8, #0b746b);
+  --banner: linear-gradient(110deg, light-dark(#0b3b78, #0a2c57), light-dark(#0f55a8, #0f4a8f), light-dark(#0b746b, #0b5f59));
   --on-banner: #ffffff;
 
   /* Glass */
-  --glass-bg: rgba(255, 255, 255, 0.72);
-  --glass-bg-strong: rgba(255, 255, 255, 0.88);
-  --glass-bg-subtle: rgba(255, 255, 255, 0.54);
-  --glass-border: rgba(255, 255, 255, 0.72);
+  --glass-bg: light-dark(rgba(255, 255, 255, 0.72), rgba(13, 31, 43, 0.74));
+  --glass-bg-strong: light-dark(rgba(255, 255, 255, 0.88), rgba(13, 31, 43, 0.9));
+  --glass-bg-subtle: light-dark(rgba(255, 255, 255, 0.54), rgba(13, 31, 43, 0.56));
+  --glass-border: light-dark(rgba(255, 255, 255, 0.72), rgba(148, 190, 210, 0.16));
   --glass-blur: blur(18px) saturate(160%);
 
   /* Shadows */
-  --shadow-color: rgba(15, 23, 42, 0.12);
-  --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.05);
-  --glass-shadow: 0 8px 32px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --glass-shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.1), 0 4px 14px rgba(15, 23, 42, 0.05);
+  --shadow-color: light-dark(rgba(15, 23, 42, 0.12), rgba(0, 0, 0, 0.4));
+  --shadow-faint: light-dark(rgba(15, 23, 42, 0.05), rgba(0, 0, 0, 0.3));
+  --shadow-soft: light-dark(rgba(15, 23, 42, 0.1), rgba(0, 0, 0, 0.45));
+  --shadow-strong: light-dark(rgba(15, 23, 42, 0.24), rgba(0, 0, 0, 0.6));
+  --shadow-sm: 0 2px 10px var(--shadow-faint);
+  --glass-shadow: 0 8px 32px var(--shadow-faint), 0 1px 3px var(--shadow-faint);
+  --glass-shadow-lg: 0 20px 50px var(--shadow-soft), 0 4px 14px var(--shadow-faint);
   --shadow-primary: 0 6px 18px var(--primary-glow);
-  --shadow-cover: 0 18px 36px -6px rgba(15, 23, 42, 0.22), 0 6px 14px -2px rgba(15, 23, 42, 0.1);
-  --shadow-cover-hover: 0 24px 46px -8px rgba(15, 23, 42, 0.28), 0 8px 18px -3px rgba(15, 23, 42, 0.14);
+  --shadow-cover: 0 18px 36px -6px var(--shadow-strong), 0 6px 14px -2px var(--shadow-soft);
+  --shadow-cover-hover: 0 24px 46px -8px var(--shadow-strong), 0 8px 18px -3px var(--shadow-soft);
   --focus-ring: 0 0 0 3px var(--primary-glow);
 
   /* The page's colour wash */
   --app-bg-gradient:
-    radial-gradient(1100px 750px at 0% 0%, rgba(186, 222, 252, 0.52) 0%, transparent 62%),
-    radial-gradient(950px 680px at 100% 10%, rgba(187, 240, 226, 0.46) 0%, transparent 58%),
-    radial-gradient(900px 700px at 50% 100%, rgba(186, 230, 253, 0.4) 0%, transparent 65%),
+    radial-gradient(1100px 750px at 0% 0%, light-dark(rgba(186, 222, 252, 0.52), rgba(21, 88, 192, 0.22)) 0%, transparent 62%),
+    radial-gradient(950px 680px at 100% 10%, light-dark(rgba(187, 240, 226, 0.46), rgba(2, 132, 181, 0.18)) 0%, transparent 58%),
+    radial-gradient(900px 700px at 50% 100%, light-dark(rgba(186, 230, 253, 0.4), rgba(13, 148, 136, 0.14)) 0%, transparent 65%),
     var(--background);
 
   --font-family:
@@ -91,6 +101,14 @@
   --tracking-wide: 0.025em;
   --tracking-wider: 0.05em;
   --tracking-widest: 0.08em;
+}
+
+html:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+html:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 *,
@@ -127,6 +145,12 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+/* The browser's own grey is too dim in the dark theme */
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 
 /* Global Accessible Focus Ring */

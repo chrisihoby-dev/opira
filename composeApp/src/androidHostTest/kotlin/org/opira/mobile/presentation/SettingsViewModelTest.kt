@@ -57,7 +57,6 @@ class SettingsViewModelTest : BehaviorSpec({
 
         And("themeMode should be SYSTEM by default") {
             vm.uiState.value.themeMode.shouldBe(ThemeMode.SYSTEM)
-            vm.uiState.value.isDarkMode.shouldBeFalse()
         }
 
         And("no version is shown when the platform gave none") {
@@ -101,9 +100,8 @@ class SettingsViewModelTest : BehaviorSpec({
                 advanceUntilIdle()
             }
 
-            Then("uiState themeMode should be DARK and isDarkMode should be true") {
+            Then("uiState themeMode should be DARK") {
                 vm.uiState.value.themeMode.shouldBe(ThemeMode.DARK)
-                vm.uiState.value.isDarkMode.shouldBeTrue()
             }
 
             And("preference storage should persist DARK") {
@@ -113,17 +111,28 @@ class SettingsViewModelTest : BehaviorSpec({
 
         When("ToggleDarkMode intent is dispatched from DARK") {
             TestScope(testDispatcher).runTest {
-                vm.onIntent(SettingsIntent.ToggleDarkMode)
+                vm.onIntent(SettingsIntent.ToggleDarkMode(isDarkNow = true))
                 advanceUntilIdle()
             }
 
             Then("uiState themeMode should toggle to LIGHT") {
                 vm.uiState.value.themeMode.shouldBe(ThemeMode.LIGHT)
-                vm.uiState.value.isDarkMode.shouldBeFalse()
             }
 
             And("preference storage should persist LIGHT") {
                 storage.getString("opira_theme_mode").shouldBe("LIGHT")
+            }
+        }
+
+        When("the switch is used while the app follows a phone that is dark") {
+            TestScope(testDispatcher).runTest {
+                vm.onIntent(SettingsIntent.SetThemeMode(ThemeMode.SYSTEM))
+                vm.onIntent(SettingsIntent.ToggleDarkMode(isDarkNow = true))
+                advanceUntilIdle()
+            }
+
+            Then("the app becomes light, not dark again") {
+                vm.uiState.value.themeMode.shouldBe(ThemeMode.LIGHT)
             }
         }
     }

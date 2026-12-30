@@ -64,6 +64,7 @@ import org.opira.mobile.presentation.SettingsIntent
 import org.opira.mobile.presentation.SettingsUiState
 import org.opira.mobile.presentation.SettingsViewModel
 import org.opira.mobile.theme.Dimens
+import org.opira.mobile.theme.LocalDarkTheme
 import org.opira.mobile.theme.ThemeMode
 import org.opira.user.domain.core.User
 
@@ -192,6 +193,7 @@ fun SettingsContent(
             }
 
             // Appearance & Theme Section
+            val isDark = LocalDarkTheme.current
             InfoSection(title = "Appearance & Theme") {
                 Text(
                     text = "Theme Preference",
@@ -246,7 +248,7 @@ fun SettingsContent(
                             Text(
                                 text = if (uiState.themeMode == ThemeMode.SYSTEM) {
                                     "System preference active"
-                                } else if (uiState.isDarkMode) {
+                                } else if (isDark) {
                                     "Dark mode enabled"
                                 } else {
                                     "Light mode enabled"
@@ -257,8 +259,8 @@ fun SettingsContent(
                         }
                     }
                     Switch(
-                        checked = uiState.isDarkMode,
-                        onCheckedChange = { onIntent(SettingsIntent.ToggleDarkMode) },
+                        checked = isDark,
+                        onCheckedChange = { onIntent(SettingsIntent.ToggleDarkMode(isDark)) },
                     )
                 }
             }

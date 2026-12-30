@@ -19,7 +19,6 @@ import org.opira.user.domain.core.User
 
 data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val isDarkMode: Boolean = false,
     val notificationsEnabled: Boolean = false,
     val isUpdatingNotifications: Boolean = false,
     val isLoggingOut: Boolean = false,
@@ -29,7 +28,8 @@ data class SettingsUiState(
 
 sealed interface SettingsIntent {
     data class SetThemeMode(val mode: ThemeMode) : SettingsIntent
-    data object ToggleDarkMode : SettingsIntent
+    /** [isDarkNow] is what the screen shows: with [ThemeMode.SYSTEM], only the screen knows the phone's theme. */
+    data class ToggleDarkMode(val isDarkNow: Boolean) : SettingsIntent
     data object ToggleNotifications : SettingsIntent
     data object Logout : SettingsIntent
 }
@@ -51,7 +51,6 @@ class SettingsViewModel(
     val uiState: StateFlow<SettingsUiState> field = MutableStateFlow(
         SettingsUiState(
             themeMode = themeManager.themeMode.value,
-            isDarkMode = themeManager.themeMode.value == ThemeMode.DARK,
             notificationsEnabled = pushTokenManager.isPushEnabled.value,
             appVersion = appVersion,
         )
@@ -63,12 +62,7 @@ class SettingsViewModel(
     init {
         viewModelScope.launch {
             themeManager.themeMode.collect { mode ->
-                uiState.update {
-                    it.copy(
-                        themeMode = mode,
-                        isDarkMode = mode == ThemeMode.DARK,
-                    )
-                }
+                uiState.update { it.copy(themeMode = mode) }
             }
         }
         viewModelScope.launch {
@@ -81,7 +75,7 @@ class SettingsViewModel(
     fun onIntent(intent: SettingsIntent) {
         when (intent) {
             is SettingsIntent.SetThemeMode -> setThemeMode(intent.mode)
-            SettingsIntent.ToggleDarkMode -> toggleDarkMode()
+            is SettingsIntent.ToggleDarkMode -> themeManager.toggleDarkMode(intent.isDarkNow)
             SettingsIntent.ToggleNotifications -> toggleNotifications()
             SettingsIntent.Logout -> logout()
         }
@@ -89,11 +83,6 @@ class SettingsViewModel(
 
     fun setThemeMode(mode: ThemeMode) {
         themeManager.setThemeMode(mode)
-    }
-
-    fun toggleDarkMode() {
-        val nextMode = if (uiState.value.isDarkMode) ThemeMode.LIGHT else ThemeMode.DARK
-        themeManager.setThemeMode(nextMode)
     }
 
     fun toggleNotifications() {

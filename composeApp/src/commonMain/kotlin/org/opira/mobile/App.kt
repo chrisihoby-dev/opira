@@ -47,6 +47,7 @@ import org.opira.mobile.theme.ThemeManager
 import org.opira.mobile.theme.ThemeMode
 
 import coil3.compose.setSingletonImageLoaderFactory
+import org.opira.mobile.platform.SystemBarIcons
 
 @Composable
 fun App() {
@@ -97,6 +98,7 @@ fun App() {
     }
 
     val appConfig: AppConfig = koinInject()
+    SystemBarIcons(darkTheme = isDark)
     CompositionLocalProvider(LocalStackUrl provides appConfig.supabaseUrl) {
         AppTheme(darkTheme = isDark) {
             Surface(
