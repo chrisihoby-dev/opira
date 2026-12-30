@@ -43,8 +43,6 @@ import compose.icons.feathericons.Bell
 import compose.icons.feathericons.LogIn
 import compose.icons.feathericons.MessageCircle
 import org.opira.mobile.components.OpiraMark
-import org.opira.mobile.theme.OpiraBrandColors
-import org.opira.mobile.theme.brandGradient
 import org.opira.mobile.theme.glassBorderColor
 import org.opira.mobile.theme.glassSurfaceColor
 
@@ -159,8 +157,8 @@ fun AppTopBar(
                         BadgedBox(badge = {
                             if (unreadMessagesCount > 0) {
                                 Badge(
-                                    containerColor = OpiraBrandColors.VioletAccent,
-                                    contentColor = Color.White,
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
                                 ) {
                                     Text(
                                         if (unreadMessagesCount > THRESHOLD) "99+" else unreadMessagesCount.toString()
@@ -192,8 +190,8 @@ fun AppTopBar(
                         BadgedBox(badge = {
                             if (unreadNotificationsCount > 0) {
                                 Badge(
-                                    containerColor = OpiraBrandColors.VioletAccent,
-                                    contentColor = Color.White,
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
                                 ) {
                                     Text(
                                         if (unreadNotificationsCount > THRESHOLD) {
@@ -245,14 +243,14 @@ fun AppTopBar(
                             modifier = Modifier
                                 .size(AVATAR_CIRCLE_SIZE_DP.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.brandGradient),
+                                .background(MaterialTheme.colorScheme.primary),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = initial,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onPrimary,
                             )
                         }
                         Spacer(Modifier.width(AVATAR_GAP_DP.dp))

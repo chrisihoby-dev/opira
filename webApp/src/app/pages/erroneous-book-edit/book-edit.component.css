@@ -10,20 +10,20 @@
 }
 
 :host {
-  color: var(--text, #0f172a);
-  --p-content-background: rgba(255, 255, 255, 0.85);
-  --p-inputtext-background: #ffffff;
-  --p-inputtext-color: #0f172a;
+  color: var(--text);
+  --p-content-background: var(--glass-bg-strong);
+  --p-inputtext-background: var(--surface);
+  --p-inputtext-color: var(--text);
 }
 
 :host ::ng-deep .p-card {
-  background: var(--glass-bg-strong, rgba(255, 255, 255, 0.84)) !important;
-  backdrop-filter: var(--glass-blur, blur(18px));
-  -webkit-backdrop-filter: var(--glass-blur, blur(18px));
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.8));
+  background: var(--glass-bg-strong) !important;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
   border-radius: 22px;
-  color: var(--text, #0f172a) !important;
-  box-shadow: var(--glass-shadow-lg, 0 20px 50px rgba(15, 23, 42, 0.08));
+  color: var(--text) !important;
+  box-shadow: var(--glass-shadow-lg);
 }
 
 .header {
@@ -51,8 +51,8 @@
   height: 4px;
   margin: 0.5rem auto 0;
   border-radius: 999px;
-  background: linear-gradient(90deg, #6366f1, #22d3ee);
-  box-shadow: 0 2px 10px rgba(34, 211, 238, 0.35);
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  box-shadow: none;
 }
 
 .drop-area {
@@ -61,8 +61,8 @@
   align-items: center;
   gap: 1rem;
   padding: 0.75rem;
-  border: 2px dashed #e5e7eb; /* gray-200 */
-  background: #fafafa;
+  border: 2px dashed var(--border); /* gray-200 */
+  background: var(--background);
   border-radius: 10px;
   margin-bottom: 1rem;
 }
@@ -72,7 +72,7 @@
   height: 96px;
   object-fit: cover;
   border-radius: 6px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-sm);
 }
 
 .drop-text {
@@ -83,7 +83,7 @@
 }
 
 .upload-status {
-  color: #4f46e5; /* Opira indigo */
+  color: var(--primary); /* Opira indigo */
   font-weight: 500;
 }
 
@@ -92,7 +92,7 @@
   border: none;
   padding: 0;
   font: inherit;
-  color: #1d4ed8; /* blue-700 */
+  color: var(--primary); /* blue-700 */
   text-decoration: underline;
   cursor: pointer;
 }
@@ -111,7 +111,7 @@
 
 .field label {
   font-weight: 600;
-  color: #374151; /* gray-700 */
+  color: var(--text-secondary); /* gray-700 */
 }
 
 /* Inputs and textareas in light mode */
@@ -119,9 +119,9 @@ input.p-inputtext,
 textarea.p-inputtextarea,
 .p-inputtext,
 .p-inputtextarea {
-  background: #ffffff !important;
-  color: #111827 !important;
-  border-color: #d1d5db; /* gray-300 */
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--outline); /* gray-300 */
 }
 
 /* Deep overrides so styles also apply inside child PrimeNG components (e.g., p-datepicker) */
@@ -129,17 +129,17 @@ textarea.p-inputtextarea,
 :host ::ng-deep .p-inputtext,
 :host ::ng-deep textarea.p-inputtextarea,
 :host ::ng-deep .p-inputtextarea {
-  background: #ffffff !important;
-  color: #111827 !important;
-  border-color: #d1d5db !important; /* ensure border is visible in light mode */
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--outline) !important; /* ensure border is visible in light mode */
 }
 
 /* Specific targeting for DatePicker input wrapper to avoid dark backgrounds */
 :host ::ng-deep .p-datepicker,
 :host ::ng-deep .p-datepicker-input,
 :host ::ng-deep .p-datepicker .p-inputtext {
-  background: #ffffff !important;
-  color: #111827 !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
 }
 
 /* Strong ID-targeted overrides for Description textarea */
@@ -149,40 +149,40 @@ textarea.p-inputtextarea,
 :host .p-inputtextarea > textarea,
 :host textarea.p-inputtextarea,
 :host textarea.p-inputtext {
-  background: #ffffff !important;
-  color: #111827 !important;
-  border-color: #d1d5db !important;
-  caret-color: #111827;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--outline) !important;
+  caret-color: var(--text);
 }
 
 :host textarea#description::placeholder {
-  color: #6b7280 !important; /* gray-500 */
+  color: var(--muted) !important; /* gray-500 */
 }
 
 :host textarea#description:focus {
-  border-color: #60a5fa !important; /* blue-400 */
-  box-shadow: 0 0 0 1px #60a5fa33 !important;
+  border-color: var(--primary) !important; /* blue-400 */
+  box-shadow: var(--focus-ring) !important;
 }
 
 /* Ensure Description textarea is always light, including focus/placeholder */
 :host ::ng-deep textarea#description,
 :host ::ng-deep textarea.p-inputtextarea#description,
 :host ::ng-deep textarea.p-inputtextarea {
-  background: #ffffff !important;
-  color: #111827 !important;
-  border-color: #d1d5db !important;
-  caret-color: #111827;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--outline) !important;
+  caret-color: var(--text);
 }
 
 :host ::ng-deep textarea#description::placeholder,
 :host ::ng-deep textarea.p-inputtextarea::placeholder {
-  color: #6b7280 !important; /* gray-500 */
+  color: var(--muted) !important; /* gray-500 */
 }
 
 :host ::ng-deep textarea#description:focus,
 :host ::ng-deep textarea.p-inputtextarea:focus {
-  border-color: #60a5fa !important; /* blue-400 */
-  box-shadow: 0 0 0 1px #60a5fa33 !important;
+  border-color: var(--primary) !important; /* blue-400 */
+  box-shadow: var(--focus-ring) !important;
 }
 
 .full {
@@ -225,15 +225,15 @@ textarea.p-inputtextarea,
 }
 
 .alert.success {
-  background: #ecfdf5; /* emerald-50 */
-  border-left-color: #10b981; /* emerald-500 */
-  color: #065f46; /* emerald-800 */
+  background: var(--success-bg); /* emerald-50 */
+  border-left-color: var(--success); /* emerald-500 */
+  color: var(--success); /* emerald-800 */
 }
 
 .alert.error {
-  background: #fef2f2; /* red-50 */
-  border-left-color: #ef4444; /* red-500 */
-  color: #7f1d1d; /* red-900 */
+  background: var(--danger-bg); /* red-50 */
+  border-left-color: var(--danger); /* red-500 */
+  color: var(--danger); /* red-900 */
 }
 
 /* What the user can do once a save went through: the form is locked, so the way out is explicit. */
@@ -249,9 +249,9 @@ textarea.p-inputtextarea,
 }
 
 .alert.warning {
-  background: #fffbeb; /* amber-50 */
-  border-left-color: #f59e0b; /* amber-500 */
-  color: #78350f; /* amber-900 */
+  background: var(--warn-bg); /* amber-50 */
+  border-left-color: var(--warn); /* amber-500 */
+  color: var(--warn); /* amber-900 */
 }
 
 /* Marks where a proposed value comes from. A value a language model wrote can be wrong and always needs review. */
@@ -260,14 +260,14 @@ textarea.p-inputtextarea,
   margin-left: 0.5rem;
   padding: 0.125rem 0.5rem;
   border-radius: 999px;
-  background: #ede9fe; /* violet-100 */
-  color: #5b21b6; /* violet-800 */
+  background: var(--primary-soft); /* violet-100 */
+  color: var(--on-primary-soft); /* violet-800 */
   font-size: 0.75rem;
   font-weight: 600;
 }
 
 /* A value copied from a catalog record: shown calmly, with its source. */
 .origin-badge.catalog {
-  background: #ecfdf5; /* emerald-50 */
-  color: #065f46; /* emerald-800 */
+  background: var(--success-bg); /* emerald-50 */
+  color: var(--success); /* emerald-800 */
 }

@@ -1,66 +1,87 @@
 /* ==========================================================================
    Opira Library — Global Glassmorphic Design System & Theme Tokens
    ========================================================================== */
+/* Every colour of the web app is defined here, and a page only names one (scripts/check-colours.mjs, part of
+   `npm run lint`). Blue is for actions, teal is an accent, green only means available or success.
+   Any text colour below reaches 4.5:1 on the surfaces it is used on, an outline 3:1. */
 :root {
-  /* Core Brand & Accent Palette */
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-active: #3730a3;
-  --primary-soft: rgba(79, 70, 229, 0.1);
-  --primary-glow: rgba(79, 70, 229, 0.26);
-  --accent: #7c3aed;
-  --accent-cyan: #0891b2;
+  color-scheme: light;
+  accent-color: var(--primary);
+
+  /* Actions */
+  --primary: #0f55a8;
+  --primary-hover: #0b4386;
+  --primary-active: #0b4386;
+  --on-primary: #ffffff;
+  --primary-soft: #e0ecfa;
+  --on-primary-soft: #0b4386;
+  --primary-wash: rgba(15, 85, 168, 0.07);
+  --primary-line: rgba(15, 85, 168, 0.32);
+  --primary-glow: rgba(15, 85, 168, 0.24);
+  --link: var(--primary);
+
+  /* Accent */
+  --accent: #0b746b;
+  --accent-soft: #d8f0ec;
+  --on-accent-soft: #0a5f58;
 
   /* The Opira mark (components/opira-mark) */
   --logo-ring: #0d8278;
   --logo-core: #1558c0;
 
-  /* Semantic Status Colors */
-  --success: #059669;
-  --success-bg: rgba(236, 253, 245, 0.85);
-  --success-border: rgba(167, 243, 208, 0.85);
-  --warn: #d97706;
-  --warn-bg: rgba(255, 251, 235, 0.85);
-  --warn-border: rgba(253, 230, 138, 0.85);
-  --danger: #dc2626;
-  --danger-bg: rgba(254, 242, 242, 0.88);
-  --danger-border: rgba(254, 202, 202, 0.88);
+  /* Status: text or solid colour, background, border */
+  --success: #146c34;
+  --success-bg: #e2f4e8;
+  --success-border: #a5d6b5;
+  --warn: #9a4806;
+  --warn-bg: #fdf0d9;
+  --warn-border: #e8c78f;
+  --danger: #b91c1c;
+  --danger-bg: #fdeaea;
+  --danger-border: #efb4b4;
 
-  /* Typography & Neutral Surfaces */
-  --surface: rgba(255, 255, 255, 0.8);
+  /* Text and surfaces */
   --text: #0f172a;
   --text-secondary: #334155;
-  --muted: #64748b;
-  --link: #4f46e5;
-  --border: rgba(203, 213, 225, 0.65);
-  --background: #f4f6fb;
+  --muted: #475569;
+  --background: #f2f8f9;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-soft: #e5eff2;
+  --border: #d2dfe4;
+  --outline: #68818d;
+  --scrim: rgba(7, 19, 28, 0.6);
 
-  /* Glassmorphism Tokens */
+  /* The banner's gradient and its text */
+  --banner: linear-gradient(110deg, #0b3b78, #0f55a8, #0b746b);
+  --on-banner: #ffffff;
+
+  /* Glass */
   --glass-bg: rgba(255, 255, 255, 0.72);
-  --glass-bg-strong: rgba(255, 255, 255, 0.86);
+  --glass-bg-strong: rgba(255, 255, 255, 0.88);
   --glass-bg-subtle: rgba(255, 255, 255, 0.54);
   --glass-border: rgba(255, 255, 255, 0.72);
-  --glass-border-subtle: rgba(226, 232, 240, 0.75);
   --glass-blur: blur(18px) saturate(160%);
+
+  /* Shadows */
+  --shadow-color: rgba(15, 23, 42, 0.12);
+  --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.05);
   --glass-shadow: 0 8px 32px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --glass-shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.1), 0 4px 14px rgba(79, 70, 229, 0.07);
+  --glass-shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.1), 0 4px 14px rgba(15, 23, 42, 0.05);
+  --shadow-primary: 0 6px 18px var(--primary-glow);
+  --shadow-cover: 0 18px 36px -6px rgba(15, 23, 42, 0.22), 0 6px 14px -2px rgba(15, 23, 42, 0.1);
+  --shadow-cover-hover: 0 24px 46px -8px rgba(15, 23, 42, 0.28), 0 8px 18px -3px rgba(15, 23, 42, 0.14);
+  --focus-ring: 0 0 0 3px var(--primary-glow);
 
-  /* Ambient Mesh Canvas */
+  /* The page's colour wash */
   --app-bg-gradient:
-    radial-gradient(1100px 750px at 0% 0%, rgba(199, 210, 254, 0.52) 0%, transparent 62%),
-    radial-gradient(950px 680px at 100% 10%, rgba(221, 214, 254, 0.46) 0%, transparent 58%),
+    radial-gradient(1100px 750px at 0% 0%, rgba(186, 222, 252, 0.52) 0%, transparent 62%),
+    radial-gradient(950px 680px at 100% 10%, rgba(187, 240, 226, 0.46) 0%, transparent 58%),
     radial-gradient(900px 700px at 50% 100%, rgba(186, 230, 253, 0.4) 0%, transparent 65%),
-    #f4f6fb;
-
-  /* PrimeNG Aura Alignment */
-  --p-primary-color: #4f46e5;
-  --p-primary-hover-color: #4338ca;
-  --p-primary-active-color: #3730a3;
-  --p-content-background: rgba(255, 255, 255, 0.82);
-  --p-content-color: #0f172a;
+    var(--background);
 
   --font-family:
-    'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
+    'Plus Jakarta Sans Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
     'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
 
   /* Typographic Optical Tracking Tokens */
@@ -95,6 +116,19 @@ body {
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 
+/* A link no page has styled, visited or not. :where() lets any class win over it. */
+:where(a) {
+  color: var(--link);
+}
+
+/* Browsers give form controls a font of their own (Arial on Windows) */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 /* Global Accessible Focus Ring */
 :focus-visible {
   outline: 2px solid var(--primary);
@@ -114,9 +148,9 @@ body {
 .skeleton-pulse {
   background: linear-gradient(
     90deg,
-    rgba(226, 232, 240, 0.55) 25%,
-    rgba(241, 245, 249, 0.9) 50%,
-    rgba(226, 232, 240, 0.55) 75%
+    var(--surface-soft) 25%,
+    var(--background) 50%,
+    var(--surface-soft) 75%
   );
   background-size: 200% 100%;
   animation: glass-shimmer 1.6s infinite linear;

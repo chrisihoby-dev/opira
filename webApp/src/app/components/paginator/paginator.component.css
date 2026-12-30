@@ -6,12 +6,12 @@
   flex-wrap: wrap;
   margin: 12px 0 18px 0;
   padding: 10px 16px;
-  background: var(--glass-bg, rgba(255, 255, 255, 0.72));
-  backdrop-filter: var(--glass-blur, blur(14px));
-  -webkit-backdrop-filter: var(--glass-blur, blur(14px));
-  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.78));
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
   border-radius: 14px;
-  box-shadow: var(--glass-shadow, 0 4px 18px rgba(15, 23, 42, 0.04));
+  box-shadow: var(--glass-shadow);
 }
 
 .paginator .page-size-label {
@@ -20,7 +20,7 @@
   gap: 8px;
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--muted, #64748b);
+  color: var(--muted);
 }
 
 .paginator .pager-controls {
@@ -35,15 +35,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--text-secondary, #334155);
+  color: var(--text-secondary);
   font-size: 0.88rem;
   font-weight: 500;
   padding: 0 8px;
 }
 
 .paginator .total-badge {
-  background: rgba(79, 70, 229, 0.1);
-  color: var(--primary, #4f46e5);
+  background: var(--primary-wash);
+  color: var(--primary);
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 0.75rem;
@@ -53,9 +53,9 @@
 .paginator select {
   padding: 6px 10px;
   border-radius: 10px;
-  border: 1px solid var(--border, rgba(203, 213, 225, 0.8));
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--text, #0f172a);
+  border: 1px solid var(--outline);
+  background: var(--glass-bg-strong);
+  color: var(--text);
   font-weight: 600;
   font-size: 0.85rem;
   cursor: pointer;
@@ -65,9 +65,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  border: 1px solid var(--border, rgba(203, 213, 225, 0.8));
-  background: rgba(255, 255, 255, 0.88);
-  color: var(--text, #0f172a);
+  border: 1px solid var(--border);
+  background: var(--glass-bg-strong);
+  color: var(--text);
   padding: 6px 12px;
   border-radius: 10px;
   font-size: 0.84rem;
@@ -81,9 +81,9 @@
 }
 
 .paginator .pager-btn:hover:not(:disabled) {
-  background: var(--primary, #4f46e5);
-  border-color: var(--primary, #4f46e5);
-  color: #ffffff;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
 }
 
 .paginator .pager-btn:active:not(:disabled) {

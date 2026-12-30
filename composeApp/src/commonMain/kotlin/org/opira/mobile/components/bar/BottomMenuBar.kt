@@ -36,13 +36,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.opira.mobile.models.AppRoute
 import org.opira.mobile.theme.DockDimens
-import org.opira.mobile.theme.brandGradient
 import org.opira.mobile.theme.dockAmbientShadowColor
 import org.opira.mobile.theme.dockSpotShadowColor
 import org.opira.mobile.theme.glassBorderColor
@@ -160,7 +158,7 @@ private fun DockNavigationItemView(
         targetValue = if (!isEnabled) {
             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
         } else if (isSelected) {
-            Color.White
+            MaterialTheme.colorScheme.onPrimary
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = ICON_INACTIVE_ALPHA)
         },
@@ -170,7 +168,7 @@ private fun DockNavigationItemView(
     val backgroundModifier = if (isSelected) {
         Modifier
             .clip(RoundedCornerShape(DockDimens.itemPillRadius))
-            .background(MaterialTheme.brandGradient)
+            .background(MaterialTheme.colorScheme.primary)
             .padding(
                 horizontal = ACTIVE_PILL_PAD_HORIZ_DP.dp,
                 vertical = ACTIVE_PILL_PAD_VERT_DP.dp,
@@ -217,7 +215,7 @@ private fun DockNavigationItemView(
                     text = item.title,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     maxLines = 1,
                 )
             }

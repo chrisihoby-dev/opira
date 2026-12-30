@@ -28,7 +28,7 @@ import opira.composeapp.generated.resources.OJZ2LC0
 import opira.composeapp.generated.resources.Res
 import org.jetbrains.compose.resources.painterResource
 import org.opira.mobile.theme.Dimens
-import org.opira.mobile.theme.heroMeshGradient
+import org.opira.mobile.theme.bannerGradient
 
 private const val HERO_CORNER_RADIUS_DP = 24
 private const val HERO_BORDER_DP = 1
@@ -45,7 +45,7 @@ fun HeroBanner() {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(HERO_CORNER_RADIUS_DP.dp))
-            .background(MaterialTheme.heroMeshGradient)
+            .background(MaterialTheme.bannerGradient)
             .border(
                 HERO_BORDER_DP.dp,
                 Color.White.copy(alpha = HERO_BORDER_ALPHA),

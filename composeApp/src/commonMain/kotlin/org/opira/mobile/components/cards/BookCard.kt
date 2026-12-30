@@ -41,9 +41,9 @@ import org.opira.book.domain.model.book.model.BookSummaryItem
 import org.opira.mobile.presentation.coverAddresses
 import org.opira.mobile.theme.BookSpineShape
 import org.opira.mobile.theme.Dimens
-import org.opira.mobile.theme.OpiraBrandColors
 import org.opira.mobile.theme.glassBorderColor
 import org.opira.mobile.theme.successColor
+import org.opira.mobile.theme.successContainerColor
 
 private const val COVER_WIDTH_DP = 88
 private const val COVER_HEIGHT_DP = 128
@@ -54,7 +54,6 @@ private const val PROGRESS_STROKE_WIDTH_DP = 2
 private const val MAX_TITLE_LINES = 2
 private const val MAX_AUTHOR_LINES = 1
 private const val MAX_CATEGORIES_TO_SHOW = 3
-private const val BADGE_BG_ALPHA = 0.14f
 private const val BADGE_BORDER_ALPHA = 0.35f
 private const val BADGE_ICON_SIZE_DP = 12
 private const val PLACEHOLDER_ALPHA = 0.5f
@@ -112,8 +111,8 @@ private fun BookCardCover(
                 elevation = COVER_ELEVATION_DP.dp,
                 shape = BookSpineShape,
                 clip = false,
-                ambientColor = OpiraBrandColors.IndigoPrimary,
-                spotColor = OpiraBrandColors.IndigoPrimary,
+                ambientColor = MaterialTheme.colorScheme.primary,
+                spotColor = MaterialTheme.colorScheme.primary,
             )
             .clip(BookSpineShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
@@ -211,7 +210,7 @@ private fun BookCardMetadata(
             Text(
                 text = detailsText,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.outline,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
@@ -264,12 +263,12 @@ private fun buildDetailsText(publishedDate: String?, pageCount: Int?): String = 
 
 @Composable
 private fun DownloadAvailableBadge() {
-    val emerald = MaterialTheme.successColor
+    val success = MaterialTheme.successColor
     Row(
         modifier = Modifier
             .clip(MaterialTheme.shapes.extraSmall)
-            .background(emerald.copy(alpha = BADGE_BG_ALPHA))
-            .border(COVER_BORDER_DP.dp, emerald.copy(alpha = BADGE_BORDER_ALPHA), MaterialTheme.shapes.extraSmall)
+            .background(MaterialTheme.successContainerColor)
+            .border(COVER_BORDER_DP.dp, success.copy(alpha = BADGE_BORDER_ALPHA), MaterialTheme.shapes.extraSmall)
             .padding(horizontal = Dimens.xs, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = spacedBy(Dimens.xxs),
@@ -277,14 +276,14 @@ private fun DownloadAvailableBadge() {
         Icon(
             imageVector = FeatherIcons.Download,
             contentDescription = null,
-            tint = emerald,
+            tint = success,
             modifier = Modifier.size(BADGE_ICON_SIZE_DP.dp),
         )
         Text(
             text = "Download",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = emerald,
+            color = success,
         )
     }
 }
@@ -292,20 +291,22 @@ private fun DownloadAvailableBadge() {
 @Composable
 private fun SourceBadge(source: String) {
     val isApi = source.equals("API", ignoreCase = true)
-    val badgeColor = if (isApi) OpiraBrandColors.CyanAccent else OpiraBrandColors.VioletAccent
+    val colors = MaterialTheme.colorScheme
+    val background = if (isApi) colors.primaryContainer else colors.secondaryContainer
+    val content = if (isApi) colors.onPrimaryContainer else colors.onSecondaryContainer
     val label = if (isApi) "API" else "Web"
     Box(
         modifier = Modifier
             .clip(MaterialTheme.shapes.extraSmall)
-            .background(badgeColor.copy(alpha = BADGE_BG_ALPHA))
-            .border(COVER_BORDER_DP.dp, badgeColor.copy(alpha = BADGE_BORDER_ALPHA), MaterialTheme.shapes.extraSmall)
+            .background(background)
+            .border(COVER_BORDER_DP.dp, content.copy(alpha = BADGE_BORDER_ALPHA), MaterialTheme.shapes.extraSmall)
             .padding(horizontal = Dimens.xs, vertical = 2.dp),
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = badgeColor,
+            color = content,
         )
     }
 }

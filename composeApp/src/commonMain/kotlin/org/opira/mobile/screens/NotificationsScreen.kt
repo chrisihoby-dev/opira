@@ -45,11 +45,10 @@ import org.opira.mobile.presentation.NotificationsIntent
 import org.opira.mobile.presentation.NotificationsViewModel
 import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.glassBorderColor
-import org.opira.mobile.theme.glassSurfaceColor
 import org.opira.mobile.theme.successColor
+import org.opira.mobile.theme.warningColor
 
 private const val EMPTY_ICON_ALPHA = 0.3f
-private const val UNREAD_BG_ALPHA = 0.3f
 private const val CARD_BORDER_DP = 1
 private const val UNREAD_ELEVATION_DP = 2
 private const val DOT_SIZE_DP = 8
@@ -109,15 +108,14 @@ fun NotificationsScreen(navController: NavController) {
 
 @Composable
 private fun NotificationItem(notification: Notification) {
-    val emerald = MaterialTheme.successColor
     Card(
         modifier = Modifier.fillMaxWidth(),
         border = BorderStroke(CARD_BORDER_DP.dp, MaterialTheme.glassBorderColor),
         colors = CardDefaults.cardColors(
             containerColor = if (notification.isRead) {
-                MaterialTheme.glassSurfaceColor
+                MaterialTheme.colorScheme.surfaceContainer
             } else {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = UNREAD_BG_ALPHA)
+                MaterialTheme.colorScheme.primaryContainer
             }
         ),
         elevation = CardDefaults.cardElevation(
@@ -131,8 +129,8 @@ private fun NotificationItem(notification: Notification) {
             val (color, titleText) = when (notification.type) {
                 MessageType.INFO -> MaterialTheme.colorScheme.primary to "Information"
                 MessageType.ERROR -> MaterialTheme.colorScheme.error to "Action Required"
-                MessageType.SUCCESS -> emerald to "Success"
-                MessageType.WARNING -> MaterialTheme.colorScheme.tertiary to "Warning"
+                MessageType.SUCCESS -> MaterialTheme.successColor to "Success"
+                MessageType.WARNING -> MaterialTheme.warningColor to "Warning"
             }
 
             Box(

@@ -2,9 +2,9 @@ import {ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChange
 import {provideRouter, withInMemoryScrolling} from '@angular/router';
 import {provideHttpClient, withInterceptors, withXhr} from '@angular/common/http';
 import {providePrimeNG} from 'primeng/config';
-import Aura from '@primeuix/themes/aura';
 
 import {routes} from './app.routes';
+import {OpiraPreset} from './theme/opira-preset';
 import {authInterceptor} from './interceptors/auth.interceptor';
 
 export const appConfig: ApplicationConfig = {
@@ -16,6 +16,7 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({anchorScrolling: 'enabled', scrollPositionRestoration: 'enabled'}),
     ),
     provideHttpClient(withXhr(), withInterceptors([authInterceptor])),
-    providePrimeNG({theme: {preset: Aura}}),
+    // The colours come from styles.css: PrimeNG must not switch to a dark scheme of its own when the computer is dark.
+    providePrimeNG({theme: {preset: OpiraPreset, options: {darkModeSelector: 'none'}}}),
   ],
 };

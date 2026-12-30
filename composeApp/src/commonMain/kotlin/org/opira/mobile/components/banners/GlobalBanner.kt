@@ -41,7 +41,9 @@ import kotlinx.coroutines.delay
 import org.opira.common.notifier.GlobalMessage
 import org.opira.common.notifier.MessageType
 import org.opira.mobile.theme.successColor
+import org.opira.mobile.theme.successContainerColor
 import org.opira.mobile.theme.warningColor
+import org.opira.mobile.theme.warningContainerColor
 
 @Composable
 fun GlobalBanner(globalMessage: GlobalMessage?, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
@@ -75,7 +77,7 @@ fun GlobalBanner(globalMessage: GlobalMessage?, onDismiss: () -> Unit, modifier:
 
 @Composable
 private fun GlobalBannerContent(message: GlobalMessage, onDismiss: () -> Unit) {
-    val style = rememberBannerStyle(message.type)
+    val style = bannerStyle(message.type)
 
     Surface(
         modifier = Modifier
@@ -106,7 +108,7 @@ private fun GlobalBannerContent(message: GlobalMessage, onDismiss: () -> Unit) {
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
-                color = style.contentColor
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             if (message.isDismissible) {
@@ -136,33 +138,28 @@ private data class BannerStyle(
 )
 
 @Composable
-private fun rememberBannerStyle(type: MessageType): BannerStyle {
+private fun bannerStyle(type: MessageType): BannerStyle {
     val colorScheme = MaterialTheme.colorScheme
-    val successColor = MaterialTheme.successColor
-    val warningColor = MaterialTheme.warningColor
-
-    return remember(type, colorScheme, successColor, warningColor) {
-        when (type) {
-            MessageType.ERROR -> BannerStyle(
-                backgroundColor = colorScheme.errorContainer,
-                contentColor = colorScheme.onErrorContainer,
-                leadingIcon = FeatherIcons.AlertCircle
-            )
-            MessageType.SUCCESS -> BannerStyle(
-                backgroundColor = successColor,
-                contentColor = Color.White,
-                leadingIcon = FeatherIcons.CheckCircle
-            )
-            MessageType.WARNING -> BannerStyle(
-                backgroundColor = warningColor,
-                contentColor = Color.White,
-                leadingIcon = FeatherIcons.AlertTriangle
-            )
-            MessageType.INFO -> BannerStyle(
-                backgroundColor = colorScheme.inverseSurface,
-                contentColor = colorScheme.inverseOnSurface,
-                leadingIcon = FeatherIcons.Info
-            )
-        }
+    return when (type) {
+        MessageType.ERROR -> BannerStyle(
+            backgroundColor = colorScheme.errorContainer,
+            contentColor = colorScheme.onErrorContainer,
+            leadingIcon = FeatherIcons.AlertCircle
+        )
+        MessageType.SUCCESS -> BannerStyle(
+            backgroundColor = MaterialTheme.successContainerColor,
+            contentColor = MaterialTheme.successColor,
+            leadingIcon = FeatherIcons.CheckCircle
+        )
+        MessageType.WARNING -> BannerStyle(
+            backgroundColor = MaterialTheme.warningContainerColor,
+            contentColor = MaterialTheme.warningColor,
+            leadingIcon = FeatherIcons.AlertTriangle
+        )
+        MessageType.INFO -> BannerStyle(
+            backgroundColor = colorScheme.primaryContainer,
+            contentColor = colorScheme.onPrimaryContainer,
+            leadingIcon = FeatherIcons.Info
+        )
     }
 }

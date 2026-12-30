@@ -10,7 +10,7 @@
     "test": "ng test",
     "test:ci": "ng test --watch=false",
     "typecheck": "tsc --noEmit",
-    "lint": "ng lint",
+    "lint": "ng lint && node scripts/check-colours.mjs",
     "lint:fix": "ng lint --fix",
     "format": "prettier --write \"src/**/*.{ts,html,css,json}\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,css,json}\""
@@ -35,6 +35,7 @@
     "@angular/forms": "^22.2.1",
     "@angular/platform-browser": "^22.2.1",
     "@angular/router": "^22.2.1",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
     "@primeuix/themes": "^1.2.5",
     "@supabase/supabase-js": "^2.117.2",
     "primeicons": "^8.0.2",

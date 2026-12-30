@@ -36,9 +36,8 @@ import compose.icons.FeatherIcons
 import compose.icons.feathericons.Edit2
 import compose.icons.feathericons.User
 import org.opira.mobile.theme.Dimens
+import org.opira.mobile.theme.bannerGradient
 import org.opira.mobile.theme.glassBorderColor
-import org.opira.mobile.theme.glassSurfaceColor
-import org.opira.mobile.theme.heroMeshGradient
 
 private const val CARD_BORDER_DP = 1
 private const val CARD_ELEVATION_DP = 2
@@ -68,7 +67,7 @@ fun ProfileGlassHeroHeader(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(HERO_RADIUS_DP.dp))
-            .background(MaterialTheme.heroMeshGradient)
+            .background(MaterialTheme.bannerGradient)
             .border(
                 CARD_BORDER_DP.dp,
                 Color.White.copy(alpha = AVATAR_BORDER_ALPHA),
@@ -183,7 +182,7 @@ fun InfoSection(
             shape = MaterialTheme.shapes.medium,
             border = BorderStroke(CARD_BORDER_DP.dp, MaterialTheme.glassBorderColor),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.glassSurfaceColor,
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ),
             elevation = CardDefaults.cardElevation(
                 defaultElevation = CARD_ELEVATION_DP.dp,
@@ -227,7 +226,7 @@ fun InfoRow(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.outline,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = value,

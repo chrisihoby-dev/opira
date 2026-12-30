@@ -35,7 +35,6 @@ import org.opira.mobile.theme.Dimens
 fun QuickActionsRow(modifier: Modifier = Modifier) {
     AppCard(
         modifier = modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
     ) {
         Text(

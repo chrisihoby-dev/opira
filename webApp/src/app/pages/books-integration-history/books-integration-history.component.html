@@ -350,7 +350,6 @@
                     <p-button
                       label="Resume"
                       icon="pi pi-play"
-                      severity="success"
                       size="small"
                       (onClick)="openResumeDialog(session)"
                     ></p-button>
@@ -366,7 +365,7 @@
                     <p-button
                       label="Pause"
                       icon="pi pi-pause"
-                      severity="warn"
+                      severity="secondary"
                       size="small"
                       [disabled]="!session.canPause"
                       (onClick)="pause(session.id)"
@@ -595,7 +594,6 @@
           <p-button
             label="Confirm & Resume"
             icon="pi pi-play"
-            severity="success"
             (onClick)="confirmResume()"
           ></p-button>
         </div>

@@ -129,7 +129,7 @@
               <p-button
                 label="Pause"
                 icon="pi pi-pause"
-                severity="warn"
+                severity="secondary"
                 size="small"
                 [disabled]="!session.canPause"
                 (onClick)="pauseCurrentSession()"
@@ -145,7 +145,7 @@
             } @else if (session.status === 'PAUSED') {
               <a
                 routerLink="/books-integration/history"
-                class="p-button p-component p-button-sm p-button-success"
+                class="p-button p-component p-button-sm"
               >
                 <i class="pi pi-play mr-1"></i>
                 <span>Resume in Operations</span>
@@ -291,7 +291,7 @@
           <div class="banner-actions">
             <a
               routerLink="/books-integration/history"
-              class="p-button p-component p-button-sm p-button-success"
+              class="p-button p-component p-button-sm"
             >
               <i class="pi pi-arrow-right mr-2"></i>
               <span>Track in Operations Center</span>

@@ -146,7 +146,7 @@ fun HomeScreen(navController: NavController) {
                             )
                             TipRow("🎯", "Filters", "Use quick genre chips to narrow results in a single tap.")
                             TipRow("📖", "Details", "Open any book to view its full uncropped cover, stats, and synopsis.")
-                            TipRow("⬇️", "Downloads", "Books with an emerald Download badge offer free eBook formats.")
+                            TipRow("⬇️", "Downloads", "Books with a green Download badge offer free eBook formats.")
                         }
                     }
                 }

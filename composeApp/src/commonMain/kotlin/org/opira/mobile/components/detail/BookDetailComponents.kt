@@ -53,12 +53,11 @@ import org.opira.mobile.components.cards.LocalStackUrl
 import org.opira.mobile.presentation.coverAddresses
 import org.opira.mobile.theme.BookSpineShape
 import org.opira.mobile.theme.Dimens
-import org.opira.mobile.theme.OpiraBrandColors
 import org.opira.mobile.theme.glassBorderColor
 import org.opira.mobile.theme.glassSurfaceColor
 import org.opira.mobile.theme.successColor
+import org.opira.mobile.theme.successContainerColor
 
-private const val AI_NOTE_FILL_ALPHA = 0.08f
 private const val AI_NOTE_BORDER_ALPHA = 0.25f
 private const val AI_NOTE_ICON_DP = 14
 private const val COVER_WIDTH_DP = 168
@@ -72,8 +71,7 @@ private const val MAX_DESCRIPTION_PREVIEW_LENGTH = 180
 private const val GLOW_ALPHA_PRIMARY = 0.24f
 private const val GLOW_ALPHA_SECONDARY = 0.14f
 private const val PLACEHOLDER_ALPHA = 0.5f
-private const val EMERALD_BG_ALPHA = 0.12f
-private const val EMERALD_BORDER_ALPHA = 0.45f
+private const val DOWNLOAD_BORDER_ALPHA = 0.45f
 
 @Composable
 fun BookCoverPoster(
@@ -94,7 +92,7 @@ fun BookCoverPoster(
         modifier = modifier,
         contentAlignment = Alignment.Center,
     ) {
-        // Ambient radial Indigo/Violet glow backdrop behind the book cover
+        // Ambient radial blue and teal glow backdrop behind the book cover
         Box(
             modifier = Modifier
                 .size(GLOW_SIZE_DP.dp)
@@ -102,8 +100,8 @@ fun BookCoverPoster(
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            OpiraBrandColors.IndigoPrimary.copy(alpha = GLOW_ALPHA_PRIMARY),
-                            OpiraBrandColors.VioletAccent.copy(alpha = GLOW_ALPHA_SECONDARY),
+                            MaterialTheme.colorScheme.primary.copy(alpha = GLOW_ALPHA_PRIMARY),
+                            MaterialTheme.colorScheme.secondary.copy(alpha = GLOW_ALPHA_SECONDARY),
                             Color.Transparent,
                         )
                     )
@@ -118,8 +116,8 @@ fun BookCoverPoster(
                     elevation = COVER_ELEVATION_DP.dp,
                     shape = BookSpineShape,
                     clip = false,
-                    ambientColor = OpiraBrandColors.IndigoPrimary,
-                    spotColor = OpiraBrandColors.IndigoPrimary,
+                    ambientColor = MaterialTheme.colorScheme.primary,
+                    spotColor = MaterialTheme.colorScheme.primary,
                 )
                 .clip(BookSpineShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
@@ -255,13 +253,13 @@ fun BookDescriptionSection(
     }
 }
 
-/** A small pill that says the synopsis was written by AI. The web app shows the same words in the same indigo. */
+/** A small pill that says the synopsis was written by AI. The web app shows the same words in the same blue. */
 @Composable
 private fun DescriptionNote(text: String) {
     Surface(
         shape = CircleShape,
-        color = OpiraBrandColors.IndigoPrimary.copy(alpha = AI_NOTE_FILL_ALPHA),
-        border = BorderStroke(COVER_BORDER_DP.dp, OpiraBrandColors.IndigoPrimary.copy(alpha = AI_NOTE_BORDER_ALPHA)),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        border = BorderStroke(COVER_BORDER_DP.dp, MaterialTheme.colorScheme.primary.copy(alpha = AI_NOTE_BORDER_ALPHA)),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = Dimens.sm, vertical = Dimens.xxs),
@@ -272,13 +270,13 @@ private fun DescriptionNote(text: String) {
                 imageVector = FeatherIcons.Cpu,
                 contentDescription = null,
                 modifier = Modifier.size(AI_NOTE_ICON_DP.dp),
-                tint = OpiraBrandColors.IndigoPrimary,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = OpiraBrandColors.IndigoPrimary,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
     }
@@ -325,7 +323,7 @@ fun BookDownloadsBottomBar(
     onDownloadClick: (downloadUrl: String, formatName: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val emerald = MaterialTheme.successColor
+    val success = MaterialTheme.successColor
     Surface(
         modifier = modifier,
         shadowElevation = Dimens.xs,
@@ -344,7 +342,7 @@ fun BookDownloadsBottomBar(
                 Icon(
                     imageVector = FeatherIcons.Download,
                     contentDescription = null,
-                    tint = emerald,
+                    tint = success,
                     modifier = Modifier.size(Dimens.iconSizeSmall),
                 )
                 Text(
@@ -363,10 +361,10 @@ fun BookDownloadsBottomBar(
                 downloadLinks.forEach { (formatName, downloadUrl) ->
                     OutlinedButton(
                         onClick = { onDownloadClick(downloadUrl, formatName) },
-                        border = BorderStroke(COVER_BORDER_DP.dp, emerald.copy(alpha = EMERALD_BORDER_ALPHA)),
+                        border = BorderStroke(COVER_BORDER_DP.dp, success.copy(alpha = DOWNLOAD_BORDER_ALPHA)),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = emerald.copy(alpha = EMERALD_BG_ALPHA),
-                            contentColor = emerald,
+                            containerColor = MaterialTheme.successContainerColor,
+                            contentColor = success,
                         ),
                     ) {
                         Icon(
@@ -395,7 +393,7 @@ private fun StatPill(
 ) {
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.glassSurfaceColor,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(COVER_BORDER_DP.dp, MaterialTheme.glassBorderColor),
     ) {
         Row(
