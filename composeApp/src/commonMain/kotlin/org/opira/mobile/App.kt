@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -85,7 +86,7 @@ fun App() {
                 "Home" -> Home
                 "Login" -> Login
                 "Signup" -> Signup
-                "BookSearch" -> BookSearch
+                "BookSearch" -> BookSearch()
                 "Account" -> Account
                 "Settings" -> Settings
                 "Notifications" -> Notifications
@@ -110,7 +111,9 @@ fun App() {
                         composable<Home> { HomeScreen(navController) }
                         composable<Login> { LoginScreen(navController) }
                         composable<Signup> { SignupScreen(navController) }
-                        composable<BookSearch> { BookSearchScreen(navController) }
+                        composable<BookSearch> { entry ->
+                            BookSearchScreen(navController, startTyping = entry.toRoute<BookSearch>().startTyping)
+                        }
                         composable<Account> { AccountScreen(navController) }
                         composable<Settings> { SettingsScreen(navController) }
                         composable<Notifications> { NotificationsScreen(navController) }

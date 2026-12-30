@@ -27,6 +27,8 @@ import opira.composeapp.generated.resources.plus_jakarta_sans_semibold
 import org.jetbrains.compose.resources.Font
 
 private const val GLASS_SURFACE_ALPHA = 0.94f
+private const val BANNER_SHADE_ALPHA = 0.22f
+private const val BANNER_LINE_ALPHA = 0.55f
 
 /**
  * The colours of one theme, with the same values as `webApp/src/styles.css`. This file is the only place of the mobile
@@ -206,6 +208,16 @@ val MaterialTheme.bannerGradient: Brush
     @Composable
     @ReadOnlyComposable
     get() = Brush.linearGradient(colors = LocalPalette.current.banner)
+
+// Text and icons on the banner, the shade of a pill and its outline: the same in both themes.
+val MaterialTheme.bannerContentColor: Color
+    get() = Color.White
+
+val MaterialTheme.bannerShadeColor: Color
+    get() = DarkPalette.page.copy(alpha = BANNER_SHADE_ALPHA)
+
+val MaterialTheme.bannerLineColor: Color
+    get() = Color.White.copy(alpha = BANNER_LINE_ALPHA)
 
 // Spacing scale (8dp base). Use consistently across the app.
 @Immutable

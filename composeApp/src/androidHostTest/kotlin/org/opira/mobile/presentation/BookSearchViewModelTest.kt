@@ -1,5 +1,6 @@
 package org.opira.mobile.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -77,12 +78,15 @@ class BookSearchViewModelTest : BehaviorSpec({
     beforeSpec { Dispatchers.setMain(dispatcher) }
     afterSpec { Dispatchers.resetMain() }
 
-    fun viewModelWith(searcher: BooksPaginatedSearcher): BookSearchViewModel {
+    fun viewModelWith(
+        searcher: BooksPaginatedSearcher,
+        openedWith: Map<String, Any?> = emptyMap(),
+    ): BookSearchViewModel {
         val session = mockk<SessionManager>(relaxed = true)
         every { session.userProfile } returns MutableStateFlow<User?>(null)
         val notifications = mockk<NotificationRepository>(relaxed = true)
         every { notifications.unreadCount } returns MutableStateFlow(0)
-        return BookSearchViewModel(searcher, session, GlobalNotifier(), notifications)
+        return BookSearchViewModel(SavedStateHandle(openedWith), searcher, session, GlobalNotifier(), notifications)
     }
 
     /** A view model whose first search (the one it makes at start) is already answered with [first]. */
@@ -93,6 +97,35 @@ class BookSearchViewModelTest : BehaviorSpec({
         searcher.pending.single().complete(first)
         dispatcher.scheduler.advanceUntilIdle()
         return viewModel to searcher
+    }
+
+    Given("a search screen opened from a subject of the home screen") {
+        val searcher = ControlledSearcher()
+        val viewModel = viewModelWith(searcher, openedWith = mapOf("category" to "science-fiction & fantasy"))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        Then("its first search is already on that subject") {
+            searcher.queries.single().filters shouldBe BookSearchFilters(categories = setOf("science-fiction & fantasy"))
+        }
+
+        When("the filters are cleared") {
+            viewModel.onIntent(BookSearchIntent.ClearFilters)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            Then("every book is searched") {
+                searcher.queries.last().filters shouldBe BookSearchFilters()
+            }
+        }
+    }
+
+    Given("a search screen opened from the bottom bar") {
+        val searcher = ControlledSearcher()
+        viewModelWith(searcher, openedWith = mapOf("category" to null))
+        dispatcher.scheduler.advanceUntilIdle()
+
+        Then("its first search has no filter") {
+            searcher.queries.single().filters shouldBe BookSearchFilters()
+        }
     }
 
     Given("a search screen that has shown its first answer") {

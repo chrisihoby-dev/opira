@@ -1,5 +1,6 @@
 package org.opira.mobile.presentation
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -23,9 +24,20 @@ import org.opira.common.notifications.NotificationRepository
 import org.opira.common.notifier.GlobalNotifier
 import org.opira.common.notifier.MessageType.ERROR
 import org.opira.common.services.SessionManager
+import org.opira.mobile.models.BookSearch
 import org.opira.user.domain.core.User
 
 private const val DEFAULT_PAGE_SIZE = 50
+
+/** The search the screen opens with: on one subject when it was opened from it, on every book otherwise. */
+private fun searchOn(category: String?): BookSearchQuery {
+    val everyBook = BookSearchQuery("", 0, DEFAULT_PAGE_SIZE)
+    return if (category == null) {
+        everyBook
+    } else {
+        everyBook.copy(filters = everyBook.filters.toggled(FilterKind.CATEGORY, category))
+    }
+}
 
 data class BookSearchUiState(
     val searchQuery: BookSearchQuery = BookSearchQuery("", 0, DEFAULT_PAGE_SIZE),
@@ -56,6 +68,7 @@ sealed interface BookSearchIntent {
 }
 
 class BookSearchViewModel(
+    savedStateHandle: SavedStateHandle,
     private val booksPaginatedSearcher: BooksPaginatedSearcher,
     private val sessionManager: SessionManager,
     private val globalNotifier: GlobalNotifier,
@@ -64,7 +77,9 @@ class BookSearchViewModel(
     val connectedUser: StateFlow<User?> = sessionManager.userProfile
     val unreadNotificationsCount: StateFlow<Int> = notificationRepository.unreadCount
 
-    val uiState: StateFlow<BookSearchUiState> field = MutableStateFlow(BookSearchUiState())
+    val uiState: StateFlow<BookSearchUiState> field = MutableStateFlow(
+        BookSearchUiState(searchOn(savedStateHandle[BookSearch::category.name])),
+    )
 
     init {
         onIntent(BookSearchIntent.ExecuteSearch)

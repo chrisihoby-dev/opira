@@ -28,9 +28,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.navigation.NavController
@@ -51,9 +56,9 @@ import org.opira.mobile.components.filters.FiltersSheet
 import org.opira.mobile.components.states.EmptySearchState
 import org.opira.mobile.models.Account
 import org.opira.mobile.models.AppRoute
-import org.opira.mobile.models.BookDetail
 import org.opira.mobile.models.Login
 import org.opira.mobile.models.Notifications
+import org.opira.mobile.models.detailRoute
 import org.opira.mobile.models.items
 import org.opira.mobile.models.navigateTo
 import org.opira.mobile.presentation.BookSearchIntent
@@ -68,6 +73,7 @@ private const val SINGLE_ITEM_COUNT = 1
 @Composable
 fun BookSearchScreen(
     navController: NavController,
+    startTyping: Boolean = false,
     bookSearchViewModel: BookSearchViewModel = koinViewModel(),
 ) {
     val user by bookSearchViewModel.connectedUser.collectAsState()
@@ -79,6 +85,7 @@ fun BookSearchScreen(
     val hasNextPage = uiState.booksWrapper?.hasNext ?: false
 
     BookSearchContent(
+        startTyping = startTyping,
         searchTerm = uiState.searchQuery.searchTerm,
         books = books,
         totalCount = totalCount,
@@ -95,10 +102,7 @@ fun BookSearchScreen(
         filtersOpen = uiState.filtersOpen,
         onFilterIntent = bookSearchViewModel::onIntent,
         onLoadNextPage = { bookSearchViewModel.onIntent(BookSearchIntent.LoadNextPage) },
-        onBookClick = { book ->
-            val identifier = book.isbn.takeIf { !it.isNullOrBlank() } ?: book.id
-            navController.navigate(BookDetail(identifier))
-        },
+        onBookClick = { book -> navController.navigate(book.detailRoute()) },
         onLogin = { navController.navigate(Login) },
         onNotificationsClick = { navController.navigate(Notifications) },
         onNavigationRedirect = { route -> navController.navigateTo(route) },
@@ -108,6 +112,7 @@ fun BookSearchScreen(
 @Composable
 @Suppress("LongParameterList", "CyclomaticComplexMethod")
 fun BookSearchContent(
+    startTyping: Boolean,
     searchTerm: String,
     books: List<BookSummaryItem>,
     totalCount: Long,
@@ -133,6 +138,15 @@ fun BookSearchContent(
     onNavigationRedirect: (AppRoute) -> Unit,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
+    val fieldFocus = remember { FocusRequester() }
+    // Saved, so that coming back from a book does not open the keyboard again.
+    var cursorWaits by rememberSaveable { mutableStateOf(startTyping) }
+    LaunchedEffect(Unit) {
+        if (cursorWaits) {
+            cursorWaits = false
+            fieldFocus.requestFocus()
+        }
+    }
     val listState = rememberLazyListState()
     val activeFilters = remember(filters, facets) { filters.active(facets) }
     val isAdmin = remember(user) {
@@ -214,7 +228,7 @@ fun BookSearchContent(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                 ),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
                     onSearch = {
