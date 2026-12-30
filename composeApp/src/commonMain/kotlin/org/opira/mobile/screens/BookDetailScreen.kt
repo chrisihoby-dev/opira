@@ -23,12 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.NavController
-import compose.icons.FeatherIcons
-import compose.icons.feathericons.Bookmark
-import compose.icons.feathericons.Heart
 import org.koin.compose.viewmodel.koinViewModel
 import org.opira.book.domain.model.book.model.BookItem
-import org.opira.mobile.components.bar.GlassIconButton
 import org.opira.mobile.components.bar.OpiraDetailTopBar
 import org.opira.mobile.components.cards.AppCard
 import org.opira.mobile.components.detail.BookCategoriesSection
@@ -65,9 +61,7 @@ fun BookDetailScreen(
     BookDetailContent(
         book = uiState.book,
         isLoading = uiState.isLoading,
-        isFavorite = uiState.isFavorite,
         isDescriptionExpanded = uiState.isDescriptionExpanded,
-        onFavoriteClick = { bookDetailViewModel.onIntent(BookDetailIntent.ToggleFavorite) },
         onToggleDescriptionExpanded = {
             bookDetailViewModel.onIntent(BookDetailIntent.ToggleDescriptionExpanded)
         },
@@ -83,9 +77,7 @@ fun BookDetailScreen(
 fun BookDetailContent(
     book: BookItem?,
     isLoading: Boolean = false,
-    isFavorite: Boolean = false,
     isDescriptionExpanded: Boolean = false,
-    onFavoriteClick: () -> Unit = {},
     onToggleDescriptionExpanded: () -> Unit = {},
     onBackClick: () -> Unit = {},
     onDownloadClick: (downloadUrl: String, formatName: String) -> Unit = { _, _ -> },
@@ -97,18 +89,6 @@ fun BookDetailContent(
             OpiraDetailTopBar(
                 title = "Book Details",
                 onBack = onBackClick,
-                actions = {
-                    GlassIconButton(
-                        icon = if (isFavorite) FeatherIcons.Heart else FeatherIcons.Bookmark,
-                        contentDescription = "Favorite",
-                        onClick = onFavoriteClick,
-                        tint = if (isFavorite) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                },
             )
         },
         bottomBar = {

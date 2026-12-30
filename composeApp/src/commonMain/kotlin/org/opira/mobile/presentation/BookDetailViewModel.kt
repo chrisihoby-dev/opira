@@ -21,13 +21,11 @@ private const val MAX_FILENAME_TITLE_LENGTH = 20
 data class BookDetailUiState(
     val book: BookItem? = null,
     val isLoading: Boolean = false,
-    val isFavorite: Boolean = false,
     val isDescriptionExpanded: Boolean = false,
 )
 
 sealed interface BookDetailIntent {
     data object LoadBook : BookDetailIntent
-    data object ToggleFavorite : BookDetailIntent
     data object ToggleDescriptionExpanded : BookDetailIntent
     data class DownloadFormat(val url: String, val formatName: String) : BookDetailIntent
 }
@@ -60,7 +58,6 @@ class BookDetailViewModel(
     fun onIntent(intent: BookDetailIntent) {
         when (intent) {
             BookDetailIntent.LoadBook -> fetchBookById()
-            BookDetailIntent.ToggleFavorite -> uiState.update { it.copy(isFavorite = !it.isFavorite) }
             BookDetailIntent.ToggleDescriptionExpanded -> uiState.update {
                 it.copy(isDescriptionExpanded = !it.isDescriptionExpanded)
             }
