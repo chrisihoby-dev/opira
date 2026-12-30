@@ -1901,6 +1901,43 @@ tr.key td {
   }
 }
 
+/* ---- Pictures of the two applications ---- */
+.shots {
+  margin: 2rem 0 0;
+}
+.shots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--card-border);
+  border-radius: 0.6rem;
+  box-shadow: var(--shadow-lg);
+}
+.shots-pair {
+  display: grid;
+  grid-template-columns: 1fr 22%;
+  align-items: center;
+  gap: 1.25rem;
+}
+.shots .phone img {
+  border-radius: 1.1rem;
+}
+.shots figcaption {
+  margin-top: 0.85rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+@media (max-width: 40rem) {
+  .shots-pair {
+    grid-template-columns: 1fr;
+  }
+  .shots .phone {
+    justify-self: center;
+    width: 62%;
+  }
+}
+
 /* ---- A centred figure inside a page ---- */
 .figure.inline {
   max-width: 30rem;
@@ -2401,6 +2438,7 @@ tr.key td {
   p:has(+ :is(pre, .table-wrap)),
   .note,
   .figure,
+  .shots,
   .principles,
   .next {
     break-inside: avoid;

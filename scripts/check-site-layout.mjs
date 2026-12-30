@@ -60,7 +60,7 @@ const BROWSERS = [
   '/usr/bin/chromium-browser',
 ];
 const ENGLISH = '--accept-lang=en-US'; // site/js/language.js sends a browser set to French away from the English pages
-const CONTENT_TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const CONTENT_TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp' };
 
 const pictures = process.argv[2];
 if (pictures) mkdirSync(pictures, { recursive: true });
