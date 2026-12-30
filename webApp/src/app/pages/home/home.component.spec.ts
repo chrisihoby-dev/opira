@@ -1,6 +1,7 @@
-import {TestBed} from '@angular/core/testing';
-import {ActivatedRoute, provideRouter, Router} from '@angular/router';
-import {NEVER, Observable, of, throwError} from 'rxjs';
+import {ViewportScroller} from '@angular/common';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {ActivatedRoute, NavigationEnd, provideRouter, Router, Scroll} from '@angular/router';
+import {NEVER, Observable, of, Subject, throwError} from 'rxjs';
 import {HomeComponent} from './home.component';
 import {BookSearchService} from '../../services/book-search.service';
 import {BookSearchItemDto} from '../../services/dtos/book-search/book-search.dto';
@@ -34,20 +35,24 @@ const answer = (items: BookSearchItemDto[], facets: object | null = {languages: 
 describe('HomeComponent', () => {
   let search: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.spyOn>;
+  const jump = vi.fn();
 
   async function setup(response: Observable<unknown>, queryParams: Record<string, string> = {}) {
     search = vi.fn().mockReturnValue(response);
+    jump.mockClear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         {provide: ActivatedRoute, useValue: {snapshot: {queryParams}}},
         {provide: BookSearchService, useValue: {searchBooks: search}},
+        {provide: ViewportScroller, useValue: {scrollToAnchor: jump}},
       ],
     });
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(HomeComponent);
     fixture.detectChanges();
-    if (response !== NEVER) await fixture.whenStable();
+    const isWaiting = response === NEVER || response instanceof Subject;
+    if (!isWaiting) await fixture.whenStable();
     fixture.detectChanges();
     return {fixture, page: fixture.nativeElement as HTMLElement};
   }
@@ -162,6 +167,59 @@ describe('HomeComponent', () => {
     for (const img of page.querySelectorAll<HTMLImageElement>('.cover img')) {
       expect(img.src).toContain('data:image/svg+xml');
     }
+  });
+
+  describe('when a link leads to one of its sections', () => {
+    afterEach(() => vi.useRealTimers());
+
+    /** What the router says once it has jumped to [section]. */
+    const jumpTo = (section: string, fixture: ComponentFixture<unknown>) => {
+      const end = new NavigationEnd(1, '/home', '/home');
+      (TestBed.inject(Router).events as Subject<unknown>).next(new Scroll(end, null, section));
+      fixture.detectChanges();
+    };
+    const outlined = (page: HTMLElement) => [...page.querySelectorAll('.landed')].map((section) => section.id);
+
+    it('outlines that section for a moment', async () => {
+      const {fixture, page} = await setup(of(answer([book('1')])));
+      vi.useFakeTimers();
+      expect(outlined(page)).toEqual([]);
+
+      jumpTo('how-it-works', fixture);
+      expect(outlined(page)).toEqual(['how-it-works']);
+      jumpTo('contacts', fixture);
+      expect(outlined(page)).toEqual(['contacts']);
+
+      vi.advanceTimersByTime(2500);
+      fixture.detectChanges();
+      expect(outlined(page)).toEqual([]);
+    });
+
+    it('goes there again when the books arrive just after and push it down', async () => {
+      const books = new Subject<unknown>();
+      const {fixture} = await setup(books);
+
+      jumpTo('contacts', fixture);
+      expect(jump).not.toHaveBeenCalled();
+      books.next(answer([book('1')]));
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(jump.mock.calls).toEqual([['contacts']]);
+      });
+    });
+
+    it('leaves the page where it is when nobody asked for a section', async () => {
+      await setup(of(answer([book('1')])));
+
+      expect(jump).not.toHaveBeenCalled();
+    });
+  });
+
+  it('says where to write', async () => {
+    const {page} = await setup(of(answer([])));
+
+    expect(texts(page, '#contacts h2')).toEqual(['Contact']);
+    expect(page.querySelector('#contacts a')?.getAttribute('href')).toBe('https://github.com/chrisihoby-dev/opira/issues');
   });
 
   it('sends a failed Google sign-in to the login page', async () => {

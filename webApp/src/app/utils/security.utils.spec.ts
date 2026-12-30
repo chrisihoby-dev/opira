@@ -4,6 +4,7 @@ import {
   sanitizeOAuthError,
   toSafeCoverUrl,
   toSafeExternalUrl,
+  toSafePictureUrl,
   validateRasterImageFile,
 } from './security.utils';
 
@@ -88,6 +89,36 @@ describe('security.utils', () => {
         `${stored}?download=1`,
       ]) {
         expect(toSafeCoverUrl(raw)).toBeNull();
+      }
+    });
+  });
+
+  describe('toSafePictureUrl', () => {
+    const path = '/storage/v1/object/public/images/profiles/b8165281-235c-429b-83e1-e6d6a0def411';
+    const here = 'http://127.0.0.1:4200';
+
+    it('loads an uploaded picture from the address this app uses, whichever app uploaded it', () => {
+      expect(toSafePictureUrl(`http://10.0.2.2:4200${path}.jpg?v=1798653457038`, here)).toBe(`${here}${path}.jpg?v=1798653457038`);
+      expect(toSafePictureUrl(`http://localhost:4200${path}.png?t=1`, `${here}/`)).toBe(`${here}${path}.png?t=1`);
+      expect(toSafePictureUrl(`https://project.supabase.co${path}.webp`, 'https://project.supabase.co')).toBe(
+        `https://project.supabase.co${path}.webp`,
+      );
+    });
+
+    it('keeps any other http(s) link as it is', () => {
+      for (const link of [
+        'https://lh3.googleusercontent.com/a/some-picture=s96-c',
+        `https://pictures.example${path}.svg`,
+        `https://pictures.example${path}.png?download=1`,
+        `https://pictures.example/a?next=http://10.0.2.2${path}.png`,
+      ]) {
+        expect(toSafePictureUrl(link, here)).toBe(link);
+      }
+    });
+
+    it('refuses anything that is not an http(s) link', () => {
+      for (const raw of [null, undefined, '', ' ', 'javascript:alert(1)', 'data:image/png;base64,iVBORw0KGgo=', `${path}.png`]) {
+        expect(toSafePictureUrl(raw, here)).toBeNull();
       }
     });
   });

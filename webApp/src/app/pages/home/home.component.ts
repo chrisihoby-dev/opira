@@ -1,6 +1,18 @@
-import {ChangeDetectionStrategy, Component, computed, inject, OnInit, signal} from '@angular/core';
-import {rxResource} from '@angular/core/rxjs-interop';
-import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {ViewportScroller} from '@angular/common';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal,
+  untracked,
+} from '@angular/core';
+import {rxResource, toSignal} from '@angular/core/rxjs-interop';
+import {ActivatedRoute, Router, RouterLink, Scroll} from '@angular/router';
+import {concat, map, of, switchMap, timer} from 'rxjs';
+import {filter} from 'rxjs/operators';
 import {BookSearchService} from '../../services/book-search.service';
 import {BookSearchItemDto, BookSearchResponse} from '../../services/dtos/book-search/book-search.dto';
 import {DEFAULT_COVER} from '../../utils/default-cover';
@@ -8,6 +20,7 @@ import {nextCoverSource, sanitizeOAuthError, toSafeCoverUrl} from '../../utils/s
 
 const BOOKS_SHOWN = 12;
 const SUBJECTS_SHOWN = 5;
+const LANDED_MS = 2500;
 
 /** What the list of books has to show. A server that does not answer is never shown as an empty catalog. */
 type CatalogState = 'loading' | 'error' | 'empty' | 'ready';
@@ -25,6 +38,7 @@ export class HomeComponent implements OnInit {
   private readonly bookSearch = inject(BookSearchService);
 
   readonly issuesUrl = 'https://github.com/chrisihoby-dev/opira/issues';
+  readonly siteUrl = 'https://chrisihoby-dev.github.io/opira/';
   readonly placeholders = Array.from({length: BOOKS_SHOWN}, (_, index) => index);
 
   readonly searchTerm = signal('');
@@ -48,6 +62,28 @@ export class HomeComponent implements OnInit {
     if (!this.answer()) return 'error';
     return this.books().length ? 'ready' : 'empty';
   });
+
+  /**
+   * The section a link has just led to, outlined for a moment. The footer is right under these sections, so from there
+   * the page does not move at all: without the outline the link seems dead.
+   */
+  readonly landed = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof Scroll),
+      filter((event) => !!event.anchor),
+      switchMap(({anchor}) => concat(of(anchor), timer(LANDED_MS).pipe(map(() => null)))),
+    ),
+    {initialValue: null},
+  );
+
+  constructor() {
+    const scroller = inject(ViewportScroller);
+    // The router jumps before the books are in, and they push the section down: go there again if it has just happened.
+    afterRenderEffect(() => {
+      const section = this.state() === 'loading' ? null : untracked(this.landed);
+      if (section) scroller.scrollToAnchor(section);
+    });
+  }
 
   ngOnInit(): void {
     const error =

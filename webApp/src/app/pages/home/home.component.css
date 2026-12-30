@@ -167,7 +167,7 @@ a.subject:hover {
 }
 
 .section-head a:hover,
-.contact a:hover {
+.contact-links a:hover {
   text-decoration: underline;
 }
 
@@ -308,11 +308,27 @@ a.book:hover .book-title {
 }
 
 /* ==========================================================================
-   How the catalog is made, and where to write
+   How it works, and where to write
    ========================================================================== */
 #how-it-works,
 #contacts {
-  scroll-margin-top: 90px;
+  outline: 3px solid transparent;
+  outline-offset: 8px;
+  border-radius: 16px;
+  transition: outline-color 0.4s ease;
+}
+
+#how-it-works.landed,
+#contacts.landed {
+  outline-color: var(--primary);
+}
+
+/* Forced colours draw a transparent outline too */
+@media (forced-colors: active) {
+  #how-it-works:not(.landed),
+  #contacts:not(.landed) {
+    outline: none;
+  }
 }
 
 .facts {
@@ -347,14 +363,52 @@ a.book:hover .book-title {
 }
 
 .contact {
-  margin: 28px 0 0;
-  color: var(--text-secondary);
-  font-size: 0.9375rem;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin: 32px 0 0;
+  padding: 20px 24px;
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
 
-.contact a {
+.contact h2 {
+  margin: 0 0 4px;
+  color: var(--text);
+  font-size: 1.375rem;
+  letter-spacing: -0.02em;
+}
+
+.contact p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.contact-links {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.contact-links a {
+  font-size: 0.9375rem;
   font-weight: 700;
+  text-decoration: none;
+}
+
+.contact-links .contact-issue {
+  padding: 11px 20px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.contact-links .contact-issue:hover {
+  background: var(--primary-hover);
   text-decoration: none;
 }
 
@@ -426,8 +480,17 @@ a.book:hover .book-title {
     grid-template-columns: 1fr;
   }
 
-  .contact a {
-    display: inline-block;
+  .contact {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px 20px;
+  }
+
+  .contact-links {
+    flex-wrap: wrap;
+  }
+
+  .contact-links a {
     padding: 13px 0;
   }
 }

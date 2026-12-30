@@ -96,6 +96,24 @@ export function toSafeCoverUrl(rawUrl?: string | null): string | null {
 }
 
 /**
+ * A profile picture uploaded by one of the two apps. Each app saves the whole address it reaches the storage at, and
+ * that address only works from there: `127.0.0.1` in a browser, `10.0.2.2` in the Android emulator.
+ */
+const STORED_PICTURE =
+  /^https?:\/\/[^/?#]+(\/storage\/v1\/object\/public\/images\/profiles\/[\w-]+\.(?:jpg|png|webp|gif)(?:\?[tv]=\d+)?)$/;
+
+/**
+ * A profile picture that is safe to show: one uploaded to the stack's storage is loaded from [storageUrl], the address
+ * this app reaches it at, whichever app uploaded it. Any other http(s) link (Google's, for example) is kept, and
+ * anything else gives `null`, so the page shows the user's initial.
+ */
+export function toSafePictureUrl(rawUrl: string | null | undefined, storageUrl: string): string | null {
+  const safe = toSafeExternalUrl(rawUrl);
+  const storedPath = safe && STORED_PICTURE.exec(safe)?.[1];
+  return storedPath ? trimTrailingSlashes(storageUrl) + storedPath : safe;
+}
+
+/**
  * What a cover image loads next when the address it shows ([currentSrc], as the browser resolved it) fails: the
  * source's own link kept next to a copied cover ([originalCover], only when it is an http(s) link, and only once),
  * then the [placeholder]. `null` when the placeholder itself failed, so nothing is tried again.

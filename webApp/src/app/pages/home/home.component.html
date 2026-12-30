@@ -111,9 +111,9 @@
     }
   </section>
 
-  <section id="how-it-works" aria-labelledby="how-title">
+  <section id="how-it-works" tabindex="-1" aria-labelledby="how-title" [class.landed]="landed() === 'how-it-works'">
     <div class="section-head">
-      <h2 id="how-title">How the catalog is made</h2>
+      <h2 id="how-title">How it works</h2>
     </div>
     <ul class="facts">
       <li>
@@ -134,8 +134,20 @@
     </ul>
   </section>
 
-  <p id="contacts" class="contact">
-    A question or an idea?
-    <a [href]="issuesUrl" target="_blank" rel="noopener noreferrer">Open an issue on GitHub</a>
-  </p>
+  <section
+    id="contacts"
+    class="contact"
+    tabindex="-1"
+    aria-labelledby="contact-title"
+    [class.landed]="landed() === 'contacts'"
+  >
+    <div>
+      <h2 id="contact-title">Contact</h2>
+      <p>A question, an idea, or something that does not work? Open an issue on GitHub, with a free account.</p>
+    </div>
+    <div class="contact-links">
+      <a class="contact-issue" [href]="issuesUrl" target="_blank" rel="noopener noreferrer">Open an issue</a>
+      <a [href]="siteUrl" target="_blank" rel="noopener noreferrer">About Opira</a>
+    </div>
+  </section>
 </div>

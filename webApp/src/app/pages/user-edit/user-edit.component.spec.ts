@@ -1,11 +1,13 @@
+import {signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap} from '@angular/router';
-import {Observable, of, throwError} from 'rxjs';
+import {NEVER, Observable, of, throwError} from 'rxjs';
 import {UserEditComponent} from './user-edit.component';
 import {SupabaseService} from '../../services/supabase.service';
 import {UsersService} from '../../services/users.service';
 import {UserDto} from '../../services/dtos/users/user.dto';
 import {ApiError, ApiFieldError} from '../../services/dtos/common/api-response.dto';
+import {environment} from '../../../environments/environment';
 
 const READER: UserDto = {userId: 'reader-1', username: 'reader', email: 'reader@example.org', roles: ['user']};
 
@@ -15,7 +17,7 @@ const ADMIN = {id: 'admin-1', email: 'admin@example.org', admin: true};
 describe('UserEditComponent', () => {
   type Answer = Observable<UserDto | ApiFieldError | ApiError>;
   const users = {
-    getUserByEmail: vi.fn(() => of(READER)),
+    getUserByEmail: vi.fn((): Observable<UserDto> => of(READER)),
     getUserById: vi.fn(() => of(READER)),
     updateUserProfile: vi.fn((): Answer => of(READER)),
     adminUpdateUser: vi.fn((): Answer => of(READER)),
@@ -29,9 +31,12 @@ describe('UserEditComponent', () => {
   /** Opens the page as the signed-in user `me`, on their own profile or on the user `target`. */
   async function open(me: {id: string; email: string; admin: boolean}, target?: string) {
     vi.clearAllMocks();
+    const session = signal({user: me});
+    /** What the auth server does from time to time: the same user, in a new session. */
+    const renewSession = () => session.set({user: {...me}});
     const supabase = {
-      session: () => ({user: me}),
-      user: () => me,
+      session,
+      user: () => session().user,
       isAdmin: () => me.admin,
       ...account,
     };
@@ -55,7 +60,7 @@ describe('UserEditComponent', () => {
       const texts = (selector: string) => Array.from(page.querySelectorAll(selector), (e) => e.textContent?.trim());
       return {banner: texts('.error-banner'), fields: texts('.error-text'), success: texts('.success-banner')};
     };
-    return {component, email: page.querySelector<HTMLInputElement>('#email'), page, save};
+    return {component, fixture, renewSession, email: page.querySelector<HTMLInputElement>('#email'), page, save};
   }
 
   /** What choosing [file] in the file field does. */
@@ -199,6 +204,50 @@ describe('UserEditComponent', () => {
     expect(await save()).toMatchObject({banner: ['Failed to upload profile image: too big']});
     expect(component.saving()).toBe(false);
     expect(users.updateUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('shows a picture uploaded from the phone, whose saved address only works there', async () => {
+    const path = '/storage/v1/object/public/images/profiles/reader-1.jpg?v=1';
+    users.getUserByEmail.mockReturnValue(of({...READER, picture: `http://10.0.2.2:4200${path}`}));
+    const {page} = await open(ME);
+    users.getUserByEmail.mockReturnValue(of(READER));
+
+    expect(page.querySelector<HTMLImageElement>('.avatar-image')?.src).toBe(environment.supabaseUrl + path);
+  });
+
+  it('shows the initial when the picture cannot be loaded', async () => {
+    users.getUserByEmail.mockReturnValue(of({...READER, picture: 'https://pictures.example/gone.png'}));
+    const {fixture, page} = await open(ME);
+    users.getUserByEmail.mockReturnValue(of(READER));
+    page.querySelector('.avatar-image')?.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+
+    expect(page.querySelector('.avatar-image')).toBeNull();
+    expect(page.querySelector('.avatar-placeholder-large')?.textContent).toBe('R');
+  });
+
+  it('keeps the form on the page while it reads the saved profile again', async () => {
+    const {page, save} = await open(ME);
+    const form = page.querySelector('form');
+    users.getUserByEmail.mockReturnValueOnce(NEVER);
+
+    expect(await save()).toMatchObject({success: ['User information updated successfully.']});
+    expect(users.getUserByEmail).toHaveBeenCalledTimes(2);
+    expect(page.querySelector('form')).toBe(form);
+  });
+
+  it('keeps what is being typed when the session is renewed', async () => {
+    const {component, fixture, page, renewSession} = await open(ME);
+    const form = page.querySelector('form');
+    component.userModel.update((model) => ({...model, firstName: 'Ada'}));
+
+    renewSession();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(users.getUserByEmail).toHaveBeenCalledTimes(1);
+    expect(page.querySelector('form')).toBe(form);
+    expect(page.querySelector<HTMLInputElement>('#firstName')?.value).toBe('Ada');
   });
 
   it('refuses an SVG as a picture', async () => {

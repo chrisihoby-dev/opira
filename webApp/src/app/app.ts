@@ -18,7 +18,8 @@ import {SupabaseService} from './services/supabase.service';
 import {ThemeChoice, ThemeService} from './services/theme.service';
 import {AuthenticationService} from './services/authentication.service';
 import {UsersService} from './services/users.service';
-import {toSafeExternalUrl} from './utils/security.utils';
+import {toSafePictureUrl} from './utils/security.utils';
+import {environment} from '../environments/environment';
 
 const THEME_OPTIONS: readonly {choice: ThemeChoice; label: string; icon: string}[] = [
   {choice: 'system', label: 'System', icon: 'pi-desktop'},
@@ -115,7 +116,7 @@ const THEME_OPTIONS: readonly {choice: ThemeChoice; label: string; icon: string}
             }
             <a class="menu-item" [routerLink]="['/home']" [fragment]="'contacts'">
               <i class="pi pi-envelope icon" aria-hidden="true"></i>
-              <span>Contacts</span>
+              <span>Contact</span>
             </a>
           </nav>
 
@@ -248,7 +249,7 @@ const THEME_OPTIONS: readonly {choice: ThemeChoice; label: string; icon: string}
               (click)="closeMobileMenu()"
             >
               <i class="pi pi-envelope" aria-hidden="true"></i>
-              <span>Contacts</span>
+              <span>Contact</span>
             </a>
           </nav>
         }
@@ -409,13 +410,13 @@ export class App {
   userAvatar: Signal<string | null> = computed(() => {
     const profile = this.usersService.currentUserProfile();
     if (profile?.picture && profile.picture.trim().length > 0) {
-      return toSafeExternalUrl(profile.picture);
+      return toSafePictureUrl(profile.picture, environment.supabaseUrl);
     }
     const user = this.supabaseService.user();
     const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
     const avatar = meta['avatar_url'] || meta['picture'];
     return typeof avatar === 'string' && avatar.trim().length > 0
-      ? toSafeExternalUrl(avatar)
+      ? toSafePictureUrl(avatar, environment.supabaseUrl)
       : null;
   });
 

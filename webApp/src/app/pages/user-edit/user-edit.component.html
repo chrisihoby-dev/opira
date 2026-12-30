@@ -9,7 +9,7 @@
       </h1>
     </div>
 
-    @if (loading()) {
+    @if (loading() && !currentUserDto()) {
       <div class="loading" role="status">Loading user details...</div>
     } @else if (errorMessage() && !currentUserDto()) {
       <div class="error-banner" role="alert">
@@ -29,17 +29,14 @@
               type="button"
               (click)="fileInput.click()"
               aria-label="Change profile picture"
+              title="Change profile picture"
             >
               @if (profileImageUrl()) {
-                <img [src]="profileImageUrl()" alt="Profile" class="avatar-image" />
+                <img [src]="profileImageUrl()" alt="" class="avatar-image" (error)="profileImageUrl.set(null)" />
               } @else {
-                <div class="avatar-placeholder-large">
-                  {{ (user.username || 'U')[0].toUpperCase() }}
-                </div>
+                <span class="avatar-placeholder-large">{{ (user.username || 'U')[0].toUpperCase() }}</span>
               }
-              <div class="avatar-overlay">
-                <i class="pi pi-camera" aria-hidden="true"></i>
-              </div>
+              <span class="avatar-badge"><i class="pi pi-camera" aria-hidden="true"></i></span>
             </button>
             <input
               #fileInput
@@ -69,13 +66,6 @@
       </div>
 
       <form [formRoot]="userForm" (submit)="onSubmit()" class="form-container">
-        @if (successMessage()) {
-          <div class="success-banner" role="status">{{ successMessage() }}</div>
-        }
-        @if (errorMessage()) {
-          <div class="error-banner" role="alert">{{ errorMessage() }}</div>
-        }
-
         <div class="form-grid">
           <!-- Username -->
           <div class="form-group">
@@ -196,7 +186,7 @@
           </div>
 
           <!-- Address -->
-          <div class="form-group full-width">
+          <div class="form-group">
             <label for="address">Address</label>
             <input
               id="address"
@@ -234,6 +224,13 @@
         }
 
         <div class="actions">
+          <!-- Next to the button that was pressed: at the top of the form, a phone would not show them -->
+          @if (successMessage()) {
+            <div class="success-banner" role="status">{{ successMessage() }}</div>
+          }
+          @if (errorMessage()) {
+            <div class="error-banner" role="alert">{{ errorMessage() }}</div>
+          }
           <button
             type="button"
             class="btn btn-secondary"

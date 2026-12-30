@@ -9,7 +9,8 @@ import {SupabaseService} from '../../services/supabase.service';
 import {ApiError, ApiFieldError} from '../../services/dtos/common/api-response.dto';
 import {AdminUpdateUserPayload, UpdateProfilePayload, UserDto,} from '../../services/dtos/users/user.dto';
 import {rxResource, takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
-import {validateRasterImageFile} from '../../utils/security.utils';
+import {toSafePictureUrl, validateRasterImageFile} from '../../utils/security.utils';
+import {environment} from '../../../environments/environment';
 
 /** The keys of the API's field errors that the page shows next to a field. */
 const FIELDS_WITH_ERRORS = ['USERNAME', 'EMAIL', 'FIRSTNAME', 'LASTNAME', 'NAME', 'PHONE_NUMBER', 'ADDRESS'];
@@ -33,9 +34,12 @@ export class UserEditComponent {
   private readonly paramsSignal = toSignal(this.route.paramMap);
   readonly targetUserId = computed(() => this.paramsSignal()?.get('id'));
 
-  // Declarative rxResource to load the user profile
-  readonly userResource = rxResource({
-    params: () => {
+  /**
+   * Whose profile the page shows. The session changes for the same user too (each time it is renewed, and after a
+   * save): the profile must not load again then, because that would empty the page and undo what is being typed.
+   */
+  private readonly shownUser = computed(
+    () => {
       const session = this.supabase.session();
       if (session === undefined) return null;
       return {
@@ -43,6 +47,12 @@ export class UserEditComponent {
         email: this.supabase.user()?.email,
       };
     },
+    {equal: (a, b) => a === b || (!!a && !!b && a.targetId === b.targetId && a.email === b.email)},
+  );
+
+  // Declarative rxResource to load the user profile
+  readonly userResource = rxResource({
+    params: () => this.shownUser(),
     stream: (param) => {
       if (!param.params) return of(null);
       const {targetId, email} = param.params;
@@ -71,10 +81,9 @@ export class UserEditComponent {
   });
 
   // Profile image URL initialized and reset by linkedSignal
-  readonly profileImageUrl = linkedSignal<string | null>(() => {
-    const user = this.currentUserDto();
-    return user?.picture || null;
-  });
+  readonly profileImageUrl = linkedSignal<string | null>(() =>
+    toSafePictureUrl(this.currentUserDto()?.picture, environment.supabaseUrl),
+  );
 
   // Writable Signal representing the form data model, linked to the loaded user profile
   readonly userModel = linkedSignal(() => {
