@@ -10,7 +10,7 @@
   <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/">
   <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/">
   <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/">
-  <meta name="translation-of" content="fb7aac9c58df">
+  <meta name="translation-of" content="d33c758e9d26">
   <meta property="og:site_name" content="Opira">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
@@ -65,8 +65,8 @@
 
       <figure class="figure">
         <svg viewBox="0 0 360 360" role="img" aria-labelledby="layers-title layers-desc">
-          <title id="layers-title">Trois couches imbriquées</title>
-          <desc id="layers-desc">Le domaine, qui contient les règles métier, est au centre. Autour de lui se trouvent les ports, des interfaces à une seule méthode. Autour des ports se trouvent les adapters&nbsp;: bases de données, serveurs web, sources de livres et serveur d&rsquo;authentification. Des flèches vont des couches extérieures vers le centre.</desc>
+          <title id="layers-title">Une collecte à travers les trois couches d&rsquo;Opira</title>
+          <desc id="layers-desc">Le domaine, qui contient les règles métier, est au centre. Autour de lui se trouvent les ports&nbsp;: StartCollectionUseCase en entrée, ApiBooksPageFetcher et SessionLeaseAcquirer en sortie. Autour des ports se trouvent les adapters&nbsp;: la route web POST /collection/session/start en entrée&nbsp;; Gutendex, Google Books, Crossref et PostgreSQL en sortie. Des flèches vont des couches extérieures vers le centre.</desc>
           <defs>
             <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
               <path class="svg-arrowhead" d="M0 0 L10 5 L0 10 z"/>
@@ -77,18 +77,22 @@
           <rect class="svg-domain" x="126" y="126" width="108" height="108" rx="20"/>
 
           <text class="svg-title t-adapters" x="180" y="35" text-anchor="middle">Adapters</text>
-          <text class="svg-sub t-adapters" x="180" y="52" text-anchor="middle">bases de données, web, sources, auth</text>
+          <text class="svg-sub t-adapters" x="180" y="52" text-anchor="middle">POST /collection/session/start</text>
           <text class="svg-title t-ports" x="180" y="91" text-anchor="middle">Ports</text>
-          <text class="svg-sub t-ports" x="180" y="108" text-anchor="middle">interfaces à une méthode</text>
+          <text class="svg-sub t-ports" x="180" y="108" text-anchor="middle">StartCollectionUseCase</text>
           <text class="svg-title t-domain" x="180" y="176" text-anchor="middle">Domaine</text>
           <text class="svg-sub t-domain" x="180" y="195" text-anchor="middle">les règles</text>
+          <text class="svg-sub t-ports" x="180" y="257" text-anchor="middle">ApiBooksPageFetcher</text>
+          <text class="svg-sub t-ports" x="180" y="276" text-anchor="middle">SessionLeaseAcquirer</text>
+          <text class="svg-sub t-adapters" x="180" y="318" text-anchor="middle">Gutendex, Google Books ou Crossref</text>
+          <text class="svg-sub t-adapters" x="180" y="337" text-anchor="middle">PostgreSQL</text>
 
           <line class="svg-arrow" x1="24" y1="180" x2="58" y2="180" marker-end="url(#arrowhead)"/>
           <line class="svg-arrow" x1="336" y1="180" x2="302" y2="180" marker-end="url(#arrowhead)"/>
           <line class="svg-arrow" x1="76" y1="180" x2="118" y2="180" marker-end="url(#arrowhead)"/>
           <line class="svg-arrow" x1="284" y1="180" x2="242" y2="180" marker-end="url(#arrowhead)"/>
         </svg>
-        <figcaption>Les dépendances pointent vers l&rsquo;intérieur. Un test fait échouer le build si le domaine importe du code d&rsquo;une couche extérieure.</figcaption>
+        <figcaption>Une collecte à travers les couches d&rsquo;Opira. Les dépendances pointent vers l&rsquo;intérieur&nbsp;: un test fait échouer le build si le domaine importe du code d&rsquo;une couche extérieure.</figcaption>
       </figure>
     </section>
 

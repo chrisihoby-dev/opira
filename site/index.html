@@ -65,8 +65,8 @@
 
       <figure class="figure">
         <svg viewBox="0 0 360 360" role="img" aria-labelledby="layers-title layers-desc">
-          <title id="layers-title">Three nested layers</title>
-          <desc id="layers-desc">The domain, holding the business rules, sits in the centre. Around it are the ports, single-method interfaces. Around those are the adapters: databases, web servers, book sources and the auth server. Arrows point inward from the outer layers to the centre.</desc>
+          <title id="layers-title">One collection through Opira&rsquo;s three layers</title>
+          <desc id="layers-desc">The domain, holding the business rules, sits in the centre. Around it are the ports: StartCollectionUseCase on the way in, ApiBooksPageFetcher and SessionLeaseAcquirer on the way out. Around those are the adapters: the web route POST /collection/session/start on the way in; Gutendex, Google Books, Crossref and PostgreSQL on the way out. Arrows point inward from the outer layers to the centre.</desc>
           <defs>
             <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
               <path class="svg-arrowhead" d="M0 0 L10 5 L0 10 z"/>
@@ -77,18 +77,22 @@
           <rect class="svg-domain" x="126" y="126" width="108" height="108" rx="20"/>
 
           <text class="svg-title t-adapters" x="180" y="35" text-anchor="middle">Adapters</text>
-          <text class="svg-sub t-adapters" x="180" y="52" text-anchor="middle">databases, web, sources, auth</text>
+          <text class="svg-sub t-adapters" x="180" y="52" text-anchor="middle">POST /collection/session/start</text>
           <text class="svg-title t-ports" x="180" y="91" text-anchor="middle">Ports</text>
-          <text class="svg-sub t-ports" x="180" y="108" text-anchor="middle">single-method interfaces</text>
+          <text class="svg-sub t-ports" x="180" y="108" text-anchor="middle">StartCollectionUseCase</text>
           <text class="svg-title t-domain" x="180" y="176" text-anchor="middle">Domain</text>
           <text class="svg-sub t-domain" x="180" y="195" text-anchor="middle">the rules</text>
+          <text class="svg-sub t-ports" x="180" y="257" text-anchor="middle">ApiBooksPageFetcher</text>
+          <text class="svg-sub t-ports" x="180" y="276" text-anchor="middle">SessionLeaseAcquirer</text>
+          <text class="svg-sub t-adapters" x="180" y="318" text-anchor="middle">Gutendex, Google Books or Crossref</text>
+          <text class="svg-sub t-adapters" x="180" y="337" text-anchor="middle">PostgreSQL</text>
 
           <line class="svg-arrow" x1="24" y1="180" x2="58" y2="180" marker-end="url(#arrowhead)"/>
           <line class="svg-arrow" x1="336" y1="180" x2="302" y2="180" marker-end="url(#arrowhead)"/>
           <line class="svg-arrow" x1="76" y1="180" x2="118" y2="180" marker-end="url(#arrowhead)"/>
           <line class="svg-arrow" x1="284" y1="180" x2="242" y2="180" marker-end="url(#arrowhead)"/>
         </svg>
-        <figcaption>Dependencies point inward. A test fails the build if the domain imports from a layer around it.</figcaption>
+        <figcaption>One collection, through Opira&rsquo;s layers. Dependencies point inward: a test fails the build if the domain imports from a layer around it.</figcaption>
       </figure>
     </section>
 
