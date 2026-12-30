@@ -1,6 +1,7 @@
 import {TestBed} from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
 import {ActivatedRoute, convertToParamMap, provideRouter, Router} from '@angular/router';
+import {HttpErrorResponse} from '@angular/common/http';
 import {of, Subject, throwError} from 'rxjs';
 import {Button} from 'primeng/button';
 import {BookEditComponent} from './book-edit.component';
@@ -13,6 +14,7 @@ describe('BookEditComponent', () => {
   let uploadCover: ReturnType<typeof vi.fn>;
   let searchErroneousBooks: ReturnType<typeof vi.fn>;
   let getErroneousBookById: ReturnType<typeof vi.fn>;
+  let getBookById: ReturnType<typeof vi.fn>;
   let router: Router;
 
   const erroneousRecord = {
@@ -49,7 +51,7 @@ describe('BookEditComponent', () => {
           },
         },
         {provide: BookSearchService, useValue: {searchErroneousBooks}},
-        {provide: BookService, useValue: {getErroneousBookById}},
+        {provide: BookService, useValue: {getErroneousBookById, getBookById}},
         {
           provide: BookRegistrationService,
           useValue: {
@@ -107,10 +109,79 @@ describe('BookEditComponent', () => {
     uploadCover = vi.fn().mockReturnValue(of({path: storedPath}));
     searchErroneousBooks = vi.fn().mockReturnValue(of({items: []}));
     getErroneousBookById = vi.fn();
+    getBookById = vi.fn();
   });
 
   afterEach(() => {
     history.replaceState(null, '');
+  });
+
+  describe('opened directly, with no page to pass the book', () => {
+    const notFound = () => throwError(() => new HttpErrorResponse({status: 404}));
+    const titleIn = (page: HTMLElement) => page.querySelector<HTMLInputElement>('#title')?.value;
+
+    it('asks the server for the book, fills the form with it and saves what the button of the book page would', () => {
+      getBookById.mockReturnValue(of(validBook));
+      const fixture = setup('books/:id/edit', {});
+      expect(getBookById).toHaveBeenCalledExactlyOnceWith('rec-1');
+      expect(titleIn(fixture.nativeElement)).toBe('A valid book');
+      fixture.componentInstance.onSaveChanges();
+      const direct = registerBook.mock.calls[0][0];
+
+      TestBed.resetTestingModule();
+      setup('books/:id/edit', {book: validBook}).componentInstance.onSaveChanges();
+      expect(direct).toEqual(registerBook.mock.calls[1][0]);
+      expect(getBookById).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows no form while the book is on its way: saved empty, it would erase the book', () => {
+      const answer = new Subject<typeof validBook>();
+      getBookById.mockReturnValue(answer);
+      const fixture = setup('books/:id/edit', {});
+      const page = fixture.nativeElement as HTMLElement;
+      expect(page.querySelector('[role="status"]')?.textContent).toContain('Loading the book');
+      expect(page.querySelector('form, input')).toBeNull();
+
+      answer.next(validBook);
+      fixture.detectChanges();
+      expect(titleIn(page)).toBe('A valid book');
+    });
+
+    it('finds a record of the erroneous list, which is edited under the same address', () => {
+      getBookById.mockReturnValue(notFound());
+      getErroneousBookById.mockReturnValue(of(erroneousRecord));
+      const fixture = setup('books/:id/edit', {});
+      expect(titleIn(fixture.nativeElement)).toBe('Maybe a Note Would Help');
+      expect(buttonLabels(fixture)).toContain('Skip');
+    });
+
+    it('asks only the erroneous list under its own address', () => {
+      getErroneousBookById.mockReturnValue(of(erroneousRecord));
+      const fixture = setup('erroneous-books/:id/edit', {});
+      expect(titleIn(fixture.nativeElement)).toBe('Maybe a Note Would Help');
+      expect(getBookById).not.toHaveBeenCalled();
+    });
+
+    it('says that there is no such book when neither list has it', () => {
+      getBookById.mockReturnValue(notFound());
+      getErroneousBookById.mockReturnValue(notFound());
+      const page = setup('books/:id/edit', {}).nativeElement as HTMLElement;
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain('Book not found');
+      expect(page.querySelector('form, input')).toBeNull();
+    });
+
+    it('says that the book cannot be loaded when the server is away, without looking elsewhere, and tries again', () => {
+      getBookById.mockReturnValueOnce(throwError(() => new HttpErrorResponse({status: 0}))).mockReturnValue(of(validBook));
+      const fixture = setup('books/:id/edit', {});
+      const page = fixture.nativeElement as HTMLElement;
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain('The book cannot be loaded');
+      expect(page.querySelector('form, input')).toBeNull();
+      expect(getErroneousBookById).not.toHaveBeenCalled();
+
+      page.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+      fixture.detectChanges();
+      expect(titleIn(page)).toBe('A valid book');
+    });
   });
 
   describe('the origin of a proposed value', () => {
@@ -333,6 +404,7 @@ describe('BookEditComponent', () => {
     });
 
     it('returns to the erroneous record when the page was opened under the erroneous route', () => {
+      getErroneousBookById.mockReturnValue(of(erroneousRecord));
       const fixture = setup('erroneous-books/:id/edit', {});
 
       fixture.componentInstance.onCancel();
