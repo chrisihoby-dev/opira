@@ -1,5 +1,6 @@
 package org.opira.common.adapters.outbound.book
 
+import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
@@ -22,6 +23,8 @@ import org.opira.book.domain.model.book.model.BookSearchFilters
 import org.opira.book.domain.model.book.model.BookSearchQuery
 import org.opira.book.domain.model.book.model.FacetBucket
 import org.opira.common.module.searchApiJsonConfig
+import org.opira.common.testsupport.jsonAnswer
+import org.opira.common.testsupport.mockApiClient
 
 private val ANSWER = """
     {
@@ -162,6 +165,25 @@ class BookSearchRepositoryTest : BehaviorSpec({
             (book.cover to book.originalCover) shouldBe (copy to link)
             val detail = repositoryAnswering(alone, mutableListOf()).getBookById("1").shouldNotBeNull()
             (detail.cover to detail.originalCover) shouldBe (copy to link)
+        }
+    }
+
+    Given("a server that has no book under an id") {
+        // What the book API sends: plain text, and a client that does not turn a 404 into an exception.
+        val repository = BookSearchRepository(mockApiClient { respond("Book not found", HttpStatusCode.NotFound) })
+
+        Then("there is no book, and it is not a failure") {
+            repository.getBookById("gone").shouldBeNull()
+        }
+    }
+
+    Given("a server that fails while it reads a book") {
+        val repository = BookSearchRepository(
+            mockApiClient { jsonAnswer("""{"error": "database"}""", HttpStatusCode.InternalServerError) },
+        )
+
+        Then("the failure is reported, never taken for a missing book") {
+            shouldThrowAny { repository.getBookById("1") }
         }
     }
 
