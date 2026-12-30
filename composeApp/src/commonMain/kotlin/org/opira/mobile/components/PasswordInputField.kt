@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -31,7 +32,7 @@ import org.opira.mobile.theme.Dimens
  *
  * Compose's secure text field keeps its text in its own state. The screen's ViewModel stays the source of truth: each
  * edit goes out through [onValueChange], and a [value] the ViewModel sets itself (such as the reset to an empty
- * password) is written back into the field.
+ * password) is written back into the field; an edit that comes back is not, see [OwnEdits].
  */
 @Composable
 fun PasswordInputField(
@@ -49,13 +50,18 @@ fun PasswordInputField(
     val latestValue by rememberUpdatedState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
 
+    val ownEdits = remember { OwnEdits() }
+
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }.collect { text ->
-            if (text != latestValue) latestOnValueChange(text)
+            if (ownEdits.areOnTheirWay || text != latestValue) {
+                ownEdits.send(text)
+                latestOnValueChange(text)
+            }
         }
     }
     LaunchedEffect(value) {
-        if (state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value)
+        if (!ownEdits.takeBack(value) && state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value)
     }
 
     OutlinedSecureTextField(
