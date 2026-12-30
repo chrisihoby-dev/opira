@@ -76,7 +76,7 @@ class NotificationRepositoryTest : BehaviorSpec({
                     jsonAnswer(encode(history))
                 }
             )
-            repository.fetchHistory()
+            val loaded = repository.fetchHistory()
             val request = captured
 
             Then("the notifications route is called") {
@@ -85,6 +85,7 @@ class NotificationRepositoryTest : BehaviorSpec({
             }
 
             Then("the list is replaced and the unread count is recomputed") {
+                loaded shouldBe true
                 repository.notifications.value.map { it.id } shouldContainExactly listOf("a", "b", "c")
                 repository.unreadCount.value shouldBe 2
             }
@@ -93,11 +94,23 @@ class NotificationRepositoryTest : BehaviorSpec({
         When("the history cannot be fetched after a notification was received") {
             val repository = NotificationRepository(mockApiClient { error("offline") })
             repository.addNotification(notification("kept"))
-            repository.fetchHistory()
+            val loaded = repository.fetchHistory()
 
-            Then("the notifications already held are kept") {
+            Then("the notifications already held are kept, and the caller knows that the history did not come") {
+                loaded shouldBe false
                 repository.notifications.value.map { it.id } shouldContainExactly listOf("kept")
                 repository.unreadCount.value shouldBe 1
+            }
+        }
+
+        When("the server answers the history with an error") {
+            val repository = NotificationRepository(
+                mockApiClient { jsonAnswer("""{"error":"down"}""", HttpStatusCode.InternalServerError) }
+            )
+            val loaded = repository.fetchHistory()
+
+            Then("it is not taken for an empty history") {
+                loaded shouldBe false
             }
         }
 

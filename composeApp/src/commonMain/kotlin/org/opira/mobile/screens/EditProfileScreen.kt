@@ -55,6 +55,7 @@ import org.opira.mobile.presentation.AccountViewModel
 import org.opira.mobile.presentation.EditProfileEffect
 import org.opira.mobile.presentation.EditProfileIntent
 import org.opira.mobile.presentation.EditProfileViewModel
+import org.opira.mobile.presentation.roleLabel
 import org.opira.mobile.theme.Dimens
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -124,7 +125,7 @@ fun EditProfileScreen(
                 avatarModel = avatarModel,
                 displayName = displayName,
                 subtitle = "Tap avatar to update profile picture",
-                roleBadge = user?.roles?.firstOrNull(),
+                roleBadge = user?.roleLabel(),
                 onAvatarClick = { showPickerSheet = true },
             )
 

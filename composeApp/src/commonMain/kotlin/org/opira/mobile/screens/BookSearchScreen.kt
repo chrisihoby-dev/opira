@@ -69,6 +69,7 @@ import org.opira.mobile.models.items
 import org.opira.mobile.models.navigateTo
 import org.opira.mobile.presentation.BookSearchIntent
 import org.opira.mobile.presentation.BookSearchViewModel
+import org.opira.mobile.presentation.isAdmin
 import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.warningColor
 import org.opira.user.domain.core.User
@@ -94,11 +95,13 @@ fun BookSearchScreen(
     BookSearchContent(
         startTyping = startTyping,
         searchTerm = uiState.searchQuery.searchTerm,
+        answeredTerm = uiState.answeredQuery?.searchTerm.orEmpty(),
         books = books,
         totalCount = totalCount,
         hasNextPage = hasNextPage,
         isLoading = uiState.isLoading,
         failed = uiState.failed,
+        nextPageFailed = uiState.nextPageFailed,
         user = user,
         unreadNotificationsCount = unreadNotificationsCount,
         currentRoute = navController.currentDestination?.route,
@@ -122,11 +125,13 @@ fun BookSearchScreen(
 fun BookSearchContent(
     startTyping: Boolean,
     searchTerm: String,
+    answeredTerm: String,
     books: List<BookSummaryItem>,
     totalCount: Long,
     hasNextPage: Boolean,
     isLoading: Boolean,
     failed: Boolean,
+    nextPageFailed: Boolean,
     user: User?,
     unreadNotificationsCount: Int,
     currentRoute: String?,
@@ -158,9 +163,7 @@ fun BookSearchContent(
     }
     val listState = rememberLazyListState()
     val activeFilters = remember(filters, facets) { filters.active(facets) }
-    val isAdmin = remember(user) {
-        user?.roles?.any { it.equals("admin", ignoreCase = true) } == true
-    }
+    val isAdmin = user?.isAdmin() == true
 
     LaunchedEffect(searchTerm) {
         if (books.isNotEmpty()) {
@@ -293,7 +296,7 @@ fun BookSearchContent(
                 )
             } else if (books.isEmpty()) {
                 EmptySearchState(
-                    searchTerm = searchTerm,
+                    searchTerm = answeredTerm,
                     onClearSearch = onClearSearch,
                     hasFilters = !filters.isEmpty,
                     onClearFilters = { onFilterIntent(BookSearchIntent.ClearFilters) },
@@ -308,7 +311,7 @@ fun BookSearchContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = if (searchTerm.isBlank()) {
+                        text = if (answeredTerm.isBlank()) {
                             if (totalCount > books.size) {
                                 "Showing ${books.size} of $totalCount books"
                             } else {
@@ -316,9 +319,9 @@ fun BookSearchContent(
                             }
                         } else {
                             if (totalCount > books.size) {
-                                "Showing ${books.size} of $totalCount results for \"$searchTerm\""
+                                "Showing ${books.size} of $totalCount results for \"$answeredTerm\""
                             } else {
-                                "$totalCount result${if (totalCount > SINGLE_ITEM_COUNT) "s" else ""} for \"$searchTerm\""
+                                "$totalCount result${if (totalCount > SINGLE_ITEM_COUNT) "s" else ""} for \"$answeredTerm\""
                             }
                         },
                         style = MaterialTheme.typography.labelLarge,
@@ -344,7 +347,17 @@ fun BookSearchContent(
                         )
                     }
 
-                    if (hasNextPage) {
+                    if (nextPageFailed) {
+                        item(key = "next_page_failed") {
+                            PageMessage(
+                                icon = FeatherIcons.AlertTriangle,
+                                tint = MaterialTheme.warningColor,
+                                title = "The next books cannot be loaded",
+                                text = "Check your connection, then try again.",
+                                onRetry = onLoadNextPage,
+                            )
+                        }
+                    } else if (hasNextPage) {
                         item(key = "loading_indicator") {
                             Row(
                                 modifier = Modifier

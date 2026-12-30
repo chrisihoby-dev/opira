@@ -69,6 +69,7 @@ import org.opira.mobile.presentation.SettingsEffect
 import org.opira.mobile.presentation.SettingsIntent
 import org.opira.mobile.presentation.SettingsUiState
 import org.opira.mobile.presentation.SettingsViewModel
+import org.opira.mobile.presentation.roleLabel
 import org.opira.mobile.theme.Dimens
 import org.opira.mobile.theme.LocalDarkTheme
 import org.opira.mobile.theme.ThemeMode
@@ -164,13 +165,11 @@ fun SettingsContent(
                         label = "Email",
                         value = user.email ?: "Not set",
                     )
-                    if (user.roles.isNotEmpty()) {
-                        InfoRow(
-                            icon = FeatherIcons.Shield,
-                            label = "Role",
-                            value = user.roles.first().uppercase(),
-                        )
-                    }
+                    InfoRow(
+                        icon = FeatherIcons.Shield,
+                        label = "Role",
+                        value = user.roleLabel(),
+                    )
                 }
             } else {
                 AppCard {

@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,11 +34,13 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import compose.icons.FeatherIcons
+import compose.icons.feathericons.AlertTriangle
 import compose.icons.feathericons.Bell
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -48,6 +51,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.opira.common.notifications.Notification
 import org.opira.common.notifier.MessageType
 import org.opira.mobile.components.bar.OpiraDetailTopBar
+import org.opira.mobile.components.states.PageMessage
 import org.opira.mobile.presentation.NotificationsIntent
 import org.opira.mobile.presentation.NotificationsViewModel
 import org.opira.mobile.presentation.agoFrom
@@ -67,6 +71,8 @@ private const val DOT_OFFSET_Y_DP = 6
 fun NotificationsScreen(navController: NavController) {
     val viewModel = koinViewModel<NotificationsViewModel>()
     val notifications by viewModel.notifications.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+    val refresh = { viewModel.onIntent(NotificationsIntent.RefreshHistory) }
     // Read again every minute, so that the times stay true while the screen is open.
     val now by produceState(initialValue = Clock.System.now()) {
         while (isActive) {
@@ -87,7 +93,18 @@ fun NotificationsScreen(navController: NavController) {
             )
         }
     ) { paddingValues ->
-        if (notifications.isEmpty()) {
+        if (notifications.isEmpty() && uiState.isLoading) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(paddingValues),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = "Loading the notifications" })
+            }
+        } else if (notifications.isEmpty() && uiState.failed) {
+            Box(modifier = Modifier.fillMaxSize().padding(paddingValues).padding(Dimens.md)) {
+                HistoryFailed(title = "The notifications cannot be loaded", onRetry = refresh)
+            }
+        } else if (notifications.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
                 contentAlignment = Alignment.Center,
@@ -113,12 +130,26 @@ fun NotificationsScreen(navController: NavController) {
                 contentPadding = PaddingValues(Dimens.md),
                 verticalArrangement = Arrangement.spacedBy(Dimens.sm),
             ) {
+                if (uiState.failed) {
+                    item { HistoryFailed(title = "Some notifications may be missing", onRetry = refresh) }
+                }
                 items(notifications) { notification ->
                     NotificationItem(notification, now)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun HistoryFailed(title: String, onRetry: () -> Unit) {
+    PageMessage(
+        icon = FeatherIcons.AlertTriangle,
+        tint = MaterialTheme.warningColor,
+        title = title,
+        text = "Check your connection, then try again.",
+        onRetry = onRetry,
+    )
 }
 
 @Composable
