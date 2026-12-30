@@ -102,6 +102,20 @@ jobs:
             **/build/reports/detekt/
           retention-days: 14
 
+  # Runs on every pull request, unlike the checks of site.yml, which run when the site changes: here the code changes and
+  # the site does not follow.
+  site-examples:
+    name: "Site Examples Match the Code"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout Codebase
+        uses: actions/checkout@v7
+
+      - name: Compare each code example of the site with its source file
+        run: python3 scripts/check-site-code.py
+
   web-app-verification:
     name: "Web Portal Quality Gates (Angular)"
     runs-on: ubuntu-latest
