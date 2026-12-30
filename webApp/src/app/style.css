@@ -54,6 +54,7 @@
   font-size: 1.15rem;
   letter-spacing: -0.02em;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 /* ==========================================================================
@@ -296,6 +297,7 @@ i.icon {
 
 .signin-pill {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
@@ -305,6 +307,7 @@ i.icon {
   font-weight: 600;
   font-size: 0.88rem;
   text-decoration: none;
+  white-space: nowrap;
   box-shadow: 0 4px 14px var(--primary-glow);
   transition: transform 0.15s ease, box-shadow 0.2s ease;
 }
@@ -319,6 +322,7 @@ i.icon {
    ========================================================================== */
 .mobile-menu-toggle {
   display: none;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 38px;
@@ -423,5 +427,34 @@ i.icon {
     flex-direction: column;
     gap: 10px;
     text-align: center;
+  }
+}
+
+/* A narrow phone: the header of a visitor holds the name, the theme, "Sign in" and the menu on one line */
+@media (max-width: 400px) {
+  .topbar {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .title {
+    font-size: 1rem;
+  }
+
+  /* The empty space that pushes the buttons to the right has a gap on each side: one is enough */
+  .grow {
+    margin-left: -6px;
+  }
+
+  .signin-pill {
+    padding: 8px 12px;
+  }
+
+  .signin-pill .pi {
+    display: none;
   }
 }
