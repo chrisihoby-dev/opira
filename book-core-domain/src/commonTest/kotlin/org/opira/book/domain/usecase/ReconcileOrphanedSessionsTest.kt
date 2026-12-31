@@ -6,10 +6,9 @@ import io.kotest.matchers.shouldBe
 import kotlin.time.Instant
 import org.opira.book.application.ports.inbound.collection.ReconcileOrphanedSessionsUseCase
 import org.opira.book.application.ports.inbound.collection.ReconciliationSummary
+import org.opira.book.application.ports.outbound.collection.session.AbandonedSessionPauser
 import org.opira.book.application.ports.outbound.collection.session.ActiveCollectionSessionsFetcher
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionFailureRecorder
-import org.opira.book.application.ports.outbound.collection.session.CollectionSessionPauseCasUpdater
-import org.opira.book.application.ports.outbound.collection.session.SessionLeaseRevoker
 import org.opira.book.application.usecase.collection.session.reconcileOrphanedSessions
 import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.CollectionSession.ApiCollection.LabelValueIndexedQuery
@@ -78,32 +77,28 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
 
     Given("No active sessions exist in the system") {
         val activeSessions = emptyList<CollectionSession>()
-        val revokedLeases = mutableListOf<String>()
         val pausedSessions = mutableListOf<Pair<String, String?>>()
         val failedSessions = mutableListOf<Triple<String, String, Instant>>()
 
         val fetcher = ActiveCollectionSessionsFetcher { activeSessions }
-        val pauser = CollectionSessionPauseCasUpdater { id, _, reason ->
+        val pauseAbandoned = AbandonedSessionPauser { id, _, reason ->
             pausedSessions.add(id to reason)
             true
         }
         val failureRecorder = CollectionSessionFailureRecorder { id, _, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
         }
-        val leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
 
         When("reconcileOrphanedSessions is invoked") {
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 fetchActiveSessions = fetcher,
-                pauser = pauser,
-                recordFailure = failureRecorder,
-                leaseRevoker = leaseRevoker
+                pauseAbandoned = pauseAbandoned,
+                recordFailure = failureRecorder
             )
 
             Then("it returns an empty reconciliation summary with zero side effects") {
                 summary shouldBe ReconciliationSummary.EMPTY
-                revokedLeases.isEmpty() shouldBe true
                 pausedSessions.isEmpty() shouldBe true
                 failedSessions.isEmpty() shouldBe true
             }
@@ -117,32 +112,28 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
                 status = CollectionSessionStatus.IN_PROGRESS,
                 isHarvestingComplete = true
             )
-        val revokedLeases = mutableListOf<String>()
         val pausedSessions = mutableListOf<Pair<String, String?>>()
         val failedSessions = mutableListOf<Triple<String, String, Instant>>()
 
         val fetcher = ActiveCollectionSessionsFetcher { listOf(session) }
-        val pauser = CollectionSessionPauseCasUpdater { id, _, reason ->
+        val pauseAbandoned = AbandonedSessionPauser { id, _, reason ->
             pausedSessions.add(id to reason)
             true
         }
         val failureRecorder = CollectionSessionFailureRecorder { id, _, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
         }
-        val leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
 
         When("reconcileOrphanedSessions is invoked") {
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 fetchActiveSessions = fetcher,
-                pauser = pauser,
-                recordFailure = failureRecorder,
-                leaseRevoker = leaseRevoker
+                pauseAbandoned = pauseAbandoned,
+                recordFailure = failureRecorder
             )
 
-            Then("the session lease is revoked and session is transitioned to PAUSED for resume") {
+            Then("the session is transitioned to PAUSED for resume") {
                 summary shouldBe ReconciliationSummary(totalReconciled = 1, pausedCount = 1, failedCount = 0)
-                revokedLeases shouldContainExactly listOf("search-2")
                 failedSessions.isEmpty() shouldBe true
                 pausedSessions.size shouldBe 1
                 val (pausedId, reason) = pausedSessions.first()
@@ -159,32 +150,28 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
                 status = CollectionSessionStatus.HARVESTING,
                 isHarvestingComplete = false
             )
-        val revokedLeases = mutableListOf<String>()
         val pausedSessions = mutableListOf<Pair<String, String?>>()
         val failedSessions = mutableListOf<Triple<String, String, Instant>>()
 
         val fetcher = ActiveCollectionSessionsFetcher { listOf(session) }
-        val pauser = CollectionSessionPauseCasUpdater { id, _, reason ->
+        val pauseAbandoned = AbandonedSessionPauser { id, _, reason ->
             pausedSessions.add(id to reason)
             true
         }
         val failureRecorder = CollectionSessionFailureRecorder { id, _, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
         }
-        val leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
 
         When("reconcileOrphanedSessions is invoked") {
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 fetchActiveSessions = fetcher,
-                pauser = pauser,
-                recordFailure = failureRecorder,
-                leaseRevoker = leaseRevoker
+                pauseAbandoned = pauseAbandoned,
+                recordFailure = failureRecorder
             )
 
-            Then("the session lease is revoked and session is transitioned to PAUSED") {
+            Then("the session is transitioned to PAUSED") {
                 summary shouldBe ReconciliationSummary(totalReconciled = 1, pausedCount = 1, failedCount = 0)
-                revokedLeases shouldContainExactly listOf("gutenberg-1")
                 failedSessions.isEmpty() shouldBe true
                 pausedSessions.size shouldBe 1
                 pausedSessions.first().first shouldBe "gutenberg-1"
@@ -199,32 +186,28 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
                 id = "google-1",
                 status = CollectionSessionStatus.IN_PROGRESS
             )
-        val revokedLeases = mutableListOf<String>()
         val pausedSessions = mutableListOf<Pair<String, String?>>()
         val failedSessions = mutableListOf<Triple<String, String, Instant>>()
 
         val fetcher = ActiveCollectionSessionsFetcher { listOf(session) }
-        val pauser = CollectionSessionPauseCasUpdater { id, _, reason ->
+        val pauseAbandoned = AbandonedSessionPauser { id, _, reason ->
             pausedSessions.add(id to reason)
             true
         }
         val failureRecorder = CollectionSessionFailureRecorder { id, _, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
         }
-        val leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
 
         When("reconcileOrphanedSessions is invoked") {
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 fetchActiveSessions = fetcher,
-                pauser = pauser,
-                recordFailure = failureRecorder,
-                leaseRevoker = leaseRevoker
+                pauseAbandoned = pauseAbandoned,
+                recordFailure = failureRecorder
             )
 
-            Then("the session lease is revoked and session is transitioned to PAUSED") {
+            Then("the session is transitioned to PAUSED") {
                 summary shouldBe ReconciliationSummary(totalReconciled = 1, pausedCount = 1, failedCount = 0)
-                revokedLeases shouldContainExactly listOf("google-1")
                 failedSessions.isEmpty() shouldBe true
                 pausedSessions.size shouldBe 1
                 pausedSessions.first().first shouldBe "google-1"
@@ -240,32 +223,28 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
                 status = CollectionSessionStatus.PENDING,
                 isHarvestingComplete = false
             )
-        val revokedLeases = mutableListOf<String>()
         val pausedSessions = mutableListOf<Pair<String, String?>>()
         val failedSessions = mutableListOf<Triple<String, String, Instant>>()
 
         val fetcher = ActiveCollectionSessionsFetcher { listOf(session) }
-        val pauser = CollectionSessionPauseCasUpdater { id, _, reason ->
+        val pauseAbandoned = AbandonedSessionPauser { id, _, reason ->
             pausedSessions.add(id to reason)
             true
         }
         val failureRecorder = CollectionSessionFailureRecorder { id, _, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
         }
-        val leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
 
         When("reconcileOrphanedSessions is invoked") {
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 fetchActiveSessions = fetcher,
-                pauser = pauser,
-                recordFailure = failureRecorder,
-                leaseRevoker = leaseRevoker
+                pauseAbandoned = pauseAbandoned,
+                recordFailure = failureRecorder
             )
 
             Then("the session is marked FAILED with a diagnostic abort error") {
                 summary shouldBe ReconciliationSummary(totalReconciled = 1, pausedCount = 0, failedCount = 1)
-                revokedLeases shouldContainExactly listOf("pending-1")
                 pausedSessions.isEmpty() shouldBe true
                 failedSessions.size shouldBe 1
                 val (failedId, error, endedAt) = failedSessions.first()
@@ -294,32 +273,28 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
                 isHarvestingComplete = true
             )
         )
-        val revokedLeases = mutableListOf<String>()
         val pausedSessions = mutableListOf<Pair<String, String?>>()
         val failedSessions = mutableListOf<Triple<String, String, Instant>>()
 
         val fetcher = ActiveCollectionSessionsFetcher { sessions }
-        val pauser = CollectionSessionPauseCasUpdater { id, _, reason ->
+        val pauseAbandoned = AbandonedSessionPauser { id, _, reason ->
             pausedSessions.add(id to reason)
             true
         }
         val failureRecorder = CollectionSessionFailureRecorder { id, _, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
         }
-        val leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
 
         When("reconcileOrphanedSessions is invoked") {
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 fetchActiveSessions = fetcher,
-                pauser = pauser,
-                recordFailure = failureRecorder,
-                leaseRevoker = leaseRevoker
+                pauseAbandoned = pauseAbandoned,
+                recordFailure = failureRecorder
             )
 
-            Then("it accurately tallies paused and failed sessions and revokes all leases") {
+            Then("it accurately tallies paused and failed sessions") {
                 summary shouldBe ReconciliationSummary(totalReconciled = 3, pausedCount = 2, failedCount = 1)
-                revokedLeases shouldContainExactly listOf("s-1", "s-2", "s-3")
                 pausedSessions.map { it.first } shouldContainExactly listOf("s-2", "s-3")
                 failedSessions.map { it.first } shouldContainExactly listOf("s-1")
             }
@@ -339,33 +314,29 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
                 isHarvestingComplete = true
             )
         )
-        val revokedLeases = mutableListOf<String>()
         val pausedSessions = mutableListOf<Pair<String, String?>>()
         val failedSessions = mutableListOf<Triple<String, String, Instant>>()
 
         val fetcher = ActiveCollectionSessionsFetcher { sessions }
-        val pauser = CollectionSessionPauseCasUpdater { id, _, reason ->
+        val pauseAbandoned = AbandonedSessionPauser { id, _, reason ->
             pausedSessions.add(id to reason)
             true
         }
         val failureRecorder = CollectionSessionFailureRecorder { id, _, error, endedAt ->
             failedSessions.add(Triple(id, error, endedAt))
         }
-        val leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
 
         When("reconcileOrphanedSessions is invoked with heartbeat timeout reason") {
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 pauseReason = ReconcileOrphanedSessionsUseCase.HEARTBEAT_TIMEOUT_PAUSE_REASON,
                 fetchActiveSessions = fetcher,
-                pauser = pauser,
-                recordFailure = failureRecorder,
-                leaseRevoker = leaseRevoker
+                pauseAbandoned = pauseAbandoned,
+                recordFailure = failureRecorder
             )
 
             Then("it applies worker heartbeat timeout reasons to paused and failed sessions") {
                 summary shouldBe ReconciliationSummary(totalReconciled = 2, pausedCount = 1, failedCount = 1)
-                revokedLeases shouldContainExactly listOf("timeout-1", "timeout-2")
                 pausedSessions shouldContainExactly listOf(
                     "timeout-2" to ReconcileOrphanedSessionsUseCase.HEARTBEAT_TIMEOUT_PAUSE_REASON
                 )
@@ -382,7 +353,6 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             status = CollectionSessionStatus.IN_PROGRESS,
             isHarvestingComplete = true
         )
-        val revokedLeases = mutableListOf<String>()
         val pauseAttempts = mutableListOf<Set<CollectionSessionStatus>>()
         val failedSessions = mutableListOf<String>()
 
@@ -390,20 +360,18 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 fetchActiveSessions = ActiveCollectionSessionsFetcher { listOf(session) },
-                // The store now holds COMPLETED, so the compare-and-pause finds nothing to pause.
-                pauser = CollectionSessionPauseCasUpdater { _, expectedAnyOf, _ ->
+                // The store now holds COMPLETED, so the conditional pause finds nothing to pause.
+                pauseAbandoned = AbandonedSessionPauser { _, expectedAnyOf, _ ->
                     pauseAttempts += expectedAnyOf
                     false
                 },
-                recordFailure = CollectionSessionFailureRecorder { id, _, _, _ -> failedSessions.add(id) },
-                leaseRevoker = SessionLeaseRevoker { id -> revokedLeases.add(id) }
+                recordFailure = CollectionSessionFailureRecorder { id, _, _, _ -> failedSessions.add(id) }
             )
 
             Then("it asks to pause it only from a pausable status, and counts it as neither paused nor failed") {
                 pauseAttempts shouldContainExactly listOf(PAUSABLE_STATUSES)
                 summary shouldBe ReconciliationSummary(totalReconciled = 1, pausedCount = 0, failedCount = 0)
                 failedSessions shouldBe emptyList()
-                revokedLeases shouldContainExactly listOf("finished-meanwhile")
             }
         }
     }
@@ -420,13 +388,12 @@ class ReconcileOrphanedSessionsTest : BehaviorSpec({
             val summary = reconcileOrphanedSessions(
                 currentInstant = fixedInstant,
                 fetchActiveSessions = ActiveCollectionSessionsFetcher { listOf(session) },
-                pauser = CollectionSessionPauseCasUpdater { _, _, _ -> true },
+                pauseAbandoned = AbandonedSessionPauser { _, _, _ -> true },
                 // The store now holds HARVESTING, so the conditional failure finds nothing to fail.
                 recordFailure = CollectionSessionFailureRecorder { _, expected, _, _ ->
                     failureAttempts.add(expected)
                     false
-                },
-                leaseRevoker = SessionLeaseRevoker { }
+                }
             )
 
             Then("it asks to fail it only from the status it read, and counts it as neither paused nor failed") {

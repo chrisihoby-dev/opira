@@ -10,7 +10,7 @@
   <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/concepts.html">
   <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/concepts.html">
   <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/concepts.html">
-  <meta name="translation-of" content="ab4b2860a025">
+  <meta name="translation-of" content="2d0d1e8577df">
   <meta property="og:site_name" content="Opira">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
@@ -354,7 +354,7 @@ ensureOrAccumulate(
           </ul>
         </section>
       </div>
-      <p>Un seul essai a été fait, à la main, avec deux instances&nbsp;: l&rsquo;une a été arrêtée de force en pleine collecte, et l&rsquo;autre a récupéré la session sans perdre un seul livre (<a href="index.html#checked">ce qui a été vérifié</a>). Aucun test du build ne fait tourner deux instances.</p>
+      <p>Un test du build exécute le code de récupération et de collecte comme le feraient trois instances, sur une vraie base PostgreSQL&nbsp;: chaque session interrompue est mise en pause une seule fois et reprise par un seul worker, et une instance en retard ne touche pas à une session qu&rsquo;une autre a déjà reprise. Trois vraies instances ont aussi tourné lors d&rsquo;essais manuels, dont certaines arrêtées de force en pleine collecte (<a href="index.html#checked">ce qui a été vérifié</a>).</p>
     </section>
 
     <section class="concept" aria-labelledby="rules">

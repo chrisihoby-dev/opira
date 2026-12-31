@@ -21,7 +21,6 @@ import org.opira.scrapapi.scraper.adapters.outbound.bookstoscrape.createBooksToS
 import org.opira.scrapapi.scraper.adapters.outbound.bookstoscrape.createBooksToScrapeUrlFinder
 import org.opira.scrapapi.scraper.adapters.outbound.shared.CollectedBookCollector
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.ActiveSessionLeaseManager
-import org.opira.scrapapi.scraper.adapters.outbound.shared.db.ActiveSessionLeaseRepository
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionQueueRepository
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionSessionRepository
 import org.opira.scrapapi.scraper.adapters.outbound.shared.integrationPost
@@ -97,7 +96,7 @@ private suspend fun DependencyResolver.scrapingStrategy(
         }
     }
     val queueRepo = resolve<CollectionQueueRepository>()
-    val leaseRepo = resolve<ActiveSessionLeaseRepository>()
+    val leaseRepo = resolve<ActiveSessionLeaseManager>()
     val runtimeRecorderRef = resolve<SessionRuntimeRecorder>()
     val bookStorerRef = resolve<CollectedBookStorer>(QUALIFIER_SCRAP)
 

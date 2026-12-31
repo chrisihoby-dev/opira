@@ -130,7 +130,7 @@ class ResolutionRuleTest : BehaviorSpec({
 
             Then("the run's report is the same as when nothing is stored") {
                 val withoutStored = Run().execute(page("1", title = null))
-                buildProcessReportModel(result) shouldBe buildProcessReportModel(withoutStored)
+                buildProcessReportModel(result, readCount = 1) shouldBe buildProcessReportModel(withoutStored, readCount = 1)
             }
         }
 

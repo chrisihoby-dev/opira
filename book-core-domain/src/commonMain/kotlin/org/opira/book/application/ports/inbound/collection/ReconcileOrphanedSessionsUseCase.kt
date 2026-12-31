@@ -22,8 +22,8 @@ data class ReconciliationSummary(
  */
 fun interface ReconcileOrphanedSessionsUseCase {
     /**
-     * Identifies active orphaned sessions in PostgreSQL, releases their stale leases,
-     * and transitions them to PAUSED (if resumable) or FAILED (if non-resumable).
+     * Identifies active orphaned sessions, which no worker holds any more, and transitions them to PAUSED (if resumable)
+     * or FAILED (if non-resumable). Safe to run on several instances at once.
      *
      * @param pauseReason Explanatory message recorded for paused sessions.
      * @return [ReconciliationSummary] with counts of reconciled sessions.

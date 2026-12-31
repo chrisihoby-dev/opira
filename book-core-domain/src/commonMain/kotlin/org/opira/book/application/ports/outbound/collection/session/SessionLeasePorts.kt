@@ -20,10 +20,3 @@ fun interface SessionLeaseRenewer {
 fun interface SessionLeaseReleaser {
     suspend fun releaseLease(sessionId: String, workerId: String)
 }
-
-/**
- * Functional interface to unconditionally revoke any lease for a given session.
- */
-fun interface SessionLeaseRevoker {
-    suspend fun revokeLease(sessionId: String)
-}

@@ -353,7 +353,7 @@ ensureOrAccumulate(
           </ul>
         </section>
       </div>
-      <p>This was tried once, by hand, with two instances: one was killed mid-collection, and the other recovered the session without losing a book (<a href="index.html#checked">what was checked</a>). No test in the build runs two instances.</p>
+      <p>A test in the build runs the recovery and collection code as three instances on one real PostgreSQL database: each crashed session is paused once and resumed by one worker, and a slow instance leaves a session alone once another has resumed it. Three real instances were also run by hand, and some were killed mid-collection (<a href="index.html#checked">what was checked</a>).</p>
     </section>
 
     <section class="concept" aria-labelledby="rules">

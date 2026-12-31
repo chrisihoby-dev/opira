@@ -108,16 +108,15 @@
     <p>Here is the signature of one use case. It cleans up after a scraper instance that died: a running collection is paused, so that any instance can resume it, and one that had not begun is marked as failed.</p>
     <pre><code><span class="t-k">context</span>(
     fetchActiveSessions: <span class="t-t">ActiveCollectionSessionsFetcher</span>,
-    pauser: <span class="t-t">CollectionSessionPauseCasUpdater</span>,
-    recordFailure: <span class="t-t">CollectionSessionFailureRecorder</span>,
-    leaseRevoker: <span class="t-t">SessionLeaseRevoker</span>
+    pauseAbandoned: <span class="t-t">AbandonedSessionPauser</span>,
+    recordFailure: <span class="t-t">CollectionSessionFailureRecorder</span>
 )
 <span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">reconcileOrphanedSessions</span>(
     currentInstant: <span class="t-t">Instant</span> = <span class="t-c">...</span>,
     pauseReason: <span class="t-t">String</span> = <span class="t-c">...</span>
 ): <span class="t-t">ReconciliationSummary</span></code></pre>
     <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/session/ReconcileOrphanedSessions.kt"><code>ReconcileOrphanedSessions.kt</code></a> (default values left out)</p>
-    <p>The four entries in <code>context(...)</code> are its ports, with one method each. In the application, PostgreSQL is behind all four; in its unit tests, lambdas are. There is no <code>Raise</code> here: <a href="concepts.html#errors">Concepts 4</a> shows one.</p>
+    <p>The three entries in <code>context(...)</code> are its ports, with one method each. In the application, PostgreSQL is behind all three; in its unit tests, lambdas are. There is no <code>Raise</code> here: <a href="concepts.html#errors">Concepts 4</a> shows one.</p>
     <p>To some readers this will look too functional, to others not functional enough. <a href="idea.html#flow">The idea</a> follows one real request through the code. <a href="worth-it.html">Is it worth it?</a> weighs the price, and says <a href="worth-it.html#llm">why the style fits working with an assistant</a>.</p>
     </section>
 
@@ -182,8 +181,8 @@
         <ul>
           <li>The Docker stack, started from a clean export and used through the web app.</li>
           <li>A Books to Scrape and a Crossref collection, each run end to end.</li>
-          <li>Two scraper instances sharing one database. One was killed mid-collection; the other paused the session within a minute, and once resumed it stored every book. Of two resumes sent at once, one ran.</li>
-          <li>Book search with 50 new users a second, on one machine: 5,825 requests in 70 seconds, none failed.</li>
+          <li>Three scraper instances on one machine, sharing one database and collecting from a simulated source. One, then two, were killed mid-collection: within a minute a remaining one had paused their sessions, and once resumed, every book was stored exactly once. Of three resumes sent at once for a session, one ran.</li>
+          <li>Searching 48,853 books on one machine, with virtual users repeating ten searches. At 150 new users a second: 20,000 requests in 70 seconds, none failed, and 95% were answered within 0.7 seconds. At 175, requests queued up, and MongoDB was the busiest part.</li>
           <li>The Android app, on one Android 17 emulator.</li>
           <li>A real Google sign-in, from the web app and from the Android app on the emulator.</li>
         </ul>
@@ -192,7 +191,6 @@
         <h3 id="checked-no">Not checked</h3>
         <ul>
           <li>A Gutenberg collection end to end (its source, Gutendex, was failing or too slow on the days it was tried).</li>
-          <li>Scale: more than two scraper instances, or more traffic than one machine sends to itself.</li>
         </ul>
       </section>
     </div>

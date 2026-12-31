@@ -3,7 +3,6 @@ package org.opira.scrapapi.scraper.adapters.outbound.shared.db
 import arrow.core.raise.catch
 import java.util.UUID
 import kotlin.math.ceil
-import kotlin.time.Clock.System.now
 import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -22,10 +21,13 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.lessEq
+import org.jetbrains.exposed.v1.core.minus
+import org.jetbrains.exposed.v1.core.notExists
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import org.opira.book.application.ports.inbound.collection.CollectionTarget
@@ -73,17 +75,30 @@ object CollectionSessionsTable : Table("collection_sessions") {
     override val primaryKey = PrimaryKey(id)
 }
 
+/**
+ * The condition, on the updated session, that its lease is missing or has expired. A worker takes the lease before it
+ * changes the status, and the transactions run in REPEATABLE READ: an update that still sees an older status is refused by
+ * PostgreSQL and tried again, and then sees the lease.
+ */
+private fun noWorkerHoldsIt(): Op<Boolean> = notExists(
+    ActiveSessionLeasesTable.selectAll().where {
+        (ActiveSessionLeasesTable.sessionId eq CollectionSessionsTable.id) and
+            (ActiveSessionLeasesTable.expiresAt greaterEq DatabaseNow)
+    }
+)
+
 class PostgresCollectionSessionRepository(private val database: Database) : CollectionSessionRepository {
 
     override suspend fun createSession(target: CollectionTarget): CollectionSession {
         val id = UUID.randomUUID().toString()
-        val startedAt = now()
 
-        database.dbQuery {
+        val startedAt = database.dbQuery {
+            // Recovery compares it with the clock of the database, whichever instance created the session.
+            val startedAtMs = Table.Dual.select(DatabaseNow).single()[DatabaseNow]
             CollectionSessionsTable.insert {
                 it[CollectionSessionsTable.id] = id
                 it[CollectionSessionsTable.status] = CollectionSessionStatus.PENDING
-                it[CollectionSessionsTable.startedAt] = startedAt.toEpochMilliseconds()
+                it[CollectionSessionsTable.startedAt] = startedAtMs
                 it[CollectionSessionsTable.endedAt] = null
                 it[CollectionSessionsTable.totalHarvested] = 0
                 it[CollectionSessionsTable.totalScraped] = 0
@@ -125,6 +140,7 @@ class PostgresCollectionSessionRepository(private val database: Database) : Coll
                     }
                 }
             }
+            Instant.fromEpochMilliseconds(startedAtMs)
         }
 
         return when (target) {
@@ -278,8 +294,7 @@ class PostgresCollectionSessionRepository(private val database: Database) : Coll
     }
 
     suspend fun getActiveSessions(): List<CollectionSession> = database.dbQuery {
-        val nowMs = now().toEpochMilliseconds()
-        val pendingThresholdMs = nowMs - DEFAULT_PENDING_GRACE_PERIOD_MS
+        val pendingThreshold = DatabaseNow - DEFAULT_PENDING_GRACE_PERIOD_MS
         val activeInProgressStatuses = listOf(
             CollectionSessionStatus.IN_PROGRESS,
             CollectionSessionStatus.HARVESTING,
@@ -294,10 +309,10 @@ class PostgresCollectionSessionRepository(private val database: Database) : Coll
         )
 
         val isExpiredOrMissingLease = (ActiveSessionLeasesTable.expiresAt.isNull()) or
-            (ActiveSessionLeasesTable.expiresAt less nowMs)
+            (ActiveSessionLeasesTable.expiresAt less DatabaseNow)
         val isInProgressOrHarvesting = CollectionSessionsTable.status inList activeInProgressStatuses
         val isAbandonedPending = (CollectionSessionsTable.status eq CollectionSessionStatus.PENDING) and
-            (CollectionSessionsTable.startedAt less pendingThresholdMs)
+            (CollectionSessionsTable.startedAt less pendingThreshold)
 
         val condition = (isInProgressOrHarvesting and isExpiredOrMissingLease) or isAbandonedPending
 
@@ -308,7 +323,24 @@ class PostgresCollectionSessionRepository(private val database: Database) : Coll
             .map { rowToSession(it) }
     }
 
-    /** One conditional UPDATE: the session is failed only if its status is still [expected]. */
+    /** One conditional UPDATE: the session is paused only if it is still pausable and no worker holds it. */
+    suspend fun pauseAbandonedSession(
+        sessionId: String,
+        expectedAnyOf: Set<CollectionSessionStatus>,
+        pauseReason: String,
+    ): Boolean = database.dbQuery {
+        val updatedRows = CollectionSessionsTable.update({
+            (CollectionSessionsTable.id eq sessionId) and
+                (CollectionSessionsTable.status inList expectedAnyOf) and
+                noWorkerHoldsIt()
+        }) {
+            it[CollectionSessionsTable.status] = CollectionSessionStatus.PAUSED
+            it[CollectionSessionsTable.pauseReason] = pauseReason
+        }
+        updatedRows > 0
+    }
+
+    /** One conditional UPDATE: the session is failed only if its status is still [expected] and no worker holds it. */
     suspend fun recordSessionFailure(
         sessionId: String,
         expected: CollectionSessionStatus,
@@ -316,7 +348,9 @@ class PostgresCollectionSessionRepository(private val database: Database) : Coll
         endedAt: Instant,
     ): Boolean = database.dbQuery {
         val updatedRows = CollectionSessionsTable.update({
-            (CollectionSessionsTable.id eq sessionId) and (CollectionSessionsTable.status eq expected)
+            (CollectionSessionsTable.id eq sessionId) and
+                (CollectionSessionsTable.status eq expected) and
+                noWorkerHoldsIt()
         }) {
             it[CollectionSessionsTable.status] = CollectionSessionStatus.FAILED
             it[CollectionSessionsTable.harvestError] = error

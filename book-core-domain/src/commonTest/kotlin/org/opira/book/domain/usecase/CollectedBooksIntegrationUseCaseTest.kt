@@ -200,6 +200,27 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
 
 
     }
+    Given("a batch in which the source gave a valid book and a refused book twice, as pages that overlap do") {
+        val integrate = createCollectedBooksIntegrationUseCase(
+            collectedBookMerger = {},
+            booksValidatorSaver = createBooksValidationStorageUseCase { BooksOperationResponse.Success },
+            bookErrorsSaver = {}
+        )
+        val valid = validscrapedBooks.first()
+        val (refused, otherRefused) = invalidscrapedBooks.takeLast(2)
+
+        When("the batch is integrated") {
+            val report = integrate(listOf(valid, refused, otherRefused, valid, refused))
+                .shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
+
+            Then("a refused book counts each time it was read, like a valid one, so the counts add up to the batch") {
+                report.bookProcessSuccessCount shouldBeExactly 2
+                report.bookProcessFailureCount shouldBeExactly 3
+                report.bookProcessedCount shouldBeExactly 5
+                report.externalErrorsCount shouldBeExactly 0
+            }
+        }
+    }
     Given("valid books and a page that failed, while the books cannot be saved") {
         var saved = emptyList<BookEntity>()
         var databaseIsDown = true
