@@ -13,6 +13,7 @@ import org.opira.bookapi.application.adapters.outbound.notifications.WebSocketRe
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoNotificationRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoNotificationSettingsRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoTokenRevocationRepository
+import org.opira.bookapi.application.adapters.outbound.persistence.MongoEmailConflictRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserCommandRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserFinder
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserPresenceRepository
@@ -57,6 +58,11 @@ import org.opira.user.application.ports.outbound.notification.PushNotificationSe
 import org.opira.user.application.ports.outbound.notification.RealtimeNotificationSender
 import org.opira.user.application.ports.outbound.notification.PushTokenReleaser
 import org.opira.user.application.ports.outbound.notification.NotificationSaver
+import org.opira.user.application.ports.inbound.auth.RepairProfilesUseCase
+import org.opira.user.application.ports.outbound.auth.AuthAccountsFetcher
+import org.opira.user.application.ports.outbound.auth.EmailConflictsFetcher
+import org.opira.user.application.ports.outbound.auth.EmailConflictsSaver
+import org.opira.user.application.ports.outbound.auth.StoredUsersFetcher
 import org.opira.user.application.ports.outbound.notification.NotificationSettingsSaver
 import org.opira.user.application.ports.outbound.notification.UserPresenceChecker
 import org.opira.user.application.ports.outbound.notification.UserPresenceTracker
@@ -71,6 +77,7 @@ import org.opira.user.application.usecase.auth.standardSignUp
 import org.opira.user.application.usecase.auth.ssoSignUp
 import org.opira.user.application.usecase.auth.standardUpdateUser
 import org.opira.user.application.usecase.auth.confirmEmail
+import org.opira.user.application.usecase.auth.repairProfiles
 import org.opira.user.application.usecase.auth.ssoUpdateUser
 import org.opira.user.domain.core.ConfirmEmailCommand
 import org.opira.user.domain.core.SignupSuccess
@@ -81,6 +88,7 @@ import org.opira.user.domain.core.SsoUpdateUserCommand
 import org.opira.user.domain.core.UniquenessCheckError
 import org.opira.user.domain.core.UniquenessCheckResult
 import org.slf4j.LoggerFactory
+import kotlin.time.Clock
 
 private val uniquenessLogger = LoggerFactory.getLogger("UniquenessCheck")
 
@@ -234,6 +242,25 @@ fun DependencyRegistry.userModule(
                     command = command
                 )
             }
+        }
+    }
+    provide { MongoEmailConflictRepository(resolve()) }
+    provide<EmailConflictsFetcher> { EmailConflictsFetcher(resolve<MongoEmailConflictRepository>()::findConflicts) }
+    provide<RepairProfilesUseCase> {
+        val userFinder = resolve<MongoUserFinder>()
+        val mongoUserCommandRepository = resolve<MongoUserCommandRepository>()
+        val supabaseAuthRepository = resolve<SupabaseAuthRepository>()
+        val conflictRepository = resolve<MongoEmailConflictRepository>()
+
+        RepairProfilesUseCase {
+            repairProfiles(
+                fetchAccounts = AuthAccountsFetcher(supabaseAuthRepository::fetchAccounts),
+                fetchStoredUsers = StoredUsersFetcher(userFinder::findUsers),
+                syncSsoUser = SsoUserSyncer(mongoUserCommandRepository::syncSsoUser),
+                markEmailVerified = EmailVerificationMarker(mongoUserCommandRepository::markEmailVerified),
+                saveConflicts = EmailConflictsSaver(conflictRepository::saveConflicts),
+                now = Clock.System.now(),
+            )
         }
     }
     provide { UserSearchUseCase(resolve()) }

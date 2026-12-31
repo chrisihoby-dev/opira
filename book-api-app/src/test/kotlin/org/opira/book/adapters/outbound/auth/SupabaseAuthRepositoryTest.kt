@@ -5,6 +5,8 @@ import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.MemoryCodeVerifierCache
 import io.github.jan.supabase.auth.MemorySessionManager
 import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.exceptions.RestException
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldBeSingleton
 import io.kotest.matchers.collections.shouldContainExactly
@@ -17,6 +19,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlin.time.Instant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -24,6 +27,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.opira.bookapi.application.adapters.outbound.auth.SupabaseAuthRepository
+import org.opira.user.domain.core.AuthAccount
 import org.opira.user.domain.core.SignupBaseResponse
 import org.opira.user.domain.core.SignupError
 import org.opira.user.domain.core.SignupSuccess
@@ -31,6 +35,7 @@ import org.opira.user.domain.core.SignupSuccess
 private const val EMAIL = "reader@example.org"
 private const val CREATE_ACCOUNT = "/auth/v1/admin/users"
 private const val SEND_MAIL_AGAIN = "/auth/v1/resend"
+private const val PAGE_SIZE = 1000
 
 private class SentRequest(val path: String, val body: JsonObject)
 
@@ -66,6 +71,28 @@ private class FakeAuthServer(
         }
     }
 }
+
+/** An auth server whose list of accounts answers with [accountsOf] a page, as JSON objects, or fails when it gives `null`. */
+private fun clientAnswering(accountsOf: (page: Int) -> List<String>?): SupabaseClient =
+    createSupabaseClient(supabaseUrl = "http://auth.test", supabaseKey = "service-role") {
+        httpEngine = MockEngine { request ->
+            request.url.parameters["per_page"] shouldBe PAGE_SIZE.toString()
+            val accounts = accountsOf(request.url.parameters["page"]?.toInt() ?: 1)
+            val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            if (accounts == null) {
+                respond("""{"code":500,"error_code":"unexpected_failure","msg":"Database error"}""", HttpStatusCode.InternalServerError, json)
+            } else {
+                respond("""{"aud":"authenticated","users":[${accounts.joinToString()}]}""", HttpStatusCode.OK, json)
+            }
+        }
+        install(Auth) {
+            autoLoadFromStorage = false
+            autoSaveToStorage = false
+            alwaysAutoRefresh = false
+            sessionManager = MemorySessionManager()
+            codeVerifierCache = MemoryCodeVerifierCache()
+        }
+    }
 
 private fun SentRequest.confirmsTheEmail() = body.getValue("email_confirm").jsonPrimitive.boolean
 
@@ -150,6 +177,47 @@ class SupabaseAuthRepositoryTest : BehaviorSpec({
             Then("the account is confirmed and no mail is asked for") {
                 server.requests.shouldBeSingleton().single().confirmsTheEmail() shouldBe true
                 result shouldBe SignupSuccess("user-123", EMAIL)
+            }
+        }
+    }
+
+    Given("an auth server with more accounts than one page holds") {
+        fun account(number: Int) =
+            """{"id":"user-$number","aud":"authenticated","email":"reader$number@example.org","updated_at":"2026-12-31T10:00:00Z",
+                "email_confirmed_at":"2026-12-31T09:00:00Z","app_metadata":{"provider":"google","providers":["google"]},
+                "user_metadata":{"full_name":"Reader $number"}}"""
+
+        When("the accounts are read, and someone signs up between two pages") {
+            // The newest account comes first, so the new one moves the last account of page 1 to page 2, where it is read again.
+            val pages = mapOf(1 to (1..PAGE_SIZE).map(::account), 2 to (PAGE_SIZE..PAGE_SIZE + 2).map(::account))
+            val accounts = SupabaseAuthRepository(clientAnswering { page -> pages[page].orEmpty() }, autoConfirmEmail = false).fetchAccounts()
+
+            Then("each is read once, with what a stored user is made from") {
+                accounts.map { it.userId } shouldContainExactly (1..PAGE_SIZE + 2).map { "user-$it" }
+                accounts.first() shouldBe AuthAccount(
+                    userId = "user-1", email = "reader1@example.org", fromProvider = true, emailVerified = true,
+                    firstName = "Reader", lastName = "1", updatedAt = Instant.parse("2026-12-31T10:00:00Z"),
+                )
+            }
+        }
+
+        When("the second page cannot be read") {
+            val repository = SupabaseAuthRepository(
+                clientAnswering { page -> if (page == 1) (1..PAGE_SIZE).map(::account) else null },
+                autoConfirmEmail = false,
+            )
+
+            Then("it fails, rather than give half of the accounts") {
+                shouldThrow<RestException> { repository.fetchAccounts() }
+            }
+        }
+
+        When("an account has no email") {
+            val client = clientAnswering { listOf("""{"id":"phone-1","aud":"authenticated","phone":"33102030405"}""", account(1)) }
+            val accounts = SupabaseAuthRepository(client, autoConfirmEmail = false).fetchAccounts()
+
+            Then("it is left out, as the webhook leaves it out") {
+                accounts.map { it.userId } shouldContainExactly listOf("user-1")
             }
         }
     }

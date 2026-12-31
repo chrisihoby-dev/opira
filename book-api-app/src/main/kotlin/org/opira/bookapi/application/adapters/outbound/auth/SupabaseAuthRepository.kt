@@ -6,6 +6,7 @@ import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.exception.AuthErrorCode
 import io.github.jan.supabase.auth.exception.AuthRestException
+import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.exceptions.NotFoundRestException
 import io.ktor.http.HttpStatusCode.Companion.InternalServerError
 import io.ktor.util.logging.error
@@ -14,6 +15,8 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import org.opira.bookapi.application.adapters.auth.authAccountOf
+import org.opira.user.domain.core.AuthAccount
 import org.opira.user.domain.core.RegistrationError
 import org.opira.user.domain.core.RegistrationResponse
 import org.opira.user.domain.core.SignupBaseResponse
@@ -21,6 +24,8 @@ import org.opira.user.domain.core.SignupError
 import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.domain.core.UserEntity
 import org.slf4j.LoggerFactory.getLogger
+
+private const val ACCOUNTS_PER_PAGE = 1000
 
 /**
  * Outbound adapter delegating user sign-up to Supabase Admin API.
@@ -148,6 +153,19 @@ class SupabaseAuthRepository(
             }
         }
 
+    /**
+     * Reads every account that has an email, page by page. Throws when a page cannot be read: a list that stops halfway would
+     * look like accounts that do not exist. Someone who signs up meanwhile moves the pages, so an account can be read twice.
+     */
+    suspend fun fetchAccounts(): List<AuthAccount> {
+        val accounts = mutableListOf<UserInfo>()
+        do {
+            val page = supabase.auth.admin.retrieveUsers(page = accounts.size / ACCOUNTS_PER_PAGE + 1, perPage = ACCOUNTS_PER_PAGE)
+            accounts += page
+        } while (page.size == ACCOUNTS_PER_PAGE)
+        return accounts.distinctBy { it.id }.mapNotNull { it.toAuthAccount() }
+    }
+
     suspend fun deleteUserById(id: String) {
         catch({
             supabase.auth.admin.deleteUser(id)
@@ -155,4 +173,16 @@ class SupabaseAuthRepository(
             logger.error(it.message ?: "Error occurs when deleting user id : $id")
         }
     }
+}
+
+private fun UserInfo.toAuthAccount(): AuthAccount? = email?.let {
+    authAccountOf(
+        userId = id,
+        email = it,
+        emailConfirmed = emailConfirmedAt != null,
+        confirmationMailed = confirmationSentAt != null,
+        appMetadata = appMetadata,
+        userMetadata = userMetadata,
+        updatedAt = updatedAt,
+    )
 }

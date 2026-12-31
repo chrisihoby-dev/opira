@@ -11,20 +11,17 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonPrimitive
+import org.opira.bookapi.application.adapters.auth.authAccountOf
 import org.opira.bookapi.application.adapters.inbound.auth.dtos.SupabaseAuthRecord
 import org.opira.bookapi.application.adapters.inbound.auth.dtos.SupabaseWebhookPayload
 import org.opira.bookapi.application.adapters.inbound.auth.service.AuthenticationService
 import org.opira.common.utils.constantTimeEquals
+import org.opira.user.domain.core.AuthAccount
 import org.slf4j.LoggerFactory
 
 private val webhookLogger = LoggerFactory.getLogger("AuthWebhook")
 
 private const val WEBHOOK_SECRET_HEADER = "X-Webhook-Secret"
-private const val EMAIL_PROVIDER = "email"
-private const val PROVIDER_KEY = "provider"
-private const val PROVIDERS_KEY = "providers"
 
 /**
  * Registers webhook endpoints for syncing users from Supabase Auth to MongoDB: users who sign in through a provider are
@@ -44,11 +41,12 @@ fun Route.authWebhookRouting(
             }
 
             try {
-                val payload = call.receive<SupabaseWebhookPayload>()
-                val confirmed = payload.record?.takeIf { it.provesItsEmail() }
+                (val type, val record) = call.receive<SupabaseWebhookPayload>()
+                val account = record?.toAuthAccount()
                 val saved = when {
-                    !isStandardEmailProvider(payload) -> authenticationService.processAuthSync(payload)
-                    confirmed != null -> authenticationService.recordConfirmedEmail(confirmed.id)
+                    account == null -> true
+                    account.fromProvider -> authenticationService.processAuthSync(type, account)
+                    account.emailVerified -> authenticationService.recordConfirmedEmail(account.userId)
                     else -> {
                         call.respond(OK, "Ignoring non-SSO event")
                         return@post
@@ -69,17 +67,13 @@ fun Route.authWebhookRouting(
     }
 }
 
-/** A confirmed email belongs to its user only if a link was mailed: auto-confirm confirms addresses nobody checked. */
-private fun SupabaseAuthRecord.provesItsEmail(): Boolean =
-    !emailConfirmedAt.isNullOrBlank() && !confirmationSentAt.isNullOrBlank()
-
-private fun isStandardEmailProvider(payload: SupabaseWebhookPayload): Boolean {
-    val appMetaData = payload.record?.rawAppMetaData ?: return false
-
-    val providers = appMetaData[PROVIDERS_KEY]?.jsonArray?.map { it.jsonPrimitive.content }
-    return if (!providers.isNullOrEmpty()) {
-        providers.all { it == EMAIL_PROVIDER }
-    } else {
-        appMetaData[PROVIDER_KEY]?.jsonPrimitive?.content == EMAIL_PROVIDER
-    }
+private fun SupabaseAuthRecord.toAuthAccount(): AuthAccount? = email?.let {
+    authAccountOf(
+        userId = id,
+        email = it,
+        emailConfirmed = !emailConfirmedAt.isNullOrBlank(),
+        confirmationMailed = !confirmationSentAt.isNullOrBlank(),
+        appMetadata = rawAppMetaData,
+        userMetadata = rawUserMetaData,
+    )
 }

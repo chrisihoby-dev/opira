@@ -3,11 +3,13 @@ package org.opira.bookapi.application.adapters.outbound.persistence
 import arrow.core.raise.catch
 import com.mongodb.client.model.Filters.empty
 import com.mongodb.client.model.Filters.eq
+import com.mongodb.client.model.Filters.`in`
 import com.mongodb.client.model.Filters.or
 import com.mongodb.client.model.Filters.regex
 import com.mongodb.kotlin.client.coroutine.MongoDatabase
 import kotlin.math.ceil
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import org.opira.bookapi.application.adapters.outbound.persistence.model.MongoUser
 import org.opira.user.application.ports.outbound.search.UserFinder
@@ -92,6 +94,12 @@ class MongoUserFinder(database: MongoDatabase) : UserFinder, UserSearcher {
     override suspend fun findUserByEmail(email: String): User? =
         usersCollection.find(eq("email", email))
             .firstOrNull()?.let(::mongoUserToUser)
+
+    /**
+     * Finds the users that have one of these [userIds] or one of these [emails].
+     */
+    suspend fun findUsers(userIds: List<String>, emails: List<String>): List<User> =
+        usersCollection.find(or(`in`("authUserId", userIds), `in`("email", emails))).map(::mongoUserToUser).toList()
 
     /**
      * Checks whether the given email exists.

@@ -5,6 +5,7 @@ import io.ktor.server.netty.EngineMain
 import org.opira.bookapi.application.adapters.inbound.configureCollectProcessApiRouting
 import org.opira.bookapi.infrastructure.config.configureContext
 import org.opira.bookapi.infrastructure.config.configureNotificationChangeStream
+import org.opira.bookapi.infrastructure.config.configureProfileRepair
 import org.opira.common.utils.loadDotEnvIfPresent
 
 /**
@@ -23,9 +24,11 @@ fun main(args: Array<String>) {
  *   OpenAPI and LLM frameworks configured through application.conf.
  * - Registers all API routes via [configureCollectProcessApiRouting].
  * - Starts the notification change stream relay via [configureNotificationChangeStream].
+ * - Starts the repair of the stored users via [configureProfileRepair].
  */
 fun Application.module() {
     configureContext()
     configureCollectProcessApiRouting()
     configureNotificationChangeStream()
+    configureProfileRepair()
 }
