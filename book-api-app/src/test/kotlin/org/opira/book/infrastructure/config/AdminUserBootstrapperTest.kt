@@ -11,7 +11,7 @@ import org.opira.user.domain.core.BootstrapAdminCreated
 import org.opira.user.domain.core.BootstrapAdminCreatedWithoutAuthAccount
 import org.opira.user.domain.core.BootstrapAdminError
 import org.opira.user.domain.core.BootstrapAdminExistsWithoutAuthAccount
-import org.opira.user.domain.core.BootstrapAdminPromoted
+import org.opira.user.domain.core.BootstrapAdminRefused
 import org.opira.user.domain.core.BootstrapAdminSkipped
 
 class AdminUserBootstrapperTest : BehaviorSpec({
@@ -99,17 +99,14 @@ class AdminUserBootstrapperTest : BehaviorSpec({
             }
         }
 
-        When("usecase returns BootstrapAdminPromoted") {
+        When("usecase returns BootstrapAdminRefused") {
             val response = AdminUserBootstrapper.bootstrap(
                 config = AdminBootstrapConfig(email = "admin@opira.org", password = "secretPassword"),
-                bootstrapAdminUseCase = { BootstrapAdminPromoted(email = it.email, userId = "user-123") }
+                bootstrapAdminUseCase = { BootstrapAdminRefused(email = it.email, username = it.username) }
             )
 
-            Then("it should return BootstrapAdminPromoted") {
-                response.shouldBeInstanceOf<BootstrapAdminPromoted> {
-                    it.email shouldBe "admin@opira.org"
-                    it.userId shouldBe "user-123"
-                }
+            Then("it should hand the response back, so the caller can tell no admin was created") {
+                response shouldBe BootstrapAdminRefused(email = "admin@opira.org", username = "admin")
             }
         }
 

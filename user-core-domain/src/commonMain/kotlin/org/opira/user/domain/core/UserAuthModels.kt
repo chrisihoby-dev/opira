@@ -110,9 +110,13 @@ data class BootstrapAdminAlreadyExists(
     val email: String
 ) : BootstrapAdminResponse
 
-data class BootstrapAdminPromoted(
+/**
+ * An account that is not an admin already has the configured [email] or [username]. Nothing was changed: neither the email
+ * nor the username proves that this account is the operator's, so a start never gives it the admin role.
+ */
+data class BootstrapAdminRefused(
     val email: String,
-    val userId: String?
+    val username: String
 ) : BootstrapAdminResponse
 
 data object BootstrapAdminSkipped : BootstrapAdminResponse

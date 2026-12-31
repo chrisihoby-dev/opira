@@ -13,7 +13,7 @@ import org.opira.user.domain.core.BootstrapAdminCreated
 import org.opira.user.domain.core.BootstrapAdminCreatedWithoutAuthAccount
 import org.opira.user.domain.core.BootstrapAdminError
 import org.opira.user.domain.core.BootstrapAdminExistsWithoutAuthAccount
-import org.opira.user.domain.core.BootstrapAdminPromoted
+import org.opira.user.domain.core.BootstrapAdminRefused
 import org.opira.user.domain.core.BootstrapAdminResponse
 import org.opira.user.domain.core.BootstrapAdminSkipped
 import org.opira.user.domain.core.DEFAULT_USER_ROLE
@@ -22,18 +22,18 @@ import org.opira.user.domain.core.SignupError
 import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserEntity
-import org.opira.user.domain.core.toUserEntity
 
 private const val LOCAL_ADMIN_ID_PREFIX = "admin-local-"
 
 /**
- * Pure domain use case responsible for bootstrapping or promoting an administrator user.
+ * Pure domain use case that creates the first administrator, so that somebody can log in to a new installation.
  *
  * Enforces business invariants:
  * - Skips bootstrapping if email or password are blank.
  * - Idempotently returns [BootstrapAdminAlreadyExists] if user exists with [ADMIN_ROLE], or
  *   [BootstrapAdminExistsWithoutAuthAccount] when the auth server has no account with its id (nobody can log in).
- * - Promotes an existing user by merging [ADMIN_ROLE] and [DEFAULT_USER_ROLE] into their profile.
+ * - Never promotes an account that exists: one that has the email or the username but is not an admin may be anyone's, so
+ *   the answer is [BootstrapAdminRefused] and nothing is written.
  * - Attempts external authentication registration. If it is refused or unreachable the admin is still stored under a
  *   deterministic local ID, but the answer is [BootstrapAdminCreatedWithoutAuthAccount] (the admin has no auth account).
  * - Persists the new administrator entity via [UserSaver] and returns [BootstrapAdminCreated].
@@ -58,7 +58,11 @@ suspend fun bootstrapAdmin(
 
     val existingUser = findUserByEmail(email) ?: findUserByUsername(username)
     if (existingUser != null) {
-        return answerForExistingUser(existingUser, email)
+        return if (ADMIN_ROLE in existingUser.roles) {
+            answerForExistingAdmin(existingUser, configuredEmail = email)
+        } else {
+            BootstrapAdminRefused(email = email, username = username)
+        }
     }
 
     val roles = listOf(ADMIN_ROLE, DEFAULT_USER_ROLE)
@@ -73,24 +77,17 @@ suspend fun bootstrapAdmin(
     }
 }
 
-/** An existing admin is kept as it is (with a warning when it has no auth account); any other user is promoted. */
-context(saveUser: UserSaver, authAccountExists: AuthAccountChecker)
-private suspend fun answerForExistingUser(existingUser: User, email: String): BootstrapAdminResponse {
-    if (existingUser.roles.contains(ADMIN_ROLE)) {
-        return if (hasAuthAccount(existingUser.userId) == false) {
-            BootstrapAdminExistsWithoutAuthAccount(email = email, userId = existingUser.userId)
-        } else {
-            BootstrapAdminAlreadyExists(email = email)
-        }
-    }
-    val updatedUser = existingUser.toUserEntity().copy(
-        roles = (existingUser.roles + listOf(ADMIN_ROLE, DEFAULT_USER_ROLE)).distinct()
-    )
-    return when (val saveResult = saveUser(updatedUser)) {
-        is RegistrationError -> BootstrapAdminError(
-            saveResult.messageErrors.firstOrNull() ?: "Failed to promote user to admin"
-        )
-        else -> BootstrapAdminPromoted(email = email, userId = existingUser.userId)
+/**
+ * An existing admin is kept as it is, with a warning when it has no auth account. The answer names the email it is stored
+ * under, which is not [configuredEmail] when it was found by its username.
+ */
+context(authAccountExists: AuthAccountChecker)
+private suspend fun answerForExistingAdmin(admin: User, configuredEmail: String): BootstrapAdminResponse {
+    val email = admin.email ?: configuredEmail
+    return if (hasAuthAccount(admin.userId) == false) {
+        BootstrapAdminExistsWithoutAuthAccount(email = email, userId = admin.userId)
+    } else {
+        BootstrapAdminAlreadyExists(email = email)
     }
 }
 

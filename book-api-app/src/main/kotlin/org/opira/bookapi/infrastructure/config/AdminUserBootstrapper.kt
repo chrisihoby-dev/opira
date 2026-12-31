@@ -7,7 +7,7 @@ import org.opira.user.domain.core.BootstrapAdminCreated
 import org.opira.user.domain.core.BootstrapAdminCreatedWithoutAuthAccount
 import org.opira.user.domain.core.BootstrapAdminError
 import org.opira.user.domain.core.BootstrapAdminExistsWithoutAuthAccount
-import org.opira.user.domain.core.BootstrapAdminPromoted
+import org.opira.user.domain.core.BootstrapAdminRefused
 import org.opira.user.domain.core.BootstrapAdminResponse
 import org.opira.user.domain.core.BootstrapAdminSkipped
 import org.slf4j.LoggerFactory
@@ -60,9 +60,12 @@ object AdminUserBootstrapper {
                 "Admin user '{}' already exists with admin role in database. Bootstrap complete.",
                 response.email
             )
-            is BootstrapAdminPromoted -> logger.info(
-                "User '{}' successfully promoted to admin.",
-                response.email
+            is BootstrapAdminRefused -> logger.warn(
+                "No admin was created: an account that is not an admin already has the email '{}' or the username '{}'. " +
+                    "That account was not changed. Set another ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_USERNAME and " +
+                    "restart; the admin created then can give the admin role to that account from its user page.",
+                response.email,
+                response.username
             )
             is BootstrapAdminSkipped -> logger.info(
                 "Admin bootstrap credentials not provided; skipping admin user provisioning."

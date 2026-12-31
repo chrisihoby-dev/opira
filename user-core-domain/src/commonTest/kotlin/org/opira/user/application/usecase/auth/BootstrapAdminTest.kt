@@ -1,6 +1,7 @@
 package org.opira.user.application.usecase.auth
 
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -16,7 +17,7 @@ import org.opira.user.domain.core.BootstrapAdminCreated
 import org.opira.user.domain.core.BootstrapAdminCreatedWithoutAuthAccount
 import org.opira.user.domain.core.BootstrapAdminError
 import org.opira.user.domain.core.BootstrapAdminExistsWithoutAuthAccount
-import org.opira.user.domain.core.BootstrapAdminPromoted
+import org.opira.user.domain.core.BootstrapAdminRefused
 import org.opira.user.domain.core.BootstrapAdminSkipped
 import org.opira.user.domain.core.DEFAULT_USER_ROLE
 import org.opira.user.domain.core.RegistrationError
@@ -41,6 +42,13 @@ class BootstrapAdminTest : BehaviorSpec({
         signUpAuth = signupHandler,
         authAccountExists = accountChecker,
         command = command
+    )
+
+    val ordinaryUser = User(
+        email = "boss@company.example",
+        username = "boss",
+        userId = "user-123",
+        roles = listOf(DEFAULT_USER_ROLE)
     )
 
     Given("an admin bootstrap request") {
@@ -167,63 +175,73 @@ class BootstrapAdminTest : BehaviorSpec({
             }
         }
 
-        When("a user exists but lacks the admin role") {
-            var savedUser: UserEntity? = null
-            val existingNormalUser = User(
-                email = "admin@opira.org",
+        When("the admin found has another email than the configured one") {
+            val renamedAdmin = User(
+                email = "new-address@opira.org",
                 username = "admin",
-                userId = "user-123",
-                roles = listOf(DEFAULT_USER_ROLE)
+                userId = "existing-admin-id",
+                roles = listOf(ADMIN_ROLE, DEFAULT_USER_ROLE)
             )
 
             val result = executeBootstrap(
-                emailFinder = { existingNormalUser },
-                usernameFinder = { existingNormalUser },
+                usernameFinder = { renamedAdmin },
+                command = BootstrapAdminCommand(email = "admin@opira.org", password = "AdminPassword123!")
+            )
+
+            Then("the admin still counts as existing, under the email it really has") {
+                result shouldBe BootstrapAdminAlreadyExists(email = "new-address@opira.org")
+            }
+        }
+
+        When("an account that is not an admin already has the configured email") {
+            val writes = mutableListOf<String>()
+
+            val result = executeBootstrap(
+                emailFinder = { ordinaryUser },
                 userSaver = {
-                    savedUser = it
+                    writes += "save"
                     it
+                },
+                signupHandler = { email, _, _, _ ->
+                    writes += "sign up"
+                    SignupSuccess("new-id", email)
+                },
+                command = BootstrapAdminCommand(
+                    email = "boss@company.example",
+                    password = "AdminPassword123!",
+                    username = "admin"
+                )
+            )
+
+            Then("it is refused and nothing is written: having the email does not prove who signed up with it") {
+                result shouldBe BootstrapAdminRefused(email = "boss@company.example", username = "admin")
+                writes.shouldBeEmpty()
+            }
+        }
+
+        When("an account that is not an admin already has the configured username, under another email") {
+            val writes = mutableListOf<String>()
+
+            val result = executeBootstrap(
+                usernameFinder = { ordinaryUser },
+                userSaver = {
+                    writes += "save"
+                    it
+                },
+                signupHandler = { email, _, _, _ ->
+                    writes += "sign up"
+                    SignupSuccess("new-id", email)
                 },
                 command = BootstrapAdminCommand(
                     email = "admin@opira.org",
                     password = "AdminPassword123!",
-                    username = "admin"
+                    username = "boss"
                 )
             )
 
-            Then("it should promote the user and return BootstrapAdminPromoted") {
-                result.shouldBeInstanceOf<BootstrapAdminPromoted> {
-                    it.email shouldBe "admin@opira.org"
-                    it.userId shouldBe "user-123"
-                }
-                val user = checkNotNull(savedUser)
-                user.roles shouldContain ADMIN_ROLE
-                user.roles shouldContain DEFAULT_USER_ROLE
-                user.userId shouldBe "user-123"
-            }
-        }
-
-        When("a user exists, lacks admin role, but saveUser fails") {
-            val existingNormalUser = User(
-                email = "admin@opira.org",
-                username = "admin",
-                userId = "user-123",
-                roles = listOf(DEFAULT_USER_ROLE)
-            )
-
-            val result = executeBootstrap(
-                emailFinder = { existingNormalUser },
-                userSaver = { RegistrationError(listOf("Database write failed")) },
-                command = BootstrapAdminCommand(
-                    email = "admin@opira.org",
-                    password = "AdminPassword123!",
-                    username = "admin"
-                )
-            )
-
-            Then("it should return BootstrapAdminError") {
-                result.shouldBeInstanceOf<BootstrapAdminError> {
-                    it.message shouldBe "Database write failed"
-                }
+            Then("it is refused and nothing is written, not even an account on the auth server") {
+                result shouldBe BootstrapAdminRefused(email = "admin@opira.org", username = "boss")
+                writes.shouldBeEmpty()
             }
         }
 
