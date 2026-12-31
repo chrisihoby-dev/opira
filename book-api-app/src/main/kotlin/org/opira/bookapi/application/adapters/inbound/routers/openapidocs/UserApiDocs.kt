@@ -6,10 +6,13 @@ import io.ktor.http.HttpStatusCode.Companion.BadRequest
 import io.ktor.http.HttpStatusCode.Companion.InternalServerError
 import io.ktor.http.HttpStatusCode.Companion.NotFound
 import io.ktor.http.HttpStatusCode.Companion.OK
+import io.ktor.http.HttpStatusCode.Companion.ServiceUnavailable
 import io.ktor.http.HttpStatusCode.Companion.Unauthorized
 import org.opira.common.adapters.outbound.user.dtos.ApiError
 import org.opira.common.adapters.outbound.user.dtos.ApiFieldError
 import org.opira.common.adapters.outbound.user.dtos.ApiSignupSuccess
+import org.opira.common.adapters.outbound.user.dtos.EmailConflictDto
+import org.opira.common.adapters.outbound.user.dtos.ProfileRepairResponse
 import org.opira.common.adapters.outbound.user.dtos.RegistrationPayload
 import org.opira.common.adapters.outbound.user.dtos.UserDto
 import org.opira.common.adapters.outbound.user.dtos.UserSearchPagedResponse
@@ -398,6 +401,66 @@ fun RouteConfig.adminUserUpdateDoc() {
                 }
             }
         }
+    }
+}
+
+private val emailConflictExample = EmailConflictDto(
+    userId = "6f1c2f0e-6c1b-4a53-9a0e-2f3f1f0c9d11",
+    email = "alex@example.com",
+    heldByUserId = "0b7d8a52-3c1e-4c39-8d0a-5a6b7c8d9e0f",
+    heldByUsername = "alex",
+    holderHasAccount = false,
+    since = "2026-12-31T12:00:00Z",
+)
+
+/**
+ * Documents: POST `/admin/users/repair`.
+ */
+fun RouteConfig.repairProfilesDoc() {
+    summary = "Repair the profiles now"
+    description = "Compares the stored users with the accounts of the auth server and stores what a lost sign-in event left " +
+        "behind. The same repair runs every minute."
+    securitySchemeNames("JwtBearer")
+    response {
+        OK to {
+            body<ProfileRepairResponse> {
+                example("repair example") {
+                    description = "One profile repaired, and one that a person must decide about"
+                    value = ProfileRepairResponse(repaired = 1, failed = 0, conflicts = listOf(emailConflictExample))
+                }
+            }
+        }
+        buildUnauthorizedPair()
+        buildForbiddenPair()
+        ServiceUnavailable to {
+            body<ApiError> {
+                example("nothing compared example") {
+                    description = "The auth server or the database did not answer"
+                    value = ApiError(ServiceUnavailable.value, listOf("The profiles could not be compared with the accounts. Try again later."))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Documents: GET `/admin/users/conflicts`.
+ */
+fun RouteConfig.emailConflictsDoc() {
+    summary = "List the users no repair can store"
+    description = "Users who sign in but have no profile, because another user's profile has the email of their account."
+    securitySchemeNames("JwtBearer")
+    response {
+        OK to {
+            body<List<EmailConflictDto>> {
+                example("conflicts example") {
+                    description = "One user whose email is on another profile"
+                    value = listOf(emailConflictExample)
+                }
+            }
+        }
+        buildUnauthorizedPair()
+        buildForbiddenPair()
     }
 }
 

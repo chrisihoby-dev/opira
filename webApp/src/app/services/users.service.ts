@@ -6,6 +6,7 @@ import {ApiError, ApiFieldError, RequestOptions} from './dtos/common/api-respons
 import {AdminUpdateUserPayload, UpdateProfilePayload, UserDto} from './dtos/users/user.dto';
 import {environment} from '../../environments/environment';
 import {UserSearchErrorDto, UserSearchPagedResponse} from './dtos/users/user-search.dto';
+import {EmailConflictDto, ProfileRepairResponse} from './dtos/users/profile-repair.dto';
 
 @Injectable({ providedIn: 'root' })
 export class UsersService {
@@ -78,6 +79,18 @@ export class UsersService {
     return this.http
       .put<UserDto>(url, payload, {headers: options.headers})
       .pipe(catchError(this.handleApiError));
+  }
+
+  /** POST /admin/users/repair */
+  repairProfiles(): Observable<ProfileRepairResponse | ApiError> {
+    return this.http
+      .post<ProfileRepairResponse>(`${this.baseUrl}/admin/users/repair`, null)
+      .pipe(catchError(this.handleApiError));
+  }
+
+  /** GET /admin/users/conflicts */
+  getEmailConflicts(): Observable<EmailConflictDto[]> {
+    return this.http.get<EmailConflictDto[]>(`${this.baseUrl}/admin/users/conflicts`);
   }
 
   /** GET /users/search */

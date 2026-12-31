@@ -4,6 +4,7 @@ import {Observable, of, throwError} from 'rxjs';
 import {UserSearchComponent} from './user-search.component';
 import {UsersService} from '../../services/users.service';
 import {UserDto} from '../../services/dtos/users/user.dto';
+import {ProfileRepairResponse} from '../../services/dtos/users/profile-repair.dto';
 
 describe('UserSearchComponent', () => {
   const mara: UserDto = {
@@ -16,13 +17,22 @@ describe('UserSearchComponent', () => {
     createdAt: '2026-12-01T08:00:00Z',
   };
 
+  const oneRepaired: ProfileRepairResponse = {repaired: 1, failed: 0, conflicts: []};
+
   async function setup(items: UserDto[], searchUsers?: () => Observable<unknown>) {
     const page = {items, currentPage: 0, pageSize: 10, totalCount: items.length, totalPages: 1, hasNext: false, hasPrevious: false};
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         {provide: ActivatedRoute, useValue: {queryParams: of({})}},
-        {provide: UsersService, useValue: {searchUsers: searchUsers ?? (() => of(page))}},
+        {
+          provide: UsersService,
+          useValue: {
+            searchUsers: searchUsers ?? (() => of(page)),
+            getEmailConflicts: () => of([]),
+            repairProfiles: () => of(oneRepaired),
+          },
+        },
       ],
     });
     const fixture = TestBed.createComponent(UserSearchComponent);
@@ -66,6 +76,17 @@ describe('UserSearchComponent', () => {
     const cells = cellsOf(await setup([{...mara, firstName: undefined, name: undefined}]));
 
     expect(cells[1].textContent?.trim()).toBe('—');
+  });
+
+  it('reads the list again once a repair has stored a profile', async () => {
+    const search = vi.fn(() => throwError(() => new Error('offline')));
+    const element = await setup([], search);
+    expect(search).toHaveBeenCalledTimes(1);
+
+    element.querySelector<HTMLButtonElement>('app-profile-repair button')!.click();
+    TestBed.tick();
+
+    expect(search).toHaveBeenCalledTimes(2);
   });
 
   describe.each([

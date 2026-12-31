@@ -23,6 +23,7 @@ import org.opira.bookapi.application.adapters.inbound.errorFixer.service.BookErr
 import org.opira.bookapi.application.adapters.inbound.notification.router.notificationRouting
 import org.opira.bookapi.application.adapters.inbound.notification.service.NotificationHistoryService
 import org.opira.bookapi.application.adapters.inbound.user.router.userRouting
+import org.opira.bookapi.application.adapters.inbound.user.service.ProfileRepairService
 import org.opira.bookapi.application.adapters.inbound.user.service.UserService
 import org.opira.bookapi.application.adapters.websocket.NotificationSessionRegisterer
 import org.opira.bookapi.application.adapters.websocket.NotificationSessionUnregisterer
@@ -77,6 +78,7 @@ fun Application.configureNotificationRouting() {
  */
 fun Application.configureUserApiRouting() {
     val userService: UserService by dependencies
+    val profileRepairService: ProfileRepairService by dependencies
     val notificationSettingsUseCase: SaveNotificationSettingsUseCase by dependencies
     val notificationHistoryService: NotificationHistoryService by dependencies
     val userSearchUseCase: UserSearchUseCase by dependencies
@@ -88,7 +90,7 @@ fun Application.configureUserApiRouting() {
             tags = listOf("Users API")
             description = "Endpoints for handling users"
         }) {
-            userRouting(userService, notificationSettingsUseCase, notificationHistoryService)
+            userRouting(userService, profileRepairService, notificationSettingsUseCase, notificationHistoryService)
         }
         route({
             tags = listOf("Authentication infos API")

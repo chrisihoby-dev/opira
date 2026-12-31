@@ -12,6 +12,8 @@
     <button type="submit" [disabled]="usersResource.isLoading()">Search</button>
   </form>
 
+  <app-profile-repair (profilesChanged)="usersResource.reload()"></app-profile-repair>
+
   @if (usersResource.isLoading()) {
     <div class="loading-state" role="status">Loading...</div>
   }

@@ -13,6 +13,7 @@ import org.opira.bookapi.application.adapters.outbound.notifications.WebSocketRe
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoNotificationRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoNotificationSettingsRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoTokenRevocationRepository
+import org.opira.bookapi.application.adapters.inbound.user.service.ProfileRepairService
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoEmailConflictRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserCommandRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserFinder
@@ -246,6 +247,7 @@ fun DependencyRegistry.userModule(
     }
     provide { MongoEmailConflictRepository(resolve()) }
     provide<EmailConflictsFetcher> { EmailConflictsFetcher(resolve<MongoEmailConflictRepository>()::findConflicts) }
+    provide { ProfileRepairService(repairProfiles = resolve(), fetchConflicts = resolve()) }
     provide<RepairProfilesUseCase> {
         val userFinder = resolve<MongoUserFinder>()
         val mongoUserCommandRepository = resolve<MongoUserCommandRepository>()

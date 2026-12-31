@@ -3,13 +3,16 @@ package org.opira.bookapi.application.adapters.inbound.user.handler
 import io.ktor.http.HttpStatusCode.Companion.Forbidden
 import io.ktor.http.HttpStatusCode.Companion.InternalServerError
 import io.ktor.http.HttpStatusCode.Companion.OK
+import io.ktor.http.HttpStatusCode.Companion.ServiceUnavailable
 import io.ktor.http.HttpStatusCode.Companion.Unauthorized
 import io.ktor.http.HttpStatusCode.Companion.fromValue
 import io.ktor.server.auth.jwt.JWTPrincipal
 import io.ktor.server.auth.principal
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
+import org.opira.bookapi.application.adapters.inbound.user.service.ProfileRepairService
 import org.opira.bookapi.application.adapters.inbound.user.service.UserService
+import org.opira.bookapi.application.adapters.inbound.user.service.toDto
 import org.opira.common.adapters.outbound.user.dtos.AdminUpdateUserPayload
 import org.opira.common.adapters.outbound.user.dtos.ApiError
 import org.opira.common.adapters.outbound.user.dtos.ApiFieldError
@@ -25,6 +28,8 @@ import org.opira.common.routes.UserRoute.GetUserByUsername
 import org.opira.common.routes.UserRoute.SearchUsers
 import org.opira.common.routes.UserRoute.UpdateUser
 import org.opira.common.utils.KtorTypedRequestHandlerFn
+import org.opira.user.domain.core.ProfilesRepaired
+import org.opira.user.domain.core.RepairProfilesError
 
 private const val HEADER_LOAD_TEST = "X-Load-Test"
 private const val HEADER_LOAD_TEST_VALUE = "true"
@@ -34,6 +39,18 @@ fun handleSearchUsers(userService: UserService): KtorTypedRequestHandlerFn<Searc
         is UserSearchErrorDto -> call.respond(status = InternalServerError, message = response)
         else -> call.respond(status = OK, message = response)
     }
+}
+
+fun handleRepairProfiles(profileRepairService: ProfileRepairService): KtorTypedRequestHandlerFn<AdminRoute.RepairProfiles> = {
+    when (val response = profileRepairService.repairNow()) {
+        is ProfilesRepaired -> call.respond(OK, response.toDto())
+        is RepairProfilesError ->
+            call.respond(ServiceUnavailable, ApiError(ServiceUnavailable.value, listOf(response.message)))
+    }
+}
+
+fun handleEmailConflicts(profileRepairService: ProfileRepairService): KtorTypedRequestHandlerFn<AdminRoute.EmailConflicts> = {
+    call.respond(OK, profileRepairService.conflicts())
 }
 
 fun handleUserById(userService: UserService): KtorTypedRequestHandlerFn<GetUserById> = { resource ->

@@ -163,4 +163,22 @@ class AdminRoute {
     @Resource("users/{userId}")
     @Suppress("unused")
     class UpdateUser(val parent: AdminRoute = AdminRoute(), val userId: String)
+
+    /**
+     * Repairs the stored users from the accounts of the auth server, without waiting for the repair of the next minute.
+     *
+     * POST `/admin/users/repair`
+     */
+    @Resource("users/repair")
+    @Suppress("unused")
+    class RepairProfiles(val parent: AdminRoute = AdminRoute())
+
+    /**
+     * The users no repair can store, because another user's profile has the email of their account.
+     *
+     * GET `/admin/users/conflicts`
+     */
+    @Resource("users/conflicts")
+    @Suppress("unused")
+    class EmailConflicts(val parent: AdminRoute = AdminRoute())
 }

@@ -3,6 +3,7 @@ import {CommonModule} from '@angular/common';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {LoadFailedComponent} from '../../components/load-failed/load-failed.component';
 import {PaginatorComponent} from '../../components/paginator/paginator.component';
+import {ProfileRepairComponent} from '../../components/profile-repair/profile-repair.component';
 import {UsersService} from '../../services/users.service';
 import {UserDto} from '../../services/dtos/users/user.dto';
 import {UserSearchErrorDto} from '../../services/dtos/users/user-search.dto';
@@ -11,7 +12,7 @@ import {rxResource, toSignal} from '@angular/core/rxjs-interop';
 @Component({
   selector: 'app-user-search',
   standalone: true,
-  imports: [CommonModule, RouterLink, LoadFailedComponent, PaginatorComponent],
+  imports: [CommonModule, RouterLink, LoadFailedComponent, PaginatorComponent, ProfileRepairComponent],
   templateUrl: './user-search.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./user-search.component.css', '../../styles/stacked-table.css'],

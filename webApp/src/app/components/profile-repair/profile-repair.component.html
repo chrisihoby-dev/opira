@@ -1,0 +1,61 @@
+<section class="repair" aria-labelledby="repair-title">
+  <div class="repair-head">
+    <div>
+      <h2 id="repair-title">Missing profiles</h2>
+      <p>
+        Gives a profile to users whose sign-in was not recorded. It also runs by itself every minute, and leaves accounts
+        changed less than a minute ago for the next time.
+      </p>
+    </div>
+    <button type="button" [disabled]="running()" (click)="repair()">
+      {{ running() ? 'Repairing…' : 'Repair now' }}
+    </button>
+  </div>
+
+  <div role="status">
+    @if (result(); as done) {
+      <p class="result">
+        @if (done.repaired === 0 && done.failed === 0) {
+          {{ done.conflicts.length === 0 ? 'Nothing to repair.' : 'Nothing else to repair.' }}
+        } @else {
+          {{ done.repaired }} {{ done.repaired === 1 ? 'profile' : 'profiles' }} repaired.
+        }
+        @if (done.failed > 0) {
+          {{ done.failed }} could not be saved: the next repair tries again.
+        }
+      </p>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="problem" role="alert">{{ error() }}</p>
+  }
+  @if (listFailed()) {
+    <p class="problem" role="alert">The users waiting for a decision cannot be loaded.</p>
+  }
+
+  @if (conflicts().length > 0) {
+    <h3>Waiting for a decision</h3>
+    <p>These users sign in but have no profile, because another profile has their email.</p>
+    <ul>
+      @for (conflict of conflicts(); track conflict.userId) {
+        <li>
+          <strong>{{ conflict.email }}</strong>
+          @if (conflict.holderHasAccount) {
+            <span>
+              is on the profile of
+              <a [routerLink]="['/users', conflict.heldByUserId, 'edit']">{{ conflict.heldByUsername || conflict.heldByUserId }}</a>.
+              Change the email of that profile, and the next repair stores this user.
+            </span>
+          } @else {
+            <span>
+              is on the profile of {{ conflict.heldByUsername || conflict.heldByUserId }}, whose account is gone: nobody can
+              sign in to it any more.
+            </span>
+          }
+          <span class="since">since {{ conflict.since | date: 'medium' }}</span>
+        </li>
+      }
+    </ul>
+  }
+</section>

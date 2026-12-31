@@ -2,13 +2,16 @@ package org.opira.bookapi.application.adapters.inbound.user.router
 
 import io.github.smiley4.ktoropenapi.config.RouteConfig
 import io.github.smiley4.ktoropenapi.resources.get
+import io.github.smiley4.ktoropenapi.resources.post
 import io.github.smiley4.ktoropenapi.resources.put
 import io.ktor.server.auth.authenticate
 import io.ktor.server.routing.Route
 import org.opira.bookapi.application.adapters.inbound.routers.openapidocs.adminUserUpdateDoc
+import org.opira.bookapi.application.adapters.inbound.routers.openapidocs.emailConflictsDoc
 import org.opira.bookapi.application.adapters.inbound.routers.openapidocs.getNotificationsDoc
 import org.opira.bookapi.application.adapters.inbound.routers.openapidocs.markAllNotificationsAsReadDoc
 import org.opira.bookapi.application.adapters.inbound.routers.openapidocs.markNotificationAsReadDoc
+import org.opira.bookapi.application.adapters.inbound.routers.openapidocs.repairProfilesDoc
 import org.opira.bookapi.application.adapters.inbound.routers.openapidocs.searchUsersDoc
 import org.opira.bookapi.application.adapters.inbound.routers.openapidocs.updateNotificationSettingsDoc
 import org.opira.bookapi.application.adapters.inbound.routers.openapidocs.userByIdDoc
@@ -20,12 +23,15 @@ import org.opira.bookapi.application.adapters.inbound.notification.handler.handl
 import org.opira.bookapi.application.adapters.inbound.notification.handler.handleMarkNotificationAsRead
 import org.opira.bookapi.application.adapters.inbound.notification.handler.handleUpdateNotificationSettings
 import org.opira.bookapi.application.adapters.inbound.user.handler.handleAdminUpdateUser
+import org.opira.bookapi.application.adapters.inbound.user.handler.handleEmailConflicts
+import org.opira.bookapi.application.adapters.inbound.user.handler.handleRepairProfiles
 import org.opira.bookapi.application.adapters.inbound.user.handler.handleSearchUsers
 import org.opira.bookapi.application.adapters.inbound.user.handler.handleUpdateUser
 import org.opira.bookapi.application.adapters.inbound.user.handler.handleUserByEmail
 import org.opira.bookapi.application.adapters.inbound.user.handler.handleUserById
 import org.opira.bookapi.application.adapters.inbound.user.handler.handleUserByUsername
 import org.opira.bookapi.application.adapters.inbound.notification.service.NotificationHistoryService
+import org.opira.bookapi.application.adapters.inbound.user.service.ProfileRepairService
 import org.opira.bookapi.application.adapters.inbound.user.service.UserService
 import org.opira.common.ktor.plugins.withRoles
 import org.opira.common.routes.AdminRoute
@@ -45,6 +51,7 @@ import org.opira.user.application.ports.inbound.notification.SaveNotificationSet
  */
 fun Route.userRouting(
     userService: UserService,
+    profileRepairService: ProfileRepairService,
     notificationSettingsUseCase: SaveNotificationSettingsUseCase,
     notificationHistoryService: NotificationHistoryService
 ) {
@@ -70,6 +77,8 @@ fun Route.userRouting(
         withRoles("admin") {
             put<AdminRoute.UpdateUser>(RouteConfig::adminUserUpdateDoc, handleAdminUpdateUser(userService))
             get<SearchUsers>(RouteConfig::searchUsersDoc, handleSearchUsers(userService))
+            post<AdminRoute.RepairProfiles>(RouteConfig::repairProfilesDoc, handleRepairProfiles(profileRepairService))
+            get<AdminRoute.EmailConflicts>(RouteConfig::emailConflictsDoc, handleEmailConflicts(profileRepairService))
         }
     }
 }
