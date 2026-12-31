@@ -28,7 +28,7 @@ import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.GOOGL
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.GOOGLE_BOOKS_MIN_CONCURRENCY
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.GOOGLE_BOOKS_MIN_DELAY_MS
 import org.opira.scrapapi.scraper.adapters.inbound.collection.strategy.CollectionStrategyRegistry
-import org.opira.scrapapi.scraper.adapters.outbound.shared.db.ActiveSessionLeaseRepository
+import org.opira.scrapapi.scraper.adapters.outbound.shared.db.ActiveSessionLeaseManager
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionQueueRepository
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionSessionRepository
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.PostgresActiveSessionLeaseRepository
@@ -39,7 +39,7 @@ import org.opira.scrapapi.scraper.adapters.outbound.shared.telemetry.OpenTelemet
 import org.opira.scrapapi.scraper.adapters.outbound.shared.telemetry.ScrapingEngineObserver
 
 fun DependencyRegistry.sharedCollectionModule() {
-    provide<ActiveSessionLeaseRepository> {
+    provide<ActiveSessionLeaseManager> {
         PostgresActiveSessionLeaseRepository(database = resolve())
     }
 
@@ -157,13 +157,11 @@ fun DependencyRegistry.sharedCollectionModule() {
 
     provide<ReconcileOrphanedSessionsUseCase> {
         val postgresRepo = resolve<PostgresCollectionSessionRepository>()
-        val leaseRepository = resolve<ActiveSessionLeaseRepository>()
         ReconcileOrphanedSessionsUseCase { reason ->
             reconcileOrphanedSessions(
                 fetchActiveSessions = postgresRepo::getActiveSessions,
-                pauser = postgresRepo,
+                pauseAbandoned = postgresRepo::pauseAbandonedSession,
                 recordFailure = postgresRepo::recordSessionFailure,
-                leaseRevoker = leaseRepository,
                 pauseReason = reason
             )
         }

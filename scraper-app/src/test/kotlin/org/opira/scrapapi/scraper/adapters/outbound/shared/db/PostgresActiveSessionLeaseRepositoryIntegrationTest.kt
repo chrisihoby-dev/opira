@@ -260,30 +260,6 @@ class PostgresActiveSessionLeaseRepositoryIntegrationTest : BehaviorSpec() {
                     remaining.shouldNotBe(null)
                 }
             }
-
-            When("a lease is revoked unconditionally") {
-                Then("the lease is deleted regardless of worker identity") {
-                    val sessionId = "session-revoke-1"
-                    val workerId = "worker-node-1"
-
-                    leaseRepository.acquireLease(
-                        sessionId = sessionId,
-                        workerId = workerId,
-                        leaseDurationMs = LEASE_DURATION_MS
-                    )
-
-                    leaseRepository.revokeLease(sessionId = sessionId)
-
-                    val remaining = transaction(database) {
-                        ActiveSessionLeasesTable
-                            .selectAll()
-                            .where { ActiveSessionLeasesTable.sessionId eq sessionId }
-                            .singleOrNull()
-                    }
-
-                    remaining shouldBe null
-                }
-            }
         }
     }
 }

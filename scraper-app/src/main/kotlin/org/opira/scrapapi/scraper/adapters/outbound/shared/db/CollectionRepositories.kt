@@ -18,7 +18,6 @@ import org.opira.book.application.ports.outbound.collection.session.QueueItemPro
 import org.opira.book.application.ports.outbound.collection.session.SessionLeaseAcquirer
 import org.opira.book.application.ports.outbound.collection.session.SessionLeaseReleaser
 import org.opira.book.application.ports.outbound.collection.session.SessionLeaseRenewer
-import org.opira.book.application.ports.outbound.collection.session.SessionLeaseRevoker
 
 /** All that the session store does. The engines never receive it: each step declares the ports it needs. */
 interface CollectionSessionRepository :
@@ -43,6 +42,3 @@ interface CollectionQueueRepository :
 
 /** What a worker does with the lease of its own session. */
 interface ActiveSessionLeaseManager : SessionLeaseAcquirer, SessionLeaseRenewer, SessionLeaseReleaser
-
-/** All that the lease table does, taking a lease away from a stopped worker included. */
-interface ActiveSessionLeaseRepository : ActiveSessionLeaseManager, SessionLeaseRevoker

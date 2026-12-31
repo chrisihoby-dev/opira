@@ -15,11 +15,26 @@ fun interface ActiveCollectionSessionsFetcher {
 }
 
 /**
- * Pure functional outbound port for recording session failure with diagnostic error and end timestamp, in one
- * conditional update: the session is failed only if its status is still [expected], the one recovery read, so a
- * session that a worker started (or that ended) in the meantime keeps its new status.
+ * Outbound port for pausing a session that recovery read as abandoned, in one conditional update: the session is paused
+ * only if its status is still one of [expectedAnyOf] and no worker holds a live lease on it. Another instance may have
+ * recovered it since, and a worker may be running it again: that run keeps its status and its lease.
  *
- * @return `true` if the session was failed, `false` if it was gone or no longer [expected].
+ * @return `true` if the session was paused, `false` if it was gone, no longer pausable, or held by a worker.
+ */
+fun interface AbandonedSessionPauser {
+    suspend operator fun invoke(
+        sessionId: String,
+        expectedAnyOf: Set<CollectionSessionStatus>,
+        pauseReason: String,
+    ): Boolean
+}
+
+/**
+ * Pure functional outbound port for recording session failure with diagnostic error and end timestamp, in one
+ * conditional update: the session is failed only if its status is still [expected], the one recovery read, and no worker
+ * holds a live lease on it, so a session that a worker is starting, has started or has ended in the meantime is left alone.
+ *
+ * @return `true` if the session was failed, `false` if it was gone, no longer [expected], or held by a worker.
  */
 fun interface CollectionSessionFailureRecorder {
     suspend operator fun invoke(

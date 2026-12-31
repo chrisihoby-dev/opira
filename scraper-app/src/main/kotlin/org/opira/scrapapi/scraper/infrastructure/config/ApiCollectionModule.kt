@@ -30,7 +30,6 @@ import org.opira.scrapapi.scraper.adapters.outbound.shared.CollectedBookCollecto
 import org.opira.scrapapi.scraper.adapters.outbound.shared.integrationPost
 import org.opira.scrapapi.scraper.adapters.outbound.shared.CompositeApiBooksPageFetcher
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.ActiveSessionLeaseManager
-import org.opira.scrapapi.scraper.adapters.outbound.shared.db.ActiveSessionLeaseRepository
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionQueueRepository
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionSessionRepository
 import org.opira.scrapapi.scraper.adapters.outbound.shared.telemetry.ApiIntegrationEngineObserver
@@ -143,7 +142,7 @@ fun DependencyRegistry.apiCollectionModule(config: AppConfig) {
         val tracer = GlobalOpenTelemetry.get().getTracer("scraper-app")
         val sessionRepositoryRef = resolve<CollectionSessionRepository>()
         val queueRepositoryRef = resolve<CollectionQueueRepository>()
-        val leaseRepositoryRef = resolve<ActiveSessionLeaseRepository>()
+        val leaseRepositoryRef = resolve<ActiveSessionLeaseManager>()
         val runtimeRecorderRef = resolve<SessionRuntimeRecorder>()
         val fetcherRef = resolve<ApiBooksPageFetcher>()
         val storerRef = resolve<CollectedBookStorer>(QUALIFIER_API)

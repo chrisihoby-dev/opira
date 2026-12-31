@@ -348,9 +348,8 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
                             repository.updateSessionStatus(sessionId, CollectionSessionStatus.HARVESTING)
                         }
                     },
-                    pauser = repository,
+                    pauseAbandoned = repository::pauseAbandonedSession,
                     recordFailure = repository::recordSessionFailure,
-                    leaseRevoker = PostgresActiveSessionLeaseRepository(database),
                 )
                 val session = repository.getSession(sessionId)
 
