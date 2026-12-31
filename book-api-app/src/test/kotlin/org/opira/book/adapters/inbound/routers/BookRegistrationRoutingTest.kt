@@ -14,8 +14,8 @@ import io.ktor.http.HttpStatusCode.Companion.Unauthorized
 import io.ktor.http.contentType
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.testing.testApplication
+import org.opira.book.application.ports.inbound.book.BookRegistrationUseCase
 import org.opira.book.application.ports.inbound.book.BooksValidationResult.ValidationSuccess
-import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCase
 import org.opira.bookapi.application.adapters.inbound.book.service.BookCoverService
 import org.opira.bookapi.application.adapters.inbound.book.service.BooksRegistrationService
 import org.opira.bookapi.application.adapters.inbound.configureBookRegistrationRouting
@@ -42,7 +42,7 @@ private val bookToRegister = BookInfosRequest(
 /** Posts [bookToRegister] with [token] (none when null), and says what the endpoint answered and whether it saved. */
 private suspend fun postRegistration(token: String?): Pair<HttpStatusCode, Boolean> {
     var saveReached = false
-    val useCase = BooksValidationStorageUseCase { _, _, _ ->
+    val useCase = BookRegistrationUseCase {
         saveReached = true
         ValidationSuccess(emptyList())
     }
@@ -52,8 +52,7 @@ private suspend fun postRegistration(token: String?): Pair<HttpStatusCode, Boole
         application {
             dependencies.provide {
                 BooksRegistrationService(
-                    booksValidatorSaver = useCase,
-                    bookErrorsSaver = {},
+                    bookRegistrationUseCase = useCase,
                     erroneousBookDetailsFetcher = { null },
                 )
             }

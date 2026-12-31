@@ -7,6 +7,7 @@ import io.ktor.server.plugins.di.DependencyRegistry
 import io.ktor.server.plugins.di.resolve
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import org.opira.book.application.ports.inbound.book.BookRegistrationUseCase
 import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCase
 import org.opira.book.application.ports.inbound.book.BooksValidationUseCase
 import org.opira.book.application.ports.inbound.book.SaveUploadedCoverUseCase
@@ -32,6 +33,7 @@ import org.opira.book.application.ports.outbound.book.CoverArchiver
 import org.opira.book.application.usecase.errorFixer.proposeBookFix
 import org.opira.book.application.usecase.errorFixer.proposeBookFixWithinLimits
 import org.opira.book.application.usecase.collection.integrateCollectedBooks
+import org.opira.book.application.usecase.book.registerBook
 import org.opira.book.application.usecase.book.saveAndValidateBooks
 import org.opira.book.application.usecase.book.saveUploadedCover
 import org.opira.book.application.usecase.book.validateBooks
@@ -234,12 +236,24 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
             erroneousBookDetailsFetcher = ErroneousBookDetailsFetcher(mongoCollectedBookRepository::getErroneousBookById)
         )
     }
+    provide<BookRegistrationUseCase> {
+        val bookEntitiesSaver = BookEntitiesSaver(resolve<MongoValidatedBookRepository>()::saveBooks)
+        val purgeResolvedRecords = ResolvedRecordsPurger(resolve<MongoResolvedRecordsPurger>()::purge)
+        val validateBooks = resolve<BooksValidationUseCase>()
+
+        BookRegistrationUseCase { bookInfo ->
+            registerBook(
+                validateBooks = validateBooks,
+                bookEntitiesSaver = bookEntitiesSaver,
+                purgeResolvedRecords = purgeResolvedRecords,
+                bookInfo = bookInfo,
+            )
+        }
+    }
     provide {
-        val mongoBookFailureRepository = resolve<MongoBookFailureRepository>()
         val mongoCollectedBookRepository = resolve<MongoCollectedBookRepository>()
         BooksRegistrationService(
-            booksValidatorSaver = resolve<BooksValidationStorageUseCase>(QUALIFIER_VALIDATE_AND_SAVE_BOOK),
-            bookErrorsSaver = BookErrorsSaver(mongoBookFailureRepository::saveBookErrors.curried()(API)),
+            bookRegistrationUseCase = resolve(),
             erroneousBookDetailsFetcher = ErroneousBookDetailsFetcher(mongoCollectedBookRepository::getErroneousBookById),
         )
     }

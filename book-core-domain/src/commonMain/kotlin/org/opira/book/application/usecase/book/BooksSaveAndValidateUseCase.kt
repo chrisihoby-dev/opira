@@ -62,6 +62,32 @@ suspend fun saveAndValidateBooks(
     }
 }
 
+/**
+ * Registers one book as an admin typed it.
+ *
+ * A refused book changes nothing: the admin gets the errors back, and the stored record and its failure row keep
+ * describing what is stored, not what was typed. So a mistyped ISBN never removes a record, even when it belongs to another
+ * valid book. That is the difference with [saveAndValidateBooks], made for collected books: their ISBN comes from the
+ * source, and a refused one must be kept for review.
+ *
+ * A book saved without a database error is **resolved**: its failure row and raw record are purged after the save.
+ */
+context(
+    validateBooks: BooksValidationUseCase,
+    bookEntitiesSaver: BookEntitiesSaver,
+    purgeResolvedRecords: ResolvedRecordsPurger,
+)
+suspend fun registerBook(bookInfo: BookInfo): BooksValidationResult {
+    val validation = validateBooks(listOf(bookInfo), authorsRequired = true)
+    if (validation !is ValidationSuccess) return validation
+
+    val saveErrors = saveEntities(validation.books).toNonEmptyListOrNull()
+    if (saveErrors != null) return ValidationFailure(saveErrors)
+
+    bestEffort(Unit) { purgeResolvedRecords(validation.books.map { it.id }) }
+    return validation
+}
+
 context(bookEntitiesSaver: BookEntitiesSaver)
 private suspend fun saveEntities(entities: List<BookEntity>): List<BaseBookDomainError> =
     when (val saveResponse = bookEntitiesSaver(entities)) {

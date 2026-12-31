@@ -42,8 +42,7 @@ private suspend fun askCopiedSources(token: String?, sources: Set<CoverSource>):
             }
             dependencies.provide {
                 BooksRegistrationService(
-                    booksValidatorSaver = { _, _, _ -> error("registration is not used by this test") },
-                    bookErrorsSaver = {},
+                    bookRegistrationUseCase = { error("registration is not used by this test") },
                     erroneousBookDetailsFetcher = { null },
                 )
             }

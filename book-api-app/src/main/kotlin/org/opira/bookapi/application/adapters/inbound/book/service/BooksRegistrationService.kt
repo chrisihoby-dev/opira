@@ -1,11 +1,10 @@
 package org.opira.bookapi.application.adapters.inbound.book.service
 
 import arrow.core.raise.catch
+import org.opira.book.application.ports.inbound.book.BookRegistrationUseCase
 import org.opira.book.application.ports.inbound.book.BooksValidationResult.PartialValidationSuccess
 import org.opira.book.application.ports.inbound.book.BooksValidationResult.ValidationFailure
 import org.opira.book.application.ports.inbound.book.BooksValidationResult.ValidationSuccess
-import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCase
-import org.opira.book.application.ports.outbound.errorFixer.BookErrorsSaver
 import org.opira.book.application.ports.outbound.errorFixer.ErroneousBookDetailsFetcher
 import org.opira.book.domain.model.book.model.DomainBaseBookErrorWithId
 import org.opira.book.domain.model.book.model.EncounteredExternalError
@@ -30,19 +29,13 @@ private const val MAX_SOURCE_LENGTH = 200
  * Inbound service for registering books, performing domain validation, and persisting valid records.
  */
 class BooksRegistrationService(
-    private val booksValidatorSaver: BooksValidationStorageUseCase,
-    private val bookErrorsSaver: BookErrorsSaver,
+    private val bookRegistrationUseCase: BookRegistrationUseCase,
     private val erroneousBookDetailsFetcher: ErroneousBookDetailsFetcher,
 ) {
     suspend fun registerBook(bookInfosRequest: BookInfosRequest): BookResponse {
         val bookInfo = bookInfosRequest.toBookInfo(erroneousBookDetailsFetcher(bookInfosRequest.id))
-        val result = booksValidatorSaver(
-            bookInfos = listOf(bookInfo),
-            authorsRequired = true,
-            bookErrorsSaver = bookErrorsSaver
-        )
 
-        return when (result) {
+        return when (val result = bookRegistrationUseCase(bookInfo)) {
             is ValidationSuccess -> Success
             is PartialValidationSuccess -> {
                 val errors = result.errors

@@ -6,11 +6,10 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import org.opira.book.application.ports.inbound.book.BookRegistrationUseCase
 import org.opira.book.application.ports.inbound.book.BooksValidationResult
 import org.opira.book.application.ports.inbound.book.BooksValidationResult.ValidationFailure
 import org.opira.book.application.ports.inbound.book.BooksValidationResult.ValidationSuccess
-import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCase
-import org.opira.book.application.ports.outbound.errorFixer.BookErrorsSaver
 import org.opira.book.application.ports.outbound.errorFixer.ErroneousBookDetailsFetcher
 import org.opira.book.domain.model.book.entity.BookEntity
 import org.opira.book.domain.model.book.model.BookSource
@@ -33,11 +32,10 @@ import org.opira.common.dtos.BookResponse
 
 class BooksRegistrationServiceTest : BehaviorSpec({
 
-    lateinit var booksValidationStorageUseCase: BooksValidationStorageUseCase
-    lateinit var bookErrorsSaver: BookErrorsSaver
+    lateinit var bookRegistrationUseCase: BookRegistrationUseCase
     lateinit var service: BooksRegistrationService
 
-    Given("a BooksRegistrationService with a mocked BooksValidationStorageUseCase") {
+    Given("a BooksRegistrationService with a mocked BookRegistrationUseCase") {
         val request = BookInfosRequest(
             id = "1",
             title = "Effective Kotlin",
@@ -67,12 +65,10 @@ class BooksRegistrationServiceTest : BehaviorSpec({
         )
 
         var validationResult: BooksValidationResult = ValidationSuccess(listOf(validBook))
-        booksValidationStorageUseCase = BooksValidationStorageUseCase { _, _, _ -> validationResult }
-        bookErrorsSaver = BookErrorsSaver {}
+        bookRegistrationUseCase = BookRegistrationUseCase { validationResult }
 
         service = BooksRegistrationService(
-            booksValidatorSaver = booksValidationStorageUseCase,
-            bookErrorsSaver = bookErrorsSaver,
+            bookRegistrationUseCase = bookRegistrationUseCase,
             erroneousBookDetailsFetcher = ErroneousBookDetailsFetcher { null },
         )
 
@@ -160,11 +156,10 @@ class BooksRegistrationServiceTest : BehaviorSpec({
         var storedRecord: ErroneousBookItem? = null
         var registered: BookInfo? = null
         val service = BooksRegistrationService(
-            booksValidatorSaver = BooksValidationStorageUseCase { infos, _, _ ->
-                registered = infos.single()
+            bookRegistrationUseCase = BookRegistrationUseCase { info ->
+                registered = info
                 ValidationSuccess(emptyList())
             },
-            bookErrorsSaver = BookErrorsSaver {},
             erroneousBookDetailsFetcher = ErroneousBookDetailsFetcher { storedRecord },
         )
 
@@ -289,11 +284,10 @@ class BooksRegistrationServiceTest : BehaviorSpec({
     Given("a registration where the admin says which values a catalog or a model supplied") {
         var registered: BookInfo? = null
         val service = BooksRegistrationService(
-            booksValidatorSaver = BooksValidationStorageUseCase { infos, _, _ ->
-                registered = infos.single()
+            bookRegistrationUseCase = BookRegistrationUseCase { info ->
+                registered = info
                 ValidationSuccess(emptyList())
             },
-            bookErrorsSaver = BookErrorsSaver {},
             erroneousBookDetailsFetcher = ErroneousBookDetailsFetcher { null },
         )
         val request = BookInfosRequest(

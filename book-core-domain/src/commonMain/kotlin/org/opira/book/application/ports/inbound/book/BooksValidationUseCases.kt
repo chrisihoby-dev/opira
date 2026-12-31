@@ -35,6 +35,13 @@ fun interface BooksValidationStorageUseCase {
 }
 
 /**
+ * Inbound port for registering one edited book: a valid one is saved, a refused one comes back with its errors.
+ */
+fun interface BookRegistrationUseCase {
+    suspend operator fun invoke(bookInfo: BookInfo): BooksValidationResult
+}
+
+/**
  * Inbound port for validating book items without direct persistence side effects.
  */
 fun interface BooksValidationUseCase {

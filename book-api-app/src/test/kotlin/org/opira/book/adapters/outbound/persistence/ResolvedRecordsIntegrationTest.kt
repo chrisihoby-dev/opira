@@ -12,20 +12,19 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.toList
 import org.bson.Document
-import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCase
+import org.opira.book.application.ports.inbound.book.BookRegistrationUseCase
 import org.opira.book.application.ports.inbound.book.BooksValidationUseCase
 import org.opira.book.application.ports.outbound.book.BookEntitiesSaver
 import org.opira.book.application.ports.outbound.book.ResolvedRecordsPurger
-import org.opira.book.application.ports.outbound.book.ValidBookIsbnLookup
-import org.opira.book.application.ports.outbound.errorFixer.BookErrorsSaver
 import org.opira.book.application.ports.outbound.errorFixer.ErroneousBookDetailsFetcher
-import org.opira.book.application.usecase.book.saveAndValidateBooks
+import org.opira.book.application.usecase.book.registerBook
 import org.opira.book.application.usecase.book.validateBooks
 import org.opira.book.domain.model.book.response.BookProcessFailure
 import org.opira.book.domain.model.book.response.DefaultBookError
 import org.opira.book.domain.model.book.scraped.BookInfo
 import org.opira.book.domain.model.book.scraped.CollectedBookInfos.CollectedBook
 import org.opira.bookapi.application.adapters.inbound.book.service.BooksRegistrationService
+import org.opira.bookapi.application.adapters.inbound.book.service.VALIDATION_ERROR
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoBookFailureRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoCollectedBookRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoResolvedRecordsPurger
@@ -98,19 +97,19 @@ class ResolvedRecordsIntegrationTest : BehaviorSpec() {
                 source,
             )
 
+        /** Every document of the three collections a registration can touch. */
+        suspend fun everythingStored(): List<List<Document>> =
+            listOf(collectedDocs, failureDocs, bookDocs).map { it.find().toList() }
+
         val registration = BooksRegistrationService(
-            booksValidatorSaver = BooksValidationStorageUseCase { infos, authorsRequired, bookErrorsSaver ->
-                saveAndValidateBooks(
+            bookRegistrationUseCase = BookRegistrationUseCase { bookInfo ->
+                registerBook(
                     validateBooks = BooksValidationUseCase { books, required -> validateBooks(books, required) },
                     bookEntitiesSaver = BookEntitiesSaver(validatedRepository::saveBooks),
                     purgeResolvedRecords = ResolvedRecordsPurger(purger::purge),
-                    validBookIsbns = ValidBookIsbnLookup(validatedRepository::findStoredIsbns),
-                    bookInfos = infos,
-                    authorsRequired = authorsRequired,
-                    bookErrorsSaver = bookErrorsSaver,
+                    bookInfo = bookInfo,
                 )
             },
-            bookErrorsSaver = BookErrorsSaver { errors -> failureRepository.saveBookErrors(BookSource.API, errors) },
             erroneousBookDetailsFetcher = ErroneousBookDetailsFetcher(collectedRepository::getErroneousBookById),
         )
 
@@ -205,30 +204,52 @@ class ResolvedRecordsIntegrationTest : BehaviorSpec() {
                 }
             }
 
-            When("the fix still fails validation but the ISBN already belongs to a valid book") {
-                Then("the admin still gets the validation error, and no failure row is left for the record") {
-                    registration.registerBook(fixRequest("good", ISBN_13)).shouldBeInstanceOf<BookResponse.Success>()
-                    collectedRepository.saveCollectedBooks(listOf(scraped("dup", isbn = ISBN_13)))
-                    failureFor("dup")
-
-                    val response = registration.registerBook(fixRequest("dup", ISBN_13, title = ""))
-
-                    response.shouldBeInstanceOf<BookResponse.Failure>()
-                    collectedDocs.countDocuments() shouldBe 0
-                    failureDocs.countDocuments() shouldBe 0
-                }
-            }
-
-            When("the fix fails validation and its ISBN is not stored") {
-                Then("the record and its failure row stay for the next attempt") {
+            When("the fix is refused") {
+                Then("the scraped book keeps its one failure row, with the source and the errors it had") {
                     collectedRepository.saveCollectedBooks(listOf(scraped("keep", isbn = OTHER_ISBN_13)))
                     failureFor("keep")
+                    val before = everythingStored()
 
                     val response = registration.registerBook(fixRequest("keep", OTHER_ISBN_13, title = ""))
 
+                    response shouldBe BookResponse.Failure(VALIDATION_ERROR, listOf("Title should be provided"))
+                    everythingStored() shouldBe before
+                }
+            }
+
+            When("the fix of an API book is refused") {
+                Then("its failure row still describes the stored book, not what the admin typed") {
+                    collectedRepository.saveCollectedBooks(listOf(fromApi("api-keep", isbn = "")))
+                    failureFor("api-keep", BookSource.API)
+                    val before = everythingStored()
+
+                    val response = registration.registerBook(fixRequest("api-keep", OTHER_ISBN_13, title = ""))
+
                     response.shouldBeInstanceOf<BookResponse.Failure>()
-                    collectedDocs.countDocuments() shouldBe 1
-                    failureDocs.find().toList().map { it.getString("bookId") }.contains("keep") shouldBe true
+                    everythingStored() shouldBe before
+                }
+            }
+
+            When("the fix is refused and the ISBN typed in it belongs to another valid book") {
+                Then("the record and its failure row are kept: a typing mistake never deletes a book") {
+                    registration.registerBook(fixRequest("good", ISBN_13)).shouldBeInstanceOf<BookResponse.Success>()
+                    collectedRepository.saveCollectedBooks(listOf(scraped("mistyped", isbn = "")))
+                    failureFor("mistyped")
+                    val before = everythingStored()
+
+                    val response = registration.registerBook(fixRequest("mistyped", ISBN_13, title = ""))
+
+                    response.shouldBeInstanceOf<BookResponse.Failure>()
+                    everythingStored() shouldBe before
+                }
+            }
+
+            When("a book nobody collected is refused") {
+                Then("it leaves no failure row, which would name no book") {
+                    val response = registration.registerBook(fixRequest("typed-by-hand", ISBN_13, title = ""))
+
+                    response.shouldBeInstanceOf<BookResponse.Failure>()
+                    failureDocs.countDocuments() shouldBe 0
                 }
             }
         }

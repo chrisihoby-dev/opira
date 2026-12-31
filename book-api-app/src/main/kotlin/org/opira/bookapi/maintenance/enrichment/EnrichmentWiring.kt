@@ -6,7 +6,7 @@ import java.nio.file.Path
 import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import org.opira.book.application.ports.inbound.book.BooksValidationStorageUseCase
+import org.opira.book.application.ports.inbound.book.BookRegistrationUseCase
 import org.opira.book.application.ports.inbound.book.BooksValidationUseCase
 import org.opira.book.application.ports.outbound.book.BookEntitiesSaver
 import org.opira.book.application.ports.outbound.book.ResolvedRecordsPurger
@@ -91,8 +91,8 @@ private fun EnrichmentDecision.writtenBy(source: String): EnrichmentDecision = w
 
 /**
  * Connects the job to the database. The registration is wired like the application wires it (`BookModule`): the same
- * validation, the same save, the same purge of resolved records, the same failure rows. A change to that wiring
- * belongs in both places.
+ * validation, the same save, the same purge of resolved records. A change to that wiring belongs in both places. Only a
+ * refusal differs: the admin's form then stores nothing, while the job has already changed the record ([recordRegistration]).
  */
 internal fun assembleEnrichment(
     database: MongoDatabase,
@@ -106,8 +106,7 @@ internal fun assembleEnrichment(
     val validated = MongoValidatedBookRepository(database)
     val store = EnrichmentStore(database)
     val registration = BooksRegistrationService(
-        booksValidatorSaver = validationStorage(database, validated),
-        bookErrorsSaver = BookErrorsSaver(MongoBookFailureRepository(database)::saveBookErrors.curried()(API)),
+        bookRegistrationUseCase = recordRegistration(database, validated),
         erroneousBookDetailsFetcher = ErroneousBookDetailsFetcher(collected::getErroneousBookById),
     )
     val applier = EnrichmentApplier(EnrichmentRecords(database), registration, validated::findStoredIsbns, store)
@@ -126,19 +125,24 @@ internal fun assembleEnrichment(
 internal fun assembleUndo(database: MongoDatabase, owner: String, settings: EnrichmentSettings = EnrichmentSettings()) =
     EnrichmentUndo(EnrichmentStore(database), EnrichmentRecords(database), settings.leaseTtl, owner)
 
-private fun validationStorage(database: MongoDatabase, validated: MongoValidatedBookRepository): BooksValidationStorageUseCase {
+/**
+ * How the job registers a record. A record that is still invalid gets its errors stored, because the values the job accepted
+ * are already on the record; one whose ISBN is already on a valid book is purged.
+ */
+private fun recordRegistration(database: MongoDatabase, validated: MongoValidatedBookRepository): BookRegistrationUseCase {
     val bookEntitiesSaver = BookEntitiesSaver(validated::saveBooks)
     val purgeResolvedRecords = ResolvedRecordsPurger(MongoResolvedRecordsPurger(database)::purge)
     val validBookIsbns = ValidBookIsbnLookup(validated::findStoredIsbns)
     val validate = BooksValidationUseCase { bookInfos, authorsRequired -> validateBooks(bookInfos, authorsRequired) }
-    return BooksValidationStorageUseCase { bookInfos, authorsRequired, bookErrorsSaver ->
+    val bookErrorsSaver = BookErrorsSaver(MongoBookFailureRepository(database)::saveBookErrors.curried()(API))
+    return BookRegistrationUseCase { bookInfo ->
         saveAndValidateBooks(
             validateBooks = validate,
             bookEntitiesSaver = bookEntitiesSaver,
             purgeResolvedRecords = purgeResolvedRecords,
             validBookIsbns = validBookIsbns,
-            bookInfos = bookInfos,
-            authorsRequired = authorsRequired,
+            bookInfos = listOf(bookInfo),
+            authorsRequired = true,
             bookErrorsSaver = bookErrorsSaver,
         )
     }

@@ -73,8 +73,7 @@ private suspend fun postCover(token: String?, body: ByteArray, useCase: SaveUplo
             dependencies.provide { BookCoverService(saveUploadedCover = useCase) }
             dependencies.provide {
                 BooksRegistrationService(
-                    booksValidatorSaver = { _, _, _ -> error("registration is not used by this test") },
-                    bookErrorsSaver = {},
+                    bookRegistrationUseCase = { error("registration is not used by this test") },
                     erroneousBookDetailsFetcher = { null },
                 )
             }
