@@ -1,6 +1,7 @@
 package org.opira.book.adapters.outbound.persistence
 
 import arrow.core.NonEmptyList
+import arrow.core.nonEmptyListOf
 import io.kotest.core.extensions.install
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.extensions.testcontainers.TestContainerProjectExtension
@@ -8,6 +9,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.toList
 import org.opira.book.domain.model.book.model.AccessRefusedError
+import org.opira.book.domain.model.book.model.DomainBaseBookErrorWithId
 import org.opira.book.domain.model.book.model.PageParsingError
 import org.opira.book.domain.model.book.model.SourceUnavailableError
 import org.opira.bookapi.application.adapters.outbound.persistence.model.BookSource
@@ -70,6 +72,27 @@ class MongoBookFailureRepositoryTest : BehaviorSpec() {
         afterSpec {
             // Close the MongoDB client after all tests
             mongoClient.close()
+        }
+
+        Given("the errors of two books, only one of which still has a failure row") {
+            When("the rows are rewritten") {
+                Then("the row takes the new errors and keeps its source, and the other book gets no row") {
+                    repository.saveFailures(listOf(failure1), BookSource.SCRAP)
+
+                    repository.rewriteBookErrors(
+                        nonEmptyListOf(
+                            DomainBaseBookErrorWithId(bookId1, "Cover Image should be provided"),
+                            DomainBaseBookErrorWithId(bookId2, "Isbn should be provided"),
+                        )
+                    )
+
+                    val row = bookFailureCollection.find().toList().single()
+                    row.bookId shouldBe bookId1
+                    row.source shouldBe BookSource.SCRAP
+                    row.errors.map { it.type to it.message } shouldBe
+                        listOf(BookFailureType.VALIDATION to "Cover Image should be provided")
+                }
+            }
         }
 
         Given("a MongoDB repository for book failures") {

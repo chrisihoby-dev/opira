@@ -82,6 +82,21 @@ class MongoBookFailureRepository(database: MongoDatabase) {
         saveBookErrorsInternal(baseBookDomainErrors, source)
     }
 
+    /**
+     * Replaces the errors of the failure row each book already has. It never adds a row, so a book fixed by an admin in the
+     * meantime does not come back to the triage, and the row keeps its source. An error that names no book has no row here.
+     */
+    suspend fun rewriteBookErrors(baseBookDomainErrors: NonEmptyList<BaseBookDomainError>) {
+        val rewrites = baseBookDomainErrors.filterIsInstance<DomainBaseBookErrorWithId>().groupBy { it.id }
+            .map { (bookId, errors) ->
+                UpdateOneModel<BookFailure>(
+                    eq("bookId", bookId),
+                    Updates.set("errors", errors.map { BookFailureDetail(BookFailureType.VALIDATION, it.message) }),
+                )
+            }
+        if (rewrites.isNotEmpty()) bookFailureCollection.bulkWrite(rewrites)
+    }
+
     private suspend fun saveBookErrorsInternal(
         baseBookDomainErrors: NonEmptyList<BaseBookDomainError>,
         source: BookSource,

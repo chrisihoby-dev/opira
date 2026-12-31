@@ -94,9 +94,15 @@ class BulkEnrichmentTest : BehaviorSpec() {
         fun aiJob(filler: MissingFieldsFiller, breaker: RateLimitBreaker = RateLimitBreaker()) =
             assembleEnrichment(database, aiStage(filler, breaker, AI_MODEL), sampleDirectory, OWNER, fastSettings, Random(SAMPLE_SEED))
 
-        suspend fun seed(bookId: String, isbn: String?, vararg missing: MissingField, failureId: ObjectId? = null) {
+        suspend fun seed(
+            bookId: String,
+            isbn: String?,
+            vararg missing: MissingField,
+            failureId: ObjectId? = null,
+            source: String = "API",
+        ) {
             collected.insertOne(
-                Document("source", "API").append(
+                Document("source", source).append(
                     "brut",
                     Document("bookId", bookId).append("title", "Title $bookId").append("price", "").append("cover", "")
                         .append("category", "").append("detailUrl", "").append("description", null).append("isbn", isbn)
@@ -104,7 +110,7 @@ class BulkEnrichmentTest : BehaviorSpec() {
                 ),
             )
             failures.insertOne(
-                Document("bookId", bookId).append("source", "API").append("createdAt", Date())
+                Document("bookId", bookId).append("source", source).append("createdAt", Date())
                     .append("errors", missing.map { Document("type", "VALIDATION").append("message", it.validationMessage) })
                     .apply { failureId?.let { append("_id", it) } },
             )
@@ -229,6 +235,19 @@ class BulkEnrichmentTest : BehaviorSpec() {
                 Then("the run is marked undone, and undoing again changes nothing") {
                     runs.find().toList().single().getString("status") shouldBe "UNDONE"
                     assembleUndo(database, OWNER).undo(report.runId.shouldNotBeNull()).restored shouldBe 0L
+                }
+            }
+        }
+
+        Given("a scraped book that a catalog can fill only in part") {
+            When("the job is applied") {
+                seed("rec-scraped", ISBN_PARTIAL, *BOTH, source = "SCRAP")
+                job().run(EnrichmentOptions(apply = true))
+
+                Then("it keeps its one failure row, still marked as scraped, listing only what is still missing") {
+                    failures.find().toList().map { it.getString("bookId") to it.getString("source") } shouldContainExactly
+                        listOf("rec-scraped" to "SCRAP")
+                    failureMessages("rec-scraped") shouldContainExactly listOf(MissingField.COVER.validationMessage)
                 }
             }
         }

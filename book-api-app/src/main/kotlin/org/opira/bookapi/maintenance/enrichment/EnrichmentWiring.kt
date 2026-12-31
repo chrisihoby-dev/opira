@@ -1,6 +1,5 @@
 package org.opira.bookapi.maintenance.enrichment
 
-import arrow.core.curried
 import com.mongodb.kotlin.client.coroutine.MongoDatabase
 import java.nio.file.Path
 import kotlin.random.Random
@@ -31,7 +30,6 @@ import org.opira.bookapi.application.adapters.outbound.persistence.MongoBookFail
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoCollectedBookRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoResolvedRecordsPurger
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoValidatedBookRepository
-import org.opira.bookapi.application.adapters.outbound.persistence.model.BookSource.API
 
 /** Open Library allows one request per second without a named contact: stay just under it. */
 private val OPEN_LIBRARY_INTERVAL: Duration = 1100.milliseconds
@@ -126,15 +124,15 @@ internal fun assembleUndo(database: MongoDatabase, owner: String, settings: Enri
     EnrichmentUndo(EnrichmentStore(database), EnrichmentRecords(database), settings.leaseTtl, owner)
 
 /**
- * How the job registers a record. A record that is still invalid gets its errors stored, because the values the job accepted
- * are already on the record; one whose ISBN is already on a valid book is purged.
+ * How the job registers a record. A record that is still invalid gets its failure row rewritten, because the values the job
+ * accepted are already on the record; one whose ISBN is already on a valid book is purged.
  */
 private fun recordRegistration(database: MongoDatabase, validated: MongoValidatedBookRepository): BookRegistrationUseCase {
     val bookEntitiesSaver = BookEntitiesSaver(validated::saveBooks)
     val purgeResolvedRecords = ResolvedRecordsPurger(MongoResolvedRecordsPurger(database)::purge)
     val validBookIsbns = ValidBookIsbnLookup(validated::findStoredIsbns)
     val validate = BooksValidationUseCase { bookInfos, authorsRequired -> validateBooks(bookInfos, authorsRequired) }
-    val bookErrorsSaver = BookErrorsSaver(MongoBookFailureRepository(database)::saveBookErrors.curried()(API))
+    val rewriteFailureRow = BookErrorsSaver(MongoBookFailureRepository(database)::rewriteBookErrors)
     return BookRegistrationUseCase { bookInfo ->
         saveAndValidateBooks(
             validateBooks = validate,
@@ -143,7 +141,7 @@ private fun recordRegistration(database: MongoDatabase, validated: MongoValidate
             validBookIsbns = validBookIsbns,
             bookInfos = listOf(bookInfo),
             authorsRequired = true,
-            bookErrorsSaver = bookErrorsSaver,
+            bookErrorsSaver = rewriteFailureRow,
         )
     }
 }

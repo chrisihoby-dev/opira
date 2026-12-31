@@ -39,9 +39,10 @@ internal enum class ApplyResult {
  * Applies one [Change] in an order that a crash cannot make unsafe:
  * 1. log the record as it was (so the change can be undone);
  * 2. write the accepted values onto the raw record;
- * 3. register the record through [BooksRegistrationService], the same path as an admin fix: it validates, saves a valid
- *    book, purges the raw record and the failure row of a book that became valid, and rewrites the failure row of one
- *    that is still invalid (so the list shows only what is still missing). The origin is read from the stored record.
+ * 3. register the record through [BooksRegistrationService], like an admin fix: it validates, saves a valid book, and
+ *    purges the raw record and the failure row of a book that became valid. Unlike an admin fix, a record that is still
+ *    invalid gets its failure row rewritten, since step 2 changed it (so the list shows only what is still missing). The
+ *    origin is read from the stored record.
  *
  * Run again on the same record, it ends in the same state.
  */
