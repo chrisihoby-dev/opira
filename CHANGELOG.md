@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.3.1](https://github.com/chrisihoby-dev/opira/compare/v2.3.0...v2.3.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **book-core:** count a refused book each time it is read ([8897411](https://github.com/chrisihoby-dev/opira/commit/88974112b194e59432c74f56cce35812d0131a59))
+* **scraper:** keep a running collection when another scraper recovers it ([d30e0f6](https://github.com/chrisihoby-dev/opira/commit/d30e0f698fd4e0492536eb8333103b3b8d122399))
+* **scraper:** let several scrapers start together on an empty database ([54e90e4](https://github.com/chrisihoby-dev/opira/commit/54e90e4350439e19244df61e0632f212a17697db))
+
+
+### Documentation
+
+* **site:** say what three scrapers and more searches showed ([b0f93c2](https://github.com/chrisihoby-dev/opira/commit/b0f93c2e245bc0c3e208f3aa13fec10e8e5e5b86))
+
 ## [2.3.0](https://github.com/chrisihoby-dev/opira/compare/v2.2.0...v2.3.0) (2026-12-30)
 
 
