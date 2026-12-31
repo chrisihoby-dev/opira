@@ -1,9 +1,6 @@
 package org.opira.book.application.ports.outbound.book
 
-import arrow.core.NonEmptyList
 import org.opira.book.domain.model.book.entity.BookEntity
-import org.opira.book.domain.model.book.model.BaseBookDomainError
-import org.opira.book.domain.model.book.model.DomainBaseBookErrorWithId
 import org.opira.book.domain.model.book.response.BooksOperationResponse
 
 /**
@@ -37,42 +34,4 @@ fun interface ResolvedRecordsPurger {
  */
 fun interface ValidBookIsbnLookup {
     suspend operator fun invoke(isbns: Set<String>): Set<String>
-}
-
-/**
- * Summary count of validation and external book domain errors.
- */
-data class BookErrorsCount(
-    val validationErrorCount: Int,
-    val externalErrorCount: Int
-)
-
-/**
- * Counts distinct validation error book identifiers and external errors in a single pass.
- *
- * @param errors Non-empty list of domain errors.
- * @return A [BookErrorsCount] containing the validation and external error counts.
- */
-fun countBookErrors(errors: NonEmptyList<BaseBookDomainError>): BookErrorsCount {
-    var validationCount = 0
-    var externalCount = 0
-    val distinctValidationIds = mutableSetOf<String>()
-
-    errors.forEach { error ->
-        when (error) {
-            is DomainBaseBookErrorWithId -> {
-                if (distinctValidationIds.add(error.id)) {
-                    validationCount++
-                }
-            }
-            else -> {
-                externalCount++
-            }
-        }
-    }
-
-    return BookErrorsCount(
-        validationErrorCount = validationCount,
-        externalErrorCount = externalCount
-    )
 }

@@ -65,12 +65,12 @@ suspend fun integrateCollectedBooks(
         bookErrorsSaver(nonEmptyFailedBooks)
     }
 
-    val reportModel = buildProcessReportModel(validationReport)
+    val reportModel = buildProcessReportModel(validationReport, readCount = bookInfos.size)
 
     // Append the initial failure count to the process report
     return IntegrationOutcome.Integrated(
         reportModel.copy(
-            externalErrorsCount = reportModel.externalErrorsCount + failedBooks.size,
+            externalErrorsCount = failedBooks.size,
             bookProcessedCount = reportModel.bookProcessedCount + failedBooks.size
         )
     )
