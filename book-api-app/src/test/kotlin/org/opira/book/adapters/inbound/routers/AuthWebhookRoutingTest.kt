@@ -12,9 +12,11 @@ import io.kotest.matchers.string.shouldContain
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType.Application.Json
 import io.ktor.http.HttpStatusCode.Companion.BadRequest
+import io.ktor.http.HttpStatusCode.Companion.InternalServerError
 import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.http.HttpStatusCode.Companion.Unauthorized
 import io.ktor.http.contentType
@@ -58,11 +60,16 @@ private const val TEST_MAILED_AT = "2026-12-22T12:41:03.112Z"
  * One event as the auth server's trigger sends it: the whole `auth.users` row as JSON (here the columns the book API
  * reads, and two it ignores). [emailConfirmedAt] stays null until the auth server has confirmed the email.
  */
-private fun googleSignInEvent(type: String, emailConfirmedAt: String?): String {
+private fun googleSignInEvent(
+    type: String,
+    emailConfirmedAt: String?,
+    id: String = TEST_AUTH_ID,
+    email: String = TEST_EMAIL,
+): String {
     val confirmedAt = emailConfirmedAt?.let { "\"$it\"" } ?: "null"
     return """
         {"type": "$type", "table": "users", "schema": "auth", "old_record": null,
-         "record": {"id": "$TEST_AUTH_ID", "aud": "authenticated", "role": "authenticated", "email": "$TEST_EMAIL",
+         "record": {"id": "$id", "aud": "authenticated", "role": "authenticated", "email": "$email",
                     "email_confirmed_at": $confirmedAt,
                     "raw_app_meta_data": {"provider": "google", "providers": ["google"]},
                     "raw_user_meta_data": {"full_name": "$TEST_FULL_NAME", "avatar_url": "$TEST_AVATAR_URL"}}}
@@ -103,6 +110,27 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
 
         afterEach {
             mongoUserCommandRepository.deleteAll()
+        }
+
+        /** Starts the API on the test database and hands [test] a function that sends it an event, with the right secret. */
+        fun withWebhook(test: suspend (send: suspend (String) -> HttpResponse) -> Unit) = testApplication {
+            val client = createHttpClientForTesting()
+            environment { config = createTestConfig(mongoConnectionString, "dummy-role", "dummy-secret") }
+            application {
+                dependencies.provide { mongoDatabase }
+                dependencies.provide { mongoUserCommandRepository }
+                dependencies.provide<UserFinder> { userFinder }
+
+                configureContext()
+                configureUserApiRouting()
+            }
+            test { event ->
+                client.post(WEBHOOK_PATH) {
+                    header(SECRET_HEADER, VALID_SECRET)
+                    contentType(Json)
+                    setBody(event)
+                }
+            }
         }
 
         Given("Supabase auth-sync webhook endpoint") {
@@ -329,6 +357,34 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
                 }
             }
 
+            When("two people whose emails start the same way sign in with Google") {
+                Then("both have a profile, the second under another username") {
+                    withWebhook { send ->
+                        send(googleSignInEvent("INSERT", TEST_CONFIRMED_AT, id = "11111111-aaaa", email = "alex@company.example")) shouldHaveStatus OK
+                        send(googleSignInEvent("INSERT", TEST_CONFIRMED_AT, id = "22222222-bbbb", email = "alex@mail.example")) shouldHaveStatus OK
+
+                        userFinder.findUserById("11111111-aaaa")?.username shouldBe "alex"
+                        userFinder.findUserById("22222222-bbbb")?.username shouldBe "alex-22222222"
+                    }
+                }
+            }
+
+            listOf("INSERT", "UPDATE").forEach { type ->
+                When("an $type event cannot be saved, because its email is another user's") {
+                    Then("it should return 500, and store nothing") {
+                        withWebhook { send ->
+                            send(googleSignInEvent("INSERT", TEST_CONFIRMED_AT, id = "11111111-aaaa")) shouldHaveStatus OK
+
+                            val response = send(googleSignInEvent(type, TEST_CONFIRMED_AT, id = "22222222-bbbb"))
+
+                            response shouldHaveStatus InternalServerError
+                            response.bodyAsText() shouldBe "The user could not be saved"
+                            userFinder.findUserById("22222222-bbbb") shouldBe null
+                        }
+                    }
+                }
+            }
+
             When("a Supabase event with standard email provider is received") {
                 Then("it should ignore the event and return 200 OK without modifying MongoDB") {
                     testApplication {
@@ -418,7 +474,7 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
             }
 
             When("an email is confirmed for an account the book API does not hold") {
-                Then("no user is created") {
+                Then("it should return 500, and create no user") {
                     testApplication {
                         val client = createHttpClientForTesting()
                         environment {
@@ -437,7 +493,7 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
                             header(SECRET_HEADER, VALID_SECRET)
                             contentType(Json)
                             setBody(emailAccountUpdate(TEST_MAILED_AT, TEST_CONFIRMED_AT))
-                        } shouldHaveStatus OK
+                        } shouldHaveStatus InternalServerError
 
                         mongoDatabase.getCollection<Document>("users").countDocuments() shouldBe 0
                     }

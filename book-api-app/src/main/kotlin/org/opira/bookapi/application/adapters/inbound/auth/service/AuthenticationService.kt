@@ -22,6 +22,7 @@ import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.domain.core.SsoSignupCommand
 import org.opira.user.domain.core.SsoUpdateUserCommand
 import org.opira.user.domain.core.StandardSignupCommand
+import org.opira.user.domain.core.UserUpdateSuccess
 
 private const val EVENT_INSERT = "INSERT"
 private const val EVENT_UPDATE = "UPDATE"
@@ -89,21 +90,21 @@ class AuthenticationService(
     }
 
     /**
-     * Processes SSO authentication sync triggered by a Supabase webhook.
+     * Processes SSO authentication sync triggered by a Supabase webhook. Returns `false` when the user could not be saved;
+     * an event with nothing to save is not a failure.
      */
-    suspend fun processAuthSync(payload: SupabaseWebhookPayload) {
+    suspend fun processAuthSync(payload: SupabaseWebhookPayload): Boolean =
         when (payload.type) {
             EVENT_INSERT -> processAuthInsert(payload)
             EVENT_UPDATE -> processAuthUpdate(payload)
+            else -> true
         }
-    }
 
-    /** Records that the owner of an account made by email confirmed the address. */
-    suspend fun recordConfirmedEmail(userId: String) {
-        userUpdateUseCase(ConfirmEmailCommand(userId))
-    }
+    /** Records that the owner of an account made by email confirmed the address. Returns `false` when it could not be saved. */
+    suspend fun recordConfirmedEmail(userId: String): Boolean =
+        userUpdateUseCase(ConfirmEmailCommand(userId)) is UserUpdateSuccess
 
-    private suspend fun processAuthInsert(payload: SupabaseWebhookPayload) {
+    private suspend fun processAuthInsert(payload: SupabaseWebhookPayload): Boolean =
         withSsoAuthMetadata(payload) { meta ->
             val command = SsoSignupCommand(
                 id = meta.userId,
@@ -114,11 +115,10 @@ class AuthenticationService(
                 picture = meta.avatarUrl,
                 emailVerified = meta.emailVerified,
             )
-            userSignupUseCase(command)
+            userSignupUseCase(command) is SignupSuccess
         }
-    }
 
-    private suspend fun processAuthUpdate(payload: SupabaseWebhookPayload) {
+    private suspend fun processAuthUpdate(payload: SupabaseWebhookPayload): Boolean =
         withSsoAuthMetadata(payload) { meta ->
             val command = SsoUpdateUserCommand(
                 userId = meta.userId,
@@ -129,17 +129,16 @@ class AuthenticationService(
                 roles = meta.roles,
                 emailVerified = meta.emailVerified,
             )
-            userUpdateUseCase(command)
+            userUpdateUseCase(command) is UserUpdateSuccess
         }
-    }
 
     private suspend fun withSsoAuthMetadata(
         payload: SupabaseWebhookPayload,
-        action: suspend (SsoAuthMetadata) -> Unit
-    ) {
-        val record = payload.record ?: return
+        save: suspend (SsoAuthMetadata) -> Boolean
+    ): Boolean {
+        val record = payload.record ?: return true
         val id = record.id
-        val email = record.email ?: return
+        val email = record.email ?: return true
 
         val rawUserMetaData = record.rawUserMetaData
         val fullName = rawUserMetaData?.get(FULL_NAME_KEY)?.jsonPrimitive?.content.orEmpty()
@@ -152,7 +151,7 @@ class AuthenticationService(
         val appMetaData = record.rawAppMetaData
         val roles = appMetaData?.get(ROLES_KEY)?.jsonArray?.map { it.jsonPrimitive.content }
 
-        action(
+        return save(
             SsoAuthMetadata(
                 userId = id,
                 email = email,

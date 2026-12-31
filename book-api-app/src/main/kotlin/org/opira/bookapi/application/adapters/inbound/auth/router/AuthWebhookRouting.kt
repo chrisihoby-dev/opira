@@ -1,6 +1,7 @@
 package org.opira.bookapi.application.adapters.inbound.auth.router
 
 import io.ktor.http.HttpStatusCode.Companion.BadRequest
+import io.ktor.http.HttpStatusCode.Companion.InternalServerError
 import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.http.HttpStatusCode.Companion.Unauthorized
 import io.ktor.server.request.header
@@ -27,7 +28,8 @@ private const val PROVIDERS_KEY = "providers"
 
 /**
  * Registers webhook endpoints for syncing users from Supabase Auth to MongoDB: users who sign in through a provider are
- * copied, and an account made by email, which the sign-up already stored, is only marked verified once confirmed.
+ * copied, and an account made by email, which the sign-up already stored, is only marked verified once confirmed. A user
+ * that could not be saved is answered with a 500; the auth server does not send the event again.
  */
 fun Route.authWebhookRouting(
     webhookSecret: String,
@@ -44,7 +46,7 @@ fun Route.authWebhookRouting(
             try {
                 val payload = call.receive<SupabaseWebhookPayload>()
                 val confirmed = payload.record?.takeIf { it.provesItsEmail() }
-                when {
+                val saved = when {
                     !isStandardEmailProvider(payload) -> authenticationService.processAuthSync(payload)
                     confirmed != null -> authenticationService.recordConfirmedEmail(confirmed.id)
                     else -> {
@@ -52,7 +54,11 @@ fun Route.authWebhookRouting(
                         return@post
                     }
                 }
-                call.respond(OK, "Webhook processed successfully")
+                if (saved) {
+                    call.respond(OK, "Webhook processed successfully")
+                } else {
+                    call.respond(InternalServerError, "The user could not be saved")
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
