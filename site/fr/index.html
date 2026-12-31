@@ -10,7 +10,7 @@
   <link rel="alternate" hreflang="en" href="https://chrisihoby-dev.github.io/opira/">
   <link rel="alternate" hreflang="fr" href="https://chrisihoby-dev.github.io/opira/fr/">
   <link rel="alternate" hreflang="x-default" href="https://chrisihoby-dev.github.io/opira/">
-  <meta name="translation-of" content="c8460cab8893">
+  <meta name="translation-of" content="d69a1f72589a">
   <meta property="og:site_name" content="Opira">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
@@ -108,16 +108,15 @@
     <p>Voici la signature d&rsquo;un cas d&rsquo;usage. Il remet de l&rsquo;ordre après l&rsquo;arrêt brutal d&rsquo;une instance du scraper&nbsp;: une collecte en cours est mise en pause, pour que n&rsquo;importe quelle instance puisse la reprendre, et une collecte qui n&rsquo;avait pas commencé est marquée en échec.</p>
     <pre><code><span class="t-k">context</span>(
     fetchActiveSessions: <span class="t-t">ActiveCollectionSessionsFetcher</span>,
-    pauser: <span class="t-t">CollectionSessionPauseCasUpdater</span>,
-    recordFailure: <span class="t-t">CollectionSessionFailureRecorder</span>,
-    leaseRevoker: <span class="t-t">SessionLeaseRevoker</span>
+    pauseAbandoned: <span class="t-t">AbandonedSessionPauser</span>,
+    recordFailure: <span class="t-t">CollectionSessionFailureRecorder</span>
 )
 <span class="t-k">suspend</span> <span class="t-k">fun</span> <span class="t-f">reconcileOrphanedSessions</span>(
     currentInstant: <span class="t-t">Instant</span> = <span class="t-c">...</span>,
     pauseReason: <span class="t-t">String</span> = <span class="t-c">...</span>
 ): <span class="t-t">ReconciliationSummary</span></code></pre>
     <p class="caption"><a href="https://github.com/chrisihoby-dev/opira/blob/main/book-core-domain/src/commonMain/kotlin/org/opira/book/application/usecase/collection/session/ReconcileOrphanedSessions.kt"><code>ReconcileOrphanedSessions.kt</code></a> (valeurs par défaut omises)</p>
-    <p>Les quatre paramètres de <code>context(...)</code> sont ses ports, et chacun n&rsquo;a qu&rsquo;une méthode. Dans l&rsquo;application, tous les quatre s&rsquo;appuient sur PostgreSQL&nbsp;; dans les tests unitaires, ce sont de simples lambdas. <code>Raise</code> n&rsquo;y figure pas&nbsp;: <a href="concepts.html#errors">Concepts 4</a> en donne un exemple.</p>
+    <p>Les trois paramètres de <code>context(...)</code> sont ses ports, et chacun n&rsquo;a qu&rsquo;une méthode. Dans l&rsquo;application, tous les trois s&rsquo;appuient sur PostgreSQL&nbsp;; dans les tests unitaires, ce sont de simples lambdas. <code>Raise</code> n&rsquo;y figure pas&nbsp;: <a href="concepts.html#errors">Concepts 4</a> en donne un exemple.</p>
     <p>Certaines personnes trouveront ce code trop fonctionnel, d&rsquo;autres pas assez. La page <a href="idea.html#flow">L&rsquo;idée</a> suit une vraie requête dans le code. La page <a href="worth-it.html">À quel prix&nbsp;?</a> évalue le coût de l&rsquo;approche et explique <a href="worth-it.html#llm">pourquoi ce style se prête au travail avec un assistant</a>.</p>
     </section>
 
@@ -182,8 +181,8 @@
         <ul>
           <li>La stack Docker, démarrée à partir d&rsquo;une copie neuve du dépôt et utilisée depuis l&rsquo;application web.</li>
           <li>Deux collectes menées de bout en bout, l&rsquo;une sur Books to Scrape, l&rsquo;autre sur Crossref.</li>
-          <li>Deux instances du scraper sur une même base de données. La première a été arrêtée de force en pleine collecte&nbsp;: en moins d&rsquo;une minute, la seconde a mis la session en pause et, après la reprise, tous les livres ont été enregistrés. Quand deux reprises ont été demandées en même temps, une seule a eu lieu.</li>
-          <li>La recherche de livres avec 50 nouveaux utilisateurs virtuels par seconde, sur une seule machine&nbsp;: 5&nbsp;825 requêtes en 70&nbsp;secondes, sans aucun échec.</li>
+          <li>Trois instances du scraper sur une seule machine, avec une même base de données et une source simulée. Une, puis deux d&rsquo;entre elles ont été arrêtées de force en pleine collecte&nbsp;: en moins d&rsquo;une minute, une instance restante avait mis leurs sessions en pause et, après la reprise, chaque livre a été enregistré une seule fois. Quand trois reprises d&rsquo;une même session ont été demandées en même temps, une seule a eu lieu.</li>
+          <li>La recherche parmi 48&nbsp;853 livres, sur une seule machine, avec des utilisateurs virtuels qui répètent dix recherches. À 150 nouveaux utilisateurs par seconde&nbsp;: 20&nbsp;000 requêtes en 70&nbsp;secondes, sans aucun échec, et 95&nbsp;% des réponses en moins de 0,7&nbsp;seconde. À 175, les requêtes s&rsquo;accumulaient, et MongoDB était le composant le plus sollicité.</li>
           <li>L&rsquo;application Android, sur un seul émulateur, sous Android 17.</li>
           <li>Une vraie connexion avec Google, depuis l&rsquo;application web et depuis l&rsquo;application Android sur l&rsquo;émulateur.</li>
         </ul>
@@ -192,7 +191,6 @@
         <h3 id="checked-no">Non vérifié</h3>
         <ul>
           <li>Une collecte Gutenberg de bout en bout (sa source, Gutendex, était en panne ou trop lente les jours des essais).</li>
-          <li>La montée en charge&nbsp;: plus de deux instances du scraper, ou plus de trafic que dans un test mené sur une seule machine.</li>
         </ul>
       </section>
     </div>
