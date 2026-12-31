@@ -1,0 +1,19 @@
+<configuration>
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!--
+        Without this file, Logback writes everything at DEBUG: several lines for every request, which costs the generator
+        time and can distort the figures. The report at the end of a run still counts and names the failures.
+        To look into a problem, uncomment the line below for a short run: DEBUG writes the requests that failed, with
+        their answers; TRACE writes them all.
+    -->
+    <!-- <logger name="io.gatling.http.engine.response" level="DEBUG"/> -->
+
+    <root level="warn">
+        <appender-ref ref="STDOUT"/>
+    </root>
+</configuration>

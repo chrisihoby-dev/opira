@@ -20,6 +20,8 @@ This module provides high-throughput load, performance, and stress testing simul
 load-tests/
 ├── build.gradle.kts                # Gatling Gradle plugin configuration & dependencies
 ├── README.md                       # This documentation file
+├── src/gatling/resources/
+│   └── logback.xml                 # Console logging: warnings only, and how to print the requests
 └── src/gatling/kotlin/org/opira/loadtest/
     ├── common/
     │   ├── config/
