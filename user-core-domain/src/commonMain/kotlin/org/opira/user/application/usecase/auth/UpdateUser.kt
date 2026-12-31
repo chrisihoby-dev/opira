@@ -162,7 +162,6 @@ private fun ssoUserSync(command: SsoUpdateUserCommand): SsoUserSync {
         userId = userId,
         email = email,
         emailVerified = command.emailVerified,
-        usernameIfNew = email.substringBefore("@"),
         username = command.username?.takeIf(String::isNotBlank),
         roles = command.roles,
         firstNameIfNone = command.firstName?.takeIf(String::isNotBlank),

@@ -65,7 +65,6 @@ suspend fun ssoSignUp(
                 userId = command.id,
                 email = command.email,
                 emailVerified = command.emailVerified,
-                usernameIfNew = command.email.substringBefore("@"),
                 rolesIfNew = command.roles,
                 firstNameIfNone = command.firstName?.takeIf(String::isNotBlank),
                 lastNameIfNone = command.lastName?.takeIf(String::isNotBlank),

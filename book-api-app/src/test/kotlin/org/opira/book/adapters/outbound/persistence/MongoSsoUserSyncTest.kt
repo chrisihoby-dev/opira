@@ -1,8 +1,10 @@
 package org.opira.book.adapters.outbound.persistence
 
+import com.mongodb.MongoException
 import com.mongodb.MongoWriteException
 import com.mongodb.client.model.Filters.and
 import com.mongodb.client.model.Filters.eq
+import com.mongodb.client.model.Filters.regex
 import com.mongodb.client.model.Updates.combine
 import com.mongodb.client.model.Updates.set
 import io.kotest.assertions.throwables.shouldThrow
@@ -15,6 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import org.bson.Document
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserCommandRepository
 import org.opira.bookapi.infrastructure.config.createMongoDatabase
@@ -26,16 +30,18 @@ import org.testcontainers.utility.DockerImageName
 private const val MONGO_PORT = 27017
 private const val ROUNDS = 20
 
+// With one attempt less, about one sign-in in six loses an event, so that this many always shows it.
+private const val TAKEN_NAME_ROUNDS = 60
+
 // One Google sign-in sends about 8 events at once; the auth server confirms the email in its sixth write
 // (supabase/auth v2.198.0), so the first five events still say "not confirmed".
 private const val EVENTS_PER_SIGN_IN = 8
 private const val FIRST_CONFIRMED_EVENT = 5
 
-private fun googleSync(userId: String, emailVerified: Boolean) = SsoUserSync(
+private fun googleSync(userId: String, emailVerified: Boolean, email: String = "$userId@example.com") = SsoUserSync(
     userId = userId,
-    email = "$userId@example.com",
+    email = email,
     emailVerified = emailVerified,
-    usernameIfNew = userId,
     firstNameIfNone = "Jane",
     lastNameIfNone = "Doe",
     pictureIfNone = "https://example.com/$userId.png",
@@ -49,23 +55,75 @@ class MongoSsoUserSyncTest : BehaviorSpec() {
         val repository = MongoUserCommandRepository(database)
         val users = database.getCollection<Document>("users")
 
+        /** All the events of one new sign-in, sent at the same moment as the auth server's trigger does. */
+        suspend fun signIn(userId: String, email: String = "$userId@example.com") = coroutineScope {
+            List(EVENTS_PER_SIGN_IN) { event ->
+                async(Dispatchers.IO) {
+                    repository.syncSsoUser(googleSync(userId, emailVerified = event >= FIRST_CONFIRMED_EVENT, email = email))
+                }
+            }.awaitAll()
+        }
+
+        suspend fun usernameOf(userId: String) = users.find(eq("authUserId", userId)).first().getString("username")
+
         afterEach { repository.deleteAll() }
 
         Given("the events of one new Google sign-in, synced all at once") {
             When("that happens $ROUNDS times, for a new user each time") {
-                repeat(ROUNDS) { round ->
-                    coroutineScope {
-                        List(EVENTS_PER_SIGN_IN) { event ->
-                            async(Dispatchers.IO) {
-                                repository.syncSsoUser(googleSync("auth-$round", emailVerified = event >= FIRST_CONFIRMED_EVENT))
-                            }
-                        }.awaitAll()
-                    }
-                }
+                repeat(ROUNDS) { round -> signIn("auth-$round") }
 
-                Then("every sync succeeds, and each sign-in leaves one user, verified") {
+                Then("every sync succeeds, and each sign-in leaves one user, verified, named after the email") {
                     users.countDocuments() shouldBe ROUNDS.toLong()
                     users.countDocuments(eq("emailVerified", true)) shouldBe ROUNDS.toLong()
+                    users.find().toList().forEach { it.getString("username") shouldBe it.getString("authUserId") }
+                }
+            }
+        }
+
+        Given("new Google users whose username is already another user's") {
+            When("the events of each sign-in are synced all at once, $TAKEN_NAME_ROUNDS times") {
+                repeat(TAKEN_NAME_ROUNDS) { round ->
+                    repository.syncSsoUser(googleSync("first-$round", emailVerified = true, email = "alex$round@company.example"))
+                    signIn("%04d-second".format(round), email = "alex$round@mail.example")
+                }
+
+                Then("no event is lost: each has a profile, verified, whose username ends with the start of their id") {
+                    users.countDocuments(regex("authUserId", "second")) shouldBe TAKEN_NAME_ROUNDS.toLong()
+                    repeat(TAKEN_NAME_ROUNDS) { round ->
+                        usernameOf("%04d-second".format(round)) shouldBe "alex$round-%04d-sec".format(round)
+                        usernameOf("first-$round") shouldBe "alex$round"
+                    }
+                    users.countDocuments(eq("emailVerified", true)) shouldBe 2L * TAKEN_NAME_ROUNDS
+                }
+            }
+        }
+
+        Given("a user stored under the second username, once the plain one is free again") {
+            repository.syncSsoUser(googleSync("first", emailVerified = true, email = "alex@company.example"))
+            repository.syncSsoUser(googleSync("second", emailVerified = true, email = "alex@mail.example"))
+            users.deleteOne(eq("authUserId", "first"))
+
+            When("they sign in again") {
+                signIn("second", email = "alex@mail.example")
+
+                Then("their username does not change") {
+                    usernameOf("second") shouldBe "alex-second"
+                }
+            }
+        }
+
+        Given("a new Google user whose email is already another user's") {
+            repository.syncSsoUser(googleSync("first", emailVerified = true, email = "alex@company.example"))
+            val before = users.find().toList()
+
+            When("an event is synced") {
+                val failure = shouldThrow<MongoException> {
+                    repository.syncSsoUser(googleSync("second", emailVerified = true, email = "alex@company.example"))
+                }
+
+                Then("it is refused, and nothing changes") {
+                    failure.message shouldContain "email_1"
+                    users.find().toList() shouldBe before
                 }
             }
         }

@@ -2,6 +2,7 @@ package org.opira.user.application.usecase.auth
 
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.user.application.ports.outbound.auth.SignupCanceler
@@ -444,7 +445,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
             UserEntity(userId = sync.userId, email = sync.email, username = sync.usernameIfNew, roles = sync.rolesIfNew)
         }
         val command = SsoSignupCommand(
-            id = "sso-1",
+            id = "1a2b3c4d-0000-4000-8000-000000000000",
             email = "jane.doe@example.com",
             firstName = "Jane",
             lastName = " ",
@@ -456,16 +457,21 @@ class UserSignupUseCaseTest : BehaviorSpec({
             val result = ssoSignUp(syncSsoUser = syncSsoUser, command = command)
 
             Then("it hands the event to the sync, with the username and roles kept for a user it creates") {
-                result shouldBe SignupSuccess(userId = "sso-1", email = "jane.doe@example.com")
+                result shouldBe SignupSuccess(userId = "1a2b3c4d-0000-4000-8000-000000000000", email = "jane.doe@example.com")
                 synced shouldBe SsoUserSync(
-                    userId = "sso-1",
+                    userId = "1a2b3c4d-0000-4000-8000-000000000000",
                     email = "jane.doe@example.com",
                     emailVerified = true,
-                    usernameIfNew = "jane.doe",
                     rolesIfNew = listOf("user"),
                     firstNameIfNone = "Jane",
                     pictureIfNone = "https://example.com/jane.png",
                 )
+            }
+
+            Then("a new user is named after the email, or after the email and the id when that name is taken") {
+                (val usernameIfNew, val usernameIfTaken) = synced.shouldNotBeNull()
+                usernameIfNew shouldBe "jane.doe"
+                usernameIfTaken shouldBe "jane.doe-1a2b3c4d"
             }
         }
     }

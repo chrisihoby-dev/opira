@@ -73,27 +73,37 @@ class MongoUserCommandRepository(database: MongoDatabase) {
 
     /**
      * Stores what one auth-server event says about an SSO user ([SsoUserSync]) in one atomic upsert on `authUserId`,
-     * and returns the user as stored. A new user gets the event's fields, [SsoUserSync.usernameIfNew] and
+     * and returns the user as stored. A new user gets the event's fields, a username and
      * [SsoUserSync.rolesIfNew]; a stored one gets only the fields the event carries, and the provider's name and picture
      * only if it has none, so what the user chose stays. `emailVerified` goes through `$max`: once true, an older "not
      * confirmed" cannot undo it.
      *
-     * The events of one sign-in arrive together, and two of them can both find no user and both try to insert it. A
-     * unique index lets one in and refuses the other with a duplicate key: in tests the email index, which MongoDB
-     * does not resolve on its own because the filter is on `authUserId`. So the refused one runs once more, when it
-     * finds the user and updates it. A duplicate key on the second run (the email or username is another user's) is
-     * rethrown.
+     * A unique index refuses a new user with a duplicate key in two cases, which look the same from here:
+     * - the username is another user's, so the next attempt uses [SsoUserSync.usernameIfTaken];
+     * - the events of one sign-in arrive together, and another one has just inserted the user. MongoDB does not resolve
+     *   this on its own, because the index is not the one of the filter. The next attempt finds the user and updates it.
+     *
+     * Both can happen to the same event, one after the other, hence three attempts. A duplicate key on the third (the email
+     * is another user's) is rethrown.
      */
     suspend fun syncSsoUser(sync: SsoUserSync): UserEntity {
-        val filter = eq(MongoUser::authUserId.name, sync.userId)
-        val update = sync.toUpdate(Clock.System.now())
-        val options = FindOneAndUpdateOptions().upsert(true).returnDocument(ReturnDocument.AFTER)
-        val stored = try {
-            usersCollection.findOneAndUpdate(filter, update, options)
-        } catch (e: MongoException) {
-            if (ErrorCategory.fromErrorCode(e.code) != ErrorCategory.DUPLICATE_KEY) throw e
-            usersCollection.findOneAndUpdate(filter, update, options)
+        (val usernameIfNew, val usernameIfTaken) = sync
+        for (username in listOf(usernameIfNew, usernameIfTaken)) {
+            try {
+                return upsertSsoUser(sync, username)
+            } catch (e: MongoException) {
+                if (ErrorCategory.fromErrorCode(e.code) != ErrorCategory.DUPLICATE_KEY) throw e
+            }
         }
+        return upsertSsoUser(sync, usernameIfTaken)
+    }
+
+    private suspend fun upsertSsoUser(sync: SsoUserSync, usernameIfNew: String): UserEntity {
+        val stored = usersCollection.findOneAndUpdate(
+            eq(MongoUser::authUserId.name, sync.userId),
+            sync.toUpdate(Clock.System.now(), usernameIfNew),
+            FindOneAndUpdateOptions().upsert(true).returnDocument(ReturnDocument.AFTER)
+        )
         return checkNotNull(stored) { "Storing SSO user ${sync.userId} returned no document" }.toUserEntity()
     }
 
@@ -112,10 +122,10 @@ class MongoUserCommandRepository(database: MongoDatabase) {
 }
 
 /**
- * The update [MongoUserCommandRepository.syncSsoUser] applies. It is a pipeline because several fields depend on what is
- * stored; every expression of the one stage reads the user as it was before the event.
+ * The update [MongoUserCommandRepository.syncSsoUser] applies, with [usernameIfNew] for a user it creates. It is a pipeline
+ * because several fields depend on what is stored; every expression of the one stage reads the user as it was before the event.
  */
-private fun SsoUserSync.toUpdate(now: Instant): List<Bson> = listOf(
+private fun SsoUserSync.toUpdate(now: Instant, usernameIfNew: String): List<Bson> = listOf(
     Aggregates.set(
         buildList {
             add(replacing(MongoUser::email.name, email))

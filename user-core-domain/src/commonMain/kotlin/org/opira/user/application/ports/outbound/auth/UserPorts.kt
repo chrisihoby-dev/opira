@@ -54,8 +54,9 @@ fun interface UserAuthSyncer {
 /**
  * Stores what one auth-server event says about an SSO user ([SsoUserSync]) in one step that another event cannot
  * interleave with, creating the user if it is not stored yet, and returns the user as stored. A name or a picture the
- * user already has is never replaced by the provider's. Throws when the store refuses it, for example when the email
- * belongs to another user.
+ * user already has is never replaced by the provider's. A new user gets [SsoUserSync.usernameIfNew], or
+ * [SsoUserSync.usernameIfTaken] when that one is another user's, so a username never prevents a user from being stored.
+ * Throws when the store refuses it for another reason, for example when the email belongs to another user.
  */
 fun interface SsoUserSyncer {
     suspend operator fun invoke(sync: SsoUserSync): UserEntity

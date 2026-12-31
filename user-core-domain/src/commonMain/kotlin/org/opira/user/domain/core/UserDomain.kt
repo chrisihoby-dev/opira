@@ -21,6 +21,9 @@ data class UserValidationConfig(
 const val DEFAULT_USER_ROLE = "user"
 const val ADMIN_ROLE = "admin"
 
+/** How much of a user's id ends the username of [SsoUserSync.usernameIfTaken]: the first group of a UUID. */
+private const val USERNAME_ID_LENGTH = 8
+
 sealed interface SignupCommand
 
 data class StandardSignupCommand(
@@ -78,8 +81,8 @@ data class ConfirmEmailCommand(val userId: String) : UpdateUserCommand
  * What one auth-server event says about a user who signs in through a provider such as Google, for the book API's
  * copy of that user. The auth server sends several events for one sign-in, at nearly the same moment and in no set
  * order, so each is applied on its own terms: a field left null is not in the event and keeps the stored value,
- * [usernameIfNew] and [rolesIfNew] are used only when the event creates the user, and [emailVerified] can make the
- * user verified but never undoes it (an older event that still says "not confirmed" may be handled last).
+ * [usernameIfNew], [usernameIfTaken] and [rolesIfNew] are used only when the event creates the user, and [emailVerified]
+ * can make the user verified but never undoes it (an older event that still says "not confirmed" may be handled last).
  *
  * The provider's name and picture only fill a gap: [firstNameIfNone] and [lastNameIfNone] are used when the user has
  * neither a first nor a last name, [pictureIfNone] when they have no picture. The provider sends its own again at each
@@ -89,7 +92,6 @@ data class SsoUserSync(
     val userId: String,
     val email: String,
     val emailVerified: Boolean,
-    val usernameIfNew: String,
     val rolesIfNew: List<String> = listOf(DEFAULT_USER_ROLE),
     val username: String? = null,
     val roles: List<String>? = null,
@@ -98,7 +100,17 @@ data class SsoUserSync(
     val pictureIfNone: String? = null,
     val phoneNumber: String? = null,
     val address: String? = null,
-)
+) {
+    /** The username of a new user: what their email has before the @. */
+    val usernameIfNew: String get() = email.substringBefore("@")
+
+    /**
+     * The username of a new user when [usernameIfNew] is another user's: the same one, followed by the start of the user's
+     * id. The auth server's ids are random, so two people with the same name before the @ get different ones, and every
+     * event of a sign-in gives the same one.
+     */
+    val usernameIfTaken: String get() = "$usernameIfNew-${userId.take(USERNAME_ID_LENGTH)}"
+}
 
 data class RevokeTokenCommand(
     val token: String,

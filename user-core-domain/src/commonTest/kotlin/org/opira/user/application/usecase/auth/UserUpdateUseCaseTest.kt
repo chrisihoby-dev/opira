@@ -1,6 +1,7 @@
 package org.opira.user.application.usecase.auth
 
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
@@ -260,11 +261,16 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                     userId = "uid-123",
                     email = "sso.updated@example.com",
                     emailVerified = true,
-                    usernameIfNew = "sso.updated",
                     firstNameIfNone = "GoogleFirst",
                     lastNameIfNone = "GoogleLast",
                     pictureIfNone = "https://google.com/pic.jpg",
                 )
+            }
+
+            Then("a new user gets the same two names as from a sign-up event") {
+                (val usernameIfNew, val usernameIfTaken) = synced.shouldNotBeNull()
+                usernameIfNew shouldBe "sso.updated"
+                usernameIfTaken shouldBe "sso.updated-uid-123"
             }
         }
     }
