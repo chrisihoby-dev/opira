@@ -35,34 +35,19 @@ export class UserEditComponent {
   readonly targetUserId = computed(() => this.paramsSignal()?.get('id'));
 
   /**
-   * Whose profile the page shows. The session changes for the same user too (each time it is renewed, and after a
-   * save): the profile must not load again then, because that would empty the page and undo what is being typed.
+   * Whose profile the page shows, by id: the session and the book API can write the same email differently. The session
+   * changes for the same user too (each time it is renewed, and after a save). The id stays the same then, so the
+   * profile does not load again, which would empty the page and undo what is being typed.
    */
-  private readonly shownUser = computed(
-    () => {
-      const session = this.supabase.session();
-      if (session === undefined) return null;
-      return {
-        targetId: this.targetUserId(),
-        email: this.supabase.user()?.email,
-      };
-    },
-    {equal: (a, b) => a === b || (!!a && !!b && a.targetId === b.targetId && a.email === b.email)},
-  );
+  private readonly shownUserId = computed(() => {
+    if (this.supabase.session() === undefined) return null;
+    return this.targetUserId() ?? this.supabase.user()?.id ?? null;
+  });
 
   // Declarative rxResource to load the user profile
   readonly userResource = rxResource({
-    params: () => this.shownUser(),
-    stream: (param) => {
-      if (!param.params) return of(null);
-      const {targetId, email} = param.params;
-      if (targetId) {
-        return this.usersService.getUserById(targetId);
-      } else {
-        if (!email) return of(null);
-        return this.usersService.getUserByEmail(email);
-      }
-    },
+    params: () => this.shownUserId(),
+    stream: ({params: userId}) => (userId ? this.usersService.getUserById(userId) : of(null)),
   });
 
   // UI state derived from the resource

@@ -21,8 +21,8 @@ export class UsersService {
     this.currentUserProfileSignal.set(profile);
   }
 
-  loadCurrentUserProfile(email: string): Observable<UserDto | ApiError> {
-    return this.getUserByEmail(email).pipe(
+  loadCurrentUserProfile(userId: string): Observable<UserDto | ApiError> {
+    return this.getUserById(userId).pipe(
       tap((res) => {
         if (res && 'userId' in res) {
           this.currentUserProfileSignal.set(res as UserDto);

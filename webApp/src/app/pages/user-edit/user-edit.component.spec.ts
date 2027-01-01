@@ -17,8 +17,7 @@ const ADMIN = {id: 'admin-1', email: 'admin@example.org', admin: true};
 describe('UserEditComponent', () => {
   type Answer = Observable<UserDto | ApiFieldError | ApiError>;
   const users = {
-    getUserByEmail: vi.fn((): Observable<UserDto> => of(READER)),
-    getUserById: vi.fn(() => of(READER)),
+    getUserById: vi.fn((): Observable<UserDto> => of(READER)),
     updateUserProfile: vi.fn((): Answer => of(READER)),
     adminUpdateUser: vi.fn((): Answer => of(READER)),
     setCurrentUserProfile: vi.fn(),
@@ -32,8 +31,8 @@ describe('UserEditComponent', () => {
   async function open(me: {id: string; email: string; admin: boolean}, target?: string) {
     vi.clearAllMocks();
     const session = signal({user: me});
-    /** What the auth server does from time to time: the same user, in a new session. */
-    const renewSession = () => session.set({user: {...me}});
+    /** What the auth server does from time to time: the same user, in a new session, with their email of that moment. */
+    const renewSession = (email = me.email) => session.set({user: {...me, email}});
     const supabase = {
       session,
       user: () => session().user,
@@ -65,6 +64,16 @@ describe('UserEditComponent', () => {
 
   /** What choosing [file] in the file field does. */
   const choosing = (file: File) => ({target: {files: [file], value: file.name}}) as unknown as Event;
+
+  // The auth server keeps an email in lower case and the book API as it was typed, so only the id finds the user.
+  it("finds one's own profile by id, whatever its email looks like", async () => {
+    users.getUserById.mockReturnValue(of({...READER, email: 'Reader@Example.org'}));
+    const {email} = await open(ME);
+    users.getUserById.mockReturnValue(of(READER));
+
+    expect(users.getUserById).toHaveBeenCalledExactlyOnceWith(ME.id);
+    expect(email?.value).toBe('Reader@Example.org');
+  });
 
   it('shows a user their email but neither lets them change it nor sends it', async () => {
     const {component, email, page} = await open({id: 'reader-1', email: READER.email, admin: false});
@@ -208,17 +217,17 @@ describe('UserEditComponent', () => {
 
   it('shows a picture uploaded from the phone, whose saved address only works there', async () => {
     const path = '/storage/v1/object/public/images/profiles/reader-1.jpg?v=1';
-    users.getUserByEmail.mockReturnValue(of({...READER, picture: `http://10.0.2.2:4200${path}`}));
+    users.getUserById.mockReturnValue(of({...READER, picture: `http://10.0.2.2:4200${path}`}));
     const {page} = await open(ME);
-    users.getUserByEmail.mockReturnValue(of(READER));
+    users.getUserById.mockReturnValue(of(READER));
 
     expect(page.querySelector<HTMLImageElement>('.avatar-image')?.src).toBe(environment.supabaseUrl + path);
   });
 
   it('shows the initial when the picture cannot be loaded', async () => {
-    users.getUserByEmail.mockReturnValue(of({...READER, picture: 'https://pictures.example/gone.png'}));
+    users.getUserById.mockReturnValue(of({...READER, picture: 'https://pictures.example/gone.png'}));
     const {fixture, page} = await open(ME);
-    users.getUserByEmail.mockReturnValue(of(READER));
+    users.getUserById.mockReturnValue(of(READER));
     page.querySelector('.avatar-image')?.dispatchEvent(new Event('error'));
     fixture.detectChanges();
 
@@ -229,23 +238,26 @@ describe('UserEditComponent', () => {
   it('keeps the form on the page while it reads the saved profile again', async () => {
     const {page, save} = await open(ME);
     const form = page.querySelector('form');
-    users.getUserByEmail.mockReturnValueOnce(NEVER);
+    users.getUserById.mockReturnValueOnce(NEVER);
 
     expect(await save()).toMatchObject({success: ['User information updated successfully.']});
-    expect(users.getUserByEmail).toHaveBeenCalledTimes(2);
+    expect(users.getUserById).toHaveBeenCalledTimes(2);
     expect(page.querySelector('form')).toBe(form);
   });
 
-  it('keeps what is being typed when the session is renewed', async () => {
+  it.each([
+    ['the session is renewed', ME.email],
+    ['an admin gives the account another email', 'moved@example.org'],
+  ])('keeps what is being typed when %s', async (_name, emailOfNewSession) => {
     const {component, fixture, page, renewSession} = await open(ME);
     const form = page.querySelector('form');
     component.userModel.update((model) => ({...model, firstName: 'Ada'}));
 
-    renewSession();
+    renewSession(emailOfNewSession);
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(users.getUserByEmail).toHaveBeenCalledTimes(1);
+    expect(users.getUserById).toHaveBeenCalledTimes(1);
     expect(page.querySelector('form')).toBe(form);
     expect(page.querySelector<HTMLInputElement>('#firstName')?.value).toBe('Ada');
   });

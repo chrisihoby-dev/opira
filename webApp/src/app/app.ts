@@ -298,8 +298,8 @@ export class App {
       .pipe(takeUntilDestroyed())
       .subscribe((user) => {
         this.imageError.set(false);
-        if (user?.email) {
-          this.usersService.loadCurrentUserProfile(user.email).subscribe({
+        if (user) {
+          this.usersService.loadCurrentUserProfile(user.id).subscribe({
             error: (err) => {
               console.warn('[App] Could not load user profile from API:', err);
             },

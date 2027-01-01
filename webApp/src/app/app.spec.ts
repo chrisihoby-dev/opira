@@ -2,8 +2,12 @@ import {ChangeDetectorRef, Component, signal} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {provideRouter, Router} from '@angular/router';
 import {provideHttpClient} from '@angular/common/http';
-import {provideHttpClientTesting} from '@angular/common/http/testing';
+import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
+import {Session} from '@supabase/supabase-js';
 import {App} from './app';
+import {SupabaseService} from './services/supabase.service';
+import {UsersService} from './services/users.service';
+import {environment} from '../environments/environment';
 
 @Component({template: '<button type="button">In the page</button>'})
 class Page {}
@@ -53,6 +57,22 @@ describe('App', () => {
     fixture.detectChanges();
 
     expect(find('.app-shell').classList).toContain('admin');
+  });
+
+  it('loads the profile of the signed-in user by id, and forgets it when they sign out', () => {
+    const {session} = TestBed.inject(SupabaseService);
+    const {currentUserProfile} = TestBed.inject(UsersService);
+    // The book API may hold this email with capitals, which a search for the one of the session does not find.
+    const stored = {userId: 'reader-1', username: 'reader', email: 'Reader@Example.org', roles: ['user']};
+
+    session.set({user: {id: 'reader-1', email: 'reader@example.org'}} as Session);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne(`${environment.apiBaseUrl}/users/by-id/reader-1`).flush(stored);
+    expect(currentUserProfile()).toEqual(stored);
+
+    session.set(null);
+    fixture.detectChanges();
+    expect(currentUserProfile()).toBeNull();
   });
 
   it('puts the page in the one main landmark', () => {
