@@ -44,9 +44,10 @@ internal fun createScraperSupabaseClient(supabaseUrl: String, supabaseKey: Strin
         }
     }
 
-fun DependencyRegistry.infrastructureModule(config: AppConfig) {
+fun DependencyRegistry.infrastructureModule(config: AppConfig, closeWhenStopped: (AutoCloseable) -> Unit) {
     provide<SupabaseClient> {
         createScraperSupabaseClient(supabaseUrl = config.supabaseUrl, supabaseKey = config.supabaseKey)
+            .also { closeWhenStopped(AutoCloseable(it.httpClient::close)) }
     }
 
     provide<HttpClient> {
@@ -86,13 +87,16 @@ fun DependencyRegistry.infrastructureModule(config: AppConfig) {
         createPostgresDatabase(
             url = config.postgresUrl,
             user = config.postgresUser,
-            password = config.postgresPassword
+            password = config.postgresPassword,
+            closeWhenStopped = closeWhenStopped
         )
     }
 
     // A client of its own: supabase-kt clears the calling client's session when GoTrue answers session_not_found.
     provide<RawTokenRevocationChecker> {
-        GoTrueTokenRevocationChecker(createScraperSupabaseClient(supabaseUrl = config.supabaseUrl, supabaseKey = config.supabaseKey))
+        val supabase = createScraperSupabaseClient(supabaseUrl = config.supabaseUrl, supabaseKey = config.supabaseKey)
+        closeWhenStopped(AutoCloseable(supabase.httpClient::close))
+        GoTrueTokenRevocationChecker(supabase)
     }
 
     provide<HttpClient>(QUALIFIER_HTML_CLIENT) {

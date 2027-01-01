@@ -66,7 +66,7 @@ internal const val QUALIFIER_VALIDATE_AND_SAVE_BOOK = "validateAndSaveBook"
 private const val QUALIFIER_SCRAP = "scrap"
 private const val QUALIFIER_API = "api"
 
-fun DependencyRegistry.bookModule(config: AppConfig) {
+fun DependencyRegistry.bookModule(config: AppConfig, closeWhenStopped: (AutoCloseable) -> Unit) {
     // Book repositories
     provide { MongoCollectedBookRepository(resolve()) }
     provide { MongoValidatedBookRepository(resolve()) }
@@ -267,7 +267,7 @@ fun DependencyRegistry.bookModule(config: AppConfig) {
     provide {
         val timeout = config.coverCopyTimeoutSeconds.seconds
         HttpCoverArchiver(
-            client = newCoverHttpClient(contact = config.coverCopyContact, timeout = timeout),
+            client = newCoverHttpClient(contact = config.coverCopyContact, timeout = timeout).also(closeWhenStopped),
             saveCover = CoverImageSaver(resolve<SupabaseCoverImageSaver>()::save),
             timeout = timeout,
         )

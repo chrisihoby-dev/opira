@@ -16,7 +16,13 @@ private const val INITIALIZATION_FAIL_TIMEOUT_MS = 15_000L
 /** Names the lock that the migrations run under: any number will do, as long as every instance uses the same one. */
 private const val MIGRATION_LOCK = 20_261_231L
 
-fun createPostgresDatabase(url: String, user: String, password: String): Database {
+/** @param closeWhenStopped Receives the connection pool, which [Database] neither closes nor gives back. */
+fun createPostgresDatabase(
+    url: String,
+    user: String,
+    password: String,
+    closeWhenStopped: (AutoCloseable) -> Unit = {}
+): Database {
     val config = HikariConfig().apply {
         driverClassName = "org.postgresql.Driver"
         jdbcUrl = url
@@ -28,7 +34,7 @@ fun createPostgresDatabase(url: String, user: String, password: String): Databas
         initializationFailTimeout = INITIALIZATION_FAIL_TIMEOUT_MS
         validate()
     }
-    val dataSource = HikariDataSource(config)
+    val dataSource = HikariDataSource(config).also(closeWhenStopped)
 
     migrate(dataSource)
 

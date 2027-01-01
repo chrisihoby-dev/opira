@@ -10,6 +10,7 @@ import org.opira.bookapi.infrastructure.seed.CatalogSeedBootstrapper
 import org.opira.bookapi.infrastructure.seed.IsCatalogSeeded
 import org.opira.bookapi.infrastructure.seed.MarkCatalogSeeded
 import org.opira.common.infrastructure.observability.configureObservability
+import org.opira.common.ktor.closeWhenStopped
 import org.opira.common.ktor.configureAuth
 import org.opira.common.ktor.configureHTTPConf
 import org.opira.common.utils.sha256Hex
@@ -31,9 +32,9 @@ fun Application.configureContext(
     configureAccountRequestLimit(config.accountRateLimitPerMinute, config.trustedProxy)
 
     dependencies {
-        infrastructureModule(config)
+        infrastructureModule(config, this@configureContext::closeWhenStopped)
         userModule(config.autoConfirmEmail, signupHandler, userSearcher)
-        bookModule(config)
+        bookModule(config, this@configureContext::closeWhenStopped)
     }
 
     launch {

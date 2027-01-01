@@ -99,15 +99,18 @@ fun createMongoClient(connectionString: String): MongoClient =
 
 /**
  * Creates a [MongoDatabase] with [kotlin.time.Instant] codec support after executing pending Flamingock migrations.
+ *
+ * @param closeWhenStopped Receives the client, which [MongoDatabase] neither closes nor gives back.
  */
 fun createMongoDatabase(
     connectionString: String,
     databaseName: String,
-    runMigrations: Boolean = true
+    runMigrations: Boolean = true,
+    closeWhenStopped: (AutoCloseable) -> Unit = {}
 ): MongoDatabase {
     if (runMigrations) {
         DatabaseMigrationRunner.runMigrations(connectionString, databaseName)
     }
-    return createMongoClient(connectionString).getDatabase(databaseName)
+    return createMongoClient(connectionString).also(closeWhenStopped).getDatabase(databaseName)
 }
 

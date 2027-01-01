@@ -6,10 +6,14 @@ import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.storage.Storage
 import io.ktor.server.plugins.di.DependencyRegistry
 
-fun DependencyRegistry.infrastructureModule(config: AppConfig) {
+fun DependencyRegistry.infrastructureModule(config: AppConfig, closeWhenStopped: (AutoCloseable) -> Unit) {
     // Database
     provide {
-        createMongoDatabase(connectionString = config.databaseEndpoint, databaseName = "books-db")
+        createMongoDatabase(
+            connectionString = config.databaseEndpoint,
+            databaseName = "books-db",
+            closeWhenStopped = closeWhenStopped
+        )
     }
 
     // Supabase Storage
@@ -20,7 +24,7 @@ fun DependencyRegistry.infrastructureModule(config: AppConfig) {
                 sessionManager = MemorySessionManager()
                 autoLoadFromStorage = false
             }
-        }
+        }.also { closeWhenStopped(AutoCloseable(it.httpClient::close)) }
     }
 }
 

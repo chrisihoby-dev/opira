@@ -3,6 +3,7 @@ package org.opira.scrapapi.scraper.infrastructure.config
 import io.ktor.server.application.Application
 import io.ktor.server.plugins.di.dependencies
 import org.opira.common.infrastructure.observability.configureObservability
+import org.opira.common.ktor.closeWhenStopped
 import org.opira.common.ktor.configureAuth
 import org.opira.common.ktor.configureHTTPConf
 import org.opira.scrapapi.scraper.application.ports.outbound.auth.RawTokenRevocationChecker
@@ -21,9 +22,9 @@ fun Application.configureContext() {
 
 fun Application.configureScraperContext(config: AppConfig) {
     dependencies {
-        infrastructureModule(config)
+        infrastructureModule(config, this@configureScraperContext::closeWhenStopped)
         sharedCollectionModule()
-        apiCollectionModule(config)
+        apiCollectionModule(config, this@configureScraperContext::closeWhenStopped)
         scrapingCollectionModule(config)
     }
 }

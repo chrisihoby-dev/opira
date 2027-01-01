@@ -55,7 +55,7 @@ private const val GOOGLE_BOOKS_SOCKET_TIMEOUT_MS = 5_000L
 
 private const val QUALIFIER_API = "api"
 
-fun DependencyRegistry.apiCollectionModule(config: AppConfig) {
+fun DependencyRegistry.apiCollectionModule(config: AppConfig, closeWhenStopped: (AutoCloseable) -> Unit) {
     provide<CollectedBookStorer>(QUALIFIER_API) {
         CollectedBookCollector(authenticatedClient = resolve(), executeIntegrationPost = integrationPost("API"))
     }
@@ -78,7 +78,7 @@ fun DependencyRegistry.apiCollectionModule(config: AppConfig) {
                 level = LogLevel.INFO
             }
             expectSuccess = false
-        }
+        }.also(closeWhenStopped)
         val gutendexHttpClient = HttpClient(CIO) {
             defaultRequest {
                 header(HttpHeaders.Accept, ContentType.Application.Json.toString())
@@ -96,7 +96,7 @@ fun DependencyRegistry.apiCollectionModule(config: AppConfig) {
                 level = LogLevel.INFO
             }
             expectSuccess = false
-        }
+        }.also(closeWhenStopped)
         val crossrefHttpClient = HttpClient(CIO) {
             defaultRequest {
                 header(HttpHeaders.Accept, ContentType.Application.Json.toString())
@@ -114,7 +114,7 @@ fun DependencyRegistry.apiCollectionModule(config: AppConfig) {
                 level = LogLevel.INFO
             }
             expectSuccess = false
-        }
+        }.also(closeWhenStopped)
         val googleFetcher = ResilientGoogleApiBooksPageFetcher(
             url = config.googleBookApiUrl,
             apiKey = config.googleBookApiKey,
