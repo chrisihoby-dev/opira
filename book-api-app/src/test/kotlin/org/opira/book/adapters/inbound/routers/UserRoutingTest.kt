@@ -657,7 +657,7 @@ class UserRoutingTest : BehaviorSpec({
     }
 
     Given("the Notification History endpoints") {
-        val notificationRepository = MongoNotificationRepository(mongoDatabase)
+        val notificationRepository = MongoNotificationRepository(mongoDatabase, "this-instance")
 
         When("fetching notification history") {
             Then("it should return paginated sorted notifications") {

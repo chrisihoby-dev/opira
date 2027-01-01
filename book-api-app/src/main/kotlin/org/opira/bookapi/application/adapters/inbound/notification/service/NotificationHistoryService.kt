@@ -1,6 +1,6 @@
 package org.opira.bookapi.application.adapters.inbound.notification.service
 
-import org.opira.bookapi.application.adapters.inbound.notification.service.mappers.toNotification
+import org.opira.bookapi.application.adapters.notification.toNotification
 import org.opira.common.notifications.Notification
 import org.opira.user.application.ports.outbound.notification.AllNotificationsReadMarker
 import org.opira.user.application.ports.outbound.notification.NotificationReadMarker

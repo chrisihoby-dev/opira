@@ -1,59 +1,45 @@
 package org.opira.bookapi.application.adapters.outbound.notifications
 
-import com.mongodb.client.model.changestream.ChangeStreamDocument
+import arrow.core.raise.catch
+import com.mongodb.client.model.Aggregates.match
+import com.mongodb.client.model.Filters.and
+import com.mongodb.client.model.Filters.eq
+import com.mongodb.client.model.Filters.ne
 import com.mongodb.client.model.changestream.OperationType
 import com.mongodb.kotlin.client.coroutine.MongoDatabase
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.catch
 import org.opira.bookapi.application.adapters.outbound.persistence.model.MongoNotification
-import org.opira.bookapi.application.adapters.websocket.WebSocketNotificationSender
-import org.opira.common.notifier.GlobalMessage
-import org.opira.common.notifier.MessageType
+import org.opira.bookapi.application.adapters.outbound.persistence.model.toDomain
+import org.opira.user.application.ports.outbound.notification.RealtimeNotificationSender
 import org.slf4j.LoggerFactory
 
 /**
- * Background change stream listener that watches the MongoDB `notifications` collection.
- * When an INSERT event is detected on any pod, dispatches the notification to the local
- * [WebSocketNotificationSender]. If the user is connected to THIS pod, the frame is delivered in real-time.
+ * Shows, on the connections this instance holds, the notifications that the **other** instances store. MongoDB tells it
+ * about them. Those of this instance ([instanceId]) are left out: they were already sent when they were stored.
  */
 class MongoNotificationChangeStreamListener(
     database: MongoDatabase,
-    private val notificationSender: WebSocketNotificationSender
+    instanceId: String,
+    private val sendRealtime: RealtimeNotificationSender
 ) {
     private val collection = database.getCollection<MongoNotification>("notifications")
     private val logger = LoggerFactory.getLogger(javaClass)
 
+    private val storedByOthers = listOf(
+        match(and(eq("operationType", OperationType.INSERT.value), ne("fullDocument.${MongoNotification::storedBy.name}", instanceId)))
+    )
+
     suspend fun startListening() {
-        logger.info("Starting MongoDB Change Stream listener for notifications collection")
-        try {
-            collection.watch<MongoNotification>()
-                .catch { e ->
-                    if (e is CancellationException) throw e
-                    logger.warn("MongoDB Change Stream watch failed or not supported in this environment: {}", e.message)
-                }
-                .collect { changeDoc: ChangeStreamDocument<MongoNotification> ->
-                    if (changeDoc.operationType == OperationType.INSERT) {
-                        val doc = changeDoc.fullDocument
-                        if (doc != null) {
-                            handleNotificationInsert(doc)
-                        }
-                    }
-                }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            logger.warn("Change Stream listener exited with error: {}", e.message)
+        logger.info("Listening to the notifications that other instances store")
+        catch({
+            collection.watch<MongoNotification>(storedByOthers).collect { change -> change.fullDocument?.let { relay(it) } }
+        }) { e ->
+            logger.warn("MongoDB Change Stream watch failed or not supported in this environment: {}", e.message)
         }
     }
 
-    private suspend fun handleNotificationInsert(doc: MongoNotification) {
-        val globalMsg = GlobalMessage(
-            text = doc.text,
-            type = MessageType.valueOf(doc.type)
-        )
-        val delivered = notificationSender.send(doc.userId, globalMsg)
-        if (delivered) {
-            logger.debug("Delivered real-time notification {} via change stream to user {}", doc.notificationId, doc.userId)
+    private suspend fun relay(stored: MongoNotification) {
+        if (sendRealtime(stored.toDomain())) {
+            logger.debug("Showed notification {} of another instance to user {}", stored.notificationId, stored.userId)
         }
     }
 }

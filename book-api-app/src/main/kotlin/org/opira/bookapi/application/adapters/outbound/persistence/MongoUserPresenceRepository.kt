@@ -14,7 +14,11 @@ import org.opira.user.application.ports.outbound.notification.UserPresenceChecke
 import org.opira.user.application.ports.outbound.notification.UserPresenceTracker
 import org.slf4j.LoggerFactory
 
-private const val PRESENCE_EXPIRATION_SECONDS = 120L
+/**
+ * How long a connection counts without a sign of life, for an instance that was killed and could not say that its
+ * connections were gone. The WebSocket route gives a sign every 10 seconds, so a live connection can miss a few.
+ */
+private const val PRESENCE_EXPIRATION_SECONDS = 45L
 
 class MongoUserPresenceRepository(database: MongoDatabase) : UserPresenceChecker, UserPresenceTracker {
     private val collection = database.getCollection<MongoUserPresence>("user_presence")

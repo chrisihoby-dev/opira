@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
-import org.opira.common.notifier.GlobalMessage
 
 class NotificationClient(
     private val httpClient: HttpClient,
@@ -79,12 +78,7 @@ class NotificationClient(
                             if (frame is Frame.Text) {
                                 val text = frame.readText()
                                 catch({
-                                    val globalMessage = json.decodeFromString<GlobalMessage>(text)
-                                    val notification = Notification(
-                                        id = globalMessage.id.toString(),
-                                        text = globalMessage.text,
-                                        type = globalMessage.type
-                                    )
+                                    val notification = json.decodeFromString<Notification>(text)
                                     notificationRepository.addNotification(notification)
                                     logger.d { "Received and stored notification: ${notification.id}" }
                                 }) { e ->

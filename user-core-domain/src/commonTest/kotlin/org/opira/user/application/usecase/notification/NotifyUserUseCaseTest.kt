@@ -201,7 +201,7 @@ class NotifyUserUseCaseTest : BehaviorSpec({
             }
         }
 
-        When("user is online but real-time delivery fails, and push fallback succeeds") {
+        When("user is online, but not on the instance that notifies them") {
             var pushDelivered = false
 
             val deliveryPorts = object : NotificationDeliveryPorts {
@@ -233,13 +233,13 @@ class NotifyUserUseCaseTest : BehaviorSpec({
             }
 
             val result = useCase(
-                userId = "user-ws-failed",
-                message = "Retry via push"
+                userId = "user-elsewhere",
+                message = "Shown by another instance"
             )
 
-            Then("it should fallback to push notification") {
-                pushDelivered shouldBe true
-                result shouldBe NotificationDeliveryResult.Success.Push
+            Then("the other instance shows it, and no push is sent") {
+                pushDelivered shouldBe false
+                result shouldBe NotificationDeliveryResult.Success.Realtime
             }
         }
 

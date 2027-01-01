@@ -3,13 +3,13 @@ package org.opira.bookapi.infrastructure.config
 import arrow.core.raise.catch
 import io.ktor.server.plugins.di.DependencyRegistry
 import io.ktor.server.plugins.di.resolve
+import java.util.UUID.randomUUID
 import org.opira.bookapi.application.adapters.inbound.auth.service.AuthenticationService
 import org.opira.bookapi.application.adapters.inbound.notification.service.NotificationHistoryService
 import org.opira.bookapi.application.adapters.inbound.user.service.UserService
 import org.opira.bookapi.application.adapters.outbound.auth.SupabaseAuthRepository
 import org.opira.bookapi.application.adapters.outbound.notifications.FirebasePushNotificationAdapter
 import org.opira.bookapi.application.adapters.outbound.notifications.MongoNotificationChangeStreamListener
-import org.opira.bookapi.application.adapters.outbound.notifications.WebSocketRealtimeNotificationAdapter
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoNotificationRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoNotificationSettingsRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoTokenRevocationRepository
@@ -21,7 +21,6 @@ import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserPres
 import org.opira.bookapi.application.adapters.websocket.NotificationSessionRegisterer
 import org.opira.bookapi.application.adapters.websocket.NotificationSessionRegistry
 import org.opira.bookapi.application.adapters.websocket.NotificationSessionUnregisterer
-import org.opira.bookapi.application.adapters.websocket.WebSocketNotificationSender
 import org.opira.common.utils.sha256Hex
 import org.opira.user.application.ports.inbound.auth.BootstrapAdminUseCase
 import org.opira.user.application.ports.inbound.auth.RevokeTokenUseCase
@@ -283,7 +282,9 @@ fun DependencyRegistry.userModule(
     provide<NotificationSettingsFetcher> {
         NotificationSettingsFetcher(resolve<MongoNotificationSettingsRepository>()::getSettings)
     }
-    provide<MongoNotificationRepository> { MongoNotificationRepository(resolve()) }
+    // Tells the notifications this instance stores from those of the others: each instance shows its own, and relays theirs.
+    val instanceId = randomUUID().toString()
+    provide<MongoNotificationRepository> { MongoNotificationRepository(resolve(), instanceId) }
     provide<NotificationSaver> { resolve<MongoNotificationRepository>() }
     provide {
         val notificationRepository = resolve<MongoNotificationRepository>()
@@ -300,16 +301,15 @@ fun DependencyRegistry.userModule(
     provide { NotificationSessionRegistry() }
     provide<NotificationSessionRegisterer> { resolve<NotificationSessionRegistry>() }
     provide<NotificationSessionUnregisterer> { resolve<NotificationSessionRegistry>() }
-    provide<WebSocketNotificationSender> { resolve<NotificationSessionRegistry>() }
-
-    provide<RealtimeNotificationSender> { WebSocketRealtimeNotificationAdapter(resolve<WebSocketNotificationSender>()) }
+    provide<RealtimeNotificationSender> { RealtimeNotificationSender(resolve<NotificationSessionRegistry>()::send) }
     provide<PushNotificationSender> { FirebasePushNotificationAdapter() }
     provide<NotificationIdGenerator> { NotificationIdGenerator(::generateDefaultNotificationId) }
 
     provide {
         MongoNotificationChangeStreamListener(
             database = resolve(),
-            notificationSender = resolve<WebSocketNotificationSender>()
+            instanceId = instanceId,
+            sendRealtime = resolve()
         )
     }
 

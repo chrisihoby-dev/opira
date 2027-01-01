@@ -8,6 +8,10 @@ import org.opira.common.notifications.Notification
 import org.opira.user.domain.core.NotificationType
 import org.opira.user.domain.core.UserNotification
 
+/**
+ * @property storedBy The instance that stored it, which also shows it on its own connections. The others relay it to theirs.
+ * It is `null` on a notification stored before this field existed.
+ */
 data class MongoNotification(
     @BsonId val id: ObjectId = ObjectId.get(),
     val notificationId: String,
@@ -17,7 +21,8 @@ data class MongoNotification(
     val isRead: Boolean = false,
     val timestamp: Instant = Clock.System.now(),
     val route: String? = null,
-    val targetId: String? = null
+    val targetId: String? = null,
+    val storedBy: String? = null
 )
 
 /**

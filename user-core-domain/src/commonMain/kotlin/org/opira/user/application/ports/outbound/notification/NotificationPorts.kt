@@ -5,6 +5,8 @@ import org.opira.user.domain.core.UserNotificationSettings
 
 /**
  * Outbound port for persisting a user notification to the data store.
+ *
+ * Storing it also makes the other instances show it, live, on the connections of the user that they hold.
  */
 fun interface NotificationSaver {
     suspend operator fun invoke(notification: UserNotification): Boolean
@@ -18,7 +20,8 @@ fun interface UserPresenceChecker {
 }
 
 /**
- * Outbound port for delivering real-time notification frames over an active session (e.g. WebSocket).
+ * Outbound port for showing a notification live on the user's connections (e.g. WebSocket) that this instance holds.
+ * Answers whether there was one.
  */
 fun interface RealtimeNotificationSender {
     suspend operator fun invoke(notification: UserNotification): Boolean

@@ -6,7 +6,9 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.extensions.testcontainers.TestContainerProjectExtension
 import com.mongodb.client.model.Filters.eq
 import io.kotest.matchers.nulls.shouldNotBeNull
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
 import org.opira.bookapi.application.adapters.outbound.persistence.model.MongoUserPresence
@@ -68,6 +70,19 @@ class MongoUserPresenceRepositoryTest : BehaviorSpec({
 
             Then("the user should now be offline after all connections closed") {
                 isNowOffline shouldBe false
+            }
+        }
+
+        listOf(40.seconds to true, 50.seconds to false).forEach { (silence, online) ->
+            When("the last sign of life of a connection is $silence old") {
+                mongoDatabase.getCollection<MongoUserPresence>("user_presence").insertOne(
+                    MongoUserPresence(userId = "user-silent", connectionId = "conn-s", lastHeartbeat = Clock.System.now() - silence)
+                )
+                val isOnline = presenceRepository.invoke("user-silent")
+
+                Then("the user is ${if (online) "still online" else "no longer online: their instance was probably killed"}") {
+                    isOnline shouldBe online
+                }
             }
         }
 

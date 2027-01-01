@@ -15,7 +15,8 @@ import org.opira.user.application.ports.outbound.notification.NotificationSaver
 import org.opira.user.domain.core.UserNotification
 import org.slf4j.LoggerFactory
 
-class MongoNotificationRepository(database: MongoDatabase) : NotificationSaver {
+/** @param instanceId The id of this instance, kept with each notification it stores (see [MongoNotification.storedBy]). */
+class MongoNotificationRepository(database: MongoDatabase, private val instanceId: String) : NotificationSaver {
     private val collection = database.getCollection<MongoNotification>("notifications")
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -29,7 +30,8 @@ class MongoNotificationRepository(database: MongoDatabase) : NotificationSaver {
                 isRead = notification.isRead,
                 timestamp = notification.timestamp,
                 route = notification.route,
-                targetId = notification.targetId
+                targetId = notification.targetId,
+                storedBy = instanceId
             )
             collection.insertOne(mongo)
             true

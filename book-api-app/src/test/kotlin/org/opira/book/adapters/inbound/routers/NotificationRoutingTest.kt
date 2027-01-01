@@ -48,7 +48,7 @@ import org.opira.bookapi.infrastructure.config.createMongoDatabase
 import org.opira.common.adapters.outbound.user.dtos.UpdateNotificationSettingsPayload
 import org.opira.common.adapters.outbound.user.dtos.UserNotificationSettingsDto
 import org.opira.common.config.apiJsonConfig
-import org.opira.common.notifier.GlobalMessage
+import org.opira.common.notifications.Notification
 import org.opira.common.notifier.MessageType
 import org.opira.common.utils.AUTH_URL
 import org.opira.common.utils.accessToken
@@ -351,9 +351,9 @@ class NotificationRoutingTest : BehaviorSpec({
                         (incomingFrame is Frame.Text) shouldBe true
 
                         val text = (incomingFrame as Frame.Text).readText()
-                        val globalMessage = apiJsonConfig.decodeFromString<GlobalMessage>(text)
-                        globalMessage.text shouldBe "Live Integration Notification"
-                        globalMessage.type shouldBe MessageType.INFO
+                        val notification = apiJsonConfig.decodeFromString<Notification>(text)
+                        notification.text shouldBe "Live Integration Notification"
+                        notification.type shouldBe MessageType.INFO
                     }
                 }
             }

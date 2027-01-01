@@ -9,6 +9,7 @@ import org.opira.user.application.ports.outbound.notification.NotificationSettin
 import org.opira.user.application.ports.outbound.notification.NotificationStoragePorts
 import org.opira.user.application.ports.outbound.notification.PushNotificationSender
 import org.opira.user.application.ports.outbound.notification.RealtimeNotificationSender
+import org.opira.user.application.ports.outbound.notification.UserPresenceChecker
 import org.opira.user.domain.core.NotificationDeliveryResult
 import org.opira.user.domain.core.NotificationType
 import org.opira.user.domain.core.UserNotification
@@ -28,8 +29,9 @@ fun generateDefaultNotificationId(): String {
  * Guaranteed steps:
  * 1. Generates a unique domain [UserNotification] entity via [NotificationStoragePorts.idGenerator].
  * 2. Persists the notification via [NotificationStoragePorts.save] (persistence-first guarantee).
- * 3. Checks presence via [NotificationDeliveryPorts.presence]. If online, attempts real-time delivery via [NotificationDeliveryPorts.realtime].
- * 4. If offline or real-time delivery fails, checks [NotificationStoragePorts.settings] and attempts [NotificationDeliveryPorts.push].
+ * 3. Shows it live on the connections this instance holds, via [NotificationDeliveryPorts.realtime].
+ * 4. Sends a push via [NotificationDeliveryPorts.push] only if the user allows it in [NotificationStoragePorts.settings] and is online
+ *    nowhere. Someone connected to another instance ([NotificationDeliveryPorts.presence]) sees it there: live or push, never both.
  * 5. Returns a structured [NotificationDeliveryResult].
  */
 context(
@@ -84,15 +86,10 @@ private suspend fun deliverNotification(
     userId: String,
     notification: UserNotification
 ): NotificationDeliveryResult.Success {
-    val isOnline = catch({
-        delivery.presence(userId)
-    }) { e ->
-        logger.w(e) { "Failed to verify presence for user $userId, assuming offline" }
-        false
-    }
+    val isShownHere = tryRealtimeDelivery(userId, notification, sendRealtime = delivery.realtime)
 
     return when {
-        isOnline && tryRealtimeDelivery(userId, notification, sendRealtime = delivery.realtime) -> {
+        isShownHere || isOnline(userId, checkPresence = delivery.presence) -> {
             logger.i { "Delivered notification ${notification.id} to user $userId via real-time channel" }
             NotificationDeliveryResult.Success.Realtime
         }
@@ -105,6 +102,14 @@ private suspend fun deliverNotification(
             NotificationDeliveryResult.Success.PersistedOnly
         }
     }
+}
+
+context(checkPresence: UserPresenceChecker)
+private suspend fun isOnline(userId: String): Boolean = catch({
+    checkPresence(userId)
+}) { e ->
+    logger.w(e) { "Failed to verify presence for user $userId, assuming offline" }
+    false
 }
 
 context(sendRealtime: RealtimeNotificationSender)
