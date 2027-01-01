@@ -256,6 +256,17 @@ class HexagonalArchitectureTest {
             .assertFalse { file -> file.hasImport { import -> forbiddenPrefixes.any { import.name.startsWith(it) } } }
     }
 
+    @Test
+    fun `value classes are declared only in the domain modules`() {
+        // A value class names a business idea and carries its rule, as Email does: the same address in other capitals is
+        // the same person. Adapters, stored models, DTOs and screens hold plain types.
+        val domainModules = setOf("book-core-domain", "user-core-domain")
+        Konsist
+            .scopeFromProduction()
+            .classes()
+            .assertFalse { it.hasValueModifier && it.moduleName !in domainModules }
+    }
+
     // ------------------------------------------------------------------
     // composeApp: pure MVI presentation boundaries (no hexagonal adapters)
     // ------------------------------------------------------------------
