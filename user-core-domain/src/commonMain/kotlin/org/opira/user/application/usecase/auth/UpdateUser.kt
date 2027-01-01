@@ -29,6 +29,7 @@ import org.opira.user.domain.core.UserFieldErrorSource
 import org.opira.user.domain.core.UserUpdateError
 import org.opira.user.domain.core.UserUpdateResponse
 import org.opira.user.domain.core.UserUpdateSuccess
+import org.opira.user.domain.core.UserValidationConfig
 import org.opira.user.domain.core.StandardUpdateUserCommand
 import org.opira.user.domain.core.SsoUpdateUserCommand
 import org.opira.user.domain.core.SsoUserSync
@@ -131,7 +132,8 @@ suspend fun confirmEmail(
 context(_: Raise<Nel<DomainError>>, emailUniquenessChecker: EmailUniquenessChecker, usernameUniquenessChecker: UsernameUniquenessChecker)
 private suspend fun validateUser(command: StandardUpdateUserCommand, oldUser: UserEntity): UserEntity =
     accumulate {
-        val validUser = validate(command)
+        // An email that does not change is not checked again: a provider such as Google gives addresses the form refuses.
+        val validUser = validate(command, UserValidationConfig(validateEmail = command.email != oldUser.email))
 
         validateEmailUniqueness(
             newValue = command.email,

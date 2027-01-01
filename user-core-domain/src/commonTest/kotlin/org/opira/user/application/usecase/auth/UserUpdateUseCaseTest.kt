@@ -16,6 +16,7 @@ import org.opira.user.domain.core.RegistrationError
 import org.opira.user.domain.core.UniquenessCheckResult
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserEntity
+import org.opira.user.domain.core.UserFieldErrorSource
 import org.opira.user.domain.core.UserUpdateError
 import org.opira.user.domain.core.UserUpdateSuccess
 import org.opira.user.domain.core.StandardUpdateUserCommand
@@ -228,6 +229,37 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 persistedUser?.roles shouldBe listOf("user") // inherited roles
                 persistedUser?.phoneNumber shouldBe "123456789"
                 persistedUser?.address shouldBe "Old Address"
+            }
+        }
+    }
+
+    Given("a user whose stored email the sign-up form would refuse") {
+        val storedEmail = "o'brien@example.com"
+        val finder = object : UserFinder by userFinder {
+            override suspend fun findUserById(id: String): User? = existingUser.copy(email = storedEmail)
+        }
+
+        When("they change their first name") {
+            val command = StandardUpdateUserCommand(userId = "uid-123", firstName = "Pat")
+            val result = executeUpdate(finder, { it }, { it }, command)
+
+            Then("it is saved, and the email stays as it was") {
+                result.shouldBeInstanceOf<UserUpdateSuccess> { (val user) ->
+                    (val firstName, val email) = user
+                    firstName shouldBe "Pat"
+                    email shouldBe storedEmail
+                }
+            }
+        }
+
+        When("the email is changed to one that is not valid") {
+            val command = StandardUpdateUserCommand(userId = "uid-123", email = "not-an-email")
+            val result = executeUpdate(finder, { it }, { it }, command)
+
+            Then("it is refused: a new email is always checked") {
+                result.shouldBeInstanceOf<UserUpdateError> { (val fieldErrors) ->
+                    fieldErrors shouldBe mapOf(UserFieldErrorSource.EMAIL to listOf("Invalid email format"))
+                }
             }
         }
     }
