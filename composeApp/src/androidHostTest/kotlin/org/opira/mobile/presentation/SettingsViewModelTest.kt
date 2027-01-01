@@ -23,6 +23,7 @@ import org.opira.common.services.SessionManager
 import org.opira.mobile.platform.InMemoryPreferenceStorage
 import org.opira.mobile.theme.ThemeManager
 import org.opira.mobile.theme.ThemeMode
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.NotificationSettingsSuccess
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserNotificationSettings
@@ -173,7 +174,7 @@ class SettingsViewModelTest : BehaviorSpec({
         val mockSessionManager = mockk<SessionManager>()
         val mockPushTokenManager = mockk<PushTokenManager>()
 
-        val testUser = User(userId = "user-123", email = "reader@opira.org", username = "reader")
+        val testUser = User(userId = "user-123", email = Email.of("reader@opira.org"), username = "reader")
         every { mockSessionManager.userProfile } returns MutableStateFlow(testUser)
         every { mockPushTokenManager.isPushEnabled } returns MutableStateFlow(false)
         coEvery { mockPushTokenManager.updatePushEnabled(true) } returns NotificationSettingsSuccess(

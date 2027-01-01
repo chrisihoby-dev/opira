@@ -17,6 +17,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import org.opira.bookapi.application.adapters.auth.authAccountOf
 import org.opira.user.domain.core.AuthAccount
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.RegistrationError
 import org.opira.user.domain.core.RegistrationResponse
 import org.opira.user.domain.core.SignupBaseResponse
@@ -46,7 +47,7 @@ class SupabaseAuthRepository(
      * Creates the account of someone signing up. Unless [autoConfirmEmail] is on, the auth server then mails them a link
      * and the account opens only once they follow it.
      */
-    suspend fun signUp(email: String, username: String, password: String, roles: List<String>): SignupBaseResponse =
+    suspend fun signUp(email: Email, username: String, password: String, roles: List<String>): SignupBaseResponse =
         when (val created = createAccount(email, username, password, roles, confirmed = autoConfirmEmail)) {
             is SignupSuccess if !autoConfirmEmail -> {
                 mailConfirmationLink(email)
@@ -57,21 +58,21 @@ class SupabaseAuthRepository(
 
     /** Creates an account the operator vouches for, such as the bootstrap admin: confirmed at once, without a mail. */
     suspend fun createConfirmedAccount(
-        email: String,
+        email: Email,
         username: String,
         password: String,
         roles: List<String>
     ): SignupBaseResponse = createAccount(email, username, password, roles, confirmed = true)
 
     /** An account created through the admin endpoints gets no mail by itself, so its first one is asked for here. */
-    private suspend fun mailConfirmationLink(email: String) =
-        catch({ supabase.auth.resendEmail(OtpType.Email.SIGNUP, email) }) { error ->
+    private suspend fun mailConfirmationLink(email: Email) =
+        catch({ supabase.auth.resendEmail(OtpType.Email.SIGNUP, email.value) }) { error ->
             // The account stands, unconfirmed: its owner can ask for the mail again on the login page.
             logger.warn("The confirmation mail of a new account could not be sent: {}", error.message)
         }
 
     private suspend fun createAccount(
-        email: String,
+        email: Email,
         username: String,
         password: String,
         roles: List<String>,
@@ -79,7 +80,7 @@ class SupabaseAuthRepository(
     ): SignupBaseResponse =
         catch({
             val createdUser = supabase.auth.admin.createUserWithEmail {
-                this.email = email
+                this.email = email.value
                 this.password = password
                 autoConfirm = confirmed
                 appMetadata = buildJsonObject {
@@ -104,7 +105,7 @@ class SupabaseAuthRepository(
         catch({
             val userId = user.userId ?: throw IllegalArgumentException("User ID is required for update")
             supabase.auth.admin.updateUserById(userId) {
-                email = user.email
+                email = user.email.value
                 userMetadata = buildUserJsonObject(user)
                 appMetadata = buildJsonObject {
                     putJsonArray("roles") {
@@ -175,7 +176,7 @@ class SupabaseAuthRepository(
     }
 }
 
-private fun UserInfo.toAuthAccount(): AuthAccount? = email?.let {
+private fun UserInfo.toAuthAccount(): AuthAccount? = Email.of(email)?.let {
     authAccountOf(
         userId = id,
         email = it,

@@ -6,6 +6,7 @@ import arrow.core.raise.ExperimentalRaiseAccumulateApi
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import org.opira.user.domain.core.UserEntity.Companion.validate
 
@@ -32,7 +33,7 @@ class UserEntityTest : BehaviorSpec({
             Then("it should return a valid UserEntity") {
                 result.onRight {
                     it.username shouldBe "johndoe"
-                    it.email shouldBe "john@example.com"
+                    it.email shouldBe email("john@example.com")
                     it.userId shouldBe "123"
                     it.lastName shouldBe "Doe"
                     it.firstName shouldBe "John"
@@ -95,6 +96,17 @@ class UserEntityTest : BehaviorSpec({
             }
         }
 
+        When("validating StandardUpdateUserCommand without an email, while its form is not checked") {
+            val result = either {
+                accumulate {
+                    validate(StandardUpdateUserCommand(email = " "), UserValidationConfig(validateEmail = false))
+                }
+            }
+            Then("the email is still an error: there is no user without one") {
+                result.shouldBeLeft().map { (val source) -> source } shouldContain UserFieldErrorSource.EMAIL
+            }
+        }
+
         When("validating StandardSignupCommand with valid email and username") {
             val data = StandardSignupCommand(
                 username = "validuser",
@@ -110,7 +122,7 @@ class UserEntityTest : BehaviorSpec({
                 result.shouldBeRight()
                 result.onRight {
                     it.username shouldBe "validuser"
-                    it.email shouldBe "valid@example.com"
+                    it.email shouldBe email("valid@example.com")
                 }
             }
         }

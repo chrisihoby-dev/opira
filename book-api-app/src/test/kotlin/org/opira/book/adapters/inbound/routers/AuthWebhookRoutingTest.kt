@@ -25,6 +25,7 @@ import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonPrimitive
+import org.opira.book.email
 import org.opira.bookapi.application.adapters.inbound.auth.dtos.SupabaseAuthRecord
 import org.opira.bookapi.application.adapters.inbound.auth.dtos.SupabaseWebhookPayload
 import org.opira.bookapi.application.adapters.inbound.configureUserApiRouting
@@ -229,10 +230,10 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
                         response shouldHaveStatus OK
                         response.bodyAsText() shouldBe "Webhook processed successfully"
 
-                        val persistedUser = userFinder.findUserByEmail(TEST_EMAIL)
+                        val persistedUser = userFinder.findUserByEmail(email(TEST_EMAIL))
                         persistedUser.shouldNotBeNull()
                         persistedUser.userId shouldBe TEST_AUTH_ID
-                        persistedUser.email shouldBe TEST_EMAIL
+                        persistedUser.email shouldBe email(TEST_EMAIL)
                         persistedUser.firstName shouldBe TEST_FIRST_NAME
                         persistedUser.name shouldBe TEST_LAST_NAME
                         persistedUser.picture shouldBe TEST_AVATAR_URL
@@ -260,7 +261,7 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
                         mongoUserCommandRepository.saveUser(
                             UserEntity(
                                 userId = TEST_AUTH_ID,
-                                email = TEST_EMAIL,
+                                email = email(TEST_EMAIL),
                                 username = "custom_username",
                                 roles = listOf("user"),
                                 firstName = "OldFirst",
@@ -297,10 +298,10 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
                         response shouldHaveStatus OK
                         response.bodyAsText() shouldBe "Webhook processed successfully"
 
-                        val updatedUser = userFinder.findUserByEmail(TEST_EMAIL)
+                        val updatedUser = userFinder.findUserByEmail(email(TEST_EMAIL))
                         updatedUser.shouldNotBeNull()
                         updatedUser.userId shouldBe TEST_AUTH_ID
-                        updatedUser.email shouldBe TEST_EMAIL
+                        updatedUser.email shouldBe email(TEST_EMAIL)
                         updatedUser.firstName shouldBe "OldFirst"
                         updatedUser.name shouldBe "OldLast"
                         updatedUser.picture shouldBe "https://old.com/avatar.png"
@@ -423,7 +424,7 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
                         response shouldHaveStatus OK
                         response.bodyAsText() shouldBe "Ignoring non-SSO event"
 
-                        val nonExistentUser = userFinder.findUserByEmail(TEST_EMAIL)
+                        val nonExistentUser = userFinder.findUserByEmail(email(TEST_EMAIL))
                         nonExistentUser shouldBe null
                     }
                 }
@@ -451,7 +452,7 @@ class AuthWebhookRoutingTest : BehaviorSpec() {
                             }
                             mongoUserCommandRepository.saveUser(
                                 UserEntity(
-                                    userId = TEST_AUTH_ID, email = TEST_EMAIL, username = "reader", roles = listOf("user")
+                                    userId = TEST_AUTH_ID, email = email(TEST_EMAIL), username = "reader", roles = listOf("user")
                                 )
                             )
                             val users = mongoDatabase.getCollection<Document>("users")

@@ -3,6 +3,7 @@ package org.opira.book.infrastructure.config
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import org.opira.book.email
 import org.opira.bookapi.infrastructure.config.AdminBootstrapConfig
 import org.opira.bookapi.infrastructure.config.AdminUserBootstrapper
 import org.opira.user.domain.core.BootstrapAdminAlreadyExists
@@ -31,7 +32,7 @@ class AdminUserBootstrapperTest : BehaviorSpec({
                     capturedCommand = command
                     BootstrapAdminCreated(
                         userId = "admin-1",
-                        email = command.email,
+                        email = email(command.email),
                         username = command.username
                     )
                 }
@@ -45,7 +46,7 @@ class AdminUserBootstrapperTest : BehaviorSpec({
                 )
                 response.shouldBeInstanceOf<BootstrapAdminCreated> {
                     it.userId shouldBe "admin-1"
-                    it.email shouldBe "admin@opira.org"
+                    it.email shouldBe email("admin@opira.org")
                     it.username shouldBe "superadmin"
                 }
             }
@@ -57,7 +58,7 @@ class AdminUserBootstrapperTest : BehaviorSpec({
                 bootstrapAdminUseCase = {
                     BootstrapAdminCreatedWithoutAuthAccount(
                         userId = "admin-local-admin",
-                        email = it.email,
+                        email = email(it.email),
                         username = it.username,
                         reason = "Connection refused"
                     )
@@ -75,12 +76,12 @@ class AdminUserBootstrapperTest : BehaviorSpec({
         When("usecase returns BootstrapAdminExistsWithoutAuthAccount") {
             val response = AdminUserBootstrapper.bootstrap(
                 config = AdminBootstrapConfig(email = "admin@opira.org", password = "pw", username = "admin"),
-                bootstrapAdminUseCase = { BootstrapAdminExistsWithoutAuthAccount(email = it.email, userId = "old-auth-id") }
+                bootstrapAdminUseCase = { BootstrapAdminExistsWithoutAuthAccount(email = email(it.email), userId = "old-auth-id") }
             )
 
             Then("it should hand the response back, so the caller can tell nobody can log in as the admin") {
                 response.shouldBeInstanceOf<BootstrapAdminExistsWithoutAuthAccount> {
-                    it.email shouldBe "admin@opira.org"
+                    it.email shouldBe email("admin@opira.org")
                     it.userId shouldBe "old-auth-id"
                 }
             }
@@ -89,12 +90,12 @@ class AdminUserBootstrapperTest : BehaviorSpec({
         When("usecase returns BootstrapAdminAlreadyExists") {
             val response = AdminUserBootstrapper.bootstrap(
                 config = AdminBootstrapConfig(email = "admin@opira.org", password = "secretPassword"),
-                bootstrapAdminUseCase = { BootstrapAdminAlreadyExists(it.email) }
+                bootstrapAdminUseCase = { BootstrapAdminAlreadyExists(email(it.email)) }
             )
 
             Then("it should return BootstrapAdminAlreadyExists") {
                 response.shouldBeInstanceOf<BootstrapAdminAlreadyExists> {
-                    it.email shouldBe "admin@opira.org"
+                    it.email shouldBe email("admin@opira.org")
                 }
             }
         }
@@ -102,11 +103,11 @@ class AdminUserBootstrapperTest : BehaviorSpec({
         When("usecase returns BootstrapAdminRefused") {
             val response = AdminUserBootstrapper.bootstrap(
                 config = AdminBootstrapConfig(email = "admin@opira.org", password = "secretPassword"),
-                bootstrapAdminUseCase = { BootstrapAdminRefused(email = it.email, username = it.username) }
+                bootstrapAdminUseCase = { BootstrapAdminRefused(email = email(it.email), username = it.username) }
             )
 
             Then("it should hand the response back, so the caller can tell no admin was created") {
-                response shouldBe BootstrapAdminRefused(email = "admin@opira.org", username = "admin")
+                response shouldBe BootstrapAdminRefused(email = email("admin@opira.org"), username = "admin")
             }
         }
 

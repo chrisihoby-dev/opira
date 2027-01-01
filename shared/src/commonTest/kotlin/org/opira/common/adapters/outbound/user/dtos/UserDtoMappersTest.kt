@@ -1,9 +1,12 @@
 package org.opira.common.adapters.outbound.user.dtos
 
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.common.module.searchApiJsonConfig
+import org.opira.common.email
 import org.opira.user.domain.core.UserNotificationSettings
 
 private val FULL_USER = UserDto(
@@ -52,7 +55,7 @@ class UserDtoMappersTest : BehaviorSpec({
 
             Then("every field is carried over") {
                 user.createdAt shouldBe "2026-01-01"
-                user.email shouldBe "alice@example.org"
+                user.email shouldBe email("alice@example.org")
                 user.emailVerified shouldBe true
                 user.firstName shouldBe "Alice"
                 user.lastIp shouldBe "10.0.0.1"
@@ -63,14 +66,20 @@ class UserDtoMappersTest : BehaviorSpec({
             }
         }
 
-        When("a user without an e-mail is turned into a domain entity") {
-            val entity = FULL_USER.copy(email = null).toUserEntity()
+        When("a user is turned into a domain entity") {
+            val entity = FULL_USER.toUserEntity().shouldNotBeNull()
 
-            Then("the e-mail becomes an empty string and the last name comes from the name") {
-                entity.email shouldBe ""
+            Then("the last name comes from the name") {
+                entity.email shouldBe email("alice@example.org")
                 entity.lastName shouldBe "Liddell"
                 entity.roles shouldBe listOf("admin")
                 entity.picture shouldBe "https://img/a.png"
+            }
+        }
+
+        When("a user without an e-mail is turned into a domain entity") {
+            Then("there is none: an entity always has an e-mail") {
+                FULL_USER.copy(email = null).toUserEntity().shouldBeNull()
             }
         }
     }

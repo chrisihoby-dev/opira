@@ -163,7 +163,7 @@ fun SettingsContent(
                     InfoRow(
                         icon = FeatherIcons.Mail,
                         label = "Email",
-                        value = user.email ?: "Not set",
+                        value = user.email?.value ?: "Not set",
                     )
                     InfoRow(
                         icon = FeatherIcons.Shield,

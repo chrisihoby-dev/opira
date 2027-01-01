@@ -110,7 +110,7 @@ class UserService(
             is UserUpdateSuccess -> UserDto(
                 userId = response.user.userId,
                 username = response.user.username,
-                email = response.user.email,
+                email = response.user.email.value,
                 firstName = response.user.firstName,
                 name = response.user.lastName,
                 phoneNumber = response.user.phoneNumber,

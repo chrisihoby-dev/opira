@@ -18,6 +18,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.toList
 import org.bson.Document
+import org.opira.book.email
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoEmailConflictRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserCommandRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserFinder
@@ -42,7 +43,7 @@ private const val ROUNDS = 20
 private val NOW = Instant.parse("2026-12-31T12:00:00Z")
 
 private fun googleAccount(userId: String, email: String) =
-    AuthAccount(userId = userId, email = email, fromProvider = true, emailVerified = true, updatedAt = NOW - 1.hours)
+    AuthAccount(userId = userId, email = email(email), fromProvider = true, emailVerified = true, updatedAt = NOW - 1.hours)
 
 private fun repaired(count: Int) = ProfilesRepaired(repaired = count, failed = 0, conflicts = emptyList())
 
@@ -68,7 +69,7 @@ class ProfileRepairIntegrationTest : BehaviorSpec() {
         )
 
         suspend fun storeEmailUser(userId: String, email: String, username: String) =
-            commands.saveUser(UserEntity(userId = userId, email = email, username = username, roles = listOf("user")))
+            commands.saveUser(UserEntity(userId = userId, email = email(email), username = username, roles = listOf("user")))
 
         afterEach {
             commands.deleteAll()
@@ -103,8 +104,8 @@ class ProfileRepairIntegrationTest : BehaviorSpec() {
 
                 Then("the email follows, and the username stays") {
                     response shouldBe repaired(1)
-                    (val email, val username) = finder.findUserById("google-1").shouldNotBeNull()
-                    email shouldBe "alex@new.example"
+                    (val followed = email, val username) = finder.findUserById("google-1").shouldNotBeNull()
+                    followed shouldBe email("alex@new.example")
                     username shouldBe "my-pick"
                 }
             }
@@ -142,7 +143,7 @@ class ProfileRepairIntegrationTest : BehaviorSpec() {
             val account = googleAccount("google-1", "alex@mail.example")
             val conflict = EmailConflict(
                 userId = "google-1",
-                email = "alex@mail.example",
+                email = email("alex@mail.example"),
                 heldByUserId = "reader-1",
                 heldByUsername = "alex",
                 holderHasAccount = false,
@@ -169,7 +170,7 @@ class ProfileRepairIntegrationTest : BehaviorSpec() {
 
                 Then("the user is stored at the next repair, and the conflict is gone") {
                     response shouldBe repaired(1)
-                    finder.findUserById("google-1")?.email shouldBe "alex@mail.example"
+                    finder.findUserById("google-1")?.email shouldBe email("alex@mail.example")
                     conflicts.findConflicts() shouldBe emptyList()
                 }
             }
@@ -179,7 +180,7 @@ class ProfileRepairIntegrationTest : BehaviorSpec() {
             storeEmailUser("reader-1", "reader@example.com", "reader")
 
             When("the profiles are repaired") {
-                val account = AuthAccount(userId = "reader-1", email = "reader@example.com", fromProvider = false, emailVerified = true)
+                val account = AuthAccount(userId = "reader-1", email = email("reader@example.com"), fromProvider = false, emailVerified = true)
                 val response = repair(account)
 
                 Then("the confirmation is recorded") {

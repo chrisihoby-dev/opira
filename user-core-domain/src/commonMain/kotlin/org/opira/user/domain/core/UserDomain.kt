@@ -3,9 +3,8 @@ package org.opira.user.domain.core
 import arrow.core.NonEmptyList
 import arrow.core.raise.ExperimentalRaiseAccumulateApi
 import arrow.core.raise.RaiseAccumulate
+import arrow.core.raise.context.ensureNotNullOrAccumulate
 import arrow.core.raise.context.ensureOrAccumulate
-
-
 
 data class UserValidationConfig(
     val validateUsername: Boolean = true,
@@ -35,7 +34,7 @@ data class StandardSignupCommand(
 
 data class SsoSignupCommand(
     val id: String,
-    val email: String,
+    val email: Email,
     val firstName: String? = null,
     val lastName: String? = null,
     val picture: String? = null,
@@ -63,7 +62,7 @@ data class StandardUpdateUserCommand(
 data class SsoUpdateUserCommand(
     val userId: String? = null,
     val username: String? = null,
-    val email: String? = null,
+    val email: Email? = null,
     val firstName: String? = null,
     val lastName: String? = null,
     val phoneNumber: String? = null,
@@ -90,7 +89,7 @@ data class ConfirmEmailCommand(val userId: String) : UpdateUserCommand
  */
 data class SsoUserSync(
     val userId: String,
-    val email: String,
+    val email: Email,
     val emailVerified: Boolean,
     val rolesIfNew: List<String> = listOf(DEFAULT_USER_ROLE),
     val username: String? = null,
@@ -102,7 +101,7 @@ data class SsoUserSync(
     val address: String? = null,
 ) {
     /** The username of a new user: what their email has before the @. */
-    val usernameIfNew: String get() = email.substringBefore("@")
+    val usernameIfNew: String get() = email.value.substringBefore("@")
 
     /**
      * The username of a new user when [usernameIfNew] is another user's: the same one, followed by the start of the user's
@@ -130,13 +129,18 @@ data class RevokeTokenError(
 
 
 data class UserEntity(
-    val username: String?, val email: String,
+    val username: String?, val email: Email,
     val userId: String?, val roles: List<String>,
     val lastName: String? = null, val firstName: String? = null,
     val phoneNumber: String? = null, val address: String? = null,
     val picture: String? = null,
 ) : RegistrationResponse {
     companion object {
+        /**
+         * The user [command] describes. Every mistake is reported, not only the first. An email that is blank is always one,
+         * because there is no user without an email; its form counts only when [config] asks for it.
+         */
+        @OptIn(ExperimentalRaiseAccumulateApi::class)
         context(_: RaiseAccumulate<DomainError>)
         fun validate(
             command: StandardUpdateUserCommand,
@@ -148,13 +152,7 @@ data class UserEntity(
                 UserFieldErrorSource.USERNAME,
                 "User name cannot be null, empty or blank"
             )
-            validateField(
-                config.validateEmail,
-                command.email,
-                UserFieldErrorSource.EMAIL,
-                "Invalid email format",
-                ::isValidEmail
-            )
+            val email by validEmail(command.email, checkForm = config.validateEmail)
             validateField(
                 config.validateUserId,
                 command.userId,
@@ -193,7 +191,7 @@ data class UserEntity(
             )
             return UserEntity(
                 username = command.username,
-                email = command.email.orEmpty(),
+                email = email,
                 userId = command.userId,
                 roles = command.roles.orEmpty(),
                 lastName = command.lastName,
@@ -204,6 +202,7 @@ data class UserEntity(
             )
         }
 
+        @OptIn(ExperimentalRaiseAccumulateApi::class)
         context(_: RaiseAccumulate<DomainError>)
         fun validate(
             command: StandardSignupCommand,
@@ -214,20 +213,22 @@ data class UserEntity(
                 UserFieldErrorSource.USERNAME,
                 "User name cannot be null, empty or blank"
             )
-            validateField(
-                true,
-                command.email,
-                UserFieldErrorSource.EMAIL,
-                "Invalid email format",
-                ::isValidEmail
-            )
+            val email by validEmail(command.email, checkForm = true)
             return UserEntity(
                 username = command.username,
-                email = command.email.orEmpty(),
+                email = email,
                 userId = null,
                 roles = command.roles,
             )
         }
+
+        /** The email that was [typed]. A mistake is kept with the others, and raised when the email is read. */
+        @OptIn(ExperimentalRaiseAccumulateApi::class)
+        context(_: RaiseAccumulate<DomainError>)
+        private fun validEmail(typed: String?, checkForm: Boolean): RaiseAccumulate.Value<Email> =
+            ensureNotNullOrAccumulate(Email.of(typed)?.takeIf { !checkForm || isValidEmail(it.value) }) {
+                DomainError("Invalid email format", UserFieldErrorSource.EMAIL)
+            }
 
         @OptIn(ExperimentalRaiseAccumulateApi::class)
         context(_: RaiseAccumulate<DomainError>)

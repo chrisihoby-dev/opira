@@ -6,6 +6,7 @@ import arrow.core.raise.ExperimentalRaiseAccumulateApi
 import arrow.core.raise.Raise
 import arrow.core.raise.catch
 import arrow.core.raise.context.accumulate
+import arrow.core.raise.context.accumulating
 import arrow.core.raise.context.raise
 import arrow.core.raise.fold
 import arrow.resilience.saga
@@ -17,6 +18,7 @@ import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UserUniquenessPorts
 import org.opira.user.domain.core.DEFAULT_USER_ROLE
 import org.opira.user.domain.core.DomainError
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.RegistrationError
 import org.opira.user.domain.core.SignupBaseResponse
 import org.opira.user.domain.core.SignupError
@@ -122,10 +124,11 @@ private suspend fun createUserWithValidation(
     command: StandardSignupCommand,
 ): UserEntity =
     accumulate {
-        val validUser = validate(command = command)
+        // Read last: a wrong email stops there, once every other mistake is known.
+        val validUser by accumulating { validate(command = command) }
 
         validateEmailUniqueness(
-            newValue = command.email,
+            newValue = Email.of(command.email),
             oldValue = null,
             message = "User with email ${command.email} already exists",
             uniquenessChecker = uniqueness.emailChecker

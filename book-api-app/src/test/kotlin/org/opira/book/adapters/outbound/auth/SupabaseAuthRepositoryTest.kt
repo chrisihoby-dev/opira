@@ -26,6 +26,7 @@ import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.opira.book.email
 import org.opira.bookapi.application.adapters.outbound.auth.SupabaseAuthRepository
 import org.opira.user.domain.core.AuthAccount
 import org.opira.user.domain.core.SignupBaseResponse
@@ -97,7 +98,7 @@ private fun clientAnswering(accountsOf: (page: Int) -> List<String>?): SupabaseC
 private fun SentRequest.confirmsTheEmail() = body.getValue("email_confirm").jsonPrimitive.boolean
 
 private suspend fun SupabaseAuthRepository.signUpReader(): SignupBaseResponse =
-    signUp(EMAIL, "reader", "password123", listOf("user"))
+    signUp(email(EMAIL), "reader", "password123", listOf("user"))
 
 class SupabaseAuthRepositoryTest : BehaviorSpec({
 
@@ -124,7 +125,7 @@ class SupabaseAuthRepositoryTest : BehaviorSpec({
             }
 
             Then("the caller learns that the email must be confirmed") {
-                result shouldBe SignupSuccess("user-123", EMAIL, emailConfirmationRequired = true)
+                result shouldBe SignupSuccess("user-123", email(EMAIL), emailConfirmationRequired = true)
             }
         }
 
@@ -133,7 +134,7 @@ class SupabaseAuthRepositoryTest : BehaviorSpec({
             val result = SupabaseAuthRepository(server.client, autoConfirmEmail = false).signUpReader()
 
             Then("the account stands, still to be confirmed: the login page sends the mail again") {
-                result shouldBe SignupSuccess("user-123", EMAIL, emailConfirmationRequired = true)
+                result shouldBe SignupSuccess("user-123", email(EMAIL), emailConfirmationRequired = true)
                 server.requests.map { it.path } shouldContainExactly listOf(CREATE_ACCOUNT, SEND_MAIL_AGAIN)
             }
         }
@@ -160,11 +161,11 @@ class SupabaseAuthRepositoryTest : BehaviorSpec({
         When("the operator creates the bootstrap admin") {
             val server = FakeAuthServer()
             val result = SupabaseAuthRepository(server.client, autoConfirmEmail = false)
-                .createConfirmedAccount(EMAIL, "admin", "password123", listOf("admin", "user"))
+                .createConfirmedAccount(email(EMAIL), "admin", "password123", listOf("admin", "user"))
 
             Then("the account is confirmed at once and no mail is sent") {
                 server.requests.shouldBeSingleton().single().confirmsTheEmail() shouldBe true
-                result shouldBe SignupSuccess("user-123", EMAIL)
+                result shouldBe SignupSuccess("user-123", email(EMAIL))
             }
         }
     }
@@ -176,7 +177,7 @@ class SupabaseAuthRepositoryTest : BehaviorSpec({
 
             Then("the account is confirmed and no mail is asked for") {
                 server.requests.shouldBeSingleton().single().confirmsTheEmail() shouldBe true
-                result shouldBe SignupSuccess("user-123", EMAIL)
+                result shouldBe SignupSuccess("user-123", email(EMAIL))
             }
         }
     }
@@ -195,7 +196,7 @@ class SupabaseAuthRepositoryTest : BehaviorSpec({
             Then("each is read once, with what a stored user is made from") {
                 accounts.map { it.userId } shouldContainExactly (1..PAGE_SIZE + 2).map { "user-$it" }
                 accounts.first() shouldBe AuthAccount(
-                    userId = "user-1", email = "reader1@example.org", fromProvider = true, emailVerified = true,
+                    userId = "user-1", email = email("reader1@example.org"), fromProvider = true, emailVerified = true,
                     firstName = "Reader", lastName = "1", updatedAt = Instant.parse("2026-12-31T10:00:00Z"),
                 )
             }

@@ -25,6 +25,7 @@ import org.opira.user.domain.core.SignupError
 import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserEntity
+import org.opira.user.domain.core.email
 
 class BootstrapAdminTest : BehaviorSpec({
 
@@ -45,7 +46,7 @@ class BootstrapAdminTest : BehaviorSpec({
     )
 
     val ordinaryUser = User(
-        email = "boss@company.example",
+        email = email("boss@company.example"),
         username = "boss",
         userId = "user-123",
         roles = listOf(DEFAULT_USER_ROLE)
@@ -73,7 +74,7 @@ class BootstrapAdminTest : BehaviorSpec({
         When("an admin user already exists with the admin role") {
             var saveCalled = false
             val existingAdmin = User(
-                email = "admin@opira.org",
+                email = email("admin@opira.org"),
                 username = "admin",
                 userId = "existing-admin-id",
                 roles = listOf(ADMIN_ROLE, DEFAULT_USER_ROLE)
@@ -95,7 +96,7 @@ class BootstrapAdminTest : BehaviorSpec({
 
             Then("it should return BootstrapAdminAlreadyExists and not invoke saveUser") {
                 result.shouldBeInstanceOf<BootstrapAdminAlreadyExists> {
-                    it.email shouldBe "admin@opira.org"
+                    it.email shouldBe email("admin@opira.org")
                 }
                 saveCalled shouldBe false
             }
@@ -104,7 +105,7 @@ class BootstrapAdminTest : BehaviorSpec({
         When("an admin exists in the database but the auth server has no account with its id") {
             var checkedId: String? = null
             val existingAdmin = User(
-                email = "admin@opira.org",
+                email = email("admin@opira.org"),
                 username = "admin",
                 userId = "old-auth-id",
                 roles = listOf(ADMIN_ROLE, DEFAULT_USER_ROLE)
@@ -122,7 +123,7 @@ class BootstrapAdminTest : BehaviorSpec({
             Then("it asks about the stored id and says nobody can log in, instead of reporting the bootstrap complete") {
                 checkedId shouldBe "old-auth-id"
                 result.shouldBeInstanceOf<BootstrapAdminExistsWithoutAuthAccount> {
-                    it.email shouldBe "admin@opira.org"
+                    it.email shouldBe email("admin@opira.org")
                     it.userId shouldBe "old-auth-id"
                 }
             }
@@ -130,7 +131,7 @@ class BootstrapAdminTest : BehaviorSpec({
 
         When("an admin exists and the auth server cannot tell whether its account exists") {
             val existingAdmin = User(
-                email = "admin@opira.org",
+                email = email("admin@opira.org"),
                 username = "admin",
                 userId = "existing-admin-id",
                 roles = listOf(ADMIN_ROLE, DEFAULT_USER_ROLE)
@@ -144,7 +145,7 @@ class BootstrapAdminTest : BehaviorSpec({
 
             Then("a failed check raises no false alarm: the admin still counts as existing") {
                 result.shouldBeInstanceOf<BootstrapAdminAlreadyExists> {
-                    it.email shouldBe "admin@opira.org"
+                    it.email shouldBe email("admin@opira.org")
                 }
             }
         }
@@ -152,7 +153,7 @@ class BootstrapAdminTest : BehaviorSpec({
         When("an admin exists with a local id this use case made up") {
             var checkerCalled = false
             val localAdmin = User(
-                email = "admin@opira.org",
+                email = email("admin@opira.org"),
                 username = "admin",
                 userId = "admin-local-admin",
                 roles = listOf(ADMIN_ROLE, DEFAULT_USER_ROLE)
@@ -177,7 +178,7 @@ class BootstrapAdminTest : BehaviorSpec({
 
         When("the admin found has another email than the configured one") {
             val renamedAdmin = User(
-                email = "new-address@opira.org",
+                email = email("new-address@opira.org"),
                 username = "admin",
                 userId = "existing-admin-id",
                 roles = listOf(ADMIN_ROLE, DEFAULT_USER_ROLE)
@@ -189,7 +190,7 @@ class BootstrapAdminTest : BehaviorSpec({
             )
 
             Then("the admin still counts as existing, under the email it really has") {
-                result shouldBe BootstrapAdminAlreadyExists(email = "new-address@opira.org")
+                result shouldBe BootstrapAdminAlreadyExists(email = email("new-address@opira.org"))
             }
         }
 
@@ -214,7 +215,7 @@ class BootstrapAdminTest : BehaviorSpec({
             )
 
             Then("it is refused and nothing is written: having the email does not prove who signed up with it") {
-                result shouldBe BootstrapAdminRefused(email = "boss@company.example", username = "admin")
+                result shouldBe BootstrapAdminRefused(email = email("boss@company.example"), username = "admin")
                 writes.shouldBeEmpty()
             }
         }
@@ -240,7 +241,7 @@ class BootstrapAdminTest : BehaviorSpec({
             )
 
             Then("it is refused and nothing is written, not even an account on the auth server") {
-                result shouldBe BootstrapAdminRefused(email = "admin@opira.org", username = "boss")
+                result shouldBe BootstrapAdminRefused(email = email("admin@opira.org"), username = "boss")
                 writes.shouldBeEmpty()
             }
         }
@@ -266,12 +267,12 @@ class BootstrapAdminTest : BehaviorSpec({
             Then("it should return BootstrapAdminCreated with external auth userId") {
                 result.shouldBeInstanceOf<BootstrapAdminCreated> {
                     it.userId shouldBe "supabase-admin-id"
-                    it.email shouldBe "newadmin@opira.org"
+                    it.email shouldBe email("newadmin@opira.org")
                     it.username shouldBe "newadmin"
                 }
                 val user = checkNotNull(savedUser)
                 user.userId shouldBe "supabase-admin-id"
-                user.email shouldBe "newadmin@opira.org"
+                user.email shouldBe email("newadmin@opira.org")
                 user.roles shouldContain ADMIN_ROLE
                 user.roles shouldContain DEFAULT_USER_ROLE
             }
@@ -298,13 +299,13 @@ class BootstrapAdminTest : BehaviorSpec({
             Then("it still stores the admin under a deterministic local ID, but says it has no auth account and why") {
                 result.shouldBeInstanceOf<BootstrapAdminCreatedWithoutAuthAccount> {
                     it.userId shouldBe "admin-local-offlineadmin"
-                    it.email shouldBe "offlineadmin@opira.org"
+                    it.email shouldBe email("offlineadmin@opira.org")
                     it.username shouldBe "offlineadmin"
                     it.reason shouldBe "Supabase unreachable"
                 }
                 val user = checkNotNull(savedUser)
                 user.userId shouldBe "admin-local-offlineadmin"
-                user.email shouldBe "offlineadmin@opira.org"
+                user.email shouldBe email("offlineadmin@opira.org")
                 user.roles shouldContain ADMIN_ROLE
             }
         }

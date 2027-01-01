@@ -24,6 +24,7 @@ import org.opira.user.domain.core.UniquenessCheckError
 import org.opira.user.domain.core.UniquenessCheckResult
 import org.opira.user.domain.core.UserFieldErrorSource
 import org.opira.user.domain.core.StandardSignupCommand
+import org.opira.user.domain.core.email
 
 class UserSignupUseCaseTest : BehaviorSpec({
 
@@ -62,14 +63,14 @@ class UserSignupUseCaseTest : BehaviorSpec({
 
     Given("a valid username and email that do not already exist") {
         val username = "user123"
-        val email = "test@example.com"
+        val typedEmail = "Test@Example.com"
         val password = "secret"
 
         When("external signup succeeds and repository save is successful") {
             Then("it should return SignupSuccess and save the user") {
 
                 val signupFn = SignupHandler { em, _, pass, _ ->
-                    em shouldBe email
+                    em shouldBe email(typedEmail)
                     pass shouldBe password
                     SignupSuccess(userId = "uid-123", email = em)
                 }
@@ -80,12 +81,12 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     userSaver = { it },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = password)
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = password)
                 )
 
                 result.shouldBeInstanceOf<SignupSuccess> {
                     it.userId shouldBe "uid-123"
-                    it.email shouldBe "test@example.com"
+                    it.email shouldBe email("test@example.com")
                 }
 
             }
@@ -94,7 +95,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
 
     Given("invalid user input with blank username and invalid email") {
         val username = ""
-        val email = "invalid.email"
+        val typedEmail = "invalid.email"
 
         When("signing up with such input") {
             then("it should return SignupError with validation messages and not call external signup") {
@@ -102,7 +103,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                 var externalCalled = 0
                 val signupFn = SignupHandler { _, _, _, _ ->
                     externalCalled++
-                    SignupSuccess("should-not-be-used", email)
+                    SignupSuccess("should-not-be-used", email("unused@example.com"))
                 }
 
                 val result = executeSignup(
@@ -111,7 +112,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     userSaver = { it },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = null)
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = null)
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -131,14 +132,14 @@ class UserSignupUseCaseTest : BehaviorSpec({
 
     Given("an email that already exists") {
         val username = "newuser"
-        val email = "exists@example.com"
+        val typedEmail = "exists@example.com"
 
         When("signing up") {
             then("it should return SignupError about existing email and not call external signup") {
                 var called = 0
                 val signupFn = SignupHandler { _, _, _, _ ->
                     called++
-                    SignupSuccess("uid", email)
+                    SignupSuccess("uid", email("unused@example.com"))
                 }
 
                 val result = executeSignup(
@@ -147,11 +148,11 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     userSaver = { it },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
-                    it.messageErrors shouldBe listOf("User with email $email already exists")
+                    it.messageErrors shouldBe listOf("User with email $typedEmail already exists")
                 }
 
                 called shouldBe 0
@@ -162,7 +163,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
 
     Given("a username that already exists") {
         val username = "existing"
-        val email = "unique@example.com"
+        val typedEmail = "unique@example.com"
 
         When("signing up") {
             then("it should return SignupError about existing username and not call external signup") {
@@ -170,7 +171,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                 var called = 0
                 val signupFn = SignupHandler { _, _, _, _ ->
                     called++
-                    SignupSuccess("uid", email)
+                    SignupSuccess("uid", email("unused@example.com"))
                 }
 
                 val result = executeSignup(
@@ -179,7 +180,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     userSaver = { it },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -194,11 +195,11 @@ class UserSignupUseCaseTest : BehaviorSpec({
 
     Given("both email and username already exist") {
         val username = "existing"
-        val email = "exists@example.com"
+        val typedEmail = "exists@example.com"
 
         When("signing up") {
             then("it should return aggregated SignupError and not call external signup") {
-                val signupFn = SignupHandler { _, _, _, _ -> SignupSuccess("uid", email) }
+                val signupFn = SignupHandler { _, _, _, _ -> SignupSuccess("uid", email("unused@example.com")) }
 
                 val result = executeSignup(
                     emailUniquenessChecker = emailFoundFn,
@@ -206,13 +207,13 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     userSaver = { it },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
                     it.messageErrors.shouldContainAll(
                         listOf(
-                            "User with email $email already exists",
+                            "User with email $typedEmail already exists",
                             "User with user name $username already exists"
                         )
                     )
@@ -222,9 +223,34 @@ class UserSignupUseCaseTest : BehaviorSpec({
         }
     }
 
+    Given("an email that is not valid and a username already taken") {
+        listOf("invalid.email", " ").forEach { typedEmail ->
+            When("signing up as '$typedEmail'") {
+                val result = executeSignup(
+                    emailUniquenessChecker = emailNotFoundFn,
+                    userNameUniquenessChecker = usernameFoundFn,
+                    userSaver = { it },
+                    signupHandler = { _, _, _, _ -> error("no account is asked for") },
+                    signupCanceler = signupCanceler,
+                    command = StandardSignupCommand(username = "existing", email = typedEmail, password = "pwd")
+                )
+
+                Then("both mistakes are reported, once each") {
+                    result shouldBe SignupError(
+                        messageErrors = listOf("Invalid email format", "User with user name existing already exists"),
+                        fieldErrors = mapOf(
+                            UserFieldErrorSource.EMAIL to listOf("Invalid email format"),
+                            UserFieldErrorSource.USERNAME to listOf("User with user name existing already exists"),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
     Given("external signup returns failure") {
         val username = "userx"
-        val email = "testx@example.com"
+        val typedEmail = "testx@example.com"
 
         When("signing up") {
             then("it should return the same SignupError and not save the user") {
@@ -238,7 +264,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     userSaver = { it },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -251,7 +277,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
 
     Given("external signup succeeds but repository save fails with exception") {
         val username = "userz"
-        val email = "testz@example.com"
+        val typedEmail = "testz@example.com"
 
         When("signing up") {
             then("it should return SignupError with the save error message") {
@@ -264,7 +290,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     userSaver = { _ -> RegistrationError(listOf("save error")) },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -277,7 +303,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
 
     Given("external signup succeeds but repository save fails") {
         val username = "userc"
-        val email = "testc@example.com"
+        val typedEmail = "testc@example.com"
 
         When("signing up") {
             then("it should call signupCanceler") {
@@ -293,7 +319,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     userSaver = { _ -> RegistrationError(listOf("save error")) },
                     signupHandler = signupFn,
                     signupCanceler = trackingCanceler,
-                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
                 )
 
                 result.shouldBeInstanceOf<SignupError>()
@@ -305,7 +331,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
 
     Given("external signup succeeds but repository save fails with field errors") {
         val username = "userf"
-        val email = "testf@example.com"
+        val typedEmail = "testf@example.com"
 
         When("signing up") {
             then("it should return SignupError with the same field errors") {
@@ -319,7 +345,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     userSaver = { _ -> RegistrationError(listOf("save error"), expectedFieldErrors) },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -331,14 +357,14 @@ class UserSignupUseCaseTest : BehaviorSpec({
 
     Given("the email uniqueness check fails with an infrastructure error") {
         val username = "usery"
-        val email = "testy@example.com"
+        val typedEmail = "testy@example.com"
 
         When("signing up") {
             then("it should return SignupError describing the check failure and not call external signup") {
                 var called = 0
                 val signupFn = SignupHandler { _, _, _, _ ->
                     called++
-                    SignupSuccess("uid", email)
+                    SignupSuccess("uid", email("unused@example.com"))
                 }
                 val failingEmailFn = EmailUniquenessChecker { UniquenessCheckError("Connect timeout has expired") }
 
@@ -348,7 +374,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     userSaver = { it },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -363,7 +389,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
 
     Given("external signup returns SignupError") {
         val username = "usern"
-        val email = "testn@example.com"
+        val typedEmail = "testn@example.com"
 
         When("signing up") {
             then("it should not call userSaver") {
@@ -380,7 +406,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = email, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -446,7 +472,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
         }
         val command = SsoSignupCommand(
             id = "1a2b3c4d-0000-4000-8000-000000000000",
-            email = "jane.doe@example.com",
+            email = email("jane.doe@example.com"),
             firstName = "Jane",
             lastName = " ",
             picture = "https://example.com/jane.png",
@@ -457,10 +483,10 @@ class UserSignupUseCaseTest : BehaviorSpec({
             val result = ssoSignUp(syncSsoUser = syncSsoUser, command = command)
 
             Then("it hands the event to the sync, with the username and roles kept for a user it creates") {
-                result shouldBe SignupSuccess(userId = "1a2b3c4d-0000-4000-8000-000000000000", email = "jane.doe@example.com")
+                result shouldBe SignupSuccess(userId = "1a2b3c4d-0000-4000-8000-000000000000", email = email("jane.doe@example.com"))
                 synced shouldBe SsoUserSync(
                     userId = "1a2b3c4d-0000-4000-8000-000000000000",
-                    email = "jane.doe@example.com",
+                    email = email("jane.doe@example.com"),
                     emailVerified = true,
                     rolesIfNew = listOf("user"),
                     firstNameIfNone = "Jane",
@@ -480,7 +506,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
         val syncSsoUser = SsoUserSyncer { error("database unreachable") }
 
         When("ssoSignUp is executed") {
-            val result = ssoSignUp(syncSsoUser = syncSsoUser, command = SsoSignupCommand(id = "sso-1", email = "sso@example.com"))
+            val result = ssoSignUp(syncSsoUser = syncSsoUser, command = SsoSignupCommand(id = "sso-1", email = email("sso@example.com")))
 
             Then("it answers with the failure, without its cause") {
                 result shouldBe SignupError(listOf("The account could not be created. Try again later."))

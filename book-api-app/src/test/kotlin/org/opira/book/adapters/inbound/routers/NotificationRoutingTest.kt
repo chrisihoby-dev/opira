@@ -35,6 +35,7 @@ import com.mongodb.client.model.Filters.eq
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Date
+import org.opira.book.email
 import org.opira.bookapi.application.adapters.inbound.configureNotificationRouting
 import org.opira.bookapi.application.adapters.inbound.configureUserApiRouting
 import org.opira.bookapi.application.adapters.outbound.auth.SupabaseAuthRepository
@@ -76,7 +77,7 @@ class NotificationRoutingTest : BehaviorSpec({
     val mongoDatabase = createMongoDatabase(mongoConnectionString, "books-db")
     val settingsCollection = mongoDatabase.getCollection<MongoUserNotificationSettings>("notification_settings")
 
-    val signupSuccessFn: SignupHandler = { _, _, _, _ -> SignupSuccess("09012019", "test@example.com") }
+    val signupSuccessFn: SignupHandler = { _, _, _, _ -> SignupSuccess("09012019", email("test@example.com")) }
     val testAuthUserId = "some-subject" // Matches testAuthUserId in Token claims
 
     afterEach {

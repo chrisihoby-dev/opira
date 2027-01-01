@@ -1,6 +1,7 @@
 package org.opira.user.application.ports.outbound.auth
 
 import org.opira.user.domain.core.AuthAccount
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.EmailConflict
 import org.opira.user.domain.core.User
 
@@ -11,7 +12,7 @@ fun interface AuthAccountsFetcher {
 
 /** Reads the stored users that have one of these ids or one of these emails. */
 fun interface StoredUsersFetcher {
-    suspend operator fun invoke(userIds: List<String>, emails: List<String>): List<User>
+    suspend operator fun invoke(userIds: List<String>, emails: List<Email>): List<User>
 }
 
 /**

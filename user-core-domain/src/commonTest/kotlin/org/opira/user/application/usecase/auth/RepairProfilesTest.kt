@@ -22,24 +22,27 @@ import org.opira.user.domain.core.RepairProfilesError
 import org.opira.user.domain.core.RepairProfilesResponse
 import org.opira.user.domain.core.SsoUserSync
 import org.opira.user.domain.core.User
+import org.opira.user.domain.core.email
 import org.opira.user.domain.core.toUserEntity
 
 private val NOW = Instant.parse("2026-12-31T12:00:00Z")
 
 private val googleAccount = AuthAccount(
     userId = "google-1",
-    email = "alex@mail.example",
+    email = email("alex@mail.example"),
     fromProvider = true,
     emailVerified = true,
     firstName = "Alex",
     updatedAt = NOW - 1.hours,
 )
 private val googleUser = User(
-    userId = "google-1", email = "alex@mail.example", emailVerified = true, username = "alex", roles = listOf("user"),
+    userId = "google-1", email = email("alex@mail.example"), emailVerified = true, username = "alex", roles = listOf("user"),
 )
 private val emailAccount = AuthAccount(
-    userId = "email-1", email = "reader@example.com", fromProvider = false, emailVerified = true, updatedAt = NOW - 1.hours,
+    userId = "email-1", email = email("reader@example.com"), fromProvider = false, emailVerified = true, updatedAt = NOW - 1.hours,
 )
+
+private val googleEntity = requireNotNull(googleUser.toUserEntity())
 
 /** The stored users and conflicts, in memory, with what a repair writes to them. */
 private class Store(private val users: List<User>, private val syncFails: Boolean = false) {
@@ -54,11 +57,11 @@ private class Store(private val users: List<User>, private val syncFails: Boolea
             syncSsoUser = SsoUserSyncer { sync ->
                 if (syncFails) error("database unreachable")
                 synced += sync
-                googleUser.toUserEntity()
+                googleEntity
             },
             markEmailVerified = EmailVerificationMarker { userId ->
                 confirmed += userId
-                googleUser.toUserEntity()
+                googleEntity
             },
             saveConflicts = EmailConflictsSaver { found ->
                 conflicts = found
@@ -80,7 +83,7 @@ class RepairProfilesTest : BehaviorSpec({
             Then("the user is stored, from what the account holds") {
                 response shouldBe repaired(1)
                 store.synced shouldContainExactly listOf(
-                    SsoUserSync(userId = "google-1", email = "alex@mail.example", emailVerified = true, firstNameIfNone = "Alex"),
+                    SsoUserSync(userId = "google-1", email = email("alex@mail.example"), emailVerified = true, firstNameIfNone = "Alex"),
                 )
             }
         }
@@ -88,7 +91,7 @@ class RepairProfilesTest : BehaviorSpec({
 
     Given("a Google user who is stored, but not in step with their account") {
         mapOf(
-            "the email" to (googleAccount to googleUser.copy(email = "before@mail.example")),
+            "the email" to (googleAccount to googleUser.copy(email = email("before@mail.example"))),
             "the confirmation of the email" to (googleAccount to googleUser.copy(emailVerified = false)),
             "the roles" to (googleAccount.copy(roles = listOf("user", "admin")) to googleUser),
         ).forEach { (what, pair) ->
@@ -114,9 +117,9 @@ class RepairProfilesTest : BehaviorSpec({
             "the user is verified here, and not on the auth server" to (googleAccount.copy(emailVerified = false) to googleUser),
             "the user chose another name and username" to (googleAccount to googleUser.copy(firstName = "Sacha", username = "my-pick")),
             "the account was made by email, and its confirmation is recorded" to
-                (emailAccount to User(userId = "email-1", email = "reader@example.com", emailVerified = true)),
+                (emailAccount to User(userId = "email-1", email = email("reader@example.com"), emailVerified = true)),
             "the account was made by email, and is not confirmed" to
-                (emailAccount.copy(emailVerified = false) to User(userId = "email-1", email = "reader@example.com")),
+                (emailAccount.copy(emailVerified = false) to User(userId = "email-1", email = email("reader@example.com"))),
         ).forEach { (case, pair) ->
             val (account, user) = pair
 
@@ -136,7 +139,7 @@ class RepairProfilesTest : BehaviorSpec({
 
     Given("accounts made by email") {
         When("the confirmation of one is not recorded") {
-            val store = Store(listOf(User(userId = "email-1", email = "reader@example.com", emailVerified = false)))
+            val store = Store(listOf(User(userId = "email-1", email = email("reader@example.com"), emailVerified = false)))
             val response = store.repair(emailAccount)
 
             Then("it is recorded, and nothing else changes") {
@@ -173,10 +176,10 @@ class RepairProfilesTest : BehaviorSpec({
     }
 
     Given("a Google account whose email is on the profile of another user") {
-        val holder = User(userId = "other-1", email = "alex@mail.example", emailVerified = true, username = "alex")
+        val holder = User(userId = "other-1", email = email("alex@mail.example"), emailVerified = true, username = "alex")
         val conflict = EmailConflict(
             userId = "google-1",
-            email = "alex@mail.example",
+            email = email("alex@mail.example"),
             heldByUserId = "other-1",
             heldByUsername = "alex",
             holderHasAccount = false,
@@ -197,8 +200,18 @@ class RepairProfilesTest : BehaviorSpec({
             }
         }
 
+        When("the user is stored too, because the two emails once differed by their capitals") {
+            listOf(listOf(googleUser, holder), listOf(holder, googleUser)).forEach { users ->
+                val response = Store(users).repair(googleAccount)
+
+                Then("the conflict is found with ${users.first().userId} read first") {
+                    response shouldBe ProfilesRepaired(repaired = 0, failed = 0, conflicts = listOf(conflict))
+                }
+            }
+        }
+
         When("that other user still has an account") {
-            val otherAccount = emailAccount.copy(userId = "other-1", email = "sam@mail.example")
+            val otherAccount = emailAccount.copy(userId = "other-1", email = email("sam@mail.example"))
             val response = Store(listOf(holder)).repair(googleAccount, otherAccount)
 
             Then("the conflict says so") {

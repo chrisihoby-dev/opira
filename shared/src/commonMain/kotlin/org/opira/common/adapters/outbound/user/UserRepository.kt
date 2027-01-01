@@ -30,6 +30,7 @@ import org.opira.common.routes.AuthRoute.UsernameCheck
 import org.opira.common.routes.UserRoute.GetUserById
 import org.opira.common.routes.UserRoute.UpdateNotificationSettings
 import org.opira.common.routes.UserRoute.UpdateUser
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.IdNotFound
 import org.opira.user.domain.core.NotificationErrorSource
 import org.opira.user.domain.core.NotificationSettingsError
@@ -71,8 +72,8 @@ class UserRepository(
     /**
      * Verifies whether the provided [email] is already registered.
      */
-    suspend fun doesEmailExist(email: String): UniquenessCheckResponse {
-        val response = catch({ publicHttpClient.get(MailCheck(email = email)).body<ApiSingleResponse>() }) {
+    suspend fun doesEmailExist(email: Email): UniquenessCheckResponse {
+        val response = catch({ publicHttpClient.get(MailCheck(email = email.value)).body<ApiSingleResponse>() }) {
             return UniquenessCheckError(it.message ?: "Network error while checking email")
         }
         return response.toUniquenessCheck()
@@ -101,7 +102,7 @@ class UserRepository(
                 setBody(
                     RegistrationPayload(
                         username = user.username,
-                        email = user.email,
+                        email = user.email.value,
                         userId = user.userId,
                         password = user.password
                     )
@@ -190,7 +191,8 @@ class UserRepository(
 
     private fun mapToUpdateResponse(response: ApiSingleResponse): UserUpdateResponse =
         when (response) {
-            is UserDto -> UserUpdateSuccess(response.toUserEntity())
+            is UserDto -> response.toUserEntity()?.let(::UserUpdateSuccess)
+                ?: UserUpdateError(listOf("The backend answered with a user without an email"))
             is ApiError -> UserUpdateError(response.errorMessages)
             is ApiFieldError -> UserUpdateError(
                 messageErrors = response.errorMessages,

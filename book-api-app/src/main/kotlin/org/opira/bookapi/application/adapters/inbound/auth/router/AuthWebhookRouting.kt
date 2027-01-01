@@ -17,6 +17,7 @@ import org.opira.bookapi.application.adapters.inbound.auth.dtos.SupabaseWebhookP
 import org.opira.bookapi.application.adapters.inbound.auth.service.AuthenticationService
 import org.opira.common.utils.constantTimeEquals
 import org.opira.user.domain.core.AuthAccount
+import org.opira.user.domain.core.Email
 import org.slf4j.LoggerFactory
 
 private val webhookLogger = LoggerFactory.getLogger("AuthWebhook")
@@ -67,7 +68,7 @@ fun Route.authWebhookRouting(
     }
 }
 
-private fun SupabaseAuthRecord.toAuthAccount(): AuthAccount? = email?.let {
+private fun SupabaseAuthRecord.toAuthAccount(): AuthAccount? = Email.of(email)?.let {
     authAccountOf(
         userId = id,
         email = it,

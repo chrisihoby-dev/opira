@@ -84,7 +84,7 @@ class EditProfileViewModel(
                         state.copy(
                             firstName = nonNullUser.firstName.orEmpty(),
                             lastName = nonNullUser.name.orEmpty(),
-                            email = nonNullUser.email.orEmpty(),
+                            email = nonNullUser.email?.value.orEmpty(),
                             username = nonNullUser.username.orEmpty(),
                             phoneNumber = nonNullUser.phoneNumber.orEmpty(),
                             address = nonNullUser.address.orEmpty(),

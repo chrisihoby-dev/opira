@@ -7,6 +7,7 @@ import org.opira.user.application.ports.outbound.search.UserSearcher
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserSearchError
 import org.opira.user.domain.core.UsersResult
+import org.opira.user.domain.core.email
 
 class SearchUsersUseCaseTest : BehaviorSpec({
 
@@ -14,7 +15,7 @@ class SearchUsersUseCaseTest : BehaviorSpec({
 
         When("the searcher returns a successful UsersResult") {
             val expectedResult = UsersResult(
-                users = listOf(User(username = "testuser", email = "test@example.com")),
+                users = listOf(User(username = "testuser", email = email("test@example.com"))),
                 currentPage = 0,
                 pageSize = 10,
                 totalCount = 1,

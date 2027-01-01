@@ -17,7 +17,7 @@ fun userResultToUserSearchResponse(userResult: UserSearchResultModel): UserSearc
             items = userResult.users.map { user ->
                 UserDto(
                     createdAt = user.createdAt,
-                    email = user.email,
+                    email = user.email?.value,
                     emailVerified = user.emailVerified,
                     firstName = user.firstName,
                     lastIp = user.lastIp,

@@ -5,7 +5,7 @@ import kotlin.time.Instant
 /** An account as the auth server holds it: what the book API's copy of its user is made from. */
 data class AuthAccount(
     val userId: String,
-    val email: String,
+    val email: Email,
     /** Whether the user signs in through a provider such as Google, and not only with a password. */
     val fromProvider: Boolean,
     /** Whether the email is known to be the user's. */
@@ -36,7 +36,7 @@ fun AuthAccount.toUpdateCommand() = SsoUpdateUserCommand(
  */
 data class EmailConflict(
     val userId: String,
-    val email: String,
+    val email: Email,
     val heldByUserId: String,
     val heldByUsername: String?,
     val holderHasAccount: Boolean,

@@ -21,8 +21,10 @@ import org.opira.user.domain.core.UserUpdateError
 import org.opira.user.domain.core.UserUpdateSuccess
 import org.opira.user.domain.core.StandardUpdateUserCommand
 import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.SsoUpdateUserCommand
 import org.opira.user.domain.core.SsoUserSync
+import org.opira.user.domain.core.email
 
 private const val EXPECTED_ROLLBACK_PERSIST_CALL_COUNT = 2
 
@@ -30,7 +32,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
 
     val existingUser = User(
         userId = "uid-123",
-        email = "old@example.com",
+        email = email("old@example.com"),
         username = "olduser",
         name = "Old",
         firstName = "User",
@@ -42,8 +44,8 @@ class UserUpdateUseCaseTest : BehaviorSpec({
     val userFinder = object : UserFinder {
         override suspend fun findUserById(id: String): User? = if (id == "uid-123") existingUser else null
         override suspend fun findUserByUsername(username: String): User? = null
-        override suspend fun findUserByEmail(email: String): User? = null
-        override suspend fun doesEmailExist(email: String): Boolean = false
+        override suspend fun findUserByEmail(email: Email): User? = null
+        override suspend fun doesEmailExist(email: Email): Boolean = false
         override suspend fun doesUsernameExist(username: String): Boolean = false
 
     }
@@ -91,8 +93,8 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 val result = executeUpdate(userFinder, persistUser, syncUserAuth, validationData)
 
                 result.shouldBeInstanceOf<UserUpdateSuccess>()
-                persistedUser?.email shouldBe "new@example.com"
-                syncedUser?.email shouldBe "new@example.com"
+                persistedUser?.email shouldBe email("new@example.com")
+                syncedUser?.email shouldBe email("new@example.com")
                 syncedUser?.roles shouldBe listOf("user", "admin") // Uses incoming roles when provided
             }
         }
@@ -120,7 +122,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 // 1st call: update to new data
                 // 2nd call: rollback to old data
                 persistSavedCount shouldBe EXPECTED_ROLLBACK_PERSIST_CALL_COUNT
-                lastPersistedUser?.email shouldBe "old@example.com"
+                lastPersistedUser?.email shouldBe email("old@example.com")
                 lastPersistedUser?.username shouldBe "olduser"
                 lastPersistedUser?.address shouldBe "Old Address"
             }
@@ -176,7 +178,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 result.shouldBeInstanceOf<UserUpdateError> {
                     it.messageErrors shouldBe listOf("The profile could not be saved. Try again later.")
                 }
-                persisted.map { it.email } shouldBe listOf("new@example.com", "old@example.com")
+                persisted.map { it.email } shouldBe listOf(email("new@example.com"), email("old@example.com"))
             }
         }
 
@@ -222,7 +224,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 val result = executeUpdate(userFinder, persistUser, syncUserAuth, invalidData)
 
                 result.shouldBeInstanceOf<UserUpdateSuccess>()
-                persistedUser?.email shouldBe "new@example.com"
+                persistedUser?.email shouldBe email("new@example.com")
                 persistedUser?.username shouldBe "olduser"
                 persistedUser?.lastName shouldBe "Old"
                 persistedUser?.firstName shouldBe "User"
@@ -234,7 +236,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
     }
 
     Given("a user whose stored email the sign-up form would refuse") {
-        val storedEmail = "o'brien@example.com"
+        val storedEmail = email("o'brien@example.com")
         val finder = object : UserFinder by userFinder {
             override suspend fun findUserById(id: String): User? = existingUser.copy(email = storedEmail)
         }
@@ -252,6 +254,15 @@ class UserUpdateUseCaseTest : BehaviorSpec({
             }
         }
 
+        When("an admin saves them, with the same email typed in capitals") {
+            val command = StandardUpdateUserCommand(userId = "uid-123", email = "O'Brien@Example.com", firstName = "Pat")
+            val result = executeUpdate(finder, { it }, { it }, command)
+
+            Then("the email has not changed, so its form is not checked") {
+                result.shouldBeInstanceOf<UserUpdateSuccess> { (val user) -> user.email shouldBe storedEmail }
+            }
+        }
+
         When("the email is changed to one that is not valid") {
             val command = StandardUpdateUserCommand(userId = "uid-123", email = "not-an-email")
             val result = executeUpdate(finder, { it }, { it }, command)
@@ -264,11 +275,32 @@ class UserUpdateUseCaseTest : BehaviorSpec({
         }
     }
 
+    Given("an admin who types an email that is not valid and a username already taken") {
+        val finder = object : UserFinder by userFinder {
+            override suspend fun doesUsernameExist(username: String): Boolean = true
+        }
+
+        When("they save the user") {
+            val command = StandardUpdateUserCommand(userId = "uid-123", email = "not-an-email", username = "taken")
+            val result = executeUpdate(finder, { it }, { it }, command)
+
+            Then("both mistakes are reported, once each") {
+                result shouldBe UserUpdateError(
+                    messageErrors = listOf("Invalid email format", "User with user name taken already exists"),
+                    fieldErrors = mapOf(
+                        UserFieldErrorSource.EMAIL to listOf("Invalid email format"),
+                        UserFieldErrorSource.USERNAME to listOf("User with user name taken already exists"),
+                    ),
+                )
+            }
+        }
+    }
+
     Given("an SSO update sent by the auth server") {
         // phoneNumber, username and roles are not in the event; a blank address counts as not there.
         val ssoData = SsoUpdateUserCommand(
             userId = "uid-123",
-            email = "sso.updated@example.com",
+            email = email("sso.updated@example.com"),
             firstName = "GoogleFirst",
             lastName = "GoogleLast",
             picture = "https://google.com/pic.jpg",
@@ -276,7 +308,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
             emailVerified = true,
         )
         val storedUser = UserEntity(
-            userId = "uid-123", email = "sso.updated@example.com", username = "olduser", roles = listOf("user"),
+            userId = "uid-123", email = email("sso.updated@example.com"), username = "olduser", roles = listOf("user"),
         )
         var synced: SsoUserSync? = null
         val syncSsoUser = SsoUserSyncer { sync ->
@@ -291,7 +323,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
                 result shouldBe UserUpdateSuccess(storedUser)
                 synced shouldBe SsoUserSync(
                     userId = "uid-123",
-                    email = "sso.updated@example.com",
+                    email = email("sso.updated@example.com"),
                     emailVerified = true,
                     firstNameIfNone = "GoogleFirst",
                     lastNameIfNone = "GoogleLast",
@@ -317,7 +349,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
         When("ssoUpdateUser is executed") {
             ssoUpdateUser(
                 syncSsoUser = syncSsoUser,
-                command = SsoUpdateUserCommand(userId = "uid-123", email = "a@example.com", roles = listOf("user", "admin")),
+                command = SsoUpdateUserCommand(userId = "uid-123", email = email("a@example.com"), roles = listOf("user", "admin")),
             )
 
             Then("the roles are set on the user, new or not") {
@@ -328,8 +360,8 @@ class UserUpdateUseCaseTest : BehaviorSpec({
 
     Given("an SSO update without a user id, or without an email") {
         listOf(
-            SsoUpdateUserCommand(userId = null, email = "a@example.com"),
-            SsoUpdateUserCommand(userId = "uid-123", email = " "),
+            SsoUpdateUserCommand(userId = null, email = email("a@example.com")),
+            SsoUpdateUserCommand(userId = "uid-123", email = null),
         ).forEach { command ->
             When("ssoUpdateUser is executed with $command") {
                 var syncCalls = 0
@@ -348,7 +380,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
     }
 
     Given("an SSO update whose sync fails") {
-        val ssoData = SsoUpdateUserCommand(userId = "uid-123", email = "sso.updated@example.com")
+        val ssoData = SsoUpdateUserCommand(userId = "uid-123", email = email("sso.updated@example.com"))
         val syncSsoUser = SsoUserSyncer { error("database unreachable") }
 
         When("ssoUpdateUser is executed") {
@@ -363,7 +395,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
     Given("a user who confirmed their email") {
         val command = ConfirmEmailCommand("uid-123")
         val storedUser = UserEntity(
-            userId = "uid-123", email = "reader@example.com", username = "reader", roles = listOf("user"),
+            userId = "uid-123", email = email("reader@example.com"), username = "reader", roles = listOf("user"),
         )
 
         When("the user is stored") {
@@ -398,6 +430,22 @@ class UserUpdateUseCaseTest : BehaviorSpec({
 
             Then("it answers with the failure, without its cause") {
                 result shouldBe UserUpdateError(listOf("The profile could not be saved. Try again later."))
+            }
+        }
+    }
+
+    Given("a stored user without an email") {
+        val finder = object : UserFinder by userFinder {
+            override suspend fun findUserById(id: String): User? = existingUser.copy(email = null)
+        }
+
+        When("they are updated") {
+            val result = executeUpdate(finder, { it }, { it }, StandardUpdateUserCommand(userId = "uid-123", firstName = "Pat"))
+
+            Then("it is refused, and says why") {
+                result.shouldBeInstanceOf<UserUpdateError> { (val messageErrors) ->
+                    messageErrors shouldBe listOf("User with id uid-123 has no email")
+                }
             }
         }
     }

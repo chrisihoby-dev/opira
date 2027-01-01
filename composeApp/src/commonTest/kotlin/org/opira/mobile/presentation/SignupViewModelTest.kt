@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.opira.common.types.MailCatcherFinder
+import org.opira.mobile.email
 import org.opira.mobile.screens.whereTheLinkIs
 import org.opira.user.application.ports.inbound.auth.UserLoginUseCase
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
@@ -48,7 +49,7 @@ class SignupViewModelTest : BehaviorSpec({
     val noOpEmailChecker = EmailUniquenessChecker { UniquenessCheckResult(exists = false) }
     val noOpUsernameChecker = UsernameUniquenessChecker { UniquenessCheckResult(exists = false) }
     val noMailCatcher = MailCatcherFinder { null }
-    val successHandler: SignupHandler = { _, _, _, _ -> SignupSuccess("uid", "user@example.com") }
+    val successHandler: SignupHandler = { _, _, _, _ -> SignupSuccess("uid", email("user@example.com")) }
     val noOpLoginUseCase: UserLoginUseCase = { _ -> LoginSuccess("Success") }
 
     Given("A freshly created SignupViewModel") {
@@ -149,7 +150,7 @@ class SignupViewModelTest : BehaviorSpec({
 
     Given("onEmailLeave scenarios") {
         val existingEmails = mutableSetOf<String>()
-        val emailChecker = EmailUniquenessChecker { UniquenessCheckResult(exists = it in existingEmails) }
+        val emailChecker = EmailUniquenessChecker { UniquenessCheckResult(exists = it.value in existingEmails) }
         val vm = SignupViewModel(successHandler, noOpLoginUseCase, emailChecker, noOpUsernameChecker, noMailCatcher)
 
         When("not focused and email exists") {
@@ -162,6 +163,18 @@ class SignupViewModelTest : BehaviorSpec({
             }
 
             Then("emailError should be set") {
+                vm.uiState.value.emailError.shouldBe("Email exists@example.com already exists")
+            }
+        }
+
+        When("not focused and the email that exists was typed with capitals and a space") {
+            vm.updateEmail("Exists@Example.com ")
+            TestScope(testDispatcher).runTest {
+                vm.onEmailLeave(focus(false))
+                advanceUntilIdle()
+            }
+
+            Then("it is the same address, so it is taken too") {
                 vm.uiState.value.emailError.shouldBe("Email exists@example.com already exists")
             }
         }
@@ -359,7 +372,7 @@ class SignupViewModelTest : BehaviorSpec({
     }
 
     Given("signup scenarios") {
-        var signupResult: SignupBaseResponse = SignupSuccess(userId = "uid-1", email = "user@example.com")
+        var signupResult: SignupBaseResponse = SignupSuccess(userId = "uid-1", email = email("user@example.com"))
         var signupCallCount = 0
         val signupHandlerFn: SignupHandler = { email, _, _, _ ->
             signupCallCount += 1
@@ -377,7 +390,7 @@ class SignupViewModelTest : BehaviorSpec({
         vm.togglePasswordVisibility()
 
         When("signupHandler returns SignupSuccess") {
-            signupResult = SignupSuccess(userId = "uid-1", email = "valid@example.com")
+            signupResult = SignupSuccess(userId = "uid-1", email = email("valid@example.com"))
             signupCallCount = 0
             var redirected = false
 
@@ -455,6 +468,22 @@ class SignupViewModelTest : BehaviorSpec({
 
             Then("signupHandler IS called (no longer validated in signup)") {
                 signupCallCount.shouldBe(1)
+            }
+        }
+
+        When("the form is sent without an email") {
+            vm.updateUsername("validuser")
+            vm.updateEmail(" ")
+            signupCallCount = 0
+            TestScope(testDispatcher).runTest {
+                vm.signup()
+                advanceUntilIdle()
+            }
+
+            Then("the email field says so, and nobody is asked for an account") {
+                vm.uiState.value.emailError.shouldBe("Invalid email format")
+                vm.uiState.value.isLoading.shouldBeFalse()
+                signupCallCount.shouldBe(0)
             }
         }
 

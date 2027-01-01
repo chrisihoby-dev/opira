@@ -6,6 +6,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.opira.user.domain.core.AuthAccount
+import org.opira.user.domain.core.Email
 
 private const val EMAIL_PROVIDER = "email"
 private const val PROVIDER_KEY = "provider"
@@ -25,7 +26,7 @@ private val WHITESPACE = "\\s+".toRegex()
  */
 internal fun authAccountOf(
     userId: String,
-    email: String,
+    email: Email,
     emailConfirmed: Boolean,
     confirmationMailed: Boolean,
     appMetadata: Map<String, JsonElement>?,

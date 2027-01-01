@@ -3,6 +3,7 @@ package org.opira.user.application.usecase.search
 import arrow.core.raise.catch
 import co.touchlab.kermit.Logger
 import org.opira.user.application.ports.outbound.search.UserFinder
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.EmailFound
 import org.opira.user.domain.core.EmailNotFound
 import org.opira.user.domain.core.IdNotFound
@@ -19,6 +20,7 @@ private fun searchFailed(cause: Throwable): SearchResponse {
     return SearchInfraError("The user search failed. Try again later.")
 }
 
+/** Searches for one user. An email is taken as it was typed: capitals and spaces around it do not matter, a blank one is nobody's. */
 class UserSearchUseCase(private val userFinder: UserFinder) {
     suspend fun findUserById(id: String): SearchResponse =
         catch({
@@ -29,7 +31,7 @@ class UserSearchUseCase(private val userFinder: UserFinder) {
 
     suspend fun findUserByEmail(email: String): SearchResponse =
         catch({
-            userFinder.findUserByEmail(email) ?: EmailNotFound
+            Email.of(email)?.let { userFinder.findUserByEmail(it) } ?: EmailNotFound
         }) {
             searchFailed(it)
         }
@@ -54,7 +56,7 @@ class UserSearchUseCase(private val userFinder: UserFinder) {
 
     suspend fun doesEmailExist(email: String): SearchResponse =
         catch({
-            if (userFinder.doesEmailExist(email)) {
+            if (Email.of(email)?.let { userFinder.doesEmailExist(it) } == true) {
                 EmailFound
             } else {
                 EmailNotFound

@@ -31,6 +31,7 @@ import java.io.IOException
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import org.opira.book.email
 import org.opira.bookapi.application.adapters.inbound.configureUserApiRouting
 import org.opira.bookapi.application.adapters.outbound.auth.SupabaseAuthRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoNotificationRepository
@@ -82,7 +83,7 @@ class UserRoutingTest : BehaviorSpec({
     val mongoUserCommandRepository = MongoUserCommandRepository(mongoDatabase)
     val mongoUserFinder = MongoUserFinder(mongoDatabase)
     val notificationsCollection = mongoDatabase.getCollection<MongoNotification>("notifications")
-    val signupSuccessFn: SignupHandler = { _, _, _, _ -> SignupSuccess("09012019", "iaikoAdryel@gmail.com") }
+    val signupSuccessFn: SignupHandler = { _, _, _, _ -> SignupSuccess("09012019", email("iaikoAdryel@gmail.com")) }
 
     // This matches withSubject("some-subject") in TestUtils.accessToken
     val testAuthUserId = "some-subject"
@@ -157,8 +158,8 @@ class UserRoutingTest : BehaviorSpec({
                     response shouldHaveStatus OK
                     val updatedUser = mongoUserFinder.findUserById(testAuthUserId)
                     updatedUser?.username shouldBe "new_username"
-                    updatedUser?.email shouldBe "old@mail.com"
-                    coVerify(exactly = 1) { mockSupabase.saveUser(match { it.email == "old@mail.com" }) }
+                    updatedUser?.email shouldBe email("old@mail.com")
+                    coVerify(exactly = 1) { mockSupabase.saveUser(match { it.email == email("old@mail.com") }) }
                     updatedUser?.address shouldBe "New Address"
                 }
             }
@@ -191,8 +192,8 @@ class UserRoutingTest : BehaviorSpec({
                     }
 
                     response shouldHaveStatus OK
-                    mongoUserFinder.findUserById(testAuthUserId)?.email shouldBe "someone-else@mail.com"
-                    coVerify(exactly = 1) { mockSupabase.saveUser(match { it.email == "someone-else@mail.com" }) }
+                    mongoUserFinder.findUserById(testAuthUserId)?.email shouldBe email("someone-else@mail.com")
+                    coVerify(exactly = 1) { mockSupabase.saveUser(match { it.email == email("someone-else@mail.com") }) }
                 }
             }
         }
@@ -270,7 +271,7 @@ class UserRoutingTest : BehaviorSpec({
                     // Verify Rollback in MongoDB
                     val rolledBackUser = mongoUserFinder.findUserById(testAuthUserId)
                     rolledBackUser?.username shouldBe "old_username"
-                    rolledBackUser?.email shouldBe "old@mail.com"
+                    rolledBackUser?.email shouldBe email("old@mail.com")
                     rolledBackUser?.address shouldBe "Old Address"
                 }
             }

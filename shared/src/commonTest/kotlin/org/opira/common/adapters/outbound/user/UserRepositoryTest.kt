@@ -17,6 +17,7 @@ import org.opira.common.adapters.outbound.user.dtos.UpdateNotificationSettingsPa
 import org.opira.common.adapters.outbound.user.dtos.UpdateProfilePayload
 import org.opira.common.adapters.outbound.user.dtos.UserDto
 import org.opira.common.adapters.outbound.user.dtos.UserNotificationSettingsDto
+import org.opira.common.email
 import org.opira.common.module.searchApiJsonConfig
 import org.opira.common.testsupport.jsonAnswer
 import org.opira.common.testsupport.mockApiClient
@@ -85,7 +86,7 @@ class UserRepositoryTest : BehaviorSpec({
 
     Given("the availability checks") {
         When("the backend knows the e-mail") {
-            val result = repositoryAnswering(ApiSuccess("found")).doesEmailExist("alice@example.org")
+            val result = repositoryAnswering(ApiSuccess("found")).doesEmailExist(email("alice@example.org"))
 
             Then("the e-mail exists") {
                 result shouldBe UniquenessCheckResult(exists = true)
@@ -93,7 +94,7 @@ class UserRepositoryTest : BehaviorSpec({
         }
 
         When("the backend answers the e-mail check with an error") {
-            val result = repositoryAnswering(ApiError(404, listOf("none"))).doesEmailExist("bob@example.org")
+            val result = repositoryAnswering(ApiError(404, listOf("none"))).doesEmailExist(email("bob@example.org"))
 
             Then("the e-mail does not exist") {
                 result shouldBe UniquenessCheckResult(exists = false)
@@ -104,7 +105,7 @@ class UserRepositoryTest : BehaviorSpec({
             val repository = repositoryAnswering(ApiError(429, listOf("wait")), HttpStatusCode.TooManyRequests)
 
             Then("neither the e-mail nor the username is taken for free") {
-                repository.doesEmailExist("bob@example.org") shouldBe UniquenessCheckError("wait", tooManyChecks = true)
+                repository.doesEmailExist(email("bob@example.org")) shouldBe UniquenessCheckError("wait", tooManyChecks = true)
                 repository.doesUsernameExist("bob") shouldBe UniquenessCheckError("wait", tooManyChecks = true)
             }
         }
@@ -113,12 +114,12 @@ class UserRepositoryTest : BehaviorSpec({
             val repository = repositoryAnswering(ApiError(500, listOf("broken")), HttpStatusCode.InternalServerError)
 
             Then("it is an error, but not a refusal") {
-                repository.doesEmailExist("bob@example.org") shouldBe UniquenessCheckError("broken")
+                repository.doesEmailExist(email("bob@example.org")) shouldBe UniquenessCheckError("broken")
             }
         }
 
         When("the e-mail check cannot reach the backend") {
-            val result = repositoryFailing("offline").doesEmailExist("bob@example.org")
+            val result = repositoryFailing("offline").doesEmailExist(email("bob@example.org"))
 
             Then("the failure message is returned as a check error") {
                 result shouldBe UniquenessCheckError("offline")
@@ -151,7 +152,7 @@ class UserRepositoryTest : BehaviorSpec({
     }
 
     Given("a sign-up") {
-        val user = UserRegistration(username = "alice", email = "alice@example.org", userId = "u1", password = "Secret123!")
+        val user = UserRegistration(username = "alice", email = email("alice@example.org"), userId = "u1", password = "Secret123!")
 
         When("the backend accepts it") {
             var captured: HttpRequestData? = null
@@ -230,7 +231,7 @@ class UserRepositoryTest : BehaviorSpec({
                 val found = result.shouldBeInstanceOf<User>()
                 found.userId shouldBe "u1"
                 found.username shouldBe "alice"
-                found.email shouldBe "alice@example.org"
+                found.email shouldBe email("alice@example.org")
                 found.emailVerified shouldBe true
                 found.firstName shouldBe "Alice"
                 found.name shouldBe "Liddell"
@@ -293,7 +294,7 @@ class UserRepositoryTest : BehaviorSpec({
             Then("the returned user becomes a domain entity") {
                 val entity = result.shouldBeInstanceOf<UserUpdateSuccess>().user
                 entity.username shouldBe "alice"
-                entity.email shouldBe "alice@example.org"
+                entity.email shouldBe email("alice@example.org")
                 entity.lastName shouldBe "Liddell"
                 entity.firstName shouldBe "Alice"
                 entity.userId shouldBe "u1"
@@ -409,10 +410,10 @@ class UserRepositoryTest : BehaviorSpec({
     Given("a request cancelled while it waits for the backend") {
         val repository = mockApiClient { throw CancellationException("stopped") }.let { UserRepository(it, it) }
         val calls: List<Pair<String, suspend () -> Any?>> = listOf(
-            "the e-mail check" to { repository.doesEmailExist("bob@example.org") },
+            "the e-mail check" to { repository.doesEmailExist(email("bob@example.org")) },
             "the username check" to { repository.doesUsernameExist("ghost") },
             "the sign-up" to {
-                repository.signUpUser(UserRegistration(username = "a", email = "a@b.c", userId = "u1", password = "p"))
+                repository.signUpUser(UserRegistration(username = "a", email = email("a@b.c"), userId = "u1", password = "p"))
             },
             "the user lookup" to { repository.getUserById("u1") },
             "the profile update" to { repository.updateUser(UpdateProfilePayload(username = "alice2")) },

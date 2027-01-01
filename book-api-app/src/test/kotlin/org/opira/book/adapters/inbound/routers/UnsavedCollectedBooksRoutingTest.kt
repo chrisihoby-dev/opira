@@ -19,6 +19,7 @@ import io.ktor.http.HttpStatusCode.Companion.ServiceUnavailable
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import org.bson.Document
+import org.opira.book.email
 import org.opira.bookapi.application.adapters.inbound.collection.service.dtos.IntegrationProcessReport
 import org.opira.bookapi.application.adapters.inbound.configureBookProcessingRouting
 import org.opira.bookapi.infrastructure.config.configureContext
@@ -84,7 +85,7 @@ class UnsavedCollectedBooksRoutingTest : BehaviorSpec() {
                         config = createTestConfig(connectionString, supabaseServiceRole, supabaseSigningSecret)
                     }
                     application {
-                        configureContext(signupHandler = { _, _, _, _ -> SignupSuccess("id", "a@example.org") })
+                        configureContext(signupHandler = { _, _, _, _ -> SignupSuccess("id", email("a@example.org")) })
                         configureBookProcessingRouting()
                     }
                     val client = createHttpClientForTesting()

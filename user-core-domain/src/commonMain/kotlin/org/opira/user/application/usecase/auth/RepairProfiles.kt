@@ -76,12 +76,13 @@ context(fetchStoredUsers: StoredUsersFetcher)
 private suspend fun findGaps(accounts: List<AuthAccount>): List<Pair<AuthAccount, ProfileGap>> {
     val users = fetchStoredUsers(userIds = accounts.map { it.userId }, emails = accounts.map { it.email })
     val usersById = users.associateBy { it.userId }
-    val usersByEmail = users.associateBy { it.email }
+    // Two users can share an address when one was stored before emails were kept in lower case.
+    val usersByEmail = users.groupBy { it.email }
     val accountIds = accounts.mapTo(mutableSetOf()) { it.userId }
 
     return accounts.mapNotNull { account ->
         (val userId, val email, val fromProvider) = account
-        val holder = usersByEmail[email]?.takeIf { it.userId != userId }
+        val holder = usersByEmail[email]?.firstOrNull { it.userId != userId }
         val gap = when {
             holder != null && fromProvider -> ProfileGap.EmailTaken(holder, holderHasAccount = holder.userId in accountIds)
             else -> account.gapWith(stored = usersById[userId])

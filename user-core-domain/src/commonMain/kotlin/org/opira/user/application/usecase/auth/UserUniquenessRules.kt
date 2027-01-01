@@ -6,6 +6,7 @@ import arrow.core.raise.context.ensureOrAccumulate
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
 import org.opira.user.domain.core.DomainError
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.UniquenessCheckError
 import org.opira.user.domain.core.UniquenessCheckResult
 import org.opira.user.domain.core.UserFieldErrorSource
@@ -13,8 +14,8 @@ import org.opira.user.domain.core.UserFieldErrorSource
 @OptIn(ExperimentalRaiseAccumulateApi::class)
 context(_: RaiseAccumulate<DomainError>)
 suspend fun validateEmailUniqueness(
-    newValue: String?,
-    oldValue: String?,
+    newValue: Email?,
+    oldValue: Email?,
     message: String,
     uniquenessChecker: EmailUniquenessChecker
 ) {

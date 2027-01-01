@@ -17,6 +17,7 @@ import org.opira.user.domain.core.BootstrapAdminRefused
 import org.opira.user.domain.core.BootstrapAdminResponse
 import org.opira.user.domain.core.BootstrapAdminSkipped
 import org.opira.user.domain.core.DEFAULT_USER_ROLE
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.RegistrationError
 import org.opira.user.domain.core.SignupError
 import org.opira.user.domain.core.SignupSuccess
@@ -48,11 +49,11 @@ context(
 suspend fun bootstrapAdmin(
     command: BootstrapAdminCommand
 ): BootstrapAdminResponse {
-    val email = command.email.trim()
+    val email = Email.of(command.email)
     val password = command.password.trim()
     val username = command.username.trim()
 
-    if (email.isBlank() || password.isBlank()) {
+    if (email == null || password.isBlank()) {
         return BootstrapAdminSkipped
     }
 
@@ -82,7 +83,7 @@ suspend fun bootstrapAdmin(
  * under, which is not [configuredEmail] when it was found by its username.
  */
 context(authAccountExists: AuthAccountChecker)
-private suspend fun answerForExistingAdmin(admin: User, configuredEmail: String): BootstrapAdminResponse {
+private suspend fun answerForExistingAdmin(admin: User, configuredEmail: Email): BootstrapAdminResponse {
     val email = admin.email ?: configuredEmail
     return if (hasAuthAccount(admin.userId) == false) {
         BootstrapAdminExistsWithoutAuthAccount(email = email, userId = admin.userId)
@@ -101,7 +102,7 @@ private suspend fun hasAuthAccount(userId: String?): Boolean? =
 
 /** The id the admin is stored under, and why the auth server did not create an account for it (`null` when it did). */
 private data class AdminAuthAccount(val userId: String, val authFailure: String?) {
-    fun toResponse(email: String, username: String): BootstrapAdminResponse =
+    fun toResponse(email: Email, username: String): BootstrapAdminResponse =
         if (authFailure == null) {
             BootstrapAdminCreated(userId = userId, email = email, username = username)
         } else {
@@ -115,7 +116,7 @@ private data class AdminAuthAccount(val userId: String, val authFailure: String?
  */
 context(signUpAuth: SignupHandler)
 private suspend fun registerAuthAccount(
-    email: String,
+    email: Email,
     username: String,
     password: String,
     roles: List<String>

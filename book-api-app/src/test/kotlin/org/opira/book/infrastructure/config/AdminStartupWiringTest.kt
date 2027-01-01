@@ -6,6 +6,7 @@ import io.kotest.extensions.testcontainers.TestContainerProjectExtension
 import io.kotest.matchers.shouldBe
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.testing.testApplication
+import org.opira.book.email
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserCommandRepository
 import org.opira.bookapi.infrastructure.config.configureContext
 import org.opira.bookapi.infrastructure.config.createMongoDatabase
@@ -53,19 +54,25 @@ class AdminStartupWiringTest : BehaviorSpec({
     Given("an admin who is already stored") {
         // An id that starts with "mock-" counts as having an account, so no auth server is asked.
         val boss = UserEntity(
-            userId = "mock-boss", username = "boss", email = "boss@example.org", roles = listOf("admin", "user"),
+            userId = "mock-boss", username = "boss", email = email("boss@example.org"), roles = listOf("admin", "user"),
         )
         MongoUserCommandRepository(database).saveUser(boss)
 
         When("a start is configured with their email and another username") {
             Then("it finds them by email") {
-                start(email = "boss@example.org", username = "chief") shouldBe BootstrapAdminAlreadyExists("boss@example.org")
+                start(email = "boss@example.org", username = "chief") shouldBe BootstrapAdminAlreadyExists(email("boss@example.org"))
+            }
+        }
+
+        When("a start is configured with their email in other capitals, and another username") {
+            Then("it finds them: no second admin is created") {
+                start(email = "Boss@Example.org", username = "chief") shouldBe BootstrapAdminAlreadyExists(email("boss@example.org"))
             }
         }
 
         When("a start is configured with another email and their username") {
             Then("it finds them by username, and names the email they are stored under") {
-                start(email = "chief@example.org", username = "boss") shouldBe BootstrapAdminAlreadyExists("boss@example.org")
+                start(email = "chief@example.org", username = "boss") shouldBe BootstrapAdminAlreadyExists(email("boss@example.org"))
             }
         }
     }

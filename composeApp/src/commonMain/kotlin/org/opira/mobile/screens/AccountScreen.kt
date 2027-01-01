@@ -133,7 +133,7 @@ fun AccountScreen(
 
                 // Contact Information Section
                 InfoSection(title = "Contact Information") {
-                    InfoRow(icon = FeatherIcons.Mail, label = "Email Address", value = user?.email ?: "Not provided")
+                    InfoRow(icon = FeatherIcons.Mail, label = "Email Address", value = user?.email?.value ?: "Not provided")
                     InfoRow(icon = FeatherIcons.Phone, label = "Phone Number", value = user?.phoneNumber ?: "Not provided")
                 }
 

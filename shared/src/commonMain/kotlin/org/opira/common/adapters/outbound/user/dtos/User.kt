@@ -2,8 +2,10 @@ package org.opira.common.adapters.outbound.user.dtos
 
 import kotlinx.serialization.Serializable
 import org.opira.common.utils.ApiSingleResponseSerializer
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserEntity
+import org.opira.user.domain.core.toUserEntity
 
 /**
  * Polymorphic transport type returned by user endpoints.
@@ -66,7 +68,7 @@ fun UserDto.toSafePublicProfile(): UserDto = copy(
 
 fun UserDto.toUser(): User = User(
     createdAt = createdAt,
-    email = email,
+    email = Email.of(email),
     emailVerified = emailVerified,
     firstName = firstName,
     lastIp = lastIp,
@@ -81,17 +83,8 @@ fun UserDto.toUser(): User = User(
     address = address
 )
 
-fun UserDto.toUserEntity(): UserEntity = UserEntity(
-    username = username,
-    email = email.orEmpty(),
-    userId = userId,
-    roles = roles,
-    lastName = name,
-    firstName = firstName,
-    phoneNumber = phoneNumber,
-    address = address,
-    picture = picture,
-)
+/** The user as an entity, or `null` for a user without an email: an entity always has one. */
+fun UserDto.toUserEntity(): UserEntity? = toUser().toUserEntity()
 
 /**
  * Payload used by a user to update their own profile.

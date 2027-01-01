@@ -28,7 +28,7 @@ fun ProfilesRepaired.toDto() = ProfileRepairResponse(
 
 private fun EmailConflict.toDto() = EmailConflictDto(
     userId = userId,
-    email = email,
+    email = email.value,
     heldByUserId = heldByUserId,
     heldByUsername = heldByUsername,
     holderHasAccount = holderHasAccount,

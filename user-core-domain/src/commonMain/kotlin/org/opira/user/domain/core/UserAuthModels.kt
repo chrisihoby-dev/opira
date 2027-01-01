@@ -19,7 +19,7 @@ data class UserRegistration(
     val username: String? = null,
     val name: String? = null,
     val firstName: String? = null,
-    val email: String,
+    val email: Email,
     val userId: String? = null,
     val roles: List<String> = emptyList(),
     val password: String? = null,
@@ -34,7 +34,7 @@ data class RegistrationError(
 
 data class SignupSuccess(
     val userId: String,
-    val email: String,
+    val email: Email,
     /** The account opens only once its owner follows the link mailed to [email]. */
     val emailConfirmationRequired: Boolean = false,
 ) : SignupBaseResponse
@@ -82,7 +82,7 @@ sealed interface BootstrapAdminResponse
 
 data class BootstrapAdminCreated(
     val userId: String,
-    val email: String,
+    val email: Email,
     val username: String
 ) : BootstrapAdminResponse
 
@@ -92,7 +92,7 @@ data class BootstrapAdminCreated(
  */
 data class BootstrapAdminCreatedWithoutAuthAccount(
     val userId: String,
-    val email: String,
+    val email: Email,
     val username: String,
     val reason: String
 ) : BootstrapAdminResponse
@@ -102,12 +102,12 @@ data class BootstrapAdminCreatedWithoutAuthAccount(
  * two stores are out of step (for example a new auth database beside an older database of users).
  */
 data class BootstrapAdminExistsWithoutAuthAccount(
-    val email: String,
+    val email: Email,
     val userId: String?
 ) : BootstrapAdminResponse
 
 data class BootstrapAdminAlreadyExists(
-    val email: String
+    val email: Email
 ) : BootstrapAdminResponse
 
 /**
@@ -115,7 +115,7 @@ data class BootstrapAdminAlreadyExists(
  * nor the username proves that this account is the operator's, so a start never gives it the admin role.
  */
 data class BootstrapAdminRefused(
-    val email: String,
+    val email: Email,
     val username: String
 ) : BootstrapAdminResponse
 

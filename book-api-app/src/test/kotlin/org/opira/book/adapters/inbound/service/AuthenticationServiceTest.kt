@@ -3,6 +3,7 @@ package org.opira.book.adapters.inbound.service
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import org.opira.book.email
 import org.opira.bookapi.application.adapters.inbound.auth.service.AuthenticationService
 import org.opira.common.adapters.outbound.user.dtos.ApiError
 import org.opira.common.adapters.outbound.user.dtos.ApiSignupSuccess
@@ -98,7 +99,7 @@ class AuthenticationServiceTest : BehaviorSpec({
             if (command is StandardSignupCommand) {
                 capturedCommand = command
             }
-            SignupSuccess(userId = "new-id", email = "test@example.com", emailConfirmationRequired = confirmationRequired)
+            SignupSuccess(userId = "new-id", email = email("test@example.com"), emailConfirmationRequired = confirmationRequired)
         }
         val dummyUpdate = UserUpdateUseCase { error("Not needed") }
         val dummyRevoke = RevokeTokenUseCase { error("Not needed") }

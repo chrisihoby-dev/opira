@@ -20,6 +20,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import org.bson.Document
+import org.opira.book.email
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserCommandRepository
 import org.opira.bookapi.infrastructure.config.createMongoDatabase
 import org.opira.bookapi.infrastructure.db.migrations.USER_AUTH_ID_INDEX
@@ -40,7 +41,7 @@ private const val FIRST_CONFIRMED_EVENT = 5
 
 private fun googleSync(userId: String, emailVerified: Boolean, email: String = "$userId@example.com") = SsoUserSync(
     userId = userId,
-    email = email,
+    email = email(email),
     emailVerified = emailVerified,
     firstNameIfNone = "Jane",
     lastNameIfNone = "Doe",

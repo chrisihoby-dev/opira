@@ -141,7 +141,7 @@ fun DependencyRegistry.userModule(
         val supabaseAuthRepository = resolve<SupabaseAuthRepository>()
 
         val effectiveSignupHandler = signupHandler ?: SignupHandler { email, username, password, roles ->
-            if (email.endsWith(TEST_EMAIL_SUFFIX)) {
+            if (email.value.endsWith(TEST_EMAIL_SUFFIX)) {
                 SignupSuccess(userId = "$MOCK_USER_ID_PREFIX$email", email = email)
             } else {
                 supabaseAuthRepository.createConfirmedAccount(email, username, password, roles)
@@ -170,7 +170,7 @@ fun DependencyRegistry.userModule(
         val supabaseAuthRepository = resolve<SupabaseAuthRepository>()
 
         val defaultSignupHandler = SignupHandler { email, username, password, roles ->
-            if (email.endsWith(TEST_EMAIL_SUFFIX)) {
+            if (email.value.endsWith(TEST_EMAIL_SUFFIX)) {
                 SignupSuccess(userId = "$MOCK_USER_ID_PREFIX$email", email = email)
             } else {
                 supabaseAuthRepository.signUp(email, username, password, roles)
@@ -217,7 +217,7 @@ fun DependencyRegistry.userModule(
         val supabaseAuthRepository = resolve<SupabaseAuthRepository>()
 
         val authSyncer = UserAuthSyncer { user ->
-            if (user.email.endsWith(TEST_EMAIL_SUFFIX)) {
+            if (user.email.value.endsWith(TEST_EMAIL_SUFFIX)) {
                 user
             } else {
                 supabaseAuthRepository.saveUser(user)

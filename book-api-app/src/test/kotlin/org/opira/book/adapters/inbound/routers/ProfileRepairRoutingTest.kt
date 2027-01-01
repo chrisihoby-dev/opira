@@ -19,6 +19,7 @@ import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.testing.testApplication
 import io.mockk.coEvery
 import io.mockk.mockk
+import org.opira.book.email
 import org.opira.bookapi.application.adapters.inbound.configureUserApiRouting
 import org.opira.bookapi.application.adapters.outbound.auth.SupabaseAuthRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserCommandRepository
@@ -44,7 +45,7 @@ private const val REPAIR = "/admin/users/repair"
 private const val CONFLICTS = "/admin/users/conflicts"
 
 private fun googleAccount(userId: String, email: String) =
-    AuthAccount(userId = userId, email = email, fromProvider = true, emailVerified = true)
+    AuthAccount(userId = userId, email = email(email), fromProvider = true, emailVerified = true)
 
 class ProfileRepairRoutingTest : BehaviorSpec() {
     init {
@@ -74,7 +75,7 @@ class ProfileRepairRoutingTest : BehaviorSpec() {
         Given("an admin on the page of the users") {
             When("they start the repair, with one user missing and one whose email is on another profile") {
                 Then("the first gets a profile, the second is listed, and the list can be read again later") {
-                    commands.saveUser(UserEntity(userId = "reader-1", email = "sam@mail.example", username = "sam", roles = listOf("user")))
+                    commands.saveUser(UserEntity(userId = "reader-1", email = email("sam@mail.example"), username = "sam", roles = listOf("user")))
                     val accounts = listOf(googleAccount("google-1", "alex@mail.example"), googleAccount("google-2", "sam@mail.example"))
 
                     withApi({ accounts }) { client ->

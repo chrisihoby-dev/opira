@@ -25,6 +25,7 @@ import org.opira.book.application.ports.outbound.book.CoverArchiver
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookMerger
 import org.opira.book.application.ports.outbound.errorFixer.BookErrorsSaver
 import org.opira.book.application.usecase.collection.integrateCollectedBooks
+import org.opira.book.email
 import org.opira.bookapi.application.adapters.inbound.configureBookProcessingRouting
 import org.opira.bookapi.application.adapters.inbound.collection.service.IntegrationProcessService
 import org.opira.bookapi.application.adapters.inbound.collection.service.dtos.IntegrationProcessReport
@@ -78,7 +79,7 @@ class BookProcessingRoutingTest : BehaviorSpec() {
         val mongoDatabase = createMongoDatabase(mongoConnectionString, "books-db")
         val mongoScrapedBookRepository = MongoCollectedBookRepository(mongoDatabase)
         val mongoBookFailureRepository = MongoBookFailureRepository(mongoDatabase)
-        val signupSuccessFn: SignupHandler = { _, _, _, _ -> SignupSuccess("09012019", "iaikoAdryel@gmail.com") }
+        val signupSuccessFn: SignupHandler = { _, _, _, _ -> SignupSuccess("09012019", email("iaikoAdryel@gmail.com")) }
 
         Given("scraped books integration endpoint") {
             When("posting a list of scraped books") {

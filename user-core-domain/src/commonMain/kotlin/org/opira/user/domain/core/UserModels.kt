@@ -3,7 +3,7 @@ package org.opira.user.domain.core
 sealed interface SearchResponse
 data class User(
     val createdAt: String? = null,
-    val email: String? = null,
+    val email: Email? = null,
     val emailVerified: Boolean = false,
     val firstName: String? = null,
     val lastIp: String? = null,
@@ -18,17 +18,20 @@ data class User(
     val address: String? = null,
 ) : SearchResponse
 
-fun User.toUserEntity(): UserEntity = UserEntity(
-    username = username,
-    email = email.orEmpty(),
-    userId = userId,
-    roles = roles,
-    lastName = name,
-    firstName = firstName,
-    phoneNumber = phoneNumber,
-    address = address,
-    picture = picture,
-)
+/** The user as an entity, or `null` for a user without an email: an entity always has one. */
+fun User.toUserEntity(): UserEntity? = email?.let {
+    UserEntity(
+        username = username,
+        email = it,
+        userId = userId,
+        roles = roles,
+        lastName = name,
+        firstName = firstName,
+        phoneNumber = phoneNumber,
+        address = address,
+        picture = picture,
+    )
+}
 
 data object EmailFound : SearchResponse
 data object UsernameFound : SearchResponse

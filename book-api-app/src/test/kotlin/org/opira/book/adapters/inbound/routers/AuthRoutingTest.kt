@@ -21,6 +21,7 @@ import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.testing.testApplication
 import java.lang.System.getenv
 import kotlin.time.Instant
+import org.opira.book.email
 import org.opira.bookapi.application.adapters.inbound.configureUserApiRouting
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserCommandRepository
 import org.opira.bookapi.application.adapters.outbound.persistence.MongoUserFinder
@@ -74,7 +75,7 @@ class AuthRoutingTest : BehaviorSpec() {
         )
         val supabaseSigningSecret = getenv("SUPABASE_SIGNING_SECRET")
         val supabaseServiceRole = getenv("SUPABASE_SERVICE_ROLE")
-        val signupSuccessFn: SignupHandler = { _, _, _, _ -> SignupSuccess("09012019", "iaikoAdryel@gmail.com") }
+        val signupSuccessFn: SignupHandler = { _, _, _, _ -> SignupSuccess("09012019", email("iaikoAdryel@gmail.com")) }
 
         beforeEach {
             mongoUserCommandRepository.insertClient(user)
@@ -232,7 +233,7 @@ class AuthRoutingTest : BehaviorSpec() {
                         response shouldHaveStatus HttpStatusCode.OK
                         val createdUser = userFinder.findUserByUsername("iaikoAdryel")
                         createdUser shouldNotBeNull {
-                            email?.shouldBeEqual("iaikoAdryel@gmail.com")
+                            email?.value shouldBe "iaikoadryel@gmail.com"
                             username?.shouldBeEqual("iaikoAdryel")
                             userId?.shouldBeEqual("09012019")
                             roles shouldBe listOf("user")

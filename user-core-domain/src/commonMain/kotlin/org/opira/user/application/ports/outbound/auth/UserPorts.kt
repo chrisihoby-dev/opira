@@ -1,5 +1,6 @@
 package org.opira.user.application.ports.outbound.auth
 
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.LoginResponse
 import org.opira.user.domain.core.OAuthProviderType
 import org.opira.user.domain.core.RegistrationResponse
@@ -13,7 +14,7 @@ fun interface UserByIdFinder {
 }
 
 fun interface UserByEmailFinder {
-    suspend operator fun invoke(email: String): User?
+    suspend operator fun invoke(email: Email): User?
 }
 
 fun interface UserByUsernameFinder {
@@ -22,7 +23,7 @@ fun interface UserByUsernameFinder {
 
 fun interface SignupHandler {
     suspend operator fun invoke(
-        email: String,
+        email: Email,
         username: String,
         password: String,
         roles: List<String>

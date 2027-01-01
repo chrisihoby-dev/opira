@@ -13,6 +13,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import org.bson.codecs.pojo.annotations.BsonId
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.EmailConflict
 
 /** An [EmailConflict] as stored: one per user, whose id is the document's, so no index has to be created for it. */
@@ -45,7 +46,7 @@ class MongoEmailConflictRepository(database: MongoDatabase) {
     private fun upsertOf(conflict: EmailConflict) = UpdateOneModel<StoredEmailConflict>(
         eq("_id", conflict.userId),
         combine(
-            set(StoredEmailConflict::email.name, conflict.email),
+            set(StoredEmailConflict::email.name, conflict.email.value),
             set(StoredEmailConflict::heldByUserId.name, conflict.heldByUserId),
             set(StoredEmailConflict::heldByUsername.name, conflict.heldByUsername),
             set(StoredEmailConflict::holderHasAccount.name, conflict.holderHasAccount),
@@ -57,7 +58,7 @@ class MongoEmailConflictRepository(database: MongoDatabase) {
 
 private fun StoredEmailConflict.toDomain() = EmailConflict(
     userId = userId,
-    email = email,
+    email = checkNotNull(Email.of(email)) { "The conflict of user $userId is stored without an email" },
     heldByUserId = heldByUserId,
     heldByUsername = heldByUsername,
     holderHasAccount = holderHasAccount,

@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.toList
 import org.opira.bookapi.application.adapters.outbound.persistence.model.MongoUser
 import org.opira.user.application.ports.outbound.search.UserFinder
 import org.opira.user.application.ports.outbound.search.UserSearcher
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserSearchError
 import org.opira.user.domain.core.UserSearchResultModel
@@ -91,21 +92,21 @@ class MongoUserFinder(database: MongoDatabase) : UserFinder, UserSearcher {
     /**
      * Finds a user by email address.
      */
-    override suspend fun findUserByEmail(email: String): User? =
-        usersCollection.find(eq("email", email))
+    override suspend fun findUserByEmail(email: Email): User? =
+        usersCollection.find(eq("email", email.value))
             .firstOrNull()?.let(::mongoUserToUser)
 
     /**
      * Finds the users that have one of these [userIds] or one of these [emails].
      */
-    suspend fun findUsers(userIds: List<String>, emails: List<String>): List<User> =
-        usersCollection.find(or(`in`("authUserId", userIds), `in`("email", emails))).map(::mongoUserToUser).toList()
+    suspend fun findUsers(userIds: List<String>, emails: List<Email>): List<User> =
+        usersCollection.find(or(`in`("authUserId", userIds), `in`("email", emails.map { it.value }))).map(::mongoUserToUser).toList()
 
     /**
      * Checks whether the given email exists.
      */
-    override suspend fun doesEmailExist(email: String): Boolean =
-        usersCollection.find(eq("email", email)).firstOrNull() != null
+    override suspend fun doesEmailExist(email: Email): Boolean =
+        usersCollection.find(eq("email", email.value)).firstOrNull() != null
 
 
     /**
@@ -120,7 +121,7 @@ class MongoUserFinder(database: MongoDatabase) : UserFinder, UserSearcher {
  */
 private fun mongoUserToUser(mongoUser: MongoUser): User = User(
     username = mongoUser.username,
-    email = mongoUser.email,
+    email = Email.of(mongoUser.email),
     firstName = mongoUser.firstName,
     name = mongoUser.lastName,
     picture = mongoUser.profilePicture,

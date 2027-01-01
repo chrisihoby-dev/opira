@@ -15,6 +15,7 @@ import org.opira.user.application.ports.inbound.auth.UserLoginUseCase
 import org.opira.user.application.ports.outbound.auth.EmailUniquenessChecker
 import org.opira.user.application.ports.outbound.auth.SignupHandler
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.LoginError
 import org.opira.user.domain.core.LoginSuccess
 import org.opira.user.domain.core.OAuthProviderType
@@ -26,6 +27,8 @@ import org.opira.user.domain.core.UniquenessCheckResult
 import org.opira.user.domain.core.UserFieldErrorSource.EMAIL
 import org.opira.user.domain.core.UserFieldErrorSource.USERNAME
 import org.opira.user.domain.core.isValidEmail
+
+private const val INVALID_EMAIL = "Invalid email format"
 
 data class SignupUiState(
     val username: String = "",
@@ -103,17 +106,17 @@ class SignupViewModel(
     private fun handleEmailBlur(isFocused: Boolean) {
         if (!isFocused) {
             viewModelScope.launch {
-                val currentEmail = uiState.value.email
-                if (currentEmail.isNotEmpty() && currentEmail.isNotBlank()) {
-                    if (!isValidEmail(currentEmail)) {
-                        uiState.update { it.copy(emailError = "Invalid email format") }
+                val currentEmail = Email.of(uiState.value.email)
+                if (currentEmail != null) {
+                    if (!isValidEmail(currentEmail.value)) {
+                        uiState.update { it.copy(emailError = INVALID_EMAIL) }
                     } else {
                         when (val result = emailUniquenessChecker(currentEmail)) {
                             is UniquenessCheckResult -> uiState.update {
                                 it.copy(
                                     checkError = null,
                                     emailError = if (result.exists) {
-                                        "Email ${it.email} already exists"
+                                        "Email $currentEmail already exists"
                                     } else {
                                         null
                                     }
@@ -174,12 +177,18 @@ class SignupViewModel(
                     emailError = null,
                 )
             }
-            (val email, val username, val password) = uiState.value
-            when (val result = signupHandler(email, username, password, listOf("user"))) {
+            (val typedEmail = email, val username, val password) = uiState.value
+            val email = Email.of(typedEmail)
+            val result = if (email == null) {
+                SignupError(listOf(INVALID_EMAIL), mapOf(EMAIL to listOf(INVALID_EMAIL)))
+            } else {
+                signupHandler(email, username, password, listOf("user"))
+            }
+            when (result) {
                 is SignupSuccess if result.emailConfirmationRequired -> {
                     val mailCatcherUrl = mailCatcherFinder()
                     clearForm()
-                    uiState.update { it.copy(confirmationSentTo = result.email, mailCatcherUrl = mailCatcherUrl) }
+                    uiState.update { it.copy(confirmationSentTo = result.email.value, mailCatcherUrl = mailCatcherUrl) }
                 }
 
                 is SignupSuccess -> {

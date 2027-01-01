@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import org.bson.Document
 import org.bson.conversions.Bson
 import org.opira.bookapi.application.adapters.outbound.persistence.model.MongoUser
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.RegistrationResponse
 import org.opira.user.domain.core.SsoUserSync
 import org.opira.user.domain.core.UserEntity
@@ -45,6 +46,9 @@ class MongoUserCommandRepository(database: MongoDatabase) {
      *
      * Uses the `authUserId` as the unique key for replacement. Ensures the `_id` is preserved
      * to avoid MongoDB immutability errors.
+     *
+     * Two users can have the same email in different capitals, stored before emails were kept in lower case. The one in
+     * capitals keeps that spelling until a person decides whose address it is, and can still save everything else.
      */
     suspend fun saveUser(user: UserEntity): RegistrationResponse {
         val userId = user.userId.toString()
@@ -63,13 +67,21 @@ class MongoUserCommandRepository(database: MongoDatabase) {
             mongoUser
         }
 
-        usersCollection.replaceOne(
-            filter = eq("authUserId", userId),
-            replacement = userToSave,
-            options = ReplaceOptions().upsert(true)
-        )
+        try {
+            replaceUser(userToSave)
+        } catch (e: MongoException) {
+            val sameEmail = existing?.email?.takeIf { it != userToSave.email && Email.of(it) == user.email }
+            if (sameEmail == null || !e.isDuplicateKey()) throw e
+            replaceUser(userToSave.copy(email = sameEmail))
+        }
         return user
     }
+
+    private suspend fun replaceUser(user: MongoUser) = usersCollection.replaceOne(
+        filter = eq("authUserId", user.authUserId),
+        replacement = user,
+        options = ReplaceOptions().upsert(true)
+    )
 
     /**
      * Stores what one auth-server event says about an SSO user ([SsoUserSync]) in one atomic upsert on `authUserId`,
@@ -92,7 +104,7 @@ class MongoUserCommandRepository(database: MongoDatabase) {
             try {
                 return upsertSsoUser(sync, username)
             } catch (e: MongoException) {
-                if (ErrorCategory.fromErrorCode(e.code) != ErrorCategory.DUPLICATE_KEY) throw e
+                if (!e.isDuplicateKey()) throw e
             }
         }
         return upsertSsoUser(sync, usernameIfTaken)
@@ -121,6 +133,8 @@ class MongoUserCommandRepository(database: MongoDatabase) {
     suspend fun deleteAll() = usersCollection.deleteMany(empty())
 }
 
+private fun MongoException.isDuplicateKey(): Boolean = ErrorCategory.fromErrorCode(code) == ErrorCategory.DUPLICATE_KEY
+
 /**
  * The update [MongoUserCommandRepository.syncSsoUser] applies, with [usernameIfNew] for a user it creates. It is a pipeline
  * because several fields depend on what is stored; every expression of the one stage reads the user as it was before the event.
@@ -128,7 +142,7 @@ class MongoUserCommandRepository(database: MongoDatabase) {
 private fun SsoUserSync.toUpdate(now: Instant, usernameIfNew: String): List<Bson> = listOf(
     Aggregates.set(
         buildList {
-            add(replacing(MongoUser::email.name, email))
+            add(replacing(MongoUser::email.name, email.value))
             add(Field(MongoUser::emailVerified.name, Document("\$max", listOf(stored(MongoUser::emailVerified.name), emailVerified))))
             add(replacing(MongoUser::updatedAt.name, now))
             add(ifNone(MongoUser::createdAt.name, now))
@@ -161,7 +175,7 @@ private fun ifUnnamed(field: String, value: String): Field<Document> {
 
 private fun MongoUser.toUserEntity(): UserEntity = UserEntity(
     username = username,
-    email = email,
+    email = checkNotNull(Email.of(email)) { "User $authUserId is stored without an email" },
     userId = authUserId,
     roles = roles,
     lastName = lastName,
@@ -178,7 +192,7 @@ private fun MongoUser.toUserEntity(): UserEntity = UserEntity(
 private fun UserEntity.toMongoUser(): MongoUser {
     return MongoUser(
         username = username,
-        email = email,
+        email = email.value,
         firstName = firstName,
         lastName = lastName,
         profilePicture = picture,

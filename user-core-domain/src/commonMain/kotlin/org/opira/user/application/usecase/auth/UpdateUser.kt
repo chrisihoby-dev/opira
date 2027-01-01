@@ -6,6 +6,7 @@ import arrow.core.raise.ExperimentalRaiseAccumulateApi
 import arrow.core.raise.Raise
 import arrow.core.raise.catch
 import arrow.core.raise.context.accumulate
+import arrow.core.raise.context.accumulating
 import arrow.core.raise.context.ensureNotNull
 import arrow.core.raise.context.raise
 import arrow.core.raise.fold
@@ -21,6 +22,7 @@ import org.opira.user.application.ports.outbound.auth.UserSaver
 import org.opira.user.application.ports.outbound.auth.UsernameUniquenessChecker
 import org.opira.user.domain.core.ConfirmEmailCommand
 import org.opira.user.domain.core.DomainError
+import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.RegistrationError
 import org.opira.user.domain.core.RegistrationResponse
 import org.opira.user.domain.core.UserEntity
@@ -52,7 +54,7 @@ suspend fun standardUpdateUser(
             val mergedData = StandardUpdateUserCommand(
                 userId = oldUser.userId.orEmpty(),
                 username = command.username?.takeIf { it.isNotBlank() } ?: oldUser.username,
-                email = command.email?.takeIf { it.isNotBlank() } ?: oldUser.email,
+                email = command.email?.takeIf { it.isNotBlank() } ?: oldUser.email.value,
                 lastName = command.lastName?.takeIf { it.isNotBlank() } ?: oldUser.lastName,
                 firstName = command.firstName?.takeIf { it.isNotBlank() } ?: oldUser.firstName,
                 phoneNumber = command.phoneNumber?.takeIf { it.isNotBlank() } ?: oldUser.phoneNumber,
@@ -132,11 +134,13 @@ suspend fun confirmEmail(
 context(_: Raise<Nel<DomainError>>, emailUniquenessChecker: EmailUniquenessChecker, usernameUniquenessChecker: UsernameUniquenessChecker)
 private suspend fun validateUser(command: StandardUpdateUserCommand, oldUser: UserEntity): UserEntity =
     accumulate {
+        val email = Email.of(command.email)
         // An email that does not change is not checked again: a provider such as Google gives addresses the form refuses.
-        val validUser = validate(command, UserValidationConfig(validateEmail = command.email != oldUser.email))
+        // Read last: a wrong email stops there, once every other mistake is known.
+        val validUser by accumulating { validate(command, UserValidationConfig(validateEmail = email != oldUser.email)) }
 
         validateEmailUniqueness(
-            newValue = command.email,
+            newValue = email,
             oldValue = oldUser.email,
             message = "User with email ${command.email} already exists",
             uniquenessChecker = emailUniquenessChecker
@@ -157,7 +161,7 @@ private fun ssoUserSync(command: SsoUpdateUserCommand): SsoUserSync {
     val userId = ensureNotNull(command.userId?.takeIf(String::isNotBlank)) {
         NonEmptyList(DomainError("User id is required for update", UserFieldErrorSource.GENERIC), emptyList())
     }
-    val email = ensureNotNull(command.email?.takeIf(String::isNotBlank)) {
+    val email = ensureNotNull(command.email) {
         NonEmptyList(DomainError("Email is required to store an SSO user", UserFieldErrorSource.EMAIL), emptyList())
     }
     return SsoUserSync(
@@ -184,8 +188,12 @@ private suspend fun fetchOldUser(userId: String?): UserEntity {
             ), emptyList()
         )
     }
-    return findUserById(userId)?.toUserEntity()
-        ?: raise(NonEmptyList(DomainError("User with id $userId not found", UserFieldErrorSource.GENERIC), emptyList()))
+    val stored = ensureNotNull(findUserById(userId)) {
+        NonEmptyList(DomainError("User with id $userId not found", UserFieldErrorSource.GENERIC), emptyList())
+    }
+    return ensureNotNull(stored.toUserEntity()) {
+        NonEmptyList(DomainError("User with id $userId has no email", UserFieldErrorSource.EMAIL), emptyList())
+    }
 }
 
 /** Raises a refused save, so the saga runs the undo actions of the steps already done. */

@@ -4,11 +4,12 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import org.opira.book.email
 import org.opira.bookapi.application.adapters.auth.authAccountOf
 
 private fun account(app: String?, user: String? = null, confirmed: Boolean = true, mailed: Boolean = false) = authAccountOf(
     userId = "user-1",
-    email = "alex@mail.example",
+    email = email("alex@mail.example"),
     emailConfirmed = confirmed,
     confirmationMailed = mailed,
     appMetadata = app?.let { Json.parseToJsonElement(it).jsonObject },
