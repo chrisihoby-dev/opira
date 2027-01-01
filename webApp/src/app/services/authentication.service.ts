@@ -11,7 +11,7 @@ export class AuthenticationService {
   private readonly supabase = inject(SupabaseService);
   private readonly http = inject(HttpClient);
 
-  /** GET /auth/mail-check/{mail} */
+  /** GET /auth/mail-check/{email} */
   checkMailExists(mail: string, options: RequestOptions = {}): Observable<ApiSuccess> {
     const url = `${this.baseUrl}/auth/mail-check/${encodeURIComponent(mail)}`;
     return this.http.get<ApiSuccess>(url, { headers: options.headers });

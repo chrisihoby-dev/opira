@@ -142,14 +142,14 @@ fun RouteConfig.userByUsernameDoc() {
 }
 
 /**
- * Documents: GET `/users/by-email/{mail}`.
+ * Documents: GET `/users/by-email/{email}`.
  */
 fun RouteConfig.userByMailDoc() {
     summary = "Get user by mail"
     description = "Get user information by mail."
     securitySchemeNames("JwtBearer")
     request {
-        pathParameter<String>("mail") {
+        pathParameter<String>("email") {
             description = "user mail"
         }
     }
@@ -218,8 +218,8 @@ fun RouteConfig.registrationDoc() {
                         code = BadRequest.value,
                         errorMessages = listOf("Validation failed"),
                         fieldErrors = mapOf(
-                            "username" to listOf("User with username: xxxx-user already exists"),
-                            "mail" to listOf("mail can't be empty")
+                            "username" to listOf("User with user name xxxx-user already exists"),
+                            "email" to listOf("User with email xxxx@email.com already exists")
                         )
                     )
                 }

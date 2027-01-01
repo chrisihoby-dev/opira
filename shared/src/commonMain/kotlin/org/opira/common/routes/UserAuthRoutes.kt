@@ -12,7 +12,7 @@ class AuthRoute {
     /**
      * Checks if an email is already registered.
      *
-     * GET `/auth/mail-check/{mail}`
+     * GET `/auth/mail-check/{email}`
      */
     @Resource("mail-check/{email}")
     @Suppress("unused")
@@ -75,7 +75,7 @@ class UserRoute {
     /**
      * Retrieves a user by email address.
      *
-     * GET `/users/by-email/{mail}`
+     * GET `/users/by-email/{email}`
      */
     @Resource("by-email/{email}")
     @Suppress("unused")

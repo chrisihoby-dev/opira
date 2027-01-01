@@ -71,16 +71,16 @@ private fun RouteConfig.userCheckResponses(
 }
 
 /**
- * Documents: GET `/auth/mail-check/{mail}`.
+ * Documents: GET `/auth/mail-check/{email}`.
  *
- * Path parameter `mail` identifies the email to check. Responds with [ApiSuccess] if found,
+ * Path parameter `email` identifies the email to check. Responds with [ApiSuccess] if found,
  * otherwise with [ApiError] using 404 or 500 in error conditions.
  */
 fun RouteConfig.mailCheckDoc() {
     summary = "Check user existence by mail"
     description = "Check user existence by mail"
     request {
-        pathParameter<String>("mail") {
+        pathParameter<String>("email") {
             description = "user mail"
         }
     }

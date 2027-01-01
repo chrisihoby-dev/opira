@@ -1065,7 +1065,7 @@
         "description": "Get user information by mail.",
         "parameters": [
           {
-            "name": "mail",
+            "name": "email",
             "in": "path",
             "description": "user mail",
             "required": true,
@@ -1901,7 +1901,7 @@
         "description": "Check user existence by mail",
         "parameters": [
           {
-            "name": "mail",
+            "name": "email",
             "in": "path",
             "description": "user mail",
             "required": true,
@@ -2134,10 +2134,10 @@
                       ],
                       "fieldErrors": {
                         "username": [
-                          "User with username: xxxx-user already exists"
+                          "User with user name xxxx-user already exists"
                         ],
-                        "mail": [
-                          "mail can't be empty"
+                        "email": [
+                          "User with email xxxx@email.com already exists"
                         ]
                       }
                     }
