@@ -8,6 +8,11 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import kotlinx.serialization.builtins.ListSerializer
 import org.opira.common.module.searchApiJsonConfig
 import org.opira.common.notifier.MessageType
@@ -163,6 +168,62 @@ class NotificationRepositoryTest : BehaviorSpec({
             Then("the local state still shows it as read") {
                 repository.notifications.value.first { it.id == "b" }.isRead shouldBe true
                 repository.unreadCount.value shouldBe 1
+            }
+        }
+
+        When("the screen asks for the history and marks everything as read at the same moment") {
+            val historyRequested = CompletableDeferred<Unit>()
+            val answerNow = CompletableDeferred<Unit>()
+            val readOnServer = MutableStateFlow(false)
+            val repository = NotificationRepository(
+                mockApiClient { request ->
+                    if (request.method == HttpMethod.Get) {
+                        val answer = encode(history.map { it.copy(isRead = it.isRead || readOnServer.value) })
+                        historyRequested.complete(Unit)
+                        answerNow.await()
+                        jsonAnswer(answer)
+                    } else {
+                        readOnServer.value = true
+                        jsonAnswer("{}")
+                    }
+                }
+            )
+            coroutineScope {
+                launch { repository.fetchHistory() }
+                historyRequested.await()
+                launch { repository.markAllAsRead() }
+                yield()
+                answerNow.complete(Unit)
+            }
+
+            Then("the badge does not come back with the answer, which was older") {
+                readOnServer.value shouldBe true
+                repository.unreadCount.value shouldBe 0
+                repository.notifications.value.filterNot { it.isRead }.shouldBeEmpty()
+            }
+        }
+
+        When("a notification arrives live while the history is on its way") {
+            val historyRequested = CompletableDeferred<Unit>()
+            val answerNow = CompletableDeferred<Unit>()
+            val repository = NotificationRepository(
+                mockApiClient {
+                    historyRequested.complete(Unit)
+                    answerNow.await()
+                    jsonAnswer(encode(history))
+                }
+            )
+            coroutineScope {
+                launch { repository.fetchHistory() }
+                historyRequested.await()
+                launch { repository.addNotification(notification("live")) }
+                yield()
+                answerNow.complete(Unit)
+            }
+
+            Then("the history does not remove it") {
+                repository.notifications.value.map { it.id } shouldContainExactly listOf("live", "a", "b", "c")
+                repository.unreadCount.value shouldBe 3
             }
         }
 

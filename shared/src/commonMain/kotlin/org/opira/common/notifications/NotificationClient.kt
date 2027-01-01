@@ -74,6 +74,9 @@ class NotificationClient(
                         isConnected.value = true
                         retryDelay = INITIAL_RETRY_DELAY_MS
 
+                        // What was missed while the app was away. The stream only brings what happens from now on.
+                        notificationRepository.fetchHistory()
+
                         for (frame in incoming) {
                             if (frame is Frame.Text) {
                                 val text = frame.readText()

@@ -8,17 +8,25 @@ import io.ktor.client.plugins.resources.put
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.opira.common.routes.UserRoute.GetNotifications
 import org.opira.common.routes.UserRoute.MarkNotificationAsRead
 import org.opira.common.routes.UserRoute.MarkAllNotificationsAsRead
 
+/**
+ * The notifications the app shows. They change for four reasons: one arrives live, the history is loaded, and one or all are
+ * read. These go **one at a time**: a history requested before the others is older than they are, and would undo them.
+ */
 class NotificationRepository(
     private val httpClient: HttpClient
 ) {
+    private val oneAtATime = Mutex()
+
     val notifications: StateFlow<List<Notification>> field = MutableStateFlow(emptyList())
     val unreadCount: StateFlow<Int> field = MutableStateFlow(0)
 
-    fun addNotification(notification: Notification) {
+    suspend fun addNotification(notification: Notification) = oneAtATime.withLock {
         var added = false
         notifications.update { current ->
             if (current.any { it.id == notification.id }) {
@@ -34,7 +42,7 @@ class NotificationRepository(
     }
 
     /** Replaces the list with the server's. Answers `false`, and keeps the list as it is, when the server gave none. */
-    suspend fun fetchHistory(): Boolean =
+    suspend fun fetchHistory(): Boolean = oneAtATime.withLock {
         catch({
             val list = httpClient.get(GetNotifications()).body<List<Notification>>()
             notifications.value = list
@@ -44,8 +52,9 @@ class NotificationRepository(
             co.touchlab.kermit.Logger.withTag("NotificationRepo").e(it) { "Failed to fetch notification history" }
             false
         }
+    }
 
-    suspend fun markAsRead(notificationId: String) {
+    suspend fun markAsRead(notificationId: String) = oneAtATime.withLock {
         var foundUnread = false
         notifications.update { current ->
             current.map {
@@ -72,7 +81,7 @@ class NotificationRepository(
         }
     }
 
-    suspend fun markAllAsRead() {
+    suspend fun markAllAsRead() = oneAtATime.withLock {
         notifications.update { current ->
             current.map { it.copy(isRead = true) }
         }

@@ -36,4 +36,4 @@ This document provides visual architectural references for how real-time WebSock
    * The frame is the same JSON as in the notification history, under the same id, so the app can mark it as read.
 5. **Interruptions**:
    * When MongoDB restarts, each pod opens its change stream again after 5 seconds.
-   * What was stored in between is not shown live. It is in the history.
+   * What was stored in between is not shown live. It is in the history, which the app loads each time it connects.
