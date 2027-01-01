@@ -34,3 +34,6 @@ This document provides visual architectural references for how real-time WebSock
    * **Pod 1** receives the Change Stream event, locates the user's socket in its local memory, and delivers the WebSocket frame to the user's device in real-time.
    * Other pods without matching local sockets simply ignore the event.
    * The frame is the same JSON as in the notification history, under the same id, so the app can mark it as read.
+5. **Interruptions**:
+   * When MongoDB restarts, each pod opens its change stream again after 5 seconds.
+   * What was stored in between is not shown live. It is in the history.

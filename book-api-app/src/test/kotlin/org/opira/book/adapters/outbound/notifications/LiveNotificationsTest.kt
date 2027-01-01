@@ -65,9 +65,19 @@ private const val START_REPLICA_SET =
 /** The user of [accessToken]. */
 private const val USER_ID = "some-subject"
 
+/** The name the instances give to MongoDB, so that only their streams are refused and not the test's own requests. */
+private const val INSTANCES = "book-api"
+
+/** What MongoDB answered to the stream when it was restarted, in the run of 2027-01-01. */
+private const val INTERRUPTED_AT_SHUTDOWN = 11600
+
 /** Long enough for a second copy to arrive: both came within a few milliseconds. */
 private val SECOND_COPY_WAIT = 1.seconds
 private val ARRIVAL_WAIT = 10.seconds
+private val RESTART_WAIT = 20.seconds
+
+/** A stream asks MongoDB for more every second, so each one is refused in that time, and refused again when it tries once more. */
+private val OUTAGE = 3.seconds
 
 /** One instance of the book API, with its own connections, on the database the other instances use too. */
 private class Instance(mongoUrl: String, database: MongoDatabase) {
@@ -124,9 +134,9 @@ private class Phone(private val session: WebSocketSession) {
 
 class LiveNotificationsTest : BehaviorSpec({
 
-    // The stream exists only on a replica set.
+    // The stream exists only on a replica set. The test commands let a test make the server refuse it, as a restart does.
     val container = GenericContainer(DockerImageName.parse("mongo:latest"))
-        .withCommand("--replSet", "rs0", "--bind_ip_all")
+        .withCommand("--replSet", "rs0", "--bind_ip_all", "--setParameter", "enableTestCommands=1")
         .withExposedPorts(MONGO_PORT)
     install(TestContainerProjectExtension(container))
     container.execInContainer("mongosh", "--quiet", "--eval", START_REPLICA_SET)
@@ -135,16 +145,33 @@ class LiveNotificationsTest : BehaviorSpec({
     val admin = MongoClients.create(mongoUrl)
     val adminDatabase = admin.getDatabase("admin")
 
-    val database = createMongoDatabase(mongoUrl, "live-notifications")
+    val database = createMongoDatabase("$mongoUrl&appName=$INSTANCES", "live-notifications")
     val notifications = database.getCollection<MongoNotification>("notifications")
     val first = Instance(mongoUrl, database)
     val second = Instance(mongoUrl, database)
 
-    /** The streams MongoDB knows. */
+    /** The streams MongoDB knows. One that it refused to go on with stays in the list for a while, under its old id. */
     fun streamIds(): Set<Long> = adminDatabase
         .aggregate(listOf(Document("\$currentOp", Document("idleCursors", true))))
         .filter { "\$changeStream" in it.toJson() }
         .mapNotNullTo(mutableSetOf()) { it.get("cursor", Document::class.java)?.getLong("cursorId") }
+
+    fun setStreamsRefused(refused: Boolean) {
+        val mode = if (refused) "alwaysOn" else "off"
+        adminDatabase.runCommand(
+            Document("configureFailPoint", "failCommand").append("mode", mode).append(
+                "data", Document("failCommands", listOf("getMore", "aggregate")).append("errorCode", INTERRUPTED_AT_SHUTDOWN)
+                    .append("appName", INSTANCES)
+            )
+        )
+    }
+
+    /** Runs [interruption], which ends the stream of both instances, and waits until each has opened a new one. */
+    suspend fun untilStreamsReopenAfter(interruption: suspend () -> Unit) {
+        val before = streamIds()
+        interruption()
+        eventually(RESTART_WAIT) { (streamIds() - before) shouldHaveSize 2 }
+    }
 
     suspend fun storedIdOf(text: String): String? = notifications.find(eq("text", text)).firstOrNull()?.notificationId
 
@@ -196,6 +223,39 @@ class LiveNotificationsTest : BehaviorSpec({
 
             Then("no push is sent: they are online") {
                 second.pushes.shouldBeEmpty()
+            }
+        }
+
+        When("a stored notification cannot be read, and the second instance then notifies them") {
+            val stored = database.getCollection<Document>("notifications")
+            stored.insertOne(Document("notificationId", "later").append("userId", USER_ID).append("text", "later").append("type", "LATER"))
+            second.notifyUser("after an unknown type")
+
+            Then("the phone gets the next one") {
+                phone.waitFor("after an unknown type") shouldContainExactly listOfNotNull(storedIdOf("after an unknown type"))
+            }
+        }
+
+        When("a stored notification has no text, which ends the streams, and the second instance notifies them later") {
+            val stored = database.getCollection<Document>("notifications")
+            untilStreamsReopenAfter { stored.insertOne(Document("notificationId", "no-text").append("userId", USER_ID)) }
+            second.notifyUser("after a missing field")
+
+            Then("the phone gets it: the new streams do not meet the unreadable one again") {
+                phone.waitFor("after a missing field") shouldContainExactly listOfNotNull(storedIdOf("after a missing field"))
+            }
+        }
+
+        When("MongoDB was restarted, which ends the streams, and the second instance notifies them") {
+            untilStreamsReopenAfter {
+                setStreamsRefused(true)
+                delay(OUTAGE)
+                setStreamsRefused(false)
+            }
+            second.notifyUser("after a restart")
+
+            Then("the phone still gets it") {
+                phone.waitFor("after a restart") shouldContainExactly listOfNotNull(storedIdOf("after a restart"))
             }
         }
 
