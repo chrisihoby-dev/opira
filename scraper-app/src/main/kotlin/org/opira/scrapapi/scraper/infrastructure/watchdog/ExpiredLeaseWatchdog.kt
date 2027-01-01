@@ -25,15 +25,15 @@ fun CoroutineScope.launchExpiredLeaseWatchdog(
         while (isActive) {
             try {
                 delay(interval)
-                val summary = reconcileUseCase(
+                (val totalReconciled, val pausedCount, val failedCount) = reconcileUseCase(
                     ReconcileOrphanedSessionsUseCase.HEARTBEAT_TIMEOUT_PAUSE_REASON
                 )
-                if (summary.totalReconciled > 0) {
+                if (totalReconciled > 0) {
                     logger.warn(
-                        "Reaped {} orphaned session(s) with expired leases ({} paused, {} failed)",
-                        summary.totalReconciled,
-                        summary.pausedCount,
-                        summary.failedCount
+                        "Found {} orphaned session(s) with expired leases: {} paused and {} failed by this instance",
+                        totalReconciled,
+                        pausedCount,
+                        failedCount
                     )
                 }
             } catch (e: CancellationException) {
