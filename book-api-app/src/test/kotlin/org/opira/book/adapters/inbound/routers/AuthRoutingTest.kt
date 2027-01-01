@@ -234,8 +234,8 @@ class AuthRoutingTest : BehaviorSpec() {
                         val createdUser = userFinder.findUserByUsername("iaikoAdryel")
                         createdUser shouldNotBeNull {
                             email?.value shouldBe "iaikoadryel@gmail.com"
-                            username?.shouldBeEqual("iaikoAdryel")
-                            userId?.shouldBeEqual("09012019")
+                            username shouldBe "iaikoAdryel"
+                            userId shouldBe "09012019"
                             roles shouldBe listOf("user")
                         }
                     }
@@ -307,9 +307,10 @@ class AuthRoutingTest : BehaviorSpec() {
                         val responseBody = response.body<ApiFieldError>()
                         responseBody shouldNotBeNull {
                             code shouldBe 400
-                            fieldErrors.size shouldBe 2
-                            fieldErrors["username"]?.first()?.shouldBeEqual("User with user name test already exists")
-                            fieldErrors["mail"]?.first()?.shouldBeEqual("User with mail test@gmail.com already exists")
+                            fieldErrors shouldBe mapOf(
+                                "username" to listOf("User with user name test already exists"),
+                                "email" to listOf("User with email test@gmail.com already exists"),
+                            )
                         }
                         response shouldHaveStatus HttpStatusCode.BadRequest
                     }

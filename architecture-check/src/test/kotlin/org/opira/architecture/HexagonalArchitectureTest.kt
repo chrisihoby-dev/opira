@@ -81,19 +81,14 @@ class HexagonalArchitectureTest {
     }
 
     @Test
-    fun `book-api-app - adapters do not import infrastructure beyond shared config`() {
+    fun `book-api-app - adapters do not import infrastructure`() {
         // An adapter never reaches into the wiring that creates it, so it can be built and tested without the DI
-        // modules. Only the shared configuration types are allowed.
+        // modules. What it needs from the configuration, it receives.
         Konsist
             .scopeFromProduction("book-api-app")
             .files
             .withPackage("org.opira.bookapi.application.adapters..")
-            .assertFalse {
-                it.hasImport { import ->
-                    import.name.contains("org.opira.bookapi.infrastructure") &&
-                            !import.name.contains("org.opira.bookapi.infrastructure.config")
-                }
-            }
+            .assertFalse { file -> file.hasImport { it.name.startsWith("org.opira.bookapi.infrastructure") } }
     }
 
     @Test
@@ -177,19 +172,14 @@ class HexagonalArchitectureTest {
     }
 
     @Test
-    fun `scraper-app - adapters do not import infrastructure beyond shared config`() {
+    fun `scraper-app - adapters do not import infrastructure`() {
         // An adapter never reaches into the wiring that creates it, so it can be built and tested without the DI
-        // modules. Only the shared configuration types are allowed.
+        // modules. What it needs from the configuration, it receives.
         Konsist
             .scopeFromProduction("scraper-app")
             .files
             .withPackage("org.opira.scrapapi.scraper.adapters..")
-            .assertFalse {
-                it.hasImport { import ->
-                    import.name.contains("org.opira.scrapapi.scraper.infrastructure") &&
-                            !import.name.contains("org.opira.scrapapi.scraper.infrastructure.config")
-                }
-            }
+            .assertFalse { file -> file.hasImport { it.name.startsWith("org.opira.scrapapi.scraper.infrastructure") } }
     }
 
     @Test
