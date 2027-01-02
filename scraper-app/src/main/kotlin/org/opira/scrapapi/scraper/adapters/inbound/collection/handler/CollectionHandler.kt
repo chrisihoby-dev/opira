@@ -11,7 +11,6 @@ import io.ktor.server.routing.RoutingContext
 import io.ktor.server.websocket.sendSerialized
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.close
-import kotlinx.coroutines.launch
 import org.opira.book.application.ports.inbound.collection.PauseOutcome
 import org.opira.book.domain.model.book.scraped.CollectionSession
 import org.opira.book.domain.model.book.scraped.DataSource
@@ -119,14 +118,11 @@ class CollectionHandler(
                     DataSource.BOOKS_TO_SCRAPE -> request?.forBooksToScrape()
                     DataSource.GUTENBERG -> request?.forGutenberg()
                 }
-                val (effectiveConc, effectiveDelay) = sanitized?.concurrency to sanitized?.delayMs
-                call.application.launch {
-                    collectionService.resumeCollection(
-                        sessionId = resource.sessionId,
-                        concurrency = effectiveConc,
-                        delayMs = effectiveDelay
-                    )
-                }
+                collectionService.resumeCollection(
+                    sessionId = resource.sessionId,
+                    concurrency = sanitized?.concurrency,
+                    delayMs = sanitized?.delayMs
+                )
                 call.respond(status = OK, message = mapOf("status" to "resuming"))
             }
         }

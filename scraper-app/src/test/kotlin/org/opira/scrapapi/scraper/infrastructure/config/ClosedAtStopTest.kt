@@ -89,25 +89,7 @@ class ClosedAtStopTest : BehaviorSpec({
         val fetchers = mutableListOf<ApiBooksPageFetcher>()
         testApplication {
             application {
-                configureScraperContext(
-                    AppConfig(
-                        appBaseUrl = "",
-                        supabaseUrl = "http://127.0.0.1:9",
-                        supabaseKey = "key",
-                        scraperMail = "scraper@example.com",
-                        scraperPassword = "password",
-                        postgresUrl = "$postgresUrl?ApplicationName=$SERVICE",
-                        postgresUser = "postgres",
-                        postgresPassword = "postgres",
-                        webApiHost = "127.0.0.1",
-                        webApiPort = "9",
-                        googleBookApiUrl = "$bookApisUrl/google",
-                        googleBookApiKey = "",
-                        gutendexApiUrl = "$bookApisUrl/gutendex",
-                        crossrefApiUrl = "$bookApisUrl/crossref",
-                        booksToScrapeUrl = "",
-                    )
-                )
+                configureScraperContext(scraperTestConfig("$postgresUrl?ApplicationName=$SERVICE", bookApisUrl))
             }
             startApplication()
             val database: Database by application.dependencies

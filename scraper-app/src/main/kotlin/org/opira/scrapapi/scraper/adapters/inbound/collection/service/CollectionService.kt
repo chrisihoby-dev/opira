@@ -113,7 +113,6 @@ class CollectionService(
     suspend fun resumeCollection(sessionId: String, concurrency: Int? = null, delayMs: Long? = null) {
         logger.info("Resuming collection session '{}' with overrides concurrency='{}' and delayMs='{}'", sessionId, concurrency, delayMs)
         resumeCollectionUseCase(sessionId, concurrency, delayMs)
-        logger.info("Resumed collection session '{}'", sessionId)
     }
 
     suspend fun getCollectionSession(sessionId: String): CollectionSession? {

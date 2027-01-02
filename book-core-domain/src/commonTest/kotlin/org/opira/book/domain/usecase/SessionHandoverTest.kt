@@ -50,10 +50,12 @@ private val SILENT = object : ScrapingObserverPorts, ApiObserverPorts {
 /** One lease, with the ownership rules of the Postgres table. A test sets [owner] to play another worker, or an expiry. */
 private class OneLease : LeasePorts {
     var owner: String? = null
+    var onceTaken: suspend () -> Unit = {}
 
     override suspend fun acquireLease(sessionId: String, workerId: String, leaseDurationMs: Long): Boolean {
         if (owner != null && owner != workerId) return false
         owner = workerId
+        onceTaken()
         return true
     }
 
@@ -103,7 +105,7 @@ private abstract class PausedSession(private val itemMs: Long) {
     }
 
     abstract suspend fun create(): PausedSession
-    abstract suspend fun resume()
+    abstract suspend fun resume(concurrency: Int? = null, delayMs: Long? = null)
 
     suspend fun pause() = pauseStatefulScraping(id, sessions = repo, pauser = repo, pausedObserver = SILENT)
 
@@ -127,6 +129,13 @@ private abstract class PausedSession(private val itemMs: Long) {
     protected abstract fun itemOfOtherWorker(): CollectionQueueItem
 
     fun session() = repo.sessions.getValue(id)
+
+    /** How many items at once, and the pause before each, as stored. */
+    fun pace(): Pair<Int, Long> = when (val session = session()) {
+        is CollectionSession.WebScrape -> session.concurrency to session.delayMs
+        is CollectionSession.ApiCollection -> session.concurrency to session.delayMs
+    }
+
     fun statusOf(item: String) = repo.queuedItems.getValue(item).status
 }
 
@@ -155,9 +164,11 @@ private class PausedScraping(private val items: Int, itemMs: Long = ITEM_MS) : P
 
     override fun itemOfOtherWorker() = url(OTHER_ITEM, PROCESSING)
 
-    override suspend fun resume() =
+    override suspend fun resume(concurrency: Int?, delayMs: Long?) =
         resumeStatefulScraping(
             id,
+            concurrency = concurrency,
+            delayMs = delayMs,
             ports = ports,
             harvestCatalog = NOTHING_TO_HARVEST,
             convertUrls = convertUrls,
@@ -174,7 +185,7 @@ private class PausedApi(items: Int, itemMs: Long = ITEM_MS) : PausedSession(item
         val book = BookInfo.ApiBookInfo(
             id = name, isbn = "", title = "t", cover = "", category = "", detailUrl = "", description = "",
         )
-        ApiFetchResult.Success(listOf(CollectedBook(book)), isLastPage = query.pageIndex == items - 1)
+        ApiFetchResult.Success(listOf(CollectedBook(book)), isLastPage = query.pageIndex >= items - 1)
     }
 
     override suspend fun create(): PausedApi {
@@ -190,9 +201,11 @@ private class PausedApi(items: Int, itemMs: Long = ITEM_MS) : PausedSession(item
 
     override fun itemOfOtherWorker() = ApiPage(OTHER_ITEM, id, 0, PROCESSING, null)
 
-    override suspend fun resume() =
+    override suspend fun resume(concurrency: Int?, delayMs: Long?) =
         resumeStatefulApiIntegration(
             id,
+            concurrency = concurrency,
+            delayMs = delayMs,
             ports = ports,
             fetchPage = fetchPage,
             storeBooks = store,
@@ -309,6 +322,54 @@ class SessionHandoverTest : BehaviorSpec({
                     run.session().pauseReason.orEmpty() shouldContain "was not resumed"
                     run.collected.shouldBeEmpty()
                     run.lease.owner shouldBe OTHER_WORKER
+                }
+            }
+        }
+
+        Given("a $engine session of 30 items, one at a time, whose resume asks for another pace") {
+            When("the session is paused and free") {
+                val run = newSession(3 * BATCH, ITEM_MS).create()
+                // The API engine queues one page after each page it has read: three at once need three in the queue.
+                if (engine == "API") {
+                    run.repo.insertQueuedItems((1..2).map { ApiPage("page $it", run.session().id, it, PENDING, null) })
+                }
+                runTest { run.resume(concurrency = 3) }
+
+                Then("its worker takes the new pace at once, and what was not asked for stays") {
+                    run.mostAtOnce shouldBe 3
+                    run.pace() shouldBe (3 to 0L)
+                    run.session().status shouldBe COMPLETED
+                }
+            }
+
+            When("another worker already runs it") {
+                val run = newSession(3 * BATCH, ITEM_MS).create()
+                run.lease.owner = OTHER_WORKER
+                run.repo.updateSessionStatus(run.session().id, IN_PROGRESS)
+                runTest { run.resume(concurrency = 3, delayMs = 700L) }
+
+                Then("the pace of that worker does not change") { run.pace() shouldBe (1 to 0L) }
+            }
+
+            When("it stops being paused just after its worker took the lease") {
+                val run = newSession(3 * BATCH, ITEM_MS).create()
+                run.lease.onceTaken = { run.repo.updateSessionStatus(run.session().id, COMPLETED) }
+                runTest { run.resume(concurrency = 3, delayMs = 700L) }
+
+                Then("nothing is written: this resume did not take it up") {
+                    run.session().status shouldBe COMPLETED
+                    run.pace() shouldBe (1 to 0L)
+                }
+            }
+
+            When("its previous worker never gives the lease back") {
+                val run = newSession(3 * BATCH, ITEM_MS).create()
+                run.lease.owner = OTHER_WORKER
+                runTest { run.resume(concurrency = 3, delayMs = 700L) }
+
+                Then("the session stays paused, at its own pace") {
+                    run.session().status shouldBe PAUSED
+                    run.pace() shouldBe (1 to 0L)
                 }
             }
         }

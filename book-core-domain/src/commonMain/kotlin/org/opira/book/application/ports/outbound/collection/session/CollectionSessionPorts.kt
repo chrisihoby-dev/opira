@@ -102,7 +102,7 @@ fun interface CollectionSessionPageProvider {
 }
 
 /**
- * Outbound port for updating session runtime configuration (concurrency, delay).
+ * Outbound port for updating session runtime configuration (concurrency, delay). A `null` keeps the stored value.
  */
 fun interface CollectionSessionConfigUpdater {
     suspend fun updateSessionConfig(sessionId: String, concurrency: Int?, delayMs: Long?)

@@ -14,6 +14,7 @@ import org.opira.book.application.ports.outbound.collection.session.SessionRunti
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.usecase.collection.session.acquirePausedSession
 import org.opira.book.application.usecase.collection.session.acquireSession
+import org.opira.book.application.usecase.collection.session.applyAskedPace
 import org.opira.book.application.usecase.collection.session.newWorkerId
 import org.opira.book.application.usecase.collection.session.runLeasedSession
 import org.opira.book.domain.model.book.scraped.CollectionQueueItem.ApiPage
@@ -76,6 +77,8 @@ private fun firstPages(session: ApiCollection): List<ApiPage> =
  * IN_PROGRESS via CAS, and resumes queue processing.
  *
  * @param sessionId The identifier of the API collection session to resume.
+ * @param concurrency How many pages to fetch at once from now on; `null` keeps the stored value.
+ * @param delayMs The pause before each request from now on; `null` keeps the stored value.
  */
 context(
     ports: ApiResumePorts,
@@ -83,11 +86,13 @@ context(
     storeBooks: CollectedBookStorer,
     recordRuntime: SessionRuntimeRecorder
 )
-suspend fun resumeStatefulApiIntegration(sessionId: String) {
+suspend fun resumeStatefulApiIntegration(sessionId: String, concurrency: Int? = null, delayMs: Long? = null) {
     val workerId = newWorkerId()
     if (!acquirePausedSession(sessionId, workerId)) return
 
-    runApiWorker(sessionId, workerId) { takeUpPausedSession(sessionId, workerId) }
+    runApiWorker(sessionId, workerId) {
+        takeUpPausedSession(sessionId, workerId)?.also { applyAskedPace(sessionId, concurrency, delayMs) }
+    }
 }
 
 /**

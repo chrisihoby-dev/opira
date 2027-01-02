@@ -24,6 +24,7 @@ import kotlin.math.absoluteValue
 import kotlin.random.Random
 import kotlin.time.Clock.System.now
 import kotlin.time.Duration.Companion.milliseconds
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionConfigUpdater
 
 private val logger = Logger.withTag("SessionWorker")
 
@@ -79,6 +80,15 @@ internal suspend fun acquirePausedSession(sessionId: String, workerId: String): 
     logger.w { "The lease of session $sessionId is still taken. Not resuming it." }
     pauser.compareAndPause(sessionId, expectedAnyOf = setOf(PAUSED), pauseReason = STILL_RUNNING_REASON)
     return false
+}
+
+/**
+ * Gives a session that its worker has just taken up the pace its resume asked for. What is `null` keeps its stored value.
+ * Only that worker does it, once the session has left PAUSED: a resume that comes too late changes nothing.
+ */
+context(config: CollectionSessionConfigUpdater)
+internal suspend fun applyAskedPace(sessionId: String, concurrency: Int?, delayMs: Long?) {
+    if (concurrency != null || delayMs != null) config.updateSessionConfig(sessionId, concurrency, delayMs)
 }
 
 /**

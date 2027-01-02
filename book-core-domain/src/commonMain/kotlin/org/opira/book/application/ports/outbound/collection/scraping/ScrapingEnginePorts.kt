@@ -5,6 +5,7 @@ import org.opira.book.application.ports.outbound.collection.observer.HarvestComp
 import org.opira.book.application.ports.outbound.collection.observer.SessionCompletedObserver
 import org.opira.book.application.ports.outbound.collection.observer.SessionPausedObserver
 import org.opira.book.application.ports.outbound.collection.observer.SessionStartedObserver
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionConfigUpdater
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionCountsUpdater
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionEndUpdater
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionHarvestingStatusUpdater
@@ -71,4 +72,5 @@ interface ScrapingResumePorts :
     ScrapingWorkerPorts,
     SessionLeaseAcquirer,
     SessionLeaseReleaser,
+    CollectionSessionConfigUpdater,
     SessionStartedObserver

@@ -33,9 +33,11 @@ class ScrapingCollectionStrategy(
         )
     }
 
-    suspend fun resume(session: WebScrape.SearchSession) {
+    suspend fun resume(session: WebScrape.SearchSession, concurrency: Int?, delayMs: Long?) {
         resumeStatefulScraping(
             sessionId = session.id,
+            concurrency = concurrency,
+            delayMs = delayMs,
             ports = resumePorts,
             harvestCatalog = harvestCatalog,
             convertUrls = convertUrls,

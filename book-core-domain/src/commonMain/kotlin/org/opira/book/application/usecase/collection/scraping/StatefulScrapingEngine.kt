@@ -21,6 +21,7 @@ import org.opira.book.application.ports.outbound.collection.session.SessionRunti
 import org.opira.book.application.ports.outbound.collection.storage.CollectedBookStorer
 import org.opira.book.application.usecase.collection.session.acquirePausedSession
 import org.opira.book.application.usecase.collection.session.acquireSession
+import org.opira.book.application.usecase.collection.session.applyAskedPace
 import org.opira.book.application.usecase.collection.session.newWorkerId
 import org.opira.book.application.usecase.collection.session.runLeasedSession
 import org.opira.book.domain.model.book.scraped.CollectionSession.WebScrape
@@ -87,6 +88,9 @@ suspend fun pauseStatefulScraping(sessionId: String): PauseOutcome {
 /**
  * Resumes a previously paused scraping session.
  * Protected by a distributed lease: waits for the worker that ran the session to give it back.
+ *
+ * @param concurrency How many URLs to read at once from now on; `null` keeps the stored value.
+ * @param delayMs The pause before each request from now on; `null` keeps the stored value.
  */
 context(
     ports: ScrapingResumePorts,
@@ -95,7 +99,7 @@ context(
     storeBooks: CollectedBookStorer,
     recordRuntime: SessionRuntimeRecorder
 )
-suspend fun resumeStatefulScraping(sessionId: String) {
+suspend fun resumeStatefulScraping(sessionId: String, concurrency: Int? = null, delayMs: Long? = null) {
     if (ports.getSession(sessionId) !is WebScrape) {
         logger.w { "Cannot resume session $sessionId because it is gone or not a web scrape session" }
         return
@@ -104,7 +108,9 @@ suspend fun resumeStatefulScraping(sessionId: String) {
     val workerId = newWorkerId()
     if (!acquirePausedSession(sessionId, workerId)) return
 
-    runScrapingWorker(sessionId, workerId) { takeUpPausedSession(sessionId, workerId) }
+    runScrapingWorker(sessionId, workerId) {
+        takeUpPausedSession(sessionId, workerId)?.also { applyAskedPace(sessionId, concurrency, delayMs) }
+    }
 }
 
 /**

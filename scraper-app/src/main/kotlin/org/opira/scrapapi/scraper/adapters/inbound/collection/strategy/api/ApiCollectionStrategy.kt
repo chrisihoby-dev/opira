@@ -29,9 +29,11 @@ class ApiCollectionStrategy(
         )
     }
 
-    suspend fun resume(session: CollectionSession.ApiCollection) {
+    suspend fun resume(session: CollectionSession.ApiCollection, concurrency: Int?, delayMs: Long?) {
         resumeStatefulApiIntegration(
             sessionId = session.id,
+            concurrency = concurrency,
+            delayMs = delayMs,
             ports = resumePorts,
             fetchPage = fetchPage,
             storeBooks = storeBooks,

@@ -24,14 +24,15 @@ class CollectionStrategyRegistry(
         }
     }
 
-    suspend fun resume(session: CollectionSession) {
+    /** Resumes [session] at the pace asked for; a `null` keeps the stored value. */
+    suspend fun resume(session: CollectionSession, concurrency: Int?, delayMs: Long?) {
         when (session) {
             is WebScrape.SearchSession -> {
                 val strategy = scrapingStrategies[session.dataSource]
                     ?: throw IllegalArgumentException("Unsupported data source for search session: ${session.dataSource}")
-                strategy.resume(session)
+                strategy.resume(session, concurrency, delayMs)
             }
-            is CollectionSession.ApiCollection -> apiCollectionStrategy.resume(session)
+            is CollectionSession.ApiCollection -> apiCollectionStrategy.resume(session, concurrency, delayMs)
         }
     }
 }

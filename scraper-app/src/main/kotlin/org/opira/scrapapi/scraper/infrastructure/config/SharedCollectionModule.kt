@@ -19,14 +19,9 @@ import org.opira.book.application.usecase.collection.session.getCollectionSessio
 import org.opira.book.application.usecase.collection.session.listCollectionSessions
 import org.opira.book.application.usecase.collection.session.reconcileOrphanedSessions
 import org.opira.book.domain.model.book.scraped.DataSource
-import org.opira.book.domain.model.book.scraped.dataSource
 import org.opira.scrapapi.scraper.adapters.inbound.collection.handler.CollectionHandler
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.CheckedCollectionStart
 import org.opira.scrapapi.scraper.adapters.inbound.collection.service.CollectionService
-import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.GOOGLE_BOOKS_DEFAULT_DELAY_MS
-import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.GOOGLE_BOOKS_MAX_CONCURRENCY
-import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.GOOGLE_BOOKS_MIN_CONCURRENCY
-import org.opira.scrapapi.scraper.adapters.inbound.collection.service.dtos.GOOGLE_BOOKS_MIN_DELAY_MS
 import org.opira.scrapapi.scraper.adapters.inbound.collection.strategy.CollectionStrategyRegistry
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.ActiveSessionLeaseManager
 import org.opira.scrapapi.scraper.adapters.outbound.shared.db.CollectionQueueRepository
@@ -115,22 +110,7 @@ fun DependencyRegistry.sharedCollectionModule() {
         ResumeCollectionUseCase { sessionId, concurrency, delayMs ->
             val session = sessionRepository.getSession(sessionId)
             if (session != null) {
-                val effectiveConcurrency = if (session.dataSource == DataSource.GOOGLE_BOOKS) {
-                    concurrency?.coerceIn(GOOGLE_BOOKS_MIN_CONCURRENCY, GOOGLE_BOOKS_MAX_CONCURRENCY)
-                } else {
-                    concurrency
-                }
-                val effectiveDelayMs = if (session.dataSource == DataSource.GOOGLE_BOOKS) {
-                    delayMs?.let { if (it <= 0L) GOOGLE_BOOKS_DEFAULT_DELAY_MS else it.coerceAtLeast(GOOGLE_BOOKS_MIN_DELAY_MS) }
-                } else {
-                    delayMs
-                }
-                if (effectiveConcurrency != null || effectiveDelayMs != null) {
-                    sessionRepository.updateSessionConfig(sessionId, effectiveConcurrency, effectiveDelayMs)
-                }
-                launch {
-                    registry.resume(sessionRepository.getSession(sessionId) ?: session)
-                }
+                launch { registry.resume(session, concurrency, delayMs) }
             }
         }
     }

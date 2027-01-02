@@ -4,6 +4,7 @@ import org.opira.book.application.ports.outbound.collection.observer.BatchScrape
 import org.opira.book.application.ports.outbound.collection.observer.SessionCompletedObserver
 import org.opira.book.application.ports.outbound.collection.observer.SessionPausedObserver
 import org.opira.book.application.ports.outbound.collection.observer.SessionStartedObserver
+import org.opira.book.application.ports.outbound.collection.session.CollectionSessionConfigUpdater
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionCountsUpdater
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionEndUpdater
 import org.opira.book.application.ports.outbound.collection.session.CollectionSessionHarvestingStatusUpdater
@@ -61,4 +62,5 @@ interface ApiResumePorts :
     SessionLeaseAcquirer,
     SessionLeaseReleaser,
     ProcessingItemsReverter,
+    CollectionSessionConfigUpdater,
     SessionStartedObserver
