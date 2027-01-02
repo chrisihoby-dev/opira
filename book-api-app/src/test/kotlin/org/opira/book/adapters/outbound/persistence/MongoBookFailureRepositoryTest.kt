@@ -121,18 +121,16 @@ class MongoBookFailureRepositoryTest : BehaviorSpec() {
                     savedFailures shouldHaveSize 2
 
                     // Find failure1 by bookId
-                    val savedFailure1 = savedFailures.find { it.bookId == bookId1 }
-                    savedFailure1?.errors?.shouldHaveSize(2)
-                    savedFailure1?.errors?.get(0)?.message?.shouldBe("Invalid ISBN")
-                    savedFailure1?.errors?.get(0)?.type?.shouldBe(BookFailureType.VALIDATION)
-                    savedFailure1?.errors?.get(1)?.message?.shouldBe("Missing title")
-                    savedFailure1?.errors?.get(1)?.type?.shouldBe(BookFailureType.VALIDATION)
+                    val savedFailure1 = savedFailures.single { it.bookId == bookId1 }
+                    savedFailure1.errors.map { it.message to it.type } shouldBe listOf(
+                        "Invalid ISBN" to BookFailureType.VALIDATION,
+                        "Missing title" to BookFailureType.VALIDATION,
+                    )
 
                     // Find failure2 by bookId
-                    val savedFailure2 = savedFailures.find { it.bookId == bookId2 }
-                    savedFailure2?.errors?.shouldHaveSize(1)
-                    savedFailure2?.errors?.get(0)?.message?.shouldBe("Price format error")
-                    savedFailure2?.errors?.get(0)?.type?.shouldBe(BookFailureType.VALIDATION)
+                    val savedFailure2 = savedFailures.single { it.bookId == bookId2 }
+                    savedFailure2.errors.map { it.message to it.type } shouldBe
+                        listOf("Price format error" to BookFailureType.VALIDATION)
                 }
             }
         }

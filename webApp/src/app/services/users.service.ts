@@ -50,14 +50,6 @@ export class UsersService {
       .pipe(catchError(this.handleApiError));
   }
 
-  /** GET /users/by-email/{email} */
-  getUserByEmail(email: string, options: RequestOptions = {}): Observable<UserDto | ApiError> {
-    const url = `${this.baseUrl}/users/by-email/${encodeURIComponent(email)}`;
-    return this.http
-      .get<UserDto>(url, {headers: options.headers})
-      .pipe(catchError(this.handleApiError));
-  }
-
   /** PUT /users/update */
   updateUserProfile(
     payload: UpdateProfilePayload,

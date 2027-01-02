@@ -133,6 +133,17 @@
               }
             }
           },
+          "503": {
+            "description": "The valid books could not be saved. Send the batch again: a book sent twice is stored once.",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                }
+              }
+            }
+          },
           "500": {
             "headers": {},
             "content": {
@@ -411,7 +422,7 @@
                     "description": "Example of error response when search fails",
                     "value": {
                       "error": "External API error",
-                      "cause": "Connection timeout while connecting to book database"
+                      "cause": ""
                     }
                   }
                 }
@@ -654,7 +665,7 @@
                     "description": "Example of error response when search fails",
                     "value": {
                       "error": "External API error",
-                      "cause": "Connection timeout while connecting to book database"
+                      "cause": ""
                     }
                   }
                 }
@@ -1291,7 +1302,7 @@
                         "USERNAME": [
                           "User name cannot be null, empty or blank"
                         ],
-                        "MAIL": [
+                        "EMAIL": [
                           "Invalid email format"
                         ]
                       }
@@ -1419,6 +1430,23 @@
                 "examples": {
                   "invalid token example": {
                     "value": "The provided FCM token is invalid."
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Other users kept registering the same device at the same moment",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "title": "String"
+                },
+                "examples": {
+                  "device taken example": {
+                    "value": "This device was registered by someone else at the same moment. Try again."
                   }
                 }
               }
@@ -1892,6 +1920,205 @@
         ]
       }
     },
+    "/admin/users/repair": {
+      "post": {
+        "tags": [
+          "Users API"
+        ],
+        "summary": "Repair the profiles now",
+        "description": "Compares the stored users with the accounts of the auth server and stores what a lost sign-in event left behind. The same repair runs every minute.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ProfileRepairResponse"
+                },
+                "examples": {
+                  "repair example": {
+                    "description": "One profile repaired, and one that a person must decide about",
+                    "value": {
+                      "repaired": 1,
+                      "failed": 0,
+                      "conflicts": [
+                        {
+                          "userId": "6f1c2f0e-6c1b-4a53-9a0e-2f3f1f0c9d11",
+                          "email": "alex@example.com",
+                          "heldByUserId": "0b7d8a52-3c1e-4c39-8d0a-5a6b7c8d9e0f",
+                          "heldByUsername": "alex",
+                          "holderHasAccount": false,
+                          "since": "2026-12-31T12:00:00Z"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "invalid token example": {
+                    "description": "Token is invalid or expired",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Provided token is invalid or expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "forbidden access example": {
+                    "description": "User does not have the required role",
+                    "value": {
+                      "code": 403,
+                      "errorMessages": [
+                        "You do not have permission to perform this action"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "nothing compared example": {
+                    "description": "The auth server or the database did not answer",
+                    "value": {
+                      "code": 503,
+                      "errorMessages": [
+                        "The profiles could not be compared with the accounts. Try again later."
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
+    "/admin/users/conflicts": {
+      "get": {
+        "tags": [
+          "Users API"
+        ],
+        "summary": "List the users no repair can store",
+        "description": "Users who sign in but have no profile, because another user's profile has the email of their account.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.EmailConflictDto"
+                  },
+                  "title": "List<EmailConflictDto>"
+                },
+                "examples": {
+                  "conflicts example": {
+                    "description": "One user whose email is on another profile",
+                    "value": [
+                      {
+                        "userId": "6f1c2f0e-6c1b-4a53-9a0e-2f3f1f0c9d11",
+                        "email": "alex@example.com",
+                        "heldByUserId": "0b7d8a52-3c1e-4c39-8d0a-5a6b7c8d9e0f",
+                        "heldByUsername": "alex",
+                        "holderHasAccount": false,
+                        "since": "2026-12-31T12:00:00Z"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "invalid token example": {
+                    "description": "Token is invalid or expired",
+                    "value": {
+                      "code": 401,
+                      "errorMessages": [
+                        "Provided token is invalid or expired"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "forbidden access example": {
+                    "description": "User does not have the required role",
+                    "value": {
+                      "code": 403,
+                      "errorMessages": [
+                        "You do not have permission to perform this action"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deprecated": false,
+        "security": [
+          {
+            "JwtBearer": []
+          }
+        ]
+      }
+    },
     "/auth/mail-check/{email}": {
       "get": {
         "tags": [
@@ -1947,6 +2174,27 @@
                       "code": 404,
                       "errorMessages": [
                         "User with mail: xxxx@email.com not found"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this address; the Retry-After header says how long to wait",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "too many attempts example": {
+                    "value": {
+                      "code": 429,
+                      "errorMessages": [
+                        "Too many attempts. Wait a minute, then try again."
                       ]
                     }
                   }
@@ -2034,6 +2282,27 @@
                       "code": 404,
                       "errorMessages": [
                         "User with username: xxxx-user not found"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this address; the Retry-After header says how long to wait",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "too many attempts example": {
+                    "value": {
+                      "code": 429,
+                      "errorMessages": [
+                        "Too many attempts. Wait a minute, then try again."
                       ]
                     }
                   }
@@ -2140,6 +2409,27 @@
                           "User with email xxxx@email.com already exists"
                         ]
                       }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this address; the Retry-After header says how long to wait",
+            "headers": {},
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.ApiError"
+                },
+                "examples": {
+                  "too many attempts example": {
+                    "value": {
+                      "code": 429,
+                      "errorMessages": [
+                        "Too many attempts. Wait a minute, then try again."
+                      ]
                     }
                   }
                 }
@@ -3109,6 +3399,29 @@
           "externalErrorsCount"
         ],
         "title": "IntegrationProcessReport"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.ApiError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "errorMessages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "title": "String"
+            },
+            "title": "List<String>"
+          }
+        },
+        "required": [
+          "code",
+          "errorMessages"
+        ],
+        "title": "ApiError"
       },
       "org.opira.common.adapters.outbound.book.dtos.BookFacetsDto": {
         "type": "object",
@@ -4218,29 +4531,6 @@
         ],
         "title": "UserDto"
       },
-      "org.opira.common.adapters.outbound.user.dtos.ApiError": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "integer",
-            "format": "int32",
-            "title": "Int"
-          },
-          "errorMessages": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "title": "String"
-            },
-            "title": "List<String>"
-          }
-        },
-        "required": [
-          "code",
-          "errorMessages"
-        ],
-        "title": "ApiError"
-      },
       "org.opira.common.adapters.outbound.user.dtos.UpdateProfilePayload": {
         "type": "object",
         "properties": {
@@ -4534,23 +4824,73 @@
         ],
         "title": "UserSearchErrorDto"
       },
-      "org.opira.common.adapters.outbound.user.dtos.ApiSignupSuccess": {
+      "org.opira.common.adapters.outbound.user.dtos.EmailConflictDto": {
         "type": "object",
         "properties": {
-          "emailConfirmationRequired": {
+          "email": {
+            "type": "string",
+            "title": "String"
+          },
+          "heldByUserId": {
+            "type": "string",
+            "title": "String"
+          },
+          "heldByUsername": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "title": "String"
+          },
+          "holderHasAccount": {
             "type": "boolean",
             "title": "Boolean"
           },
-          "successMessage": {
+          "since": {
+            "type": "string",
+            "title": "String"
+          },
+          "userId": {
             "type": "string",
             "title": "String"
           }
         },
         "required": [
-          "emailConfirmationRequired",
-          "successMessage"
+          "email",
+          "heldByUserId",
+          "holderHasAccount",
+          "since",
+          "userId"
         ],
-        "title": "ApiSignupSuccess"
+        "title": "EmailConflictDto"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.ProfileRepairResponse": {
+        "type": "object",
+        "properties": {
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/org.opira.common.adapters.outbound.user.dtos.EmailConflictDto"
+            },
+            "title": "List<EmailConflictDto>"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          },
+          "repaired": {
+            "type": "integer",
+            "format": "int32",
+            "title": "Int"
+          }
+        },
+        "required": [
+          "conflicts",
+          "failed",
+          "repaired"
+        ],
+        "title": "ProfileRepairResponse"
       },
       "org.opira.common.adapters.outbound.user.dtos.ApiSuccess": {
         "type": "object",
@@ -4598,6 +4938,24 @@
           }
         },
         "title": "RegistrationPayload"
+      },
+      "org.opira.common.adapters.outbound.user.dtos.ApiSignupSuccess": {
+        "type": "object",
+        "properties": {
+          "emailConfirmationRequired": {
+            "type": "boolean",
+            "title": "Boolean"
+          },
+          "successMessage": {
+            "type": "string",
+            "title": "String"
+          }
+        },
+        "required": [
+          "emailConfirmationRequired",
+          "successMessage"
+        ],
+        "title": "ApiSignupSuccess"
       },
       "org.opira.common.dtos.BookErrorRequest": {
         "type": "object",

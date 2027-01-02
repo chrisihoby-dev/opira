@@ -528,9 +528,9 @@ class PostgresCollectionSessionRepositoryIntegrationTest : BehaviorSpec() {
                 val withError = repository.getSession(sessionId)
 
                 Then("the flag is set and the error stays empty until one is given") {
-                    withoutError?.isHarvestingComplete?.shouldBeTrue()
+                    withoutError?.isHarvestingComplete shouldBe true
                     withoutError?.harvestError shouldBe null
-                    withError?.isHarvestingComplete?.shouldBeTrue()
+                    withError?.isHarvestingComplete shouldBe true
                     withError?.harvestError shouldBe "catalog stalled"
                 }
             }
