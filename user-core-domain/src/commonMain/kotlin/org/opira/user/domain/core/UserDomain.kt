@@ -20,6 +20,9 @@ data class UserValidationConfig(
 const val DEFAULT_USER_ROLE = "user"
 const val ADMIN_ROLE = "admin"
 
+/** The shortest password of an account. The auth server has the same rule, but only its refusal: the forms need the words. */
+const val MIN_PASSWORD_LENGTH = 6
+
 /** How much of a user's id ends the username of [SsoUserSync.usernameIfTaken]: the first group of a UUID. */
 private const val USERNAME_ID_LENGTH = 8
 
@@ -134,7 +137,7 @@ data class UserEntity(
     val lastName: String? = null, val firstName: String? = null,
     val phoneNumber: String? = null, val address: String? = null,
     val picture: String? = null,
-) : RegistrationResponse {
+) {
     companion object {
         /**
          * The user [command] describes. Every mistake is reported, not only the first. An email that is blank is always one,
@@ -213,6 +216,12 @@ data class UserEntity(
                 UserFieldErrorSource.USERNAME,
                 "User name cannot be null, empty or blank"
             )
+            validateField(
+                true,
+                command.password,
+                UserFieldErrorSource.PASSWORD,
+                "Password must be at least $MIN_PASSWORD_LENGTH characters"
+            ) { it.orEmpty().length >= MIN_PASSWORD_LENGTH }
             val email by validEmail(command.email, checkForm = true)
             return UserEntity(
                 username = command.username,
@@ -250,13 +259,15 @@ data class UserEntity(
     }
 }
 
-fun isValidEmail(email: String?): Boolean {
-    val emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$".toRegex()
-    return email?.matches(emailRegex) == true
-}
+private val EMAIL_FORM = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")
 
-fun isTextFilled(value: String?): Boolean =
-    value?.let { it.isNotBlank() && it.isNotEmpty() } == true
+/**
+ * Whether [email] looks like an address, to catch a slip where someone types it. Only the confirmation mail proves that it
+ * exists. A domain without a dot is accepted on purpose: `admin@localhost` is a real address on a local installation.
+ */
+fun isValidEmail(email: String?): Boolean = email?.matches(EMAIL_FORM) == true
+
+fun isTextFilled(value: String?): Boolean = !value.isNullOrBlank()
 
 
 fun domainErrorsToSignupErrors(domainErrors: NonEmptyList<DomainError>): SignupError {

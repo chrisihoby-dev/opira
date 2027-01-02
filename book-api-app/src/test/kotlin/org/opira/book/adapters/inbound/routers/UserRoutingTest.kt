@@ -60,6 +60,7 @@ import org.opira.common.utils.supabaseSigningSecret
 import org.opira.user.application.ports.outbound.auth.SignupHandler
 import org.opira.user.domain.core.RegistrationError
 import org.opira.user.domain.core.SignupSuccess
+import org.opira.user.domain.core.UserSaved
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.utility.DockerImageName
 
@@ -131,7 +132,7 @@ class UserRoutingTest : BehaviorSpec({
 
         When("the update is successful in both primary and secondary storages") {
             val mockSupabase = mockk<SupabaseAuthRepository>()
-            coEvery { mockSupabase.saveUser(any()) } answers { firstArg() }
+            coEvery { mockSupabase.saveUser(any()) } returns UserSaved
 
             Then("it should return 200 OK and update MongoDB, but never move the account to another email") {
                 testApplication {
@@ -167,7 +168,7 @@ class UserRoutingTest : BehaviorSpec({
 
         When("an admin moves the account to another email") {
             val mockSupabase = mockk<SupabaseAuthRepository>()
-            coEvery { mockSupabase.saveUser(any()) } answers { firstArg() }
+            coEvery { mockSupabase.saveUser(any()) } returns UserSaved
 
             Then("it should be stored and passed to the auth server: that is the one way left to change it") {
                 testApplication {
@@ -200,7 +201,7 @@ class UserRoutingTest : BehaviorSpec({
 
         When("an admin opens a user, changes only the phone number and saves the roles as they were read") {
             val mockSupabase = mockk<SupabaseAuthRepository>()
-            coEvery { mockSupabase.saveUser(any()) } answers { firstArg() }
+            coEvery { mockSupabase.saveUser(any()) } returns UserSaved
 
             Then("the user should keep their roles") {
                 testApplication {

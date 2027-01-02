@@ -111,7 +111,7 @@ class UserEntityTest : BehaviorSpec({
             val data = StandardSignupCommand(
                 username = "validuser",
                 email = "valid@example.com",
-                password = "pwd"
+                password = "secret"
             )
             val result = either {
                 accumulate {
@@ -131,7 +131,7 @@ class UserEntityTest : BehaviorSpec({
             val data = StandardSignupCommand(
                 username = "validuser",
                 email = "invalid-email",
-                password = "pwd"
+                password = "secret"
             )
             val result = either {
                 accumulate {

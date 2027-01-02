@@ -24,6 +24,7 @@ import org.opira.user.domain.core.UniquenessCheckError
 import org.opira.user.domain.core.UniquenessCheckResult
 import org.opira.user.domain.core.UserFieldErrorSource
 import org.opira.user.domain.core.StandardSignupCommand
+import org.opira.user.domain.core.UserSaved
 import org.opira.user.domain.core.email
 
 class UserSignupUseCaseTest : BehaviorSpec({
@@ -78,7 +79,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                 val result = executeSignup(
                     emailUniquenessChecker = emailNotFoundFn,
                     userNameUniquenessChecker = usernameNotFoundFn,
-                    userSaver = { it },
+                    userSaver = { UserSaved },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
                     command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = password)
@@ -109,7 +110,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                 val result = executeSignup(
                     emailUniquenessChecker = emailNotFoundFn,
                     userNameUniquenessChecker = usernameNotFoundFn,
-                    userSaver = { it },
+                    userSaver = { UserSaved },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
                     command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = null)
@@ -130,6 +131,49 @@ class UserSignupUseCaseTest : BehaviorSpec({
         }
     }
 
+    Given("a password that is too short, or none") {
+        suspend fun signUpWith(password: String?, typedEmail: String = "reader@example.com"): Pair<SignupBaseResponse, Int> {
+            var accountsCreated = 0
+            val answer = executeSignup(
+                emailUniquenessChecker = emailNotFoundFn,
+                userNameUniquenessChecker = usernameNotFoundFn,
+                userSaver = { UserSaved },
+                signupHandler = { email, _, _, _ ->
+                    accountsCreated++
+                    SignupSuccess("uid-1", email)
+                },
+                signupCanceler = signupCanceler,
+                command = StandardSignupCommand(username = "reader", email = typedEmail, password = password)
+            )
+            return answer to accountsCreated
+        }
+
+        When("signing up with it") {
+            val refused = listOf(null, "", "12345").map { signUpWith(it) }
+            val accepted = signUpWith("123456")
+
+            Then("the answer names the password and its rule, and no account is created") {
+                val message = "Password must be at least 6 characters"
+                refused.forEach {
+                    it shouldBe (SignupError(listOf(message), mapOf(UserFieldErrorSource.PASSWORD to listOf(message))) to 0)
+                }
+            }
+
+            Then("the shortest password allowed is accepted") {
+                accepted shouldBe (SignupSuccess("uid-1", email("reader@example.com")) to 1)
+            }
+        }
+
+        When("the email is wrong too") {
+            val (answer, _) = signUpWith(password = "12345", typedEmail = "not an email")
+
+            Then("both mistakes are reported at once") {
+                answer.shouldBeInstanceOf<SignupError>().fieldErrors.keys shouldBe
+                    setOf(UserFieldErrorSource.PASSWORD, UserFieldErrorSource.EMAIL)
+            }
+        }
+    }
+
     Given("an email that already exists") {
         val username = "newuser"
         val typedEmail = "exists@example.com"
@@ -145,10 +189,10 @@ class UserSignupUseCaseTest : BehaviorSpec({
                 val result = executeSignup(
                     emailUniquenessChecker = emailFoundFn,
                     userNameUniquenessChecker = usernameNotFoundFn,
-                    userSaver = { it },
+                    userSaver = { UserSaved },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "secret")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -177,10 +221,10 @@ class UserSignupUseCaseTest : BehaviorSpec({
                 val result = executeSignup(
                     emailUniquenessChecker = emailNotFoundFn,
                     userNameUniquenessChecker = usernameFoundFn,
-                    userSaver = { it },
+                    userSaver = { UserSaved },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "secret")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -204,10 +248,10 @@ class UserSignupUseCaseTest : BehaviorSpec({
                 val result = executeSignup(
                     emailUniquenessChecker = emailFoundFn,
                     userNameUniquenessChecker = usernameFoundFn,
-                    userSaver = { it },
+                    userSaver = { UserSaved },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "secret")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -229,10 +273,10 @@ class UserSignupUseCaseTest : BehaviorSpec({
                 val result = executeSignup(
                     emailUniquenessChecker = emailNotFoundFn,
                     userNameUniquenessChecker = usernameFoundFn,
-                    userSaver = { it },
+                    userSaver = { UserSaved },
                     signupHandler = { _, _, _, _ -> error("no account is asked for") },
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = "existing", email = typedEmail, password = "pwd")
+                    command = StandardSignupCommand(username = "existing", email = typedEmail, password = "secret")
                 )
 
                 Then("both mistakes are reported, once each") {
@@ -261,10 +305,10 @@ class UserSignupUseCaseTest : BehaviorSpec({
                 val result = executeSignup(
                     emailUniquenessChecker = emailNotFoundFn,
                     userNameUniquenessChecker = usernameNotFoundFn,
-                    userSaver = { it },
+                    userSaver = { UserSaved },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "secret")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -290,7 +334,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     userSaver = { _ -> RegistrationError(listOf("save error")) },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "secret")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -319,7 +363,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     userSaver = { _ -> RegistrationError(listOf("save error")) },
                     signupHandler = signupFn,
                     signupCanceler = trackingCanceler,
-                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "secret")
                 )
 
                 result.shouldBeInstanceOf<SignupError>()
@@ -345,7 +389,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     userSaver = { _ -> RegistrationError(listOf("save error"), expectedFieldErrors) },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "secret")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -371,10 +415,10 @@ class UserSignupUseCaseTest : BehaviorSpec({
                 val result = executeSignup(
                     emailUniquenessChecker = failingEmailFn,
                     userNameUniquenessChecker = usernameNotFoundFn,
-                    userSaver = { it },
+                    userSaver = { UserSaved },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "secret")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -402,11 +446,11 @@ class UserSignupUseCaseTest : BehaviorSpec({
                     userNameUniquenessChecker = usernameNotFoundFn,
                     userSaver = {
                         saverCalled++
-                        it
+                        UserSaved
                     },
                     signupHandler = signupFn,
                     signupCanceler = signupCanceler,
-                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "pwd")
+                    command = StandardSignupCommand(username = username, email = typedEmail, roles = listOf("user"), password = "secret")
                 )
 
                 result.shouldBeInstanceOf<SignupError> {
@@ -427,13 +471,13 @@ class UserSignupUseCaseTest : BehaviorSpec({
             val result = executeSignup(
                 emailUniquenessChecker = emailNotFoundFn,
                 userNameUniquenessChecker = usernameNotFoundFn,
-                userSaver = { user ->
+                userSaver = {
                     saveCalls++
-                    user
+                    UserSaved
                 },
                 signupHandler = signupFn,
                 signupCanceler = signupCanceler,
-                command = StandardSignupCommand(username = "usery", email = "testy@example.com", roles = listOf("user"), password = "pwd")
+                command = StandardSignupCommand(username = "usery", email = "testy@example.com", roles = listOf("user"), password = "secret")
             )
 
             Then("it answers with the failure and stores no user") {
@@ -454,7 +498,7 @@ class UserSignupUseCaseTest : BehaviorSpec({
                 userSaver = { _ -> error("database unreachable") },
                 signupHandler = signupFn,
                 signupCanceler = SignupCanceler { userId -> canceledUserId = userId },
-                command = StandardSignupCommand(username = "usert", email = "testt@example.com", roles = listOf("user"), password = "pwd")
+                command = StandardSignupCommand(username = "usert", email = "testt@example.com", roles = listOf("user"), password = "secret")
             )
 
             Then("it answers with the failure and deletes the account the auth server created") {

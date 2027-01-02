@@ -23,6 +23,7 @@ import org.opira.user.domain.core.SignupError
 import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserEntity
+import org.opira.user.domain.core.UserSaved
 
 private const val LOCAL_ADMIN_ID_PREFIX = "admin-local-"
 
@@ -74,7 +75,7 @@ suspend fun bootstrapAdmin(
         is RegistrationError -> BootstrapAdminError(
             saveResult.messageErrors.firstOrNull() ?: "Failed to save admin user"
         )
-        else -> account.toResponse(email = email, username = username)
+        UserSaved -> account.toResponse(email = email, username = username)
     }
 }
 

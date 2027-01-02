@@ -25,6 +25,7 @@ import org.opira.user.domain.core.SignupError
 import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.domain.core.User
 import org.opira.user.domain.core.UserEntity
+import org.opira.user.domain.core.UserSaved
 import org.opira.user.domain.core.email
 
 class BootstrapAdminTest : BehaviorSpec({
@@ -32,7 +33,7 @@ class BootstrapAdminTest : BehaviorSpec({
     suspend fun executeBootstrap(
         emailFinder: UserByEmailFinder = UserByEmailFinder { null },
         usernameFinder: UserByUsernameFinder = UserByUsernameFinder { null },
-        userSaver: UserSaver = UserSaver { it },
+        userSaver: UserSaver = UserSaver { UserSaved },
         signupHandler: SignupHandler = SignupHandler { email, _, _, _ -> SignupSuccess("mock-uid", email) },
         accountChecker: AuthAccountChecker = AuthAccountChecker { true },
         command: BootstrapAdminCommand
@@ -60,7 +61,7 @@ class BootstrapAdminTest : BehaviorSpec({
             val result = executeBootstrap(
                 userSaver = {
                     saveCalled = true
-                    it
+                    UserSaved
                 },
                 command = BootstrapAdminCommand(email = "", password = "")
             )
@@ -85,7 +86,7 @@ class BootstrapAdminTest : BehaviorSpec({
                 usernameFinder = { existingAdmin },
                 userSaver = {
                     saveCalled = true
-                    it
+                    UserSaved
                 },
                 command = BootstrapAdminCommand(
                     email = "admin@opira.org",
@@ -201,7 +202,7 @@ class BootstrapAdminTest : BehaviorSpec({
                 emailFinder = { ordinaryUser },
                 userSaver = {
                     writes += "save"
-                    it
+                    UserSaved
                 },
                 signupHandler = { email, _, _, _ ->
                     writes += "sign up"
@@ -227,7 +228,7 @@ class BootstrapAdminTest : BehaviorSpec({
                 usernameFinder = { ordinaryUser },
                 userSaver = {
                     writes += "save"
-                    it
+                    UserSaved
                 },
                 signupHandler = { email, _, _, _ ->
                     writes += "sign up"
@@ -254,7 +255,7 @@ class BootstrapAdminTest : BehaviorSpec({
                 usernameFinder = { null },
                 userSaver = {
                     savedUser = it
-                    it
+                    UserSaved
                 },
                 signupHandler = { email, _, _, _ -> SignupSuccess("supabase-admin-id", email) },
                 command = BootstrapAdminCommand(
@@ -286,7 +287,7 @@ class BootstrapAdminTest : BehaviorSpec({
                 usernameFinder = { null },
                 userSaver = {
                     savedUser = it
-                    it
+                    UserSaved
                 },
                 signupHandler = { _, _, _, _ -> SignupError(listOf("Supabase unreachable")) },
                 command = BootstrapAdminCommand(
@@ -314,7 +315,7 @@ class BootstrapAdminTest : BehaviorSpec({
             val result = executeBootstrap(
                 emailFinder = { null },
                 usernameFinder = { null },
-                userSaver = { it },
+                userSaver = { UserSaved },
                 signupHandler = { _, _, _, _ -> error("Connection refused") },
                 command = BootstrapAdminCommand(
                     email = "refused@opira.org",

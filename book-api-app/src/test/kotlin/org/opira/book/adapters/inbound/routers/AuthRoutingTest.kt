@@ -221,7 +221,7 @@ class AuthRoutingTest : BehaviorSpec() {
                                     username = "iaikoAdryel",
                                     email = "iaikoAdryel@gmail.com",
                                     userId = "09012019",
-                                    password = "xxxx",
+                                    password = "secret",
                                 )
                             )
                         }
@@ -300,7 +300,7 @@ class AuthRoutingTest : BehaviorSpec() {
                                     username = "test",
                                     email = "test@gmail.com",
                                     userId = "09012019",
-                                    password = "xxxx",
+                                    password = "secret",
                                 )
                             )
                         }

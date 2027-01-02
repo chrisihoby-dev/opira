@@ -24,6 +24,7 @@ import org.opira.user.domain.core.SignupBaseResponse
 import org.opira.user.domain.core.SignupError
 import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.domain.core.UserEntity
+import org.opira.user.domain.core.UserSaved
 import org.slf4j.LoggerFactory.getLogger
 
 private const val ACCOUNTS_PER_PAGE = 1000
@@ -113,7 +114,7 @@ class SupabaseAuthRepository(
                     }
                 }
             }
-            user
+            UserSaved
         }) { exception ->
             logger.error(exception)
             RegistrationError(listOf(exception.refusalOr("The account could not be updated. Try again later.")))

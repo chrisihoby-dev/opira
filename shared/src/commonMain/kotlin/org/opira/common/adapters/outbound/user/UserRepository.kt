@@ -36,10 +36,11 @@ import org.opira.user.domain.core.NotificationErrorSource
 import org.opira.user.domain.core.NotificationSettingsError
 import org.opira.user.domain.core.NotificationSettingsResponse
 import org.opira.user.domain.core.NotificationSettingsSuccess
-import org.opira.user.domain.core.RegistrationError
-import org.opira.user.domain.core.RegistrationResponse
 import org.opira.user.domain.core.SearchInfraError
 import org.opira.user.domain.core.SearchResponse
+import org.opira.user.domain.core.SignupBaseResponse
+import org.opira.user.domain.core.SignupError
+import org.opira.user.domain.core.SignupSuccess
 import org.opira.user.domain.core.UniquenessCheckError
 import org.opira.user.domain.core.UniquenessCheckResponse
 import org.opira.user.domain.core.UniquenessCheckResult
@@ -92,10 +93,9 @@ class UserRepository(
     /**
      * Creates a new user.
      *
-     * On success returns the same [UserRegistration], saying whether its email must still be confirmed; on failure
-     * returns [RegistrationError] containing backend error messages.
+     * The answer says whether the email must still be confirmed, or carries the backend's error messages.
      */
-    suspend fun signUpUser(user: UserRegistration): RegistrationResponse {
+    suspend fun signUpUser(user: UserRegistration): SignupBaseResponse {
         val response = catch({
             securedHttpClient.post(UserSignup()) {
                 contentType(Json)
@@ -108,16 +108,16 @@ class UserRepository(
                     )
                 )
             }.body<ApiSingleResponse>()
-        }) { return RegistrationError(listOf(it.message ?: "Network error during signup")) }
+        }) { return SignupError(listOf(it.message ?: "Network error during signup")) }
         return when (response) {
-            is ApiError -> RegistrationError(response.errorMessages)
-            is ApiFieldError -> RegistrationError(
+            is ApiError -> SignupError(response.errorMessages)
+            is ApiFieldError -> SignupError(
                 messageErrors = response.errorMessages,
                 fieldErrors = response.fieldErrors.mapKeys { (key, _) -> mapFieldErrorKey(key) }
             )
 
-            is ApiSignupSuccess -> user.copy(emailConfirmationRequired = response.emailConfirmationRequired)
-            else -> user
+            is ApiSignupSuccess -> SignupSuccess(user.userId.orEmpty(), user.email, response.emailConfirmationRequired)
+            else -> SignupSuccess(user.userId.orEmpty(), user.email)
         }
     }
 

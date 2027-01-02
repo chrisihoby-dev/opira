@@ -508,6 +508,27 @@ class SignupViewModelTest : BehaviorSpec({
             Then("usernameError and emailError are updated") {
                 vm.uiState.value.usernameError.shouldBe("Invalid username")
                 vm.uiState.value.emailError.shouldBe("Invalid email")
+                vm.uiState.value.formError.shouldBe(null)
+            }
+        }
+
+        When("the email and the password are both refused") {
+            vm.updateEmail("bad@mail.com")
+            signupResult = SignupError(
+                messageErrors = listOf("Password too short", "Invalid email"),
+                fieldErrors = mapOf(
+                    UserFieldErrorSource.PASSWORD to listOf("Password too short"),
+                    UserFieldErrorSource.EMAIL to listOf("Invalid email")
+                )
+            )
+            TestScope(testDispatcher).runTest {
+                vm.signup {}
+                advanceUntilIdle()
+            }
+
+            Then("the email's error is under its field, and the password's above the form") {
+                vm.uiState.value.emailError.shouldBe("Invalid email")
+                vm.uiState.value.formError.shouldBe("Password too short")
             }
         }
     }

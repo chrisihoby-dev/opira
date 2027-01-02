@@ -36,6 +36,12 @@ class EmailTest : BehaviorSpec({
         }
     }
 
+    Given("the address of a local installation, without a dot") {
+        When("someone types it") {
+            Then("it is accepted") { isValidEmail("admin@localhost") shouldBe true }
+        }
+    }
+
     Given("a message that names an email") {
         When("it is written") {
             Then("it shows the address alone, without the name of the type") {

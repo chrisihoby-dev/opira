@@ -89,6 +89,7 @@ import org.opira.user.domain.core.UniquenessCheckError
 import org.opira.user.domain.core.UniquenessCheckResult
 import org.slf4j.LoggerFactory
 import kotlin.time.Clock
+import org.opira.user.domain.core.UserSaved
 
 private val uniquenessLogger = LoggerFactory.getLogger("UniquenessCheck")
 
@@ -217,7 +218,7 @@ fun DependencyRegistry.userModule(
 
         val authSyncer = UserAuthSyncer { user ->
             if (user.email.value.endsWith(TEST_EMAIL_SUFFIX)) {
-                user
+                UserSaved
             } else {
                 supabaseAuthRepository.saveUser(user)
             }

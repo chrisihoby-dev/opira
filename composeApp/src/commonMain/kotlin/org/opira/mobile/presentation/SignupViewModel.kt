@@ -198,15 +198,14 @@ class SignupViewModel(
                 }
 
                 is SignupError -> {
-                    val hasFieldErrors = result.fieldErrors.containsKey(USERNAME) ||
-                        result.fieldErrors.containsKey(EMAIL)
-
-                    val newUsernameError = result.fieldErrors[USERNAME]?.joinToString("\n")
-                    val newEmailError = result.fieldErrors[EMAIL]?.joinToString("\n")
-                    val newFormError = if (!hasFieldErrors) {
-                        result.messageErrors.joinToString("\n")
+                    (val messageErrors, val fieldErrors) = result
+                    val newUsernameError = fieldErrors[USERNAME]?.joinToString("\n")
+                    val newEmailError = fieldErrors[EMAIL]?.joinToString("\n")
+                    // The other fields, such as the password, have no place of their own for an error: it goes above the form.
+                    val newFormError = if (newUsernameError == null && newEmailError == null) {
+                        messageErrors.joinToString("\n")
                     } else {
-                        null
+                        (fieldErrors - setOf(USERNAME, EMAIL)).values.flatten().takeIf { it.isNotEmpty() }?.joinToString("\n")
                     }
 
                     uiState.update {

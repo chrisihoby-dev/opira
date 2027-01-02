@@ -25,7 +25,6 @@ import org.opira.user.domain.core.IdNotFound
 import org.opira.user.domain.core.NotificationErrorSource
 import org.opira.user.domain.core.NotificationSettingsError
 import org.opira.user.domain.core.NotificationSettingsSuccess
-import org.opira.user.domain.core.RegistrationError
 import org.opira.user.domain.core.SearchInfraError
 import org.opira.user.domain.core.UniquenessCheckError
 import org.opira.user.domain.core.UniquenessCheckResult
@@ -36,6 +35,7 @@ import org.opira.user.domain.core.UserRegistration
 import org.opira.user.domain.core.UserUpdateError
 import org.opira.user.domain.core.UserUpdateSuccess
 import kotlin.coroutines.cancellation.CancellationException
+import org.opira.user.domain.core.SignupError
 
 private fun encode(response: ApiSingleResponse): String =
     searchApiJsonConfig.encodeToString(ApiSingleResponse.serializer(), response)
@@ -164,8 +164,8 @@ class UserRepositoryTest : BehaviorSpec({
             val request = captured
             val body = request?.body.shouldBeInstanceOf<TextContent>().text
 
-            Then("the registration is echoed back") {
-                result shouldBe user
+            Then("the account is open at once") {
+                result shouldBe SignupSuccess("u1", user.email)
             }
 
             Then("the credentials are posted to the signup route and never carry roles") {
@@ -182,8 +182,8 @@ class UserRepositoryTest : BehaviorSpec({
             val result = repository.signUpUser(user)
             val signup = createSignupHandler(repository)(user.email, "alice", "Secret123!", emptyList())
 
-            Then("the registration and the sign-up handler both say so") {
-                result shouldBe user.copy(emailConfirmationRequired = true)
+            Then("the repository and the sign-up handler both say so") {
+                result shouldBe SignupSuccess("u1", user.email, emailConfirmationRequired = true)
                 signup.shouldBeInstanceOf<SignupSuccess>().emailConfirmationRequired shouldBe true
             }
         }
@@ -191,8 +191,8 @@ class UserRepositoryTest : BehaviorSpec({
         When("the backend refuses it with messages") {
             val result = repositoryAnswering(ApiError(409, listOf("exists"))).signUpUser(user)
 
-            Then("the messages become a registration error") {
-                result shouldBe RegistrationError(listOf("exists"))
+            Then("the messages become a sign-up error") {
+                result shouldBe SignupError(listOf("exists"))
             }
         }
 
@@ -200,15 +200,15 @@ class UserRepositoryTest : BehaviorSpec({
             val result = repositoryAnswering(ApiFieldError(400, listOf("invalid"), FIELD_ERRORS)).signUpUser(user)
 
             Then("each backend field name is mapped to its field source, unknown ones to generic") {
-                result shouldBe RegistrationError(listOf("invalid"), EXPECTED_FIELD_ERRORS)
+                result shouldBe SignupError(listOf("invalid"), EXPECTED_FIELD_ERRORS)
             }
         }
 
         When("the backend cannot be reached") {
             val result = repositoryFailing("offline").signUpUser(user)
 
-            Then("the failure message becomes a registration error") {
-                result shouldBe RegistrationError(listOf("offline"))
+            Then("the failure message becomes a sign-up error") {
+                result shouldBe SignupError(listOf("offline"))
             }
         }
     }

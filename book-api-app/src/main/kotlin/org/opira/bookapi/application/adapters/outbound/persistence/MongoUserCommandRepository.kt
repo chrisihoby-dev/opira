@@ -21,6 +21,7 @@ import org.opira.user.domain.core.SsoUserSync
 import org.opira.user.domain.core.UserEntity
 import kotlin.time.Clock
 import kotlin.time.Instant
+import org.opira.user.domain.core.UserSaved
 
 
 /**
@@ -74,7 +75,7 @@ class MongoUserCommandRepository(database: MongoDatabase) {
             if (sameEmail == null || !e.isDuplicateKey()) throw e
             replaceUser(userToSave.copy(email = sameEmail))
         }
-        return user
+        return UserSaved
     }
 
     private suspend fun replaceUser(user: MongoUser) = usersCollection.replaceOne(

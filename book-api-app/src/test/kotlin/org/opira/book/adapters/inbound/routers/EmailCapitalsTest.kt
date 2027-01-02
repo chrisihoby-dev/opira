@@ -37,6 +37,7 @@ import org.opira.common.utils.createTestConfig
 import org.opira.common.utils.supabaseServiceRole
 import org.opira.common.utils.supabaseSigningSecret
 import org.opira.user.domain.core.SignupSuccess
+import org.opira.user.domain.core.UserSaved
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.utility.DockerImageName
 
@@ -58,7 +59,7 @@ class EmailCapitalsTest : BehaviorSpec({
     /** The API, with an auth server that accepts every account and answers with the email it was given, as the real adapter does. */
     suspend fun withApi(block: suspend (HttpClient) -> Unit) = testApplication {
         val authServer = mockk<SupabaseAuthRepository>()
-        coEvery { authServer.saveUser(any()) } answers { firstArg() }
+        coEvery { authServer.saveUser(any()) } returns UserSaved
         environment { config = createTestConfig(mongoUrl, supabaseServiceRole, supabaseSigningSecret) }
         application {
             dependencies.provide { database }

@@ -24,6 +24,7 @@ import org.opira.user.application.ports.outbound.auth.SsoUserSyncer
 import org.opira.user.domain.core.Email
 import org.opira.user.domain.core.SsoUpdateUserCommand
 import org.opira.user.domain.core.SsoUserSync
+import org.opira.user.domain.core.UserSaved
 import org.opira.user.domain.core.email
 
 private const val EXPECTED_ROLLBACK_PERSIST_CALL_COUNT = 2
@@ -82,11 +83,11 @@ class UserUpdateUseCaseTest : BehaviorSpec({
 
             val persistUser = UserSaver { newUser ->
                 persistedUser = newUser
-                newUser
+                UserSaved
             }
             val syncUserAuth = UserAuthSyncer { newUser ->
                 syncedUser = newUser
-                newUser
+                UserSaved
             }
 
             Then("it should return UserUpdateSuccess and both savers should be called") {
@@ -106,7 +107,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
             val persistUser = UserSaver { newUser ->
                 persistSavedCount++
                 lastPersistedUser = newUser
-                newUser
+                UserSaved
             }
             val syncUserAuth = UserAuthSyncer { _ ->
                 RegistrationError(listOf("secondary storage error"))
@@ -132,7 +133,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
             var persistCalls = 0
             val persistUser = UserSaver { newUser ->
                 persistCalls++
-                if (persistCalls == 1) newUser else RegistrationError(listOf("rollback storage error"))
+                if (persistCalls == 1) UserSaved else RegistrationError(listOf("rollback storage error"))
             }
             val syncUserAuth = UserAuthSyncer { _ -> RegistrationError(listOf("secondary storage error")) }
 
@@ -150,7 +151,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
             var persistCalls = 0
             val persistUser = UserSaver { newUser ->
                 persistCalls++
-                if (persistCalls == 1) newUser else error("database unreachable")
+                if (persistCalls == 1) UserSaved else error("database unreachable")
             }
             val syncUserAuth = UserAuthSyncer { _ -> RegistrationError(listOf("secondary storage error")) }
 
@@ -168,7 +169,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
             val persisted = mutableListOf<UserEntity>()
             val persistUser = UserSaver { user ->
                 persisted += user
-                user
+                UserSaved
             }
             val syncUserAuth = UserAuthSyncer { _ -> error("auth server unreachable") }
 
@@ -190,7 +191,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
             }
             val syncUserAuth = UserAuthSyncer { user ->
                 syncAuthCalled = true
-                user
+                UserSaved
             }
 
             Then("it should return UserUpdateError and not call auth sync saver") {
@@ -216,9 +217,9 @@ class UserUpdateUseCaseTest : BehaviorSpec({
 
             val persistUser = UserSaver { newUser ->
                 persistedUser = newUser
-                newUser
+                UserSaved
             }
-            val syncUserAuth = UserAuthSyncer { newUser -> newUser }
+            val syncUserAuth = UserAuthSyncer { UserSaved }
 
             Then("it should return UserUpdateSuccess with fallback values applied") {
                 val result = executeUpdate(userFinder, persistUser, syncUserAuth, invalidData)
@@ -243,7 +244,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
 
         When("they change their first name") {
             val command = StandardUpdateUserCommand(userId = "uid-123", firstName = "Pat")
-            val result = executeUpdate(finder, { it }, { it }, command)
+            val result = executeUpdate(finder, { UserSaved }, { UserSaved }, command)
 
             Then("it is saved, and the email stays as it was") {
                 result.shouldBeInstanceOf<UserUpdateSuccess> { (val user) ->
@@ -256,7 +257,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
 
         When("an admin saves them, with the same email typed in capitals") {
             val command = StandardUpdateUserCommand(userId = "uid-123", email = "O'Brien@Example.com", firstName = "Pat")
-            val result = executeUpdate(finder, { it }, { it }, command)
+            val result = executeUpdate(finder, { UserSaved }, { UserSaved }, command)
 
             Then("the email has not changed, so its form is not checked") {
                 result.shouldBeInstanceOf<UserUpdateSuccess> { (val user) -> user.email shouldBe storedEmail }
@@ -265,7 +266,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
 
         When("the email is changed to one that is not valid") {
             val command = StandardUpdateUserCommand(userId = "uid-123", email = "not-an-email")
-            val result = executeUpdate(finder, { it }, { it }, command)
+            val result = executeUpdate(finder, { UserSaved }, { UserSaved }, command)
 
             Then("it is refused: a new email is always checked") {
                 result.shouldBeInstanceOf<UserUpdateError> { (val fieldErrors) ->
@@ -282,7 +283,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
 
         When("they save the user") {
             val command = StandardUpdateUserCommand(userId = "uid-123", email = "not-an-email", username = "taken")
-            val result = executeUpdate(finder, { it }, { it }, command)
+            val result = executeUpdate(finder, { UserSaved }, { UserSaved }, command)
 
             Then("both mistakes are reported, once each") {
                 result shouldBe UserUpdateError(
@@ -440,7 +441,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
         }
 
         When("they are updated") {
-            val result = executeUpdate(finder, { it }, { it }, StandardUpdateUserCommand(userId = "uid-123", firstName = "Pat"))
+            val result = executeUpdate(finder, { UserSaved }, { UserSaved }, StandardUpdateUserCommand(userId = "uid-123", firstName = "Pat"))
 
             Then("it is refused, and says why") {
                 result.shouldBeInstanceOf<UserUpdateError> { (val messageErrors) ->
@@ -464,7 +465,7 @@ class UserUpdateUseCaseTest : BehaviorSpec({
 
         When("updating") {
             Then("it should return UserUpdateError about user not found") {
-                val result = executeUpdate(userFinder, { it }, { it }, validationData)
+                val result = executeUpdate(userFinder, { UserSaved }, { UserSaved }, validationData)
 
                 result.shouldBeInstanceOf<UserUpdateError> {
                     it.messageErrors shouldBe listOf("User with id non-existent not found")

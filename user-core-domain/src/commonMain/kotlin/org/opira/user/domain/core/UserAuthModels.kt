@@ -23,9 +23,10 @@ data class UserRegistration(
     val userId: String? = null,
     val roles: List<String> = emptyList(),
     val password: String? = null,
-    /** The backend accepted the sign-up, but the account opens only once its email is confirmed. */
-    val emailConfirmationRequired: Boolean = false,
-) : RegistrationResponse
+)
+
+/** The user is stored, or the auth server has the change. The caller knows the user it sent, so there is nothing to add. */
+data object UserSaved : RegistrationResponse
 
 data class RegistrationError(
     val messageErrors: List<String>,

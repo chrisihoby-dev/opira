@@ -49,10 +49,11 @@ import org.opira.mobile.presentation.SignupIntent
 import org.opira.mobile.presentation.SignupUiState
 import org.opira.mobile.presentation.SignupViewModel
 import org.opira.mobile.theme.Dimens
+import org.opira.user.domain.core.MIN_PASSWORD_LENGTH
 import org.opira.user.domain.core.OAuthProviderType
 
 /** What the auth server asks of a new password; the web app's form says and checks the same. */
-private const val PASSWORD_RULE = "At least 6 characters"
+private const val PASSWORD_RULE = "At least $MIN_PASSWORD_LENGTH characters"
 
 @Composable
 fun SignupScreen(

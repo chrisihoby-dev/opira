@@ -169,8 +169,7 @@ private fun buildErrorWithId(id: String?, message: String): () -> DomainBaseBook
 /**
  * Checks whether the given [value] is not null and not blank.
  */
-fun isTextFilled(value: String?): Boolean =
-    value?.let { it.isNotBlank() && it.isNotEmpty() } == true
+fun isTextFilled(value: String?): Boolean = !value.isNullOrBlank()
 
 /**
  * Validates that a string is a safe HTTP or HTTPS URL, rejecting dangerous schemes like javascript: or data:.
