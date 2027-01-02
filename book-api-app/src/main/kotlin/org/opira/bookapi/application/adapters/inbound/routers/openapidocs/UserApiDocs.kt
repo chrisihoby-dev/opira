@@ -3,6 +3,7 @@ package org.opira.bookapi.application.adapters.inbound.routers.openapidocs
 import io.github.smiley4.ktoropenapi.config.ResponsesConfig
 import io.github.smiley4.ktoropenapi.config.RouteConfig
 import io.ktor.http.HttpStatusCode.Companion.BadRequest
+import io.ktor.http.HttpStatusCode.Companion.Conflict
 import io.ktor.http.HttpStatusCode.Companion.InternalServerError
 import io.ktor.http.HttpStatusCode.Companion.NotFound
 import io.ktor.http.HttpStatusCode.Companion.OK
@@ -506,6 +507,14 @@ fun RouteConfig.updateNotificationSettingsDoc() {
             body<String> {
                 example("invalid token example") {
                     value = "The provided FCM token is invalid."
+                }
+            }
+        }
+        Conflict to {
+            description = "Other users kept registering the same device at the same moment"
+            body<String> {
+                example("device taken example") {
+                    value = "This device was registered by someone else at the same moment. Try again."
                 }
             }
         }

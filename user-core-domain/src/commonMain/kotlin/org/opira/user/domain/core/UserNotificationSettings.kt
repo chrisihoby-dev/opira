@@ -18,4 +18,4 @@ data class NotificationSettingsError(
     val source: NotificationErrorSource = NotificationErrorSource.DATABASE
 ) : NotificationSettingsResponse
 
-enum class NotificationErrorSource { DATABASE, INVALID_TOKEN, USER_NOT_FOUND, GENERIC }
+enum class NotificationErrorSource { DATABASE, CONFLICT, INVALID_TOKEN, USER_NOT_FOUND, GENERIC }

@@ -80,6 +80,66 @@ class SaveNotificationSettingsUseCaseTest : BehaviorSpec({
         }
     }
 
+    Given("a store that refuses a token someone else has, and two users who register one phone at the same moment") {
+        val refused = NotificationSettingsError("taken", NotificationErrorSource.CONFLICT)
+
+        When("the other user saves it between the two steps of this one") {
+            val store = InMemorySettings()
+            var saves = 0
+            val response = saveNotificationSettings(
+                saveSettings = { settings ->
+                    if (saves++ == 0) store.save(UserNotificationSettings(SECOND_USER, SHARED_PHONE_TOKEN))
+                    val someoneElseHasIt = store.byUser.values.any { it.fcmToken == settings.fcmToken && it.userId != settings.userId }
+                    if (someoneElseHasIt) refused else store.save(settings)
+                },
+                releasePushToken = store.release,
+                settings = UserNotificationSettings(FIRST_USER, SHARED_PHONE_TOKEN)
+            )
+
+            Then("the token is released again, and the phone belongs to this user only") {
+                response.shouldBeInstanceOf<NotificationSettingsSuccess>()
+                store.releasedTokens shouldBe listOf(SHARED_PHONE_TOKEN, SHARED_PHONE_TOKEN)
+                store.byUser.mapValues { (_, settings) -> settings.fcmToken } shouldBe
+                    mapOf(SECOND_USER to null, FIRST_USER to SHARED_PHONE_TOKEN)
+            }
+        }
+
+        When("someone else gets it every time") {
+            var saves = 0
+            val response = saveNotificationSettings(
+                saveSettings = {
+                    saves++
+                    refused
+                },
+                releasePushToken = { _, _ -> true },
+                settings = UserNotificationSettings(FIRST_USER, SHARED_PHONE_TOKEN)
+            )
+
+            Then("it stops after three tries, and says so") {
+                response shouldBe refused
+                saves shouldBe 3
+            }
+        }
+
+        When("the store fails for another reason") {
+            var saves = 0
+            val failed = NotificationSettingsError("down", NotificationErrorSource.DATABASE)
+            val response = saveNotificationSettings(
+                saveSettings = {
+                    saves++
+                    failed
+                },
+                releasePushToken = { _, _ -> true },
+                settings = UserNotificationSettings(FIRST_USER, SHARED_PHONE_TOKEN)
+            )
+
+            Then("it is not tried again") {
+                response shouldBe failed
+                saves shouldBe 1
+            }
+        }
+    }
+
     Given("a store that cannot take the token away from the other users") {
         val store = InMemorySettings()
 

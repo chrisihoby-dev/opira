@@ -1,6 +1,7 @@
 package org.opira.bookapi.application.adapters.inbound.notification.handler
 
 import io.ktor.http.HttpStatusCode.Companion.BadRequest
+import io.ktor.http.HttpStatusCode.Companion.Conflict
 import io.ktor.http.HttpStatusCode.Companion.InternalServerError
 import io.ktor.http.HttpStatusCode.Companion.NotFound
 import io.ktor.http.HttpStatusCode.Companion.OK
@@ -14,6 +15,7 @@ import org.opira.common.adapters.outbound.user.dtos.toDto
 import org.opira.common.routes.UserRoute.UpdateNotificationSettings
 import org.opira.common.utils.KtorTypedRequestHandlerFn
 import org.opira.user.application.ports.inbound.notification.SaveNotificationSettingsUseCase
+import org.opira.user.domain.core.NotificationErrorSource.CONFLICT
 import org.opira.user.domain.core.NotificationErrorSource.DATABASE
 import org.opira.user.domain.core.NotificationErrorSource.GENERIC
 import org.opira.user.domain.core.NotificationErrorSource.INVALID_TOKEN
@@ -55,6 +57,7 @@ fun handleUpdateNotificationSettings(useCase: SaveNotificationSettingsUseCase): 
                 )
                 val status = when (response.source) {
                     DATABASE -> InternalServerError
+                    CONFLICT -> Conflict
                     INVALID_TOKEN -> BadRequest
                     USER_NOT_FOUND -> NotFound
                     GENERIC -> InternalServerError

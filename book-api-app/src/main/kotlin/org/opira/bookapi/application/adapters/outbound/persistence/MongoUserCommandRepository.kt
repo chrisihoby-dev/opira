@@ -133,7 +133,7 @@ class MongoUserCommandRepository(database: MongoDatabase) {
     suspend fun deleteAll() = usersCollection.deleteMany(empty())
 }
 
-private fun MongoException.isDuplicateKey(): Boolean = ErrorCategory.fromErrorCode(code) == ErrorCategory.DUPLICATE_KEY
+internal fun MongoException.isDuplicateKey(): Boolean = ErrorCategory.fromErrorCode(code) == ErrorCategory.DUPLICATE_KEY
 
 /**
  * The update [MongoUserCommandRepository.syncSsoUser] applies, with [usernameIfNew] for a user it creates. It is a pipeline

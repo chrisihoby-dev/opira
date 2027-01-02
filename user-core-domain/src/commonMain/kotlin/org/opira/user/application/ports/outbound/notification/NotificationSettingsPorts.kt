@@ -1,5 +1,6 @@
 package org.opira.user.application.ports.outbound.notification
 
+import org.opira.user.domain.core.NotificationErrorSource
 import org.opira.user.domain.core.NotificationSettingsResponse
 import org.opira.user.domain.core.UserNotificationSettings
 
@@ -9,7 +10,10 @@ import org.opira.user.domain.core.UserNotificationSettings
  * The stored push token is kept when [UserNotificationSettings.fcmToken] is null, so that a change of the push toggle
  * alone does not unregister the device. Only [UserNotificationSettings.clearToken] removes it.
  *
- * @return the settings as stored, or an error when the store failed
+ * The store refuses a push token that another user has. The answer is then an error whose source is
+ * [NotificationErrorSource.CONFLICT]: someone else registered the device since it was released.
+ *
+ * @return the settings as stored, or an error when the store refused them or failed
  */
 fun interface NotificationSettingsSaver {
     suspend operator fun invoke(settings: UserNotificationSettings): NotificationSettingsResponse
