@@ -18,6 +18,8 @@ import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.http.HttpStatusCode.Companion.ServiceUnavailable
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.toList
 import org.bson.Document
 import org.opira.book.email
 import org.opira.bookapi.application.adapters.inbound.collection.service.dtos.IntegrationProcessReport
@@ -53,7 +55,7 @@ private val BATCH: List<CollectedBookDto> = listOf(
     CollectedBookDto.Error(id = "unsaved-2", detailUrl = BROKEN_PAGE, errorMessage = "No title on the page"),
 )
 
-private suspend fun HttpClient.sendBatch() = post("/process/collected-books?source=SCRAP") {
+private suspend fun HttpClient.sendBatch(source: String = "SCRAP") = post("/process/collected-books?source=$source") {
     contentType(Json)
     bearerAuth(accessToken.orEmpty())
     setBody(BATCH)
@@ -115,6 +117,13 @@ class UnsavedCollectedBooksRoutingTest : BehaviorSpec() {
                         )
                         savedBooks() shouldBe 1
                         failureRows() shouldBe 1
+                    }
+
+                    client.sendBatch(source = "API")
+                    val sources = database.getCollection<Document>("book-failures").find().map { it.getString("source") }.toList()
+
+                    Then("a failed page is recorded under the source that its batch names") {
+                        sources.toSet() shouldBe setOf("SCRAP", "API")
                     }
                 }
             }

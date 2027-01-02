@@ -6,6 +6,7 @@ import org.opira.book.application.ports.outbound.book.BookDetailsFetcher
 import org.opira.book.application.ports.outbound.book.BookFacetsFetcher
 import org.opira.book.application.ports.outbound.book.BooksPaginatedSearcher
 import org.opira.book.application.ports.outbound.errorFixer.ErroneousBookDetailsFetcher
+import org.opira.book.application.ports.outbound.errorFixer.ErroneousBooksPaginatedSearcher
 import org.opira.book.domain.model.book.model.BookSearchQuery
 import org.opira.bookapi.application.adapters.inbound.book.service.mappers.bookResultToBookSearchResponse
 import org.opira.bookapi.application.adapters.inbound.book.service.mappers.toBookDto
@@ -25,7 +26,7 @@ import org.opira.common.adapters.outbound.book.dtos.SearchResponse
  */
 class BookSearchService(
     private val booksPaginatedSearcher: BooksPaginatedSearcher,
-    private val erroneousBooksPaginatedSearcher: BooksPaginatedSearcher,
+    private val erroneousBooksPaginatedSearcher: ErroneousBooksPaginatedSearcher,
     private val bookDetailsFetcher: BookDetailsFetcher,
     private val erroneousBookDetailsFetcher: ErroneousBookDetailsFetcher,
     /** The DI root binds the real one; the default answers no facets, for callers that never ask for them. */

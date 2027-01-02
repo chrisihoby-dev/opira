@@ -46,7 +46,7 @@ import org.testcontainers.containers.GenericContainer
 import org.testcontainers.utility.DockerImageName
 
 private fun mockCollectedBooksIntegrationUseCase(): CollectedBooksIntegrationUseCase =
-    CollectedBooksIntegrationUseCase { books, authorsRequired ->
+    CollectedBooksIntegrationUseCase { books, _, authorsRequired ->
         integrateCollectedBooks(
             collectedBookMerger = CollectedBookMerger {},
             booksValidatorSaver = BooksValidationStorageUseCase { _, _, _ -> BooksValidationResult.ValidationSuccess(emptyList()) },
@@ -93,10 +93,7 @@ class BookProcessingRoutingTest : BehaviorSpec() {
                             dependencies.provide { mongoBookFailureRepository }
                             dependencies.provide { mockCollectedBooksIntegrationUseCase() }
                             dependencies.provide {
-                                IntegrationProcessService(
-                                    scrapUseCase = resolve(),
-                                    apiUseCase = resolve()
-                                )
+                                IntegrationProcessService(integrate = resolve())
                             }
                             configureContext(signupHandler = signupSuccessFn)
                             configureBookProcessingRouting()

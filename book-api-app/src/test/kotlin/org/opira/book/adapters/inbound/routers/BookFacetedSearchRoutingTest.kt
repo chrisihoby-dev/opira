@@ -20,7 +20,7 @@ import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.http.contentType
 import io.ktor.server.plugins.di.dependencies
 import io.ktor.server.testing.testApplication
-import org.opira.book.application.ports.outbound.book.BooksPaginatedSearcher
+import org.opira.book.application.ports.outbound.errorFixer.ErroneousBooksPaginatedSearcher
 import org.opira.book.domain.model.book.entity.BookEntity
 import org.opira.book.domain.model.book.model.BookSource
 import org.opira.book.domain.model.book.model.ErroneousBookResult
@@ -94,7 +94,7 @@ class BookFacetedSearchRoutingTest : BehaviorSpec() {
                 dependencies.provide {
                     BookSearchService(
                         booksPaginatedSearcher = repository::findBooksBySearchTerm,
-                        erroneousBooksPaginatedSearcher = BooksPaginatedSearcher { _ ->
+                        erroneousBooksPaginatedSearcher = ErroneousBooksPaginatedSearcher { _ ->
                             ErroneousBookResult(emptyList(), 0, 10, 0, 0, hasNext = false, hasPrevious = false)
                         },
                         bookDetailsFetcher = { null },

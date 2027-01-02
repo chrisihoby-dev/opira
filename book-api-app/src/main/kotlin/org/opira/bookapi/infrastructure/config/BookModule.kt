@@ -1,6 +1,5 @@
 package org.opira.bookapi.infrastructure.config
 
-import arrow.core.curried
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.storage.storage
 import io.ktor.server.plugins.di.DependencyRegistry
@@ -30,6 +29,7 @@ import org.opira.book.application.ports.outbound.errorFixer.BookErrorsSaver
 import org.opira.book.application.ports.outbound.errorFixer.ErroneousBookDetailsFetcher
 import org.opira.book.application.ports.outbound.book.ArchivedCoverFinder
 import org.opira.book.application.ports.outbound.book.CoverArchiver
+import org.opira.book.application.ports.outbound.errorFixer.ErroneousBooksPaginatedSearcher
 import org.opira.book.application.usecase.errorFixer.proposeBookFix
 import org.opira.book.application.usecase.errorFixer.proposeBookFixWithinLimits
 import org.opira.book.application.usecase.collection.integrateCollectedBooks
@@ -37,6 +37,7 @@ import org.opira.book.application.usecase.book.registerBook
 import org.opira.book.application.usecase.book.saveAndValidateBooks
 import org.opira.book.application.usecase.book.saveUploadedCover
 import org.opira.book.application.usecase.book.validateBooks
+import org.opira.book.domain.model.book.scraped.CollectionType
 import org.opira.bookapi.application.adapters.inbound.book.service.BookCoverService
 import org.opira.bookapi.application.adapters.inbound.book.service.BookSearchService
 import org.opira.bookapi.application.adapters.inbound.book.service.BooksRegistrationService
@@ -63,8 +64,6 @@ import org.opira.bookapi.application.adapters.outbound.storage.SupabaseCoverImag
 import org.opira.bookapi.application.adapters.outbound.storage.newCoverHttpClient
 
 internal const val QUALIFIER_VALIDATE_AND_SAVE_BOOK = "validateAndSaveBook"
-private const val QUALIFIER_SCRAP = "scrap"
-private const val QUALIFIER_API = "api"
 
 fun DependencyRegistry.bookModule(config: AppConfig, closeWhenStopped: (AutoCloseable) -> Unit) {
     // Book repositories
@@ -138,53 +137,29 @@ fun DependencyRegistry.bookModule(config: AppConfig, closeWhenStopped: (AutoClos
 
         BookSearchService(
             booksPaginatedSearcher = BooksPaginatedSearcher(mongoValidatedBookRepository::findBooksBySearchTerm),
-            erroneousBooksPaginatedSearcher = BooksPaginatedSearcher(mongoCollectedBookRepository::findErroneousBooks),
+            erroneousBooksPaginatedSearcher = ErroneousBooksPaginatedSearcher(mongoCollectedBookRepository::findErroneousBooks),
             bookDetailsFetcher = BookDetailsFetcher(mongoValidatedBookRepository::findBookById),
             erroneousBookDetailsFetcher = erroneousBookDetailsFetcher,
             bookFacetsFetcher = BookFacetsFetcher(resolve<MongoBookFacets>()::fetchFacets),
         )
     }
 
-    provide<CollectedBooksIntegrationUseCase>(QUALIFIER_SCRAP) {
-        val mongoCollectedBookRepository = resolve<MongoCollectedBookRepository>()
+    provide<CollectedBooksIntegrationUseCase> {
         val mongoBookFailureRepository = resolve<MongoBookFailureRepository>()
-        val collectedBookMerger = CollectedBookMerger(mongoCollectedBookRepository::saveCollectedBooks)
-
+        val collectedBookMerger = CollectedBookMerger(resolve<MongoCollectedBookRepository>()::saveCollectedBooks)
         val booksValidatorSaver = resolve<BooksValidationStorageUseCase>(QUALIFIER_VALIDATE_AND_SAVE_BOOK)
-        val bookErrorsSaver = BookErrorsSaver(mongoBookFailureRepository::saveBookErrors.curried()(SCRAP))
         val coverArchiver = CoverArchiver(resolve<HttpCoverArchiver>()::archive)
         val coverCopyFinder = resolve<ArchivedCoverFinder>()
 
-        CollectedBooksIntegrationUseCase { books, authorsRequired ->
+        CollectedBooksIntegrationUseCase { books, source, authorsRequired ->
+            val recordedUnder = when (source) {
+                CollectionType.SCRAPE -> SCRAP
+                CollectionType.API -> API
+            }
             integrateCollectedBooks(
                 collectedBookMerger = collectedBookMerger,
                 booksValidatorSaver = booksValidatorSaver,
-                bookErrorsSaver = bookErrorsSaver,
-                archiveCover = coverArchiver,
-                findCoverCopies = coverCopyFinder,
-                books = books,
-                copiedCoverSources = config.coverCopySources,
-                authorsRequired = authorsRequired
-            )
-        }
-    }
-
-    provide<CollectedBooksIntegrationUseCase>(QUALIFIER_API) {
-        val mongoCollectedBookRepository = resolve<MongoCollectedBookRepository>()
-        val mongoBookFailureRepository = resolve<MongoBookFailureRepository>()
-        val collectedBookMerger = CollectedBookMerger(
-            mongoCollectedBookRepository::saveCollectedBooks
-        )
-        val booksValidatorSaver = resolve<BooksValidationStorageUseCase>(QUALIFIER_VALIDATE_AND_SAVE_BOOK)
-        val bookErrorsSaver = BookErrorsSaver(mongoBookFailureRepository::saveBookErrors.curried()(API))
-        val coverArchiver = CoverArchiver(resolve<HttpCoverArchiver>()::archive)
-        val coverCopyFinder = resolve<ArchivedCoverFinder>()
-
-        CollectedBooksIntegrationUseCase { books, authorsRequired ->
-            integrateCollectedBooks(
-                collectedBookMerger = collectedBookMerger,
-                booksValidatorSaver = booksValidatorSaver,
-                bookErrorsSaver = bookErrorsSaver,
+                bookErrorsSaver = BookErrorsSaver { mongoBookFailureRepository.saveBookErrors(recordedUnder, it) },
                 archiveCover = coverArchiver,
                 findCoverCopies = coverCopyFinder,
                 books = books,
@@ -224,10 +199,7 @@ fun DependencyRegistry.bookModule(config: AppConfig, closeWhenStopped: (AutoClos
     }
 
     provide {
-        IntegrationProcessService(
-            scrapUseCase = resolve(QUALIFIER_SCRAP),
-            apiUseCase = resolve(QUALIFIER_API)
-        )
+        IntegrationProcessService(integrate = resolve())
     }
     provide {
         val mongoCollectedBookRepository = resolve<MongoCollectedBookRepository>()

@@ -7,6 +7,7 @@ import io.mockk.clearAllMocks
 import org.opira.book.application.ports.outbound.book.BookDetailsFetcher
 import org.opira.book.application.ports.outbound.book.BooksPaginatedSearcher
 import org.opira.book.application.ports.outbound.errorFixer.ErroneousBookDetailsFetcher
+import org.opira.book.application.ports.outbound.errorFixer.ErroneousBooksPaginatedSearcher
 import org.opira.book.domain.model.book.model.BookResult
 import org.opira.book.domain.model.book.model.BookSearchQuery
 import org.opira.book.domain.model.book.model.BookSourceFilter
@@ -60,13 +61,13 @@ class BookSearchServiceTest : BehaviorSpec({
     val page = 1
     val pageSize = 10
     var booksPaginatedSearcher: BooksPaginatedSearcher
-    var findErroneousBooksFn: BooksPaginatedSearcher
+    var findErroneousBooksFn: ErroneousBooksPaginatedSearcher
     var bookSearchService: BookSearchService
     Given("a BookSearchService with mocked dependencies") {
 
         val bookResult = createBookResult(3, page, pageSize)
         booksPaginatedSearcher = BooksPaginatedSearcher { _ -> bookResult }
-        findErroneousBooksFn = BooksPaginatedSearcher { _ ->
+        findErroneousBooksFn = ErroneousBooksPaginatedSearcher { _ ->
             ErroneousBookResult(
                 erroneousBooks = emptyList(),
                 currentPage = page,
@@ -114,7 +115,7 @@ class BookSearchServiceTest : BehaviorSpec({
         When("findBooksBySearchTerm is called and returns an EncounteredExternalError") {
             val searchTerm = "kotlin"
             booksPaginatedSearcher = BooksPaginatedSearcher { _ -> GenericExternalError("Infra error", "Connection timeout") }
-            findErroneousBooksFn = BooksPaginatedSearcher { _ ->
+            findErroneousBooksFn = ErroneousBooksPaginatedSearcher { _ ->
                 ErroneousBookResult(
                     erroneousBooks = emptyList(),
                     currentPage = page,
@@ -156,7 +157,7 @@ class BookSearchServiceTest : BehaviorSpec({
             val totalCount = 100L
             val totalPages = (totalCount / pageSize).toInt() + if (totalCount % pageSize > 0) 1 else 0
 
-            findErroneousBooksFn = BooksPaginatedSearcher { _ ->
+            findErroneousBooksFn = ErroneousBooksPaginatedSearcher { _ ->
                 ErroneousBookResult(
                     erroneousBooks = erroneousBooks,
                     currentPage = page,
@@ -192,7 +193,7 @@ class BookSearchServiceTest : BehaviorSpec({
         }
 
         When("findIncorrectBooks is called and returns a successful result with no erroneous books") {
-            findErroneousBooksFn = BooksPaginatedSearcher { _ ->
+            findErroneousBooksFn = ErroneousBooksPaginatedSearcher { _ ->
                 ErroneousBookResult(
                     erroneousBooks = emptyList(),
                     currentPage = page,
@@ -220,7 +221,7 @@ class BookSearchServiceTest : BehaviorSpec({
         }
 
         When("findIncorrectBooks is called and returns an EncounteredExternalError") {
-            findErroneousBooksFn = BooksPaginatedSearcher { _ -> GenericExternalError("Infra error", "Connection timeout") }
+            findErroneousBooksFn = ErroneousBooksPaginatedSearcher { _ -> GenericExternalError("Infra error", "Connection timeout") }
             bookSearchService = BookSearchService(booksPaginatedSearcher, findErroneousBooksFn, bookDetailsFetcher, erroneousBookDetailsFetcher)
 
             Then("it should return a BookSearchErrorDto with the correct error message") {

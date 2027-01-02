@@ -7,6 +7,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.opira.book.application.ports.outbound.book.BookFacetsFetcher
 import org.opira.book.application.ports.outbound.book.BooksPaginatedSearcher
+import org.opira.book.application.ports.outbound.errorFixer.ErroneousBooksPaginatedSearcher
 import org.opira.book.domain.model.book.model.BookFacets
 import org.opira.book.domain.model.book.model.BookResult
 import org.opira.book.domain.model.book.model.BookSearchQuery
@@ -46,7 +47,7 @@ private fun service(
     facetsFetcher: BookFacetsFetcher,
 ) = BookSearchService(
     booksPaginatedSearcher = BooksPaginatedSearcher { result },
-    erroneousBooksPaginatedSearcher = BooksPaginatedSearcher { result },
+    erroneousBooksPaginatedSearcher = ErroneousBooksPaginatedSearcher { result },
     bookDetailsFetcher = { null },
     erroneousBookDetailsFetcher = { null },
     bookFacetsFetcher = facetsFetcher,

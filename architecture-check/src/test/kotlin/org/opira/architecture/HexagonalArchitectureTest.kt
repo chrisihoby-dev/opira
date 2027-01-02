@@ -300,4 +300,20 @@ class HexagonalArchitectureTest {
                 types.size != types.toSet().size
             }
     }
+
+    @Test
+    fun `no constructor takes two ports of the same type`() {
+        // The same mistake with a class: BookSearchService took the search of the valid books and that of the erroneous
+        // ones as two ports of one type, and swapping them in the wiring compiled. A port is a `fun interface`.
+        val production = Konsist.scopeFromProduction()
+        val ports = production.interfaces().filter { it.hasFunModifier }.map { it.name }.toSet()
+        production
+            .classes()
+            .assertFalse { declaration ->
+                val taken = declaration.primaryConstructor?.parameters.orEmpty()
+                    .map { it.type.text.filterNot(Char::isWhitespace).removeSuffix("?") }
+                    .filter { it in ports }
+                taken.size != taken.toSet().size
+            }
+    }
 }

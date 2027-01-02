@@ -30,6 +30,7 @@ import org.opira.book.domain.model.book.scraped.CollectedBookInfos
 import org.opira.book.domain.model.book.entity.BookEntity
 import org.opira.book.domain.model.book.model.BaseBookDomainError
 import org.opira.book.domain.model.book.model.PageParsingError
+import org.opira.book.domain.model.book.scraped.CollectionType
 
 
 class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
@@ -58,7 +59,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         archiveCover: CoverArchiver = CoverArchiver { null },
         findCoverCopies: ArchivedCoverFinder = ArchivedCoverFinder { emptyMap() },
         copiedCoverSources: Set<CoverSource> = emptySet()
-    ): CollectedBooksIntegrationUseCase = CollectedBooksIntegrationUseCase { books, authorsRequired ->
+    ): CollectedBooksIntegrationUseCase = CollectedBooksIntegrationUseCase { books, _, authorsRequired ->
         integrateCollectedBooks(
             collectedBookMerger = collectedBookMerger,
             booksValidatorSaver = booksValidatorSaver,
@@ -142,7 +143,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         )
 
         When("All dependencies are valid") {
-            val report = collectedBooksIntegrationUseCase(validscrapedBooks).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
+            val report = collectedBooksIntegrationUseCase(validscrapedBooks, CollectionType.SCRAPE).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
             Then("should return a process report with 9 success books") {
                 report.bookProcessedCount shouldBeExactly 9
                 report.bookProcessSuccessCount shouldBeExactly 9
@@ -164,7 +165,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         )
 
         When("All dependencies are valid") {
-            val report = collectedBooksIntegrationUseCase(invalidscrapedBooks).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
+            val report = collectedBooksIntegrationUseCase(invalidscrapedBooks, CollectionType.SCRAPE).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
             Then("should return a process report with 9 failed books") {
                 report.bookProcessedCount shouldBeExactly 9
                 report.bookProcessSuccessCount shouldBeExactly 0
@@ -187,7 +188,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         )
 
         When("All dependencies are valid") {
-            val report = collectedBooksIntegrationUseCase(mixedscrapedBooks).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
+            val report = collectedBooksIntegrationUseCase(mixedscrapedBooks, CollectionType.SCRAPE).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
             Then("should return a process report with 5 failed books and 4 success") {
                 report.bookProcessedCount shouldBeExactly 9
                 report.bookProcessSuccessCount shouldBeExactly 5
@@ -210,7 +211,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         val (refused, otherRefused) = invalidscrapedBooks.takeLast(2)
 
         When("the batch is integrated") {
-            val report = integrate(listOf(valid, refused, otherRefused, valid, refused))
+            val report = integrate(listOf(valid, refused, otherRefused, valid, refused), CollectionType.SCRAPE)
                 .shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
 
             Then("a refused book counts each time it was read, like a valid one, so the counts add up to the batch") {
@@ -235,7 +236,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         val batch = validscrapedBooks + CollectedBookInfos.BookPageError("bad page", "https://example.com/broken")
 
         When("the batch is integrated") {
-            val outcome = integrate(batch)
+            val outcome = integrate(batch, CollectionType.SCRAPE)
 
             Then("it is not taken for saved, and leaves no failure behind") {
                 outcome shouldBe IntegrationOutcome.NotSaved
@@ -245,7 +246,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
 
         When("the database is back and the same batch is sent again") {
             databaseIsDown = false
-            val report = integrate(batch).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
+            val report = integrate(batch, CollectionType.SCRAPE).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
 
             Then("the books are saved, and the failed page is recorded and counted once") {
                 saved.size shouldBeExactly 9
@@ -284,7 +285,7 @@ class CollectedBooksIntegrationUseCaseTest : BehaviorSpec({
         )
 
         When("it is integrated") {
-            val report = integrate(listOf(book)).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
+            val report = integrate(listOf(book), CollectionType.SCRAPE).shouldBeInstanceOf<IntegrationOutcome.Integrated>().report
 
             Then("the collected record and the saved book both have the copy, and the record keeps the link") {
                 report.bookProcessSuccessCount shouldBeExactly 1

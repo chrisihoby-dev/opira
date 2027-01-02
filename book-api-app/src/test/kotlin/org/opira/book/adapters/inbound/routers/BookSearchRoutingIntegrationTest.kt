@@ -55,6 +55,7 @@ import org.opira.common.adapters.outbound.book.dtos.BookDto
 import org.opira.common.adapters.outbound.book.dtos.ErroneousBookDto
 import org.opira.book.application.ports.outbound.book.BookDetailsFetcher
 import org.opira.book.application.ports.outbound.errorFixer.ErroneousBookDetailsFetcher
+import org.opira.book.application.ports.outbound.errorFixer.ErroneousBooksPaginatedSearcher
 
 class BookSearchRoutingIntegrationTest : BehaviorSpec() {
 
@@ -121,7 +122,7 @@ class BookSearchRoutingIntegrationTest : BehaviorSpec() {
             )
         )
 
-        fun stubErroneousSearcher() = BooksPaginatedSearcher { _ ->
+        fun stubErroneousSearcher() = ErroneousBooksPaginatedSearcher { _ ->
             ErroneousBookResult(
                 erroneousBooks = emptyList(),
                 currentPage = 0,
@@ -311,7 +312,7 @@ class BookSearchRoutingIntegrationTest : BehaviorSpec() {
                             dependencies.provide {
                                 BookSearchService(
                                     booksPaginatedSearcher = BooksPaginatedSearcher(mongoValidatedBookRepository::findBooksBySearchTerm),
-                                    erroneousBooksPaginatedSearcher = BooksPaginatedSearcher(mongoCollectedBookRepository::findErroneousBooks),
+                                    erroneousBooksPaginatedSearcher = ErroneousBooksPaginatedSearcher(mongoCollectedBookRepository::findErroneousBooks),
                                     bookDetailsFetcher = { null },
                                     erroneousBookDetailsFetcher = { null }
                                 )
@@ -351,7 +352,7 @@ class BookSearchRoutingIntegrationTest : BehaviorSpec() {
                             dependencies.provide {
                                 BookSearchService(
                                     booksPaginatedSearcher = BooksPaginatedSearcher(mongoValidatedBookRepository::findBooksBySearchTerm),
-                                    erroneousBooksPaginatedSearcher = BooksPaginatedSearcher(mongoCollectedBookRepository::findErroneousBooks),
+                                    erroneousBooksPaginatedSearcher = ErroneousBooksPaginatedSearcher(mongoCollectedBookRepository::findErroneousBooks),
                                     bookDetailsFetcher = { null },
                                     erroneousBookDetailsFetcher = { null }
                                 )
@@ -489,7 +490,7 @@ class BookSearchRoutingIntegrationTest : BehaviorSpec() {
                         dependencies.provide {
                             BookSearchService(
                                 booksPaginatedSearcher = BooksPaginatedSearcher(mongoValidatedBookRepository::findBooksBySearchTerm),
-                                erroneousBooksPaginatedSearcher = BooksPaginatedSearcher(mongoCollectedBookRepository::findErroneousBooks),
+                                erroneousBooksPaginatedSearcher = ErroneousBooksPaginatedSearcher(mongoCollectedBookRepository::findErroneousBooks),
                                 bookDetailsFetcher = { null },
                                 erroneousBookDetailsFetcher = { null }
                             )
@@ -609,7 +610,7 @@ class BookSearchRoutingIntegrationTest : BehaviorSpec() {
                             dependencies.provide {
                                 BookSearchService(
                                     booksPaginatedSearcher = BooksPaginatedSearcher(mongoValidatedBookRepository::findBooksBySearchTerm),
-                                    erroneousBooksPaginatedSearcher = BooksPaginatedSearcher(mongoCollectedBookRepository::findErroneousBooks),
+                                    erroneousBooksPaginatedSearcher = ErroneousBooksPaginatedSearcher(mongoCollectedBookRepository::findErroneousBooks),
                                     bookDetailsFetcher = { null },
                                     erroneousBookDetailsFetcher = ErroneousBookDetailsFetcher(mongoCollectedBookRepository::getErroneousBookById)
                                 )
@@ -647,7 +648,7 @@ class BookSearchRoutingIntegrationTest : BehaviorSpec() {
                             dependencies.provide {
                                 BookSearchService(
                                     booksPaginatedSearcher = BooksPaginatedSearcher(mongoValidatedBookRepository::findBooksBySearchTerm),
-                                    erroneousBooksPaginatedSearcher = BooksPaginatedSearcher(mongoCollectedBookRepository::findErroneousBooks),
+                                    erroneousBooksPaginatedSearcher = ErroneousBooksPaginatedSearcher(mongoCollectedBookRepository::findErroneousBooks),
                                     bookDetailsFetcher = { null },
                                     erroneousBookDetailsFetcher = ErroneousBookDetailsFetcher(mongoCollectedBookRepository::getErroneousBookById)
                                 )
